@@ -70,8 +70,7 @@ function validatePlan(body: any) {
     const subjectKey = grade + "|" + subject;
     if (!allowedSubjects || !allowedSubjects.has(subject) || !validDate(date) ||
         !Number.isInteger(suppliedDay) || suppliedDay < 0 || suppliedDay > 6 || suppliedDay !== day ||
-        seenSubjects.has(subjectKey) || startMinutes < 0 || endMinutes <= startMinutes ||
-        endMinutes - startMinutes !== duration || duration < 1 || duration > 360) {
+        seenSubjects.has(subjectKey) || startMinutes < 0 || endMinutes <= startMinutes || !Number.isInteger(duration) || duration < 1 || duration > 360) {
       throw new Error("یکی از ردیف‌ها ناقص است یا روز، تاریخ، درس و ساعت آن با هم مطابقت ندارند.");
     }
     seenSubjects.add(subjectKey);
