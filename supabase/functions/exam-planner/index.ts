@@ -59,7 +59,8 @@ function validatePlan(body: any) {
       const duration = subject.duration_minutes === undefined ? 90 : Number(subject.duration_minutes);
       if (!Number.isInteger(gapDays) || gapDays < 0 || gapDays > 30) throw new Error("فاصلهٔ روز هر درس باید عددی صحیح بین صفر تا ۳۰ باشد.");
       const startTime = clean(subject.start_time ?? grade.start_time ?? "08:00", 5);
-      if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(startTime) || !Number.isInteger(duration) || duration < 1 || duration > 360 || String(subject.budget ?? "").length > 240) throw new Error("ساعت شروع، مدت یا بودجه‌بندی یکی از درس‌ها معتبر نیست.");
+      const startMinutes = Number(startTime.slice(0, 2)) * 60 + Number(startTime.slice(3, 5));
+      if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(startTime) || !Number.isInteger(duration) || duration < 1 || duration > 360 || startMinutes + duration > 1439 || String(subject.budget ?? "").length > 240) throw new Error("ساعت شروع، مدت یا بودجه‌بندی یکی از درس‌ها معتبر نیست.");
       subjects.add(label);
     }
   }
