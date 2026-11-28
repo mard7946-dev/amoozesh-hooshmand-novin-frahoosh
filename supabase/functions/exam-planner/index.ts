@@ -150,6 +150,22 @@ Deno.serve(async (req: Request) => {
     }
 
     if (!manager && !deputy) return reply({ message: "فقط مدیر و معاونت مجاز به مدیریت برنامهٔ امتحانات هستند." }, 403);
+    if (action === "grade_options") {
+      const found = new Set<string>();
+      const grades: string[] = [];
+      for (let from = 0; ; from += 1000) {
+        const { data, error } = await admin.from("students").select("grade")
+          .eq("tenant_school_id", schoolId).order("grade", { ascending: true }).range(from, from + 999);
+        if (error) throw error;
+        const batch = data ?? [];
+        for (const pupil of batch) {
+          const grade = clean(pupil.grade, 40);
+          if (grade && !found.has(grade)) { found.add(grade); grades.push(grade); }
+        }
+        if (batch.length < 1000) break;
+      }
+      return reply({ ok: true, grades });
+    }
     if (action === "grade_counts") {
       if (!Array.isArray(body.grades) || !body.grades.length || body.grades.length > 20) return reply({ message: "فهرست پایه‌ها معتبر نیست." }, 400);
       const unique: string[] = [];
