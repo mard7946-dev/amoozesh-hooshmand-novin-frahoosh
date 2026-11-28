@@ -11,7 +11,7 @@ assert.ok(cards.includes("i+=2") && cards.includes("grid-template-rows:132mm 132
 assert.ok(cards.includes("ردیف") && cards.includes("روز") && cards.includes("نام درس") && cards.includes("تاریخ آزمون") && cards.includes("ساعت شروع") && cards.includes("ساعت پایان") && cards.includes("مدت") && cards.includes("شماره صندلی"), "Card table must show row, day, subject, date, start/end time, duration, and seat");
 assert.ok(cards.includes('seatAssignments.get(String(c.student_id)+"|"+String(x.exam_key))'), "Each student must resolve a separate seat assignment for every exam");
 assert.ok(cards.includes("publishedSchedules.filter(x=>String(x.grade||\"\")===String(c.grade||\"\")"), "Schedules must be filtered to the student's grade");
-assert.ok(cards.includes('.eq("tenant_school_id", schoolId)') && cards.includes("data-student"), "Card generation must use the school's actual student roster and class metadata");
+assert.ok(cards.includes("data-student") && cardApi.includes('.eq("tenant_school_id", schoolId)') && cardApi.includes("first_name,last_name,father_name,grade,class_name,photo"), "Card generation must use the school's actual student roster and class metadata");
 assert.ok(cards.includes("photo_fallback") && cards.includes("card-photo"), "Student photo or a visible empty photo space must be rendered");
 assert.ok(cardApi.includes('.eq("school_id", schoolId).eq("status", "published")'), "Only published plans from the active school may be included");
 assert.ok(cardApi.includes('.eq("tenant_school_id", schoolId)') && cardApi.includes('.eq("school_id", schoolId)'), "Student, card, and seat queries must be school-scoped");
