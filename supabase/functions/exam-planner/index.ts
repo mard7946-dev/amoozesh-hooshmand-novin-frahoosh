@@ -45,9 +45,7 @@ function validatePlan(body: any) {
   const grades = new Set<string>();
   for (const grade of body.grade_plans) {
     const name = clean(grade.grade, 40);
-    if (!name || grades.has(name) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(clean(grade.start_time, 5)) ||
-        !/^([01]\d|2[0-3]):[0-5]\d$/.test(clean(grade.end_time, 5)) ||
-        grade.end_time <= grade.start_time || !Array.isArray(grade.subjects) || grade.subjects.length < 1 || grade.subjects.length > 80) {
+    if (!name || grades.has(name) || !Array.isArray(grade.subjects) || grade.subjects.length < 1 || grade.subjects.length > 80) {
       throw new Error("اطلاعات پایه، ساعت یا فهرست درس‌ها کامل و معتبر نیست.");
     }
     grades.add(name);
@@ -60,7 +58,7 @@ function validatePlan(body: any) {
       const gapDays = subject.gap_days === undefined ? 1 : Number(subject.gap_days);
       const duration = subject.duration_minutes === undefined ? 90 : Number(subject.duration_minutes);
       if (!Number.isInteger(gapDays) || gapDays < 0 || gapDays > 30) throw new Error("فاصلهٔ روز هر درس باید عددی صحیح بین صفر تا ۳۰ باشد.");
-      if (!Number.isInteger(duration) || duration < 1 || duration > 360 || String(subject.budget ?? "").length > 240) throw new Error("مدت یا بودجه‌بندی یکی از درس‌ها معتبر نیست.");
+      const startTime = clean(subject.start_time ?? grade.start_time ?? "08:00", 5);\n      if (!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(startTime) || !Number.isInteger(duration) || duration < 1 || duration > 360 || String(subject.budget ?? "").length > 240) throw new Error("ساعت شروع، مدت یا بودجه‌بندی یکی از درس‌ها معتبر نیست.");
       subjects.add(label);
     }
   }
@@ -82,10 +80,7 @@ function validatePlan(body: any) {
     if (body.holidays.includes(date) || !body.allowed_weekdays.includes(new Date(date + "T12:00:00Z").getUTCDay())) {
       throw new Error("برنامه شامل تاریخ تعطیل یا روز غیرمجاز است.");
     }
-    if (!settings || clean(item.start_time, 5) !== clean(settings.start_time, 5) ||
-        clean(item.end_time, 5) !== clean(settings.end_time, 5)) {
-      throw new Error("ساعت یکی از امتحان‌ها با تنظیم ساعت پایه مطابقت ندارد.");
-    }
+    const expectedStart = clean(declared?.start_time ?? settings?.start_time ?? "08:00", 5);\n    const expectedDuration = Number(declared?.duration_minutes ?? 90);\n    const expectedEndMinutes = Number(expectedStart.slice(0, 2)) * 60 + Number(expectedStart.slice(3, 5)) + expectedDuration;\n    const expectedEnd = String(Math.floor(expectedEndMinutes / 60)).padStart(2, "0") + ":" + String(expectedEndMinutes % 60).padStart(2, "0");\n    if (!settings || clean(item.start_time, 5) !== expectedStart || clean(item.end_time, 5) !== expectedEnd) {\n      throw new Error("ساعت یکی از امتحان‌ها با تنظیم همان درس مطابقت ندارد.");\n    }
   }
   const expected = body.grade_plans.reduce((n: number, g: any) => n + g.subjects.length, 0);
   if (body.schedule.length !== expected) throw new Error("تعداد درس‌های برنامه با فهرست درس‌های پایه‌ها برابر نیست.");
