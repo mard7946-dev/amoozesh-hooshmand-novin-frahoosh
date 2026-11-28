@@ -27,7 +27,6 @@
 .entry-card-info strong{display:block;color:#172b46;font-size:7.6px;font-weight:800;line-height:1.4;overflow-wrap:anywhere;word-break:normal}
 .entry-card-photo,.entry-card-no-photo{width:17mm;height:18mm;object-fit:cover;object-position:center;border:1px solid #b99a55;border-radius:2mm;background:#f1f4f7}
 .entry-card-no-photo{display:grid;place-items:center;text-align:center;color:#68778b;font-size:6px;padding:1mm}
-.entry-card-no-photo{display:grid;place-items:center;text-align:center;color:#68778b;font-size:8px;padding:2mm}
 .entry-card-section-title{display:flex;align-items:center;gap:2mm;color:#173b63;font-size:9px;font-weight:900;margin-top:.3mm}
 .entry-card-section-title:after{content:"";height:1px;background:#c9b37f;flex:1}
 .entry-card table{width:100%;min-width:0;margin:0;border-collapse:collapse;color:#17243a;font-size:8px;table-layout:fixed}
@@ -131,7 +130,7 @@ function renderEntryCards(cards,title){
     const pupil=card.student||{}, exams=[...(card.exams||[])].sort((a,b)=>a.exam_date.localeCompare(b.exam_date)||String(a.start_time).localeCompare(String(b.start_time)));
     allExams.push(...exams.map(exam=>({...exam,grade:pupil.grade,student_name:[pupil.first_name,pupil.last_name].filter(Boolean).join(" ")})));
     const examTitle=String(card.title||title||"دوره امتحانی");
-    const yearMatch=examTitle.match(/(?:۱۴|14)\\d{2}\\s*[-–]\\s*(?:۱۴|14)\\d{2}/);
+    const yearMatch=examTitle.match(/(?:۱۴|14)\d{2}\s*[-–]\s*(?:۱۴|14)\d{2}/);
     const academicYear=yearMatch?fa(yearMatch[0]):"—";
     const examType=card.exam_type||card.examType||"امتحانات مدرسه";
     const photo=card.photo_url
@@ -144,14 +143,14 @@ function renderEntryCards(cards,title){
     section.innerHTML=
       '<div class="entry-card-head">'+
         '<img class="entry-card-logo" src="assets/school-logo.svg" alt="نشان مدرسه">'+
-        '<div class="entry-card-brand"><div class="entry-card-school">مدیریت آموزش و پرورش شهرستان قدس</div><div class="entry-card-school">دبیرستان سردار شهید حاجی‌زاده ۲</div><div class="entry-card-slogan">سامانه هوشمند، مدرسه یکپارچه، دانش‌آموز خلاق</div></div>'+
+        '<div class="entry-card-brand"><div class="entry-card-school">مدیریت آموزش و پرورش شهرستان قدس</div><div class="entry-card-school">دبیرستان سردار شهید حاجی‌زاده ۲</div><div class="entry-card-slogan">سامانه هوشمند، مدرسه یکپارچه، دانش آموز خلاق</div></div>'+
         '<div class="entry-card-titlebox"><div class="entry-card-title">کارت ورود به جلسه</div><div class="entry-card-subtitle">'+esc(fa(card.title||title||"دوره امتحانی"))+'</div></div>'+
       '</div>'+
       '<div class="entry-card-identity"><div class="entry-card-info">'+
-        '<div><small>نام و نام خانوادگی</small><strong>'+esc([pupil.first_name,pupil.last_name].filter(Boolean).join(" ")||"—")+'</strong></div>'+
-        '<div><small>نام پدر</small><strong>'+esc(pupil.father_name||"—")+'</strong></div>'+
-        '<div><small>پایه تحصیلی</small><strong>'+esc(pupil.grade||"—")+'</strong></div>'+
-        '<div><small>کلاس</small><strong>'+esc(pupil.class_name||"—")+'</strong></div>'+
+        '<div><small>نام و نام خانوادگی</small><strong>'+esc(fa([pupil.first_name,pupil.last_name].filter(Boolean).join(" ")||"—"))+'</strong></div>'+
+        '<div><small>نام پدر</small><strong>'+esc(fa(pupil.father_name||"—"))+'</strong></div>'+
+        '<div><small>پایه تحصیلی</small><strong>'+esc(fa(pupil.grade||"—"))+'</strong></div>'+
+        '<div><small>کلاس</small><strong>'+esc(fa(pupil.class_name||"—"))+'</strong></div>'+
         '<div><small>کد ملی</small><strong>'+esc(fa(pupil.national_code||"—"))+'</strong></div>'+
         '<div><small>تعداد آزمون‌های این دوره</small><strong>'+fa(exams.length)+" آزمون</strong></div>"+
         '<div><small>نوع امتحان</small><strong>'+esc(fa(examType))+'</strong></div>'+
