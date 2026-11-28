@@ -199,6 +199,11 @@ Deno.serve(async (req: Request) => {
           });
         return { title: plan.title, student: pupil, photo_url: photoUrl, exams };
       }).filter((card: any) => card.exams.length);
+      if (cards.some((card: any) => card.exams.some((exam: any) => !exam.seat_no))) {
+        return reply({ message: "شمارهٔ صندلی یکی از آزمون‌های برنامه هنوز ثبت نشده است؛ کارت کامل قابل صدور نیست." }, 409);
+      }
+      const safePupil = { ...pupil }; delete safePupil.photo;
+      cards.forEach((card: any) => { card.student = safePupil; });
       return reply({ ok: true, cards });
     }
 
@@ -260,6 +265,7 @@ Deno.serve(async (req: Request) => {
             const examKey = id + "|" + clean(item.grade, 40) + "|" + clean(item.subject, 100) + "|" + clean(item.exam_date, 10);
             return { ...item, seat_no: seatMap.get(String(pupil.id) + "|" + examKey) ?? null };
           });
+          if (cardExams.some((exam: any) => !exam.seat_no)) throw new Error("شمارهٔ صندلی یکی از آزمون‌های پایه " + grade + " برای همهٔ دانش‌آموزان ثبت نشده است.");
           cards.push({
             student: { id: pupil.id, first_name: pupil.first_name, last_name: pupil.last_name, father_name: pupil.father_name,
               national_code: pupil.national_code, grade: pupil.grade, class_name: pupil.class_name },
