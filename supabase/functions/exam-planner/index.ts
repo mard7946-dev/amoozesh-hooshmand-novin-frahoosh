@@ -187,6 +187,36 @@ Deno.serve(async (req: Request) => {
       if (error) throw error;
       return reply({ ok: true, plans: data ?? [], can_publish: manager });
     }
+    if (action === "reopen") {
+      if (!manager) return reply({ message: "بازکردن برنامهٔ منتشرشده برای ویرایش فقط با تأیید مدیر مدرسه انجام می‌شود." }, 403);
+      const id = clean(body.id, 64);
+      if (!id) return reply({ message: "شناسهٔ برنامه مشخص نیست." }, 400);
+      const { data: existing, error: findError } = await admin.from("school_exam_plans")
+        .select("id,status").eq("id", id).eq("school_id", schoolId).maybeSingle();
+      if (findError) throw findError;
+      if (!existing) return reply({ message: "برنامهٔ موردنظر در این مدرسه پیدا نشد." }, 404);
+      if (existing.status === "draft") return reply({ ok: true, status: "draft" });
+      if (existing.status === "published") {
+        const { data: editing, error: lockError } = await admin.from("school_exam_plans").update({
+          status: "editing", updated_at: new Date().toISOString(),
+        }).eq("id", id).eq("school_id", schoolId).eq("status", "published")
+          .select("id").maybeSingle();
+        if (lockError) throw lockError;
+        if (!editing) return reply({ message: "وضعیت برنامه تغییر کرده است؛ فهرست را تازه‌سازی و دوباره تلاش کنید." }, 409);
+      } else if (existing.status !== "editing") {
+        return reply({ message: "وضعیت فعلی برنامه اجازهٔ ویرایش نمی‌دهد." }, 409);
+      }
+      const { error: deleteError } = await admin.from("exam_seats").delete()
+        .eq("tenant_school_id", schoolId).like("exam_name", id + "|%");
+      if (deleteError) throw deleteError;
+      const { data: reopened, error: reopenError } = await admin.from("school_exam_plans").update({
+        status: "draft", published_at: null, published_by: null, updated_at: new Date().toISOString(),
+      }).eq("id", id).eq("school_id", schoolId).eq("status", "editing")
+        .select("id,status").maybeSingle();
+      if (reopenError) throw reopenError;
+      if (!reopened) return reply({ message: "برنامه برای ویرایش موقتاً متوقف شده است؛ دوباره گزینهٔ ویرایش را بزنید تا عملیات تکمیل شود." }, 409);
+      return reply({ ok: true, status: "draft" });
+    }
     if (action === "save") {
       const validated = validatePlan(body);
       const id = clean(body.id, 64);
