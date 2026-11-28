@@ -179,10 +179,9 @@ Deno.serve(async (req: Request) => {
       if (!student) return reply({ message: "این بخش فقط برای دانش‌آموزان است." }, 403);
       const nationalCode = normalizeNationalCode(profile.national_code);
       if (!nationalCode) return reply({ message: "شناسهٔ دانش‌آموزی حساب پیدا نشد." }, 403);
-      const { data: pupil, error: pupilError } = await admin.from("students")
-        .select("id,first_name,last_name,father_name,national_code,grade,class_name,photo")
-        .eq("tenant_school_id", schoolId).eq("national_code", clean(profile.national_code, 20)).maybeSingle();
-      if (pupilError || !pupil) return reply({ message: "پروندهٔ دانش‌آموز در این مدرسه پیدا نشد." }, 404);
+      let pupil: any;
+      try { pupil = await findSchoolStudentByNationalCode(admin, schoolId, profile.national_code); }
+      catch { return reply({ message: "پروندهٔ یکتای دانش‌آموز با کد ملی حساب در این مدرسه پیدا نشد." }, 404); }
       const { data: plans, error } = await admin.from("school_exam_plans").select("id,title,start_date,end_date,schedule,published_at")
         .eq("school_id", schoolId).eq("status", "published").order("published_at", { ascending: false }).limit(50);
       if (error) throw error;
@@ -264,11 +263,12 @@ Deno.serve(async (req: Request) => {
           cards.push({
             student: { id: pupil.id, first_name: pupil.first_name, last_name: pupil.last_name, father_name: pupil.father_name,
               national_code: pupil.national_code, grade: pupil.grade, class_name: pupil.class_name },
-            photo_url: await signedStudentPhoto(admin, schoolId, pupil.photo),
-            title: plan.title, exams: cardExams,
+            _photo_path: pupil.photo, title: plan.title, exams: cardExams,
           });
         }
       }
+      const photoUrls = await Promise.all(cards.map((card: any) => signedStudentPhoto(admin, schoolId, card._photo_path)));
+      cards.forEach((card: any, index: number) => { card.photo_url = photoUrls[index]; delete card._photo_path; });
       return reply({ ok: true, plan: { id: plan.id, title: plan.title }, cards, card_count: cards.length });
     }
     if (action === "grade_options") {
