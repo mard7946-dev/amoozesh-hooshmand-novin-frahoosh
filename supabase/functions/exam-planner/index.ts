@@ -17,10 +17,60 @@ const deputyRoles = new Set(["deputy", "معاون", "معاونت", "executive"
   "معاون پرورشی", "معاونت اجرایی", "معاونت آموزشی", "معاونت پرورشی"]);
 const studentRoles = new Set(["student", "دانش آموز", "دانش‌آموز", "دانشآموز"]);
 function validDate(value: unknown) { const v = String(value ?? ""); if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return false; const d = new Date(v + "T00:00:00Z"); return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === v; }
+function normalizeNationalCode(value: unknown) {
+  const digits = String(value ?? "").replace(/[۰-۹]/g, d => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)))
+    .replace(/[٠-٩]/g, d => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)));
+  return digits.replace(/\D/g, "");
+}
+async function findSchoolStudentByNationalCode(admin: any, schoolId: string, rawCode: unknown) {
+  const code = normalizeNationalCode(rawCode);
+  if (!/^\d{10}$/.test(code)) throw new Error("کد ملی باید دقیقاً ۱۰ رقم باشد.");
+  const matches: any[] = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await admin.from("students")
+      .select("id,national_code,first_name,last_name,father_name,grade,class_name,photo")
+      .eq("tenant_school_id", schoolId).not("national_code", "is", null)
+      .order("id", { ascending: true }).range(from, from + 999);
+    if (error) throw error;
+    const batch = data ?? [];
+    matches.push(...batch.filter((student: any) => normalizeNationalCode(student.national_code) === code));
+    if (batch.length < 1000) break;
+  }
+  if (!matches.length) throw new Error("دانش‌آموزی با این کد ملی در پرونده‌های همین مدرسه پیدا نشد.");
+  if (matches.length > 1) throw new Error("این کد ملی در پرونده‌های مدرسه تکراری است؛ ابتدا اطلاعات پرونده‌ها را اصلاح کنید.");
+  return matches[0];
+}
+function decodePhoto(body: any) {
+  const mime = clean(body.content_type, 80).toLowerCase();
+  if (!["image/jpeg", "image/png", "image/webp"].includes(mime)) throw new Error("فقط تصویر JPG، PNG یا WEBP پذیرفته می‌شود.");
+  const raw = clean(body.base64, 7_100_000).replace(/^data:image\/[a-z0-9.+-]+;base64,/i, "");
+  if (!raw || raw.length > 7_000_000) throw new Error("حجم عکس باید حداکثر ۵ مگابایت باشد.");
+  const binary = atob(raw);
+  if (binary.length > 5 * 1024 * 1024) throw new Error("حجم عکس باید حداکثر ۵ مگابایت باشد.");
+  const bytes = Uint8Array.from(binary, character => character.charCodeAt(0));
+  const jpeg = bytes.length > 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+  const png = bytes.length > 8 && bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47;
+  const webp = bytes.length > 12 && String.fromCharCode(...bytes.slice(0, 4)) === "RIFF" && String.fromCharCode(...bytes.slice(8, 12)) === "WEBP";
+  if (!(mime === "image/jpeg" && jpeg) && !(mime === "image/png" && png) && !(mime === "image/webp" && webp)) {
+    throw new Error("محتوای فایل با قالب تصویر اعلام‌شده مطابقت ندارد.");
+  }
+  return { bytes, mime, extension: mime === "image/jpeg" ? "jpg" : mime === "image/png" ? "png" : "webp" };
+}
+async function signedStudentPhoto(admin: any, schoolId: string, path: unknown) {
+  const storedPath = clean(path, 500);
+  if (!storedPath || !storedPath.startsWith(schoolId + "/")) return null;
+  const { data, error } = await admin.storage.from("student-photos").createSignedUrl(storedPath, 3600);
+  if (error) {
+    console.error("student photo signed URL failed", error.message);
+    return null;
+  }
+  return data?.signedUrl ?? null;
+}
+
 async function getStudentsForGrade(admin: any, schoolId: string, grade: string) {
   const all: any[] = [];
   for (let from = 0; ; from += 1000) {
-    const { data, error } = await admin.from("students").select("id,class_name")
+    const { data, error } = await admin.from("students").select("id,first_name,last_name,father_name,national_code,grade,class_name,photo")
       .eq("tenant_school_id", schoolId).eq("grade", grade).order("id", { ascending: true }).range(from, from + 999);
     if (error) throw error;
     const batch = data ?? []; all.push(...batch);
@@ -127,11 +177,11 @@ Deno.serve(async (req: Request) => {
 
     if (action === "student_list") {
       if (!student) return reply({ message: "این بخش فقط برای دانش‌آموزان است." }, 403);
-      const nationalCode = clean(profile.national_code, 20);
+      const nationalCode = normalizeNationalCode(profile.national_code);
       if (!nationalCode) return reply({ message: "شناسهٔ دانش‌آموزی حساب پیدا نشد." }, 403);
-      const { data: pupil, error: pupilError } = await admin.from("students")
-        .select("id,grade,class_name").eq("tenant_school_id", schoolId).eq("national_code", nationalCode).maybeSingle();
-      if (pupilError || !pupil) return reply({ message: "پروندهٔ دانش‌آموز در این مدرسه پیدا نشد." }, 404);
+      let pupil: any;
+      try { pupil = await findSchoolStudentByNationalCode(admin, schoolId, profile.national_code); }
+      catch { return reply({ message: "پروندهٔ یکتای دانش‌آموز با کد ملی حساب در این مدرسه پیدا نشد." }, 404); }
       const { data: plans, error } = await admin.from("school_exam_plans").select("id,title,start_date,end_date,schedule,published_at")
         .eq("school_id", schoolId).eq("status", "published").order("published_at", { ascending: false }).limit(50);
       if (error) throw error;
@@ -139,16 +189,94 @@ Deno.serve(async (req: Request) => {
         .select("exam_name,seat_no").eq("tenant_school_id", schoolId).eq("student_id", pupil.id);
       if (seatError) throw seatError;
       const seatMap = new Map((seats ?? []).map((seat: any) => [seat.exam_name, seat.seat_no]));
-      const schedules = (plans ?? []).flatMap((p: any) => (Array.isArray(p.schedule) ? p.schedule : [])
-        .filter((item: any) => normalize(item.grade) === normalize(pupil.grade))
-        .map((item: any) => {
-          const examKey = p.id + "|" + clean(item.grade, 40) + "|" + clean(item.subject, 100) + "|" + clean(item.exam_date, 10);
-          return { ...item, seat_no: seatMap.get(examKey) ?? null, plan_id: p.id, plan_title: p.title, period_start: p.start_date, period_end: p.end_date };
-        }));
-      return reply({ ok: true, student: { grade: pupil.grade, class_name: pupil.class_name }, schedules });
+      const photoUrl = await signedStudentPhoto(admin, schoolId, pupil.photo);
+      const cards = (plans ?? []).map((plan: any) => {
+        const exams = (Array.isArray(plan.schedule) ? plan.schedule : [])
+          .filter((item: any) => normalize(item.grade) === normalize(pupil.grade))
+          .map((item: any) => {
+            const examKey = plan.id + "|" + clean(item.grade, 40) + "|" + clean(item.subject, 100) + "|" + clean(item.exam_date, 10);
+            return { ...item, seat_no: seatMap.get(examKey) ?? null };
+          });
+        return { title: plan.title, student: pupil, photo_url: photoUrl, exams };
+      }).filter((card: any) => card.exams.length);
+      if (cards.some((card: any) => card.exams.some((exam: any) => !exam.seat_no))) {
+        return reply({ message: "شمارهٔ صندلی یکی از آزمون‌های برنامه هنوز ثبت نشده است؛ کارت کامل قابل صدور نیست." }, 409);
+      }
+      const safePupil = { ...pupil }; delete safePupil.photo;
+      cards.forEach((card: any) => { card.student = safePupil; });
+      return reply({ ok: true, cards });
     }
 
     if (!manager && !deputy) return reply({ message: "فقط مدیر و معاونت مجاز به مدیریت برنامهٔ امتحانات هستند." }, 403);
+
+    if (action === "photo_upload") {
+      const nationalCode = clean(body.national_code, 30);
+      const pupil = await findSchoolStudentByNationalCode(admin, schoolId, nationalCode);
+      const photo = decodePhoto(body);
+      const path = schoolId + "/" + normalizeNationalCode(nationalCode) + "." + photo.extension;
+      const { error: uploadError } = await admin.storage.from("student-photos").upload(path, photo.bytes, {
+        contentType: photo.mime, cacheControl: "3600", upsert: true,
+      });
+      if (uploadError) throw uploadError;
+      const { error: updateError } = await admin.from("students").update({ photo: path })
+        .eq("id", pupil.id).eq("tenant_school_id", schoolId);
+      if (updateError) throw updateError;
+      return reply({ ok: true, student: { id: pupil.id, first_name: pupil.first_name, last_name: pupil.last_name, national_code: pupil.national_code }, path });
+    }
+
+    if (action === "photo_status") {
+      const counts = new Map<string, { total: number; with_photo: number }>();
+      for (let from = 0; ; from += 1000) {
+        const { data, error } = await admin.from("students").select("grade,photo")
+          .eq("tenant_school_id", schoolId).order("grade", { ascending: true }).range(from, from + 999);
+        if (error) throw error;
+        const batch = data ?? [];
+        for (const pupil of batch) {
+          const grade = clean(pupil.grade, 40) || "بدون پایه";
+          const entry = counts.get(grade) ?? { total: 0, with_photo: 0 };
+          entry.total++;
+          if (clean(pupil.photo, 500)) entry.with_photo++;
+          counts.set(grade, entry);
+        }
+        if (batch.length < 1000) break;
+      }
+      return reply({ ok: true, counts: [...counts.entries()].map(([grade, value]) => ({ grade, ...value, missing: value.total - value.with_photo })) });
+    }
+
+    if (action === "entry_cards") {
+      const id = clean(body.id, 64);
+      if (!id) return reply({ message: "شناسهٔ برنامه مشخص نیست." }, 400);
+      const { data: plan, error: planError } = await admin.from("school_exam_plans")
+        .select("id,title,grade_plans,schedule,status").eq("id", id).eq("school_id", schoolId).maybeSingle();
+      if (planError) throw planError;
+      if (!plan || plan.status !== "published") return reply({ message: "کارت فقط برای برنامهٔ منتشرشده صادر می‌شود." }, 409);
+      const { data: seats, error: seatError } = await admin.from("exam_seats")
+        .select("student_id,exam_name,seat_no").eq("tenant_school_id", schoolId).like("exam_name", id + "|%");
+      if (seatError) throw seatError;
+      const seatMap = new Map((seats ?? []).map((seat: any) => [String(seat.student_id) + "|" + seat.exam_name, seat.seat_no]));
+      const cards: any[] = [];
+      const grades = Array.isArray(plan.grade_plans) ? plan.grade_plans : [];
+      for (const gradePlan of grades) {
+        const grade = clean(gradePlan.grade, 40);
+        const pupils = await getStudentsForGrade(admin, schoolId, grade);
+        const exams = (Array.isArray(plan.schedule) ? plan.schedule : []).filter((item: any) => normalize(item.grade) === normalize(grade));
+        for (const pupil of pupils) {
+          const cardExams = exams.map((item: any) => {
+            const examKey = id + "|" + clean(item.grade, 40) + "|" + clean(item.subject, 100) + "|" + clean(item.exam_date, 10);
+            return { ...item, seat_no: seatMap.get(String(pupil.id) + "|" + examKey) ?? null };
+          });
+          if (cardExams.some((exam: any) => !exam.seat_no)) throw new Error("شمارهٔ صندلی یکی از آزمون‌های پایه " + grade + " برای همهٔ دانش‌آموزان ثبت نشده است.");
+          cards.push({
+            student: { id: pupil.id, first_name: pupil.first_name, last_name: pupil.last_name, father_name: pupil.father_name,
+              national_code: pupil.national_code, grade: pupil.grade, class_name: pupil.class_name },
+            _photo_path: pupil.photo, title: plan.title, exams: cardExams,
+          });
+        }
+      }
+      const photoUrls = await Promise.all(cards.map((card: any) => signedStudentPhoto(admin, schoolId, card._photo_path)));
+      cards.forEach((card: any, index: number) => { card.photo_url = photoUrls[index]; delete card._photo_path; });
+      return reply({ ok: true, plan: { id: plan.id, title: plan.title }, cards, card_count: cards.length });
+    }
     if (action === "grade_options") {
       const found = new Set<string>();
       const grades: string[] = [];
