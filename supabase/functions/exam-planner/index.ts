@@ -29,78 +29,69 @@ async function getStudentsForGrade(admin: any, schoolId: string, grade: string) 
   return all;
 }
 function validatePlan(body: any) {
-  const title = clean(body.title, 160), start = clean(body.start_date, 10), end = clean(body.end_date, 10);
-  if (title.length < 2 || !validDate(start) || !validDate(end) || end < start) throw new Error("عنوان و بازهٔ زمانی معتبر وارد کنید.");
-  if (!Array.isArray(body.allowed_weekdays) || !body.allowed_weekdays.length ||
-      body.allowed_weekdays.some((d: unknown) => !Number.isInteger(d) || Number(d) < 0 || Number(d) > 6)) {
-    throw new Error("روزهای مجاز امتحان را مشخص کنید.");
-  }
-  if (!Array.isArray(body.holidays) || body.holidays.some((d: unknown) => !validDate(d) || String(d) < start || String(d) > end)) {
-    throw new Error("تاریخ تعطیلی باید معتبر و داخل بازهٔ امتحانات باشد.");
-  }
+  const title = clean(body.title, 160);
+  if (title.length < 2) throw new Error("عنوان دوره امتحانی را وارد کنید.");
   if (!Array.isArray(body.grade_plans) || body.grade_plans.length < 1 || body.grade_plans.length > 20) {
-    throw new Error("حداقل یک پایه تعریف کنید.");
+    throw new Error("حداقل یک پایه و فهرست دروس آن را تعریف کنید.");
   }
-  if (!Array.isArray(body.schedule) || body.schedule.length > 500) throw new Error("برنامهٔ تولیدشده معتبر نیست.");
-  const grades = new Set<string>();
+  const grades = new Map<string, Set<string>>();
   for (const grade of body.grade_plans) {
     const name = clean(grade.grade, 40);
-    if (!name || grades.has(name) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(clean(grade.start_time, 5)) ||
-        !/^([01]\d|2[0-3]):[0-5]\d$/.test(clean(grade.end_time, 5)) ||
-        grade.end_time <= grade.start_time || !Array.isArray(grade.subjects) || grade.subjects.length < 1 || grade.subjects.length > 80) {
-      throw new Error("اطلاعات پایه، ساعت یا فهرست درس‌ها کامل و معتبر نیست.");
+    if (!name || grades.has(name) || !Array.isArray(grade.subjects) || grade.subjects.length < 1 || grade.subjects.length > 80) {
+      throw new Error("نام پایه‌ها باید یکتا باشد و فهرست دروس هر پایه کامل وارد شود.");
     }
-    grades.add(name);
     const subjects = new Set<string>();
     for (const subject of grade.subjects) {
       const label = clean(subject.subject, 100);
-      if (!label || subjects.has(label)) {
-        throw new Error("نام درس‌ها باید کامل و یکتا باشند.");
-      }
-      const gapDays = subject.gap_days === undefined ? 1 : Number(subject.gap_days);
-      const duration = subject.duration_minutes === undefined ? 90 : Number(subject.duration_minutes);
-      if (!Number.isInteger(gapDays) || gapDays < 0 || gapDays > 30) throw new Error("فاصلهٔ روز هر درس باید عددی صحیح بین صفر تا ۳۰ باشد.");
-      if (!Number.isInteger(duration) || duration < 1 || duration > 360 || String(subject.budget ?? "").length > 240) throw new Error("مدت یا بودجه‌بندی یکی از درس‌ها معتبر نیست.");
+      if (!label || subjects.has(label)) throw new Error("نام درس‌های هر پایه باید کامل و یکتا باشد.");
       subjects.add(label);
     }
+    grades.set(name, subjects);
   }
-  const seen = new Set<string>(), gradeDays = new Set<string>();
+  if (!Array.isArray(body.schedule) || body.schedule.length < 1 || body.schedule.length > 500) {
+    throw new Error("حداقل یک ردیف برنامه امتحانی وارد کنید.");
+  }
+  const seenSubjects = new Set<string>();
+  const examsByGradeDate = new Map<string, any[]>();
+  const dates: string[] = [];
+  const weekdays = new Set<number>();
   for (const item of body.schedule) {
-    const grade = clean(item.grade, 40), subject = clean(item.subject, 100), date = clean(item.exam_date, 10);
-    const key = grade + "|" + subject, dayKey = grade + "|" + date;
-    const settings = body.grade_plans.find((g: any) => clean(g.grade, 40) === grade);
-    const declared = settings?.subjects?.find((s: any) => clean(s.subject, 100) === subject);
-    if (!grades.has(grade) || !validDate(date) || date < start || date > end ||
-        seen.has(key) || gradeDays.has(dayKey) || !declared ||
-        Number(item.gap_days ?? declared.gap_days ?? 1) !== Number(declared.gap_days ?? 1) ||
-        Number(item.duration_minutes ?? declared.duration_minutes ?? 90) !== Number(declared.duration_minutes ?? 90) ||
-        clean(item.budget, 240) !== clean(declared.budget, 240)) {
-      throw new Error("یکی از ردیف‌های برنامهٔ امتحانی نامعتبر، تکراری یا ناسازگار با فهرست درس‌ها است.");
+    const grade = clean(item.grade, 40);
+    const subject = clean(item.subject, 100);
+    const date = clean(item.exam_date, 10);
+    const startTime = clean(item.start_time, 5);
+    const endTime = clean(item.end_time, 5);
+    const duration = Number(item.duration_minutes);
+    const allowedSubjects = grades.get(grade);
+    const day = validDate(date) ? new Date(date + "T12:00:00Z").getUTCDay() : -1;
+    const suppliedDay = item.weekday === undefined || item.weekday === null || item.weekday === "" ? day : Number(item.weekday);
+    const startMinutes = /^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/.test(startTime) ? Number(startTime.slice(0, 2)) * 60 + Number(startTime.slice(3, 5)) : -1;
+    const endMinutes = /^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/.test(endTime) ? Number(endTime.slice(0, 2)) * 60 + Number(endTime.slice(3, 5)) : -1;
+    const subjectKey = grade + "|" + subject;
+    if (!allowedSubjects || !allowedSubjects.has(subject) || !validDate(date) ||
+        !Number.isInteger(suppliedDay) || suppliedDay < 0 || suppliedDay > 6 || suppliedDay !== day ||
+        seenSubjects.has(subjectKey) || startMinutes < 0 || endMinutes <= startMinutes ||
+        endMinutes - startMinutes !== duration || duration < 1 || duration > 360) {
+      throw new Error("یکی از ردیف‌ها ناقص است یا روز، تاریخ، درس و ساعت آن با هم مطابقت ندارند.");
     }
-    seen.add(key);
-    gradeDays.add(dayKey);
-    if (body.holidays.includes(date) || !body.allowed_weekdays.includes(new Date(date + "T12:00:00Z").getUTCDay())) {
-      throw new Error("برنامه شامل تاریخ تعطیل یا روز غیرمجاز است.");
-    }
-    if (!settings || clean(item.start_time, 5) !== clean(settings.start_time, 5) ||
-        clean(item.end_time, 5) !== clean(settings.end_time, 5)) {
-      throw new Error("ساعت یکی از امتحان‌ها با تنظیم ساعت پایه مطابقت ندارد.");
+    seenSubjects.add(subjectKey);
+    dates.push(date);
+    weekdays.add(day);
+    const dateKey = grade + "|" + date;
+    const dayExams = examsByGradeDate.get(dateKey) ?? [];
+    dayExams.push({ startMinutes, endMinutes, subject });
+    examsByGradeDate.set(dateKey, dayExams);
+  }
+  for (const [key, exams] of examsByGradeDate) {
+    exams.sort((a, b) => a.startMinutes - b.startMinutes);
+    for (let i = 1; i < exams.length; i++) {
+      if (exams[i].startMinutes < exams[i - 1].endMinutes) {
+        throw new Error("ساعت آزمون‌های یک پایه در یک روز با هم تداخل دارد: " + key.split("|")[0]);
+      }
     }
   }
-  const expected = body.grade_plans.reduce((n: number, g: any) => n + g.subjects.length, 0);
-  if (body.schedule.length !== expected) throw new Error("تعداد درس‌های برنامه با فهرست درس‌های پایه‌ها برابر نیست.");
-  for (const grade of body.grade_plans) {
-    const ordered = body.schedule.filter((item: any) => clean(item.grade, 40) === clean(grade.grade, 40))
-      .sort((a: any, b: any) => clean(a.exam_date, 10).localeCompare(clean(b.exam_date, 10)));
-    for (let i = 1; i < ordered.length; i++) {
-      const current = grade.subjects.find((s: any) => clean(s.subject, 100) === clean(ordered[i].subject, 100));
-      const gap = Number(current?.gap_days ?? 1);
-      const daysBetween = Math.round((Date.parse(ordered[i].exam_date + "T12:00:00Z") - Date.parse(ordered[i - 1].exam_date + "T12:00:00Z")) / 86400000);
-      const restDays = Math.max(0, daysBetween - 1);
-      if (restDays < gap) throw new Error("فاصلهٔ تعیین‌شده از امتحان قبلی در پایه " + clean(grade.grade, 40) + " رعایت نشده است.");
-    }
-  }
-  return { title, start, end };
+  dates.sort();
+  return { title, start: dates[0], end: dates[dates.length - 1], weekdays: [...weekdays] };
 }
 
 Deno.serve(async (req: Request) => {
@@ -159,6 +150,22 @@ Deno.serve(async (req: Request) => {
     }
 
     if (!manager && !deputy) return reply({ message: "فقط مدیر و معاونت مجاز به مدیریت برنامهٔ امتحانات هستند." }, 403);
+    if (action === "grade_options") {
+      const found = new Set<string>();
+      const grades: string[] = [];
+      for (let from = 0; ; from += 1000) {
+        const { data, error } = await admin.from("students").select("grade")
+          .eq("tenant_school_id", schoolId).order("grade", { ascending: true }).range(from, from + 999);
+        if (error) throw error;
+        const batch = data ?? [];
+        for (const pupil of batch) {
+          const grade = clean(pupil.grade, 40);
+          if (grade && !found.has(grade)) { found.add(grade); grades.push(grade); }
+        }
+        if (batch.length < 1000) break;
+      }
+      return reply({ ok: true, grades });
+    }
     if (action === "grade_counts") {
       if (!Array.isArray(body.grades) || !body.grades.length || body.grades.length > 20) return reply({ message: "فهرست پایه‌ها معتبر نیست." }, 400);
       const unique: string[] = [];
@@ -192,7 +199,7 @@ Deno.serve(async (req: Request) => {
         if (existing.status !== "draft") return reply({ message: "برنامهٔ منتشرشده قفل است و بدون فرایند اصلاح مدیر تغییر نمی‌کند." }, 409);
         const { data, error } = await admin.from("school_exam_plans").update({
           title: validated.title, start_date: validated.start, end_date: validated.end,
-          allowed_weekdays: body.allowed_weekdays, holidays: body.holidays,
+          allowed_weekdays: validated.weekdays, holidays: [],
           grade_plans: body.grade_plans, schedule: body.schedule, updated_at: new Date().toISOString(),
         }).eq("id", id).eq("school_id", schoolId).eq("status", "draft")
           .select("id,title,status,updated_at").single();
@@ -201,7 +208,7 @@ Deno.serve(async (req: Request) => {
       }
       const { data, error } = await admin.from("school_exam_plans").insert({
         school_id: schoolId, title: validated.title, start_date: validated.start, end_date: validated.end,
-        allowed_weekdays: body.allowed_weekdays, holidays: body.holidays,
+        allowed_weekdays: validated.weekdays, holidays: [],
         grade_plans: body.grade_plans, schedule: body.schedule, status: "draft", created_by: auth.user.id,
       }).select("id,title,status,updated_at").single();
       if (error) throw error;
