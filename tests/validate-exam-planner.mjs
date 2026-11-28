@@ -24,6 +24,8 @@ assert.ok(api.includes(".range(from, from + 999)"), "School rosters must be pagi
 assert.ok(api.includes("seatMap.get(examKey)") && api.includes('.eq("student_id", pupil.id)'), "Student endpoint must retrieve only that student's exam seat assignments");
 assert.ok(page.includes('role==="student"') && page.includes('action:"student_list"'), "Student view must load only published grade schedules");
 assert.ok(api.includes('if (!manager && !deputy)') && api.includes("انتشار نهایی فقط با تأیید مدیر"), "Only managers and deputies may manage; only manager may publish");
+assert.ok(page.includes('id="editPublished"') && page.includes('action:"reopen"') && api.includes('action === "reopen"'), "Managers must be able to reopen a published plan for controlled editing");
+assert.ok(api.includes('status: "editing"') && api.includes('status: "draft", published_at: null, published_by: null') && api.includes('.like("exam_name", id + "|%")'), "Reopening must hide the plan from students, clear only its school-scoped seat assignments, and return it to draft for republishing");
 assert.ok(api.includes('.eq("school_id", schoolId)') && api.includes('.eq("tenant_school_id", schoolId)'), "All planner and student queries must be school-scoped");
 assert.ok(api.includes('.eq("status", "published")'), "Student endpoint must return published plans only");
 assert.ok(migration.includes("enable row level security") && migration.includes("revoke all on public.school_exam_plans from anon, authenticated"), "Planner table must remain protected by RLS");
