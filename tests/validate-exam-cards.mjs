@@ -18,7 +18,7 @@ assert.ok(cardApi.includes('.eq("tenant_school_id", schoolId)') && cardApi.inclu
 assert.ok(cardApi.includes('String(selectedPlan.id) + "|"') && cardApi.includes("seatAssignments"), "Seat numbers must be linked by plan, exam, and student");
 assert.ok(planner.includes("class=\"row-start\"") && planner.includes("class=\"row-end\"") && planner.includes("durationFor(row)"), "Planner must capture start/end and calculate duration per exam");
 assert.ok(planner.includes("class=\"row-subject\"") && planner.includes("refreshSubjectOptions"), "Exam subjects must be selected from each grade's configured subject catalog");
-assert.ok(plannerApi.includes("duration_minutes") && plannerApi.includes("endMinutes - startMinutes !== duration"), "Server must validate each exam duration against its start and end time");
+assert.ok(plannerApi.includes("duration_minutes") && plannerApi.includes("Number.isInteger(duration)") && !plannerApi.includes("endMinutes - startMinutes !== duration") && planner.includes('class="row-duration"'), "Server and planner must validate independently editable duration while preserving the exam time window");
 assert.ok(plannerApi.includes("crypto.getRandomValues") && plannerApi.includes("exam_seats"), "Card generation must allocate randomized exam seat numbers");
 assert.ok(publish.includes("'exam-entry-cards.html'") && publish.includes("'exam-planner.html'"), "GitHub Pages must publish both updated pages");
 
