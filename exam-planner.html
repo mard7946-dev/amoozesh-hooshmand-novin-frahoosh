@@ -130,6 +130,10 @@ function renderEntryCards(cards,title){
   (cards||[]).forEach((card,index)=>{
     const pupil=card.student||{}, exams=[...(card.exams||[])].sort((a,b)=>a.exam_date.localeCompare(b.exam_date)||String(a.start_time).localeCompare(String(b.start_time)));
     allExams.push(...exams.map(exam=>({...exam,grade:pupil.grade,student_name:[pupil.first_name,pupil.last_name].filter(Boolean).join(" ")})));
+    const examTitle=String(card.title||title||"دوره امتحانی");
+    const yearMatch=examTitle.match(/(?:۱۴|14)\\d{2}\\s*[-–]\\s*(?:۱۴|14)\\d{2}/);
+    const academicYear=yearMatch?fa(yearMatch[0]):"—";
+    const examType=card.exam_type||card.examType||"امتحانات مدرسه";
     const photo=card.photo_url
       ? '<img class="entry-card-photo" src="'+esc(card.photo_url)+'" alt="عکس دانش‌آموز" loading="eager" decoding="sync">'
       : '<div class="entry-card-no-photo">عکس دانش‌آموز<br>ثبت نشده است</div>';
@@ -141,7 +145,7 @@ function renderEntryCards(cards,title){
       '<div class="entry-card-head">'+
         '<img class="entry-card-logo" src="assets/school-logo.svg" alt="نشان مدرسه">'+
         '<div class="entry-card-brand"><div class="entry-card-school">مدیریت آموزش و پرورش شهرستان قدس</div><div class="entry-card-school">دبیرستان سردار شهید حاجی‌زاده ۲</div><div class="entry-card-slogan">سامانه هوشمند، مدرسه یکپارچه، دانش‌آموز خلاق</div></div>'+
-        '<div class="entry-card-titlebox"><div class="entry-card-title">کارت ورود به جلسه</div><div class="entry-card-subtitle">'+esc(card.title||title||"دوره امتحانی")+'</div></div>'+
+        '<div class="entry-card-titlebox"><div class="entry-card-title">کارت ورود به جلسه</div><div class="entry-card-subtitle">'+esc(fa(card.title||title||"دوره امتحانی"))+'</div></div>'+
       '</div>'+
       '<div class="entry-card-identity"><div class="entry-card-info">'+
         '<div><small>نام و نام خانوادگی</small><strong>'+esc([pupil.first_name,pupil.last_name].filter(Boolean).join(" ")||"—")+'</strong></div>'+
@@ -150,6 +154,8 @@ function renderEntryCards(cards,title){
         '<div><small>کلاس</small><strong>'+esc(pupil.class_name||"—")+'</strong></div>'+
         '<div><small>کد ملی</small><strong>'+esc(fa(pupil.national_code||"—"))+'</strong></div>'+
         '<div><small>تعداد آزمون‌های این دوره</small><strong>'+fa(exams.length)+" آزمون</strong></div>"+
+        '<div><small>نوع امتحان</small><strong>'+esc(fa(examType))+'</strong></div>'+
+        '<div><small>سال تحصیلی</small><strong>'+esc(academicYear)+'</strong></div>'+
       '</div>'+photo+'</div>'+
       '<div class="entry-card-section-title">برنامه اختصاصی آزمون‌ها</div>'+
       '<table><colgroup><col style="width:6%"><col style="width:11%"><col style="width:14%"><col style="width:25%"><col style="width:12%"><col style="width:15%"><col style="width:17%"></colgroup><thead><tr><th>ردیف</th><th>روز</th><th>تاریخ</th><th>درس</th><th>شروع</th><th>مدت</th><th>شماره صندلی</th></tr></thead><tbody>'+rows+'</tbody></table>'+
