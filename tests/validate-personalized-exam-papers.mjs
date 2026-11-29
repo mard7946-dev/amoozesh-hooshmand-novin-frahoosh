@@ -68,3 +68,7 @@ assert.ok(page.includes("trimTopWhitespace(pages[0])") && page.includes("trimTop
 
 assert.ok(page.includes(".paper-header{flex:0 0 auto;width:100%;margin:0") && page.includes(".paper-content{flex:1;min-height:0;width:100%;margin:0") && page.includes("border-top:0"), "Header and question image must share identical outer width and meet without a separator gap");
 assert.ok(page.includes("counts[x]>=minHits") && page.includes("cropWidth=right-left+1"), "First question page must be cropped to detected table side borders when present");
+
+assert.ok(page.includes(".paper-header{flex:0 0 auto;width:100%;margin:0") && page.includes("border:1.6px solid #000;border-bottom:0"), "Header outline must print in thick black");
+assert.ok(page.includes(".paper-student{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))") && page.includes("border:1.6px solid #000;border-radius:1.5mm") && page.includes("border-left:1.4px solid #000"), "Student detail box and separators must use thick black lines");
+assert.ok(page.includes(".paper-content{flex:1;min-height:0;width:100%;margin:0") && page.includes("border:1.6px solid #000;border-top:0"), "Question table outer frame must use thick black lines and meet header edge");
