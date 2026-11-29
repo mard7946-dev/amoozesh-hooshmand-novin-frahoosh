@@ -20,7 +20,6 @@ export function normalizeClassMatch(value) {
   return String(value ?? "")
     .normalize("NFKC")
     .replace(/[\u200c\u200d\u200e\u200f\u202a-\u202e\u0640]/g, "")
-    .replace(/جایگزین‌نشده/g, "")
     .replace(/[يى]/g, "ی")
     .replace(/ك/g, "ک")
     .replace(/[۰-۹]/g, digit => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit)))
