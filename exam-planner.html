@@ -250,92 +250,87 @@
 }
 
 
-/* Final layout for the exact markup emitted by renderEntryCards(). */
+/* Print-safe full-page student cards: one complete card on each A4 sheet. */
+.entry-print-page{
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr)!important;
+  grid-template-rows:minmax(0,1fr)!important;
+  width:196mm!important;height:283mm!important;
+  margin:0 auto 0!important;padding:0!important;gap:0!important;
+  overflow:hidden!important;break-after:page!important;page-break-after:always!important;
+}
+.entry-print-page:last-child{break-after:auto!important;page-break-after:auto!important}
 .entry-card{
   display:grid!important;
-  grid-template-rows:12fr 17fr 39fr 26fr 6fr!important;
-  gap:1mm!important;
-  min-height:0!important;
-  overflow:hidden!important;
+  grid-template-columns:minmax(0,1fr)!important;
+  grid-template-rows:9fr 14fr 37fr 34fr 6fr!important;
+  gap:1mm!important;padding:3mm!important;
+  width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;
+  overflow:hidden!important;box-sizing:border-box!important;
+  break-inside:avoid!important;page-break-inside:avoid!important;
 }
 .entry-hero,.entry-profile,.entry-table-wrap,.entry-rules-panel,.entry-footer{
-  min-height:0!important;
-  flex:none!important;
+  min-width:0!important;min-height:0!important;flex:none!important;
 }
-.entry-hero{grid-row:1;display:grid;grid-template-columns:minmax(0,1fr) 20%;overflow:hidden}
+.entry-hero{grid-row:1;display:grid!important;grid-template-columns:minmax(0,1fr) 20%!important;overflow:hidden!important}
 .entry-hero-photo{display:none!important}
 .entry-profile{
-  grid-row:2;
-  display:grid!important;
+  grid-row:2;display:grid!important;
   grid-template-columns:14% 25% minmax(0,1fr)!important;
-  gap:1.5mm!important;
-  padding:1.5mm 2mm!important;
-  overflow:hidden;
+  gap:1.5mm!important;padding:1.5mm 2mm!important;overflow:hidden!important;
 }
-.entry-student-photo{min-width:0;min-height:0;display:grid;place-items:center}
+.entry-student-photo{min-width:0;min-height:0;display:grid;place-items:center;overflow:hidden}
 .entry-card-photo,.entry-card-no-photo{
-  display:grid;
-  width:min(100%,24mm)!important;height:min(100%,34mm)!important;min-height:0!important;max-height:34mm!important;
-  aspect-ratio:3/4;object-fit:cover;border:1px solid #c6a45c;border-radius:2mm;justify-self:center;align-self:center;
+  display:grid!important;width:min(100%,24mm)!important;height:min(100%,34mm)!important;
+  min-height:0!important;max-height:34mm!important;aspect-ratio:3/4!important;
+  object-fit:cover!important;border:1px solid #c6a45c!important;border-radius:2mm!important;
+  justify-self:center!important;align-self:center!important;
 }
 .entry-dates{min-width:0;display:flex;flex-direction:column;justify-content:space-evenly;gap:1mm;padding:1mm}
-.entry-student-meta{display:grid!important;grid-template-columns:1fr 1fr;gap:1.2mm!important;align-content:center;min-width:0}
+.entry-student-meta{display:grid!important;grid-template-columns:1fr 1fr!important;gap:1.2mm!important;align-content:center;min-width:0}
 .entry-student-meta div{min-width:0;padding:1.4mm!important;border:1px solid #d5deea;border-radius:1.5mm;background:#fff}
 .entry-student-meta small{font-size:clamp(10px,1.1vw,14px)!important;font-weight:900}
 .entry-student-meta strong{font-size:clamp(13px,1.5vw,19px)!important;line-height:1.35!important}
-.entry-table-wrap{
-  grid-row:3;display:flex!important;flex-direction:column;min-height:0;overflow:hidden;
-}
-.entry-card-table{
-  width:100%;height:100%!important;min-height:0;flex:1 1 0;
-  table-layout:fixed;border-collapse:collapse;
-}
+.entry-table-wrap{grid-row:3;display:flex!important;flex-direction:column!important;min-height:0!important;overflow:hidden!important}
+.entry-card-table{width:100%!important;height:100%!important;min-height:0!important;flex:1 1 0!important;table-layout:fixed!important;border-collapse:collapse!important}
 .entry-card-table thead{display:table-header-group}
 .entry-card-table tbody{display:table-row-group}
-.entry-card-table tr{break-inside:avoid;page-break-inside:avoid}
+.entry-card-table tr{break-inside:avoid!important;page-break-inside:avoid!important}
 .entry-card-table th,.entry-card-table td{padding:.55mm .3mm!important;line-height:1.12!important}
 .entry-rules-panel{
-  grid-row:4;display:flex!important;flex-direction:column;overflow:hidden!important;
-  flex:1 1 auto!important;min-height:0!important;
+  grid-row:4;display:flex!important;flex-direction:column!important;
+  min-height:0!important;overflow:hidden!important;flex:1 1 auto!important;
 }
 .entry-rules-title{flex:0 0 auto!important}
 .entry-rules{
-  flex:1 1 auto!important;min-height:0!important;display:grid!important;
-  grid-template-columns:1fr 1fr!important;grid-template-rows:repeat(6,minmax(0,1fr));
-  grid-auto-flow:row;gap:.5mm 2mm;padding:1mm 2mm!important;margin:0!important;
+  display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;
+  grid-template-rows:repeat(6,minmax(0,1fr))!important;grid-auto-flow:row!important;
+  flex:1 1 auto!important;min-height:0!important;min-width:0!important;
+  gap:.7mm 2mm!important;padding:1mm 2mm!important;margin:0!important;
+  list-style:none!important;overflow:hidden!important;
 }
 .entry-rules li{
-  display:flex!important;align-items:center;min-height:0!important;overflow:visible!important;
-  font-size:clamp(8px,.82vw,11px)!important;line-height:1.22!important;padding:.35mm 4.5mm .35mm 0!important;
+  display:flex!important;align-items:center!important;min-width:0!important;min-height:0!important;
+  overflow:visible!important;font-size:clamp(8px,.82vw,11px)!important;
+  line-height:1.2!important;padding:.35mm 4.5mm .35mm 0!important;
+  overflow-wrap:anywhere!important;
 }
-.entry-rules li:before{width:3.2mm;height:3.2mm;font-size:8px}
-.entry-footer{grid-row:5;display:grid;grid-template-columns:1.2fr 1.3fr 1fr;align-items:center;padding:1mm 2mm;font-size:clamp(8px,.9vw,12px)}
-.entry-print-page.cards-2 .entry-card{grid-template-rows:10fr 15fr 42fr 27fr 6fr!important}
-.entry-print-page.cards-2 .entry-profile{grid-template-columns:14% 25% minmax(0,1fr)!important}
-.entry-print-page.cards-2 .entry-card-photo,.entry-print-page.cards-2 .entry-card-no-photo{width:min(100%,18mm)!important;height:min(100%,25mm)!important;max-height:25mm!important}
-.entry-print-page.cards-2 .entry-student-meta small{font-size:8px!important}
-.entry-print-page.cards-2 .entry-student-meta strong{font-size:10px!important}
-.entry-print-page.cards-2 .entry-card-table th,.entry-print-page.cards-2 .entry-card-table td{font-size:6.5px;padding:.25mm .15mm!important}
-.entry-print-page.cards-2 .entry-rules{grid-template-rows:repeat(6,minmax(0,1fr))}
-.entry-print-page.cards-2 .entry-rules li{font-size:6px!important;line-height:1.08!important;padding:.15mm 3.4mm .15mm 0!important}
-.entry-print-page.cards-3 .entry-card{grid-template-rows:9fr 15fr 42fr 28fr 6fr!important;gap:.5mm!important;padding:1.3mm}
-.entry-print-page.cards-3 .entry-profile{grid-template-columns:14% 23% minmax(0,1fr)!important;gap:.6mm!important;padding:.6mm!important}
-.entry-print-page.cards-3 .entry-card-photo,.entry-print-page.cards-3 .entry-card-no-photo{width:min(100%,12mm)!important;height:min(100%,18mm)!important;max-height:18mm!important}
-.entry-print-page.cards-3 .entry-student-meta small{font-size:5px!important}
-.entry-print-page.cards-3 .entry-student-meta strong{font-size:6px!important}
-.entry-print-page.cards-3 .entry-card-table th,.entry-print-page.cards-3 .entry-card-table td{font-size:4px;padding:.08mm .05mm!important;line-height:1.02!important}
-.entry-print-page.cards-3 .entry-rules{grid-template-rows:repeat(6,minmax(0,1fr))}
-.entry-print-page.cards-3 .entry-rules li{font-size:3.5px!important;line-height:1.02!important;padding:0 2.5mm 0 0!important}
-.entry-print-page.cards-3 .entry-rules li:before{width:1.8mm;height:1.8mm;font-size:3px}
-.entry-print-page.cards-4 .entry-card{grid-template-rows:8fr 14fr 42fr 30fr 6fr!important;gap:.25mm!important;padding:.7mm}
-.entry-print-page.cards-4 .entry-profile{grid-template-columns:14% 22% minmax(0,1fr)!important;gap:.3mm!important;padding:.3mm!important}
-.entry-print-page.cards-4 .entry-card-photo,.entry-print-page.cards-4 .entry-card-no-photo{width:min(100%,8mm)!important;height:min(100%,12mm)!important;max-height:12mm!important}
-.entry-print-page.cards-4 .entry-student-meta small{font-size:3px!important}
-.entry-print-page.cards-4 .entry-student-meta strong{font-size:4px!important}
-.entry-print-page.cards-4 .entry-card-table th,.entry-print-page.cards-4 .entry-card-table td{font-size:2.8px;padding:0!important;line-height:1!important}
-.entry-print-page.cards-4 .entry-rules{grid-template-rows:repeat(6,minmax(0,1fr))}
-.entry-print-page.cards-4 .entry-rules li{font-size:2.5px!important;line-height:1!important;padding:0 1.7mm 0 0!important}
-.entry-print-page.cards-4 .entry-rules li:before{width:1.2mm;height:1.2mm;font-size:2px}
+.entry-rules li:before{width:3.2mm!important;height:3.2mm!important;font-size:8px!important}
+.entry-footer{grid-row:5;display:grid!important;grid-template-columns:1.2fr 1.3fr 1fr!important;align-items:center!important;padding:1mm 2mm!important;font-size:clamp(8px,.9vw,12px)!important}
+@media print{
+ @page{size:A4 portrait;margin:7mm}
+ html,body{width:210mm!important;min-width:210mm!important;margin:0!important;padding:0!important;background:#fff!important}
+ body{print-color-adjust:exact!important;-webkit-print-color-adjust:exact!important}
+ main{max-width:none!important;margin:0!important;padding:0!important}
+ #schedulePanel{border:0!important;padding:0!important;margin:0!important;background:#fff!important}
+ #schedulePanel>.grade-head{display:none!important}
+ #scheduleOutput{display:block!important}
+ .entry-cards-grid{display:block!important;margin:0!important;padding:0!important}
+ .entry-print-page{width:196mm!important;height:283mm!important;margin:0!important;overflow:hidden!important;break-after:page!important;page-break-after:always!important}
+ .entry-print-page:last-child{break-after:auto!important;page-break-after:auto!important}
+ .entry-card{width:196mm!important;height:283mm!important;box-shadow:none!important;print-color-adjust:exact!important;-webkit-print-color-adjust:exact!important}
+ .no-print,#editor,#status,#savedPanel{display:none!important}
+}
 </style>
 </head>
 <body><main>
@@ -375,7 +370,7 @@
 </section>
 <section id="savedPanel" class="panel no-print" hidden><h2>پیش‌نویس‌ها و برنامه‌های قبلی</h2><div class="grid"><div class="field"><label for="savedPlans">انتخاب برنامه</label><select id="savedPlans"><option value="">انتخاب کنید…</option></select></div><div class="field" style="align-content:end"><div class="actions"><button class="btn" id="loadPlan" type="button">بارگذاری برنامه</button><button class="btn gold" id="editPublished" type="button" hidden>ویرایش برنامه منتشرشده</button></div></div></div></section>
 <section id="schedulePanel" class="panel" hidden>
-<div class="grade-head"><div><h2 id="scheduleTitle">پیش‌نمایش برنامه</h2><div class="muted" id="scheduleMeta"></div></div><div class="actions no-print"><label class="field print-setting" for="cardsPerPage">تعداد کارت در هر برگ A4<select id="cardsPerPage"><option value="1">یک کارت</option><option value="2" selected>دو کارت</option><option value="3">سه کارت</option><option value="4">چهار کارت</option></select></label><button class="btn" id="csv" type="button">دریافت Excel (CSV)</button><button class="btn" id="print" type="button">چاپ / ذخیره PDF</button></div></div>
+<div class="grade-head"><div><h2 id="scheduleTitle">پیش‌نمایش برنامه</h2><div class="muted" id="scheduleMeta"></div></div><div class="actions no-print"><label class="field print-setting" for="cardsPerPage">چیدمان چاپ<select id="cardsPerPage"><option value="1" selected>یک کارت کامل در هر برگ A4</option></select></label><button class="btn" id="csv" type="button">دریافت Excel (CSV)</button><button class="btn" id="print" type="button">چاپ / ذخیره PDF</button></div></div>
 <div id="scheduleOutput"></div>
 </section>
 </main>
@@ -412,7 +407,7 @@ function renderSchedule(schedule,title,meta){currentSchedule=schedule;$("schedul
 function renderEntryCards(cards,title){
   currentEntryCards=Array.isArray(cards)?cards:[];
   currentEntryTitle=title||"";
-  const pageSize=Math.min(4,Math.max(1,Number($("cardsPerPage")?.value||2)));
+  const pageSize=1; // هر کارت یک برگ مستقل؛ جلوگیری از نصف‌شدن سربرگ و آیین‌نامه در چاپ
   const grid=document.createElement("div");grid.className="entry-cards-grid";
   const allExams=[];
   const rules=[
