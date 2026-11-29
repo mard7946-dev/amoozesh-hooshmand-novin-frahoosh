@@ -61,3 +61,7 @@ assert.ok(api.includes('import { findScheduledTeacher } from "../_shared/schedul
 assert.ok(api.includes('.select("class_name,subject,teacher_name").eq("tenant_school_id", schoolId)'), "Teacher lookup must remain restricted to the active school");
 
 console.log("Personalized exam paper and normalized teacher matching checks passed.");
+
+assert.ok(page.includes("paper-student{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))") && page.includes("font-size:13pt;font-weight:900"), "Student identity, class, teacher and seat number must appear in four clearly bordered, large-print fields");
+assert.ok(page.includes("paper-brand") && page.includes("border-top:1mm solid #c8a34d"), "The question sheet must attach directly beneath the complete framed header without an artificial gap");
+assert.ok(page.includes("trimTopWhitespace(pages[0])") && page.includes("trimTopWhitespace(loaded[0])"), "Leading blank space on the first question page must be cropped for both PDF and image sources");
