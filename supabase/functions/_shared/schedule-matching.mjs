@@ -16,6 +16,19 @@ export function normalizeTimetableMatch(value) {
     .replace(/[\s\p{P}\p{S}]+/gu, "");
 }
 
+export function normalizeClassMatch(value) {
+  return String(value ?? "")
+    .normalize("NFKC")
+    .replace(/[\u200c\u200d\u200e\u200f\u202a-\u202e\u0640]/g, "")
+    .replace(/جایگزین‌نشده/g, "")
+    .replace(/[يى]/g, "ی")
+    .replace(/ك/g, "ک")
+    .replace(/[۰-۹]/g, digit => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit)))
+    .replace(/[٠-٩]/g, digit => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit)))
+    .toLowerCase()
+    .replace(/[\s\p{P}\p{S}]/gu, character => character === "/" ? "/" : "");
+}
+
 export function normalizeSubjectMatch(value) {
   return normalizeTimetableMatch(value)
     .replace(/املای/g, "املا")
@@ -23,14 +36,14 @@ export function normalizeSubjectMatch(value) {
 }
 
 export function findScheduledTeacher(entries, className, subject) {
-  const classKey = normalizeTimetableMatch(className);
+  const classKey = normalizeClassMatch(className);
   const subjectKey = normalizeSubjectMatch(subject);
   if (!classKey || !subjectKey) return { teacherName: "", candidates: [] };
 
   const candidates = [];
   const seen = new Set();
   for (const entry of entries ?? []) {
-    if (normalizeTimetableMatch(entry?.class_name) !== classKey) continue;
+    if (normalizeClassMatch(entry?.class_name) !== classKey) continue;
     if (normalizeSubjectMatch(entry?.subject) !== subjectKey) continue;
     const teacherName = String(entry?.teacher_name ?? "").trim();
     const teacherKey = normalizeTimetableMatch(teacherName);
