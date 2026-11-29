@@ -39,6 +39,11 @@ assert.notEqual(normalizeClassMatch("۷/۱"), normalizeClassMatch("71"), "Class 
 assert.equal(normalizeSubjectMatch("املاء فارسی"), normalizeSubjectMatch("املای فارسی"), "Common Arabic/Persian spelling variants of dictation must normalize");
 assert.equal(normalizeSubjectMatch("دینی ( از من تا خدا )"), normalizeSubjectMatch("دینی"), "Exam display title for the religion course must match its short weekly-schedule title");
 assert.equal(normalizeSubjectMatch("دینی و پیام آسمانی ( از من تا خدا )"), normalizeSubjectMatch("دینی"), "Legacy full religion course title must match its short weekly-schedule title");
+assert.deepEqual(
+  findScheduledTeacher([{ class_name: "۷/۱", subject: "دینی", teacher_name: "منصور باقری" }], "۷/۱", "دینی ( از من تا خدا )"),
+  { teacherName: "منصور باقری", candidates: ["منصور باقری"] },
+  "Expanded religion exam title must resolve the actual weekly schedule teacher"
+);
 assert.equal(normalizeTimetableMatch("ي ک"), normalizeTimetableMatch("ی‌ک"), "Arabic Yeh/Kaf and ZWNJ must normalize");
 const scheduleRows = [
   { class_name: "۷/۱", subject: "املاء فارسی", teacher_name: "دبیر اول" },
