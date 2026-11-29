@@ -1,3 +1,4 @@
+import { findScheduledTeacher, normalizeClassMatch, normalizeSubjectMatch, normalizeTimetableMatch } from "../supabase/functions/_shared/schedule-matching.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
@@ -30,4 +31,26 @@ assert.ok(page.includes("if(!String(rosterData.teacher_name||\"\").trim())") && 
 assert.ok(page.includes("esc(rosterData.teacher_name)") && !page.includes('rosterData.teacher_name||exam.teacher_name||"—"'), "Printed header must use a verified teacher name and never silently print a dash");
 const inline = [...page.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/gi)].map(x => x[1]).filter(x => x.trim()).at(-1);
 assert.doesNotThrow(() => new Function(inline), "Page JavaScript must parse");
-console.log("Personalized exam paper checks passed.");
+
+
+
+assert.equal(normalizeClassMatch("۷/۱"), normalizeClassMatch("7 / 1"), "Persian digits and spacing in class labels must normalize");
+assert.notEqual(normalizeClassMatch("۷/۱"), normalizeClassMatch("71"), "Class matching must preserve separators to avoid collisions");
+assert.equal(normalizeSubjectMatch("املاء فارسی"), normalizeSubjectMatch("املای فارسی"), "Common Arabic/Persian spelling variants of dictation must normalize");
+assert.equal(normalizeTimetableMatch("ي ک"), normalizeTimetableMatch("ی‌ک"), "Arabic Yeh/Kaf and ZWNJ must normalize");
+const scheduleRows = [
+  { class_name: "۷/۱", subject: "املاء فارسی", teacher_name: "دبیر اول" },
+  { class_name: "۷/۱", subject: "املای فارسی", teacher_name: "دبیر اول " },
+  { class_name: "۷/۲", subject: "املاء فارسی", teacher_name: "دبیر دیگر" },
+];
+assert.deepEqual(findScheduledTeacher(scheduleRows, "7 / 1", "املای فارسی"), { teacherName: "دبیر اول", candidates: ["دبیر اول"] }, "Matching must tolerate formatting differences but stay within the exact class");
+assert.deepEqual(findScheduledTeacher(scheduleRows, "۷/۱", "ریاضی"), { teacherName: "", candidates: [] }, "Unrelated subjects must not match");
+const ambiguous = findScheduledTeacher([
+  ...scheduleRows,
+  { class_name: "۷/۱", subject: "املای فارسی", teacher_name: "دبیر دوم" },
+], "۷/۱", "املاء فارسی");
+assert.deepEqual(ambiguous, { teacherName: "", candidates: ["دبیر اول", "دبیر دوم"] }, "Conflicting teacher assignments must be reported as ambiguous, never silently selected");
+assert.ok(api.includes('import { findScheduledTeacher } from "../_shared/schedule-matching.mjs"') && api.includes('teacherCandidates.length > 1'), "Paper roster must use normalized schedule matching and reject ambiguous assignments");
+assert.ok(api.includes('.select("class_name,subject,teacher_name").eq("tenant_school_id", schoolId)'), "Teacher lookup must remain restricted to the active school");
+
+console.log("Personalized exam paper and normalized teacher matching checks passed.");

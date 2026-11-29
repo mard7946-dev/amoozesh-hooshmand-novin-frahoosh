@@ -8,6 +8,7 @@ on:
       - 'portal.html'
       - 'supabase/functions/exam-planner/index.ts'
       - 'tests/validate-personalized-exam-papers.mjs'
+      - 'supabase/functions/_shared/schedule-matching.mjs'
       - '.github/workflows/validate-personalized-exam-papers.yml'
   push:
     branches: [feature/personalized-exam-papers]
@@ -16,6 +17,7 @@ on:
       - 'portal.html'
       - 'supabase/functions/exam-planner/index.ts'
       - 'tests/validate-personalized-exam-papers.mjs'
+      - 'supabase/functions/_shared/schedule-matching.mjs'
       - '.github/workflows/validate-personalized-exam-papers.yml'
 
 jobs:
