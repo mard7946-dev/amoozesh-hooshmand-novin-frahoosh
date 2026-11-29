@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { findScheduledTeacher } from "../_shared/schedule-matching.mjs";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -244,10 +245,13 @@ Deno.serve(async (req: Request) => {
         photo_url: photoUrls[index],
       }));
       const { data: teacherRows, error: teacherError } = await admin.from("weekly_schedule_entries")
-        .select("teacher_name").eq("tenant_school_id", schoolId).eq("class_name", className).eq("subject", subject);
+        .select("class_name,subject,teacher_name").eq("tenant_school_id", schoolId).limit(2000);
       if (teacherError) throw teacherError;
-      const teacherName = clean(teacherRows?.find((row: any) => clean(row.teacher_name, 120))?.teacher_name, 120);
-      if (!teacherName) return reply({ message: "نام دبیر این درس در برنامهٔ هفتگی ثبت نشده است؛ مدیریت باید مشخصات دبیر را تکمیل کند." }, 409);
+      const { teacherName, candidates: teacherCandidates } = findScheduledTeacher(teacherRows ?? [], className, subject);
+      if (!teacherName && teacherCandidates.length > 1) {
+        return reply({ message: "برای این کلاس و درس بیش از یک دبیر در برنامهٔ هفتگی پیدا شد؛ مدیریت باید دبیر مسئول آزمون را مشخص کند.", teacher_candidates: teacherCandidates }, 409);
+      }
+      if (!teacherName) return reply({ message: "برای این کلاس و درس، دبیر متناظر در برنامهٔ هفتگی پیدا نشد؛ نام کلاس و عنوان درس را با برنامه هفتگی تطبیق دهید." }, 409);
       return reply({ ok: true, plan: { id: plan.id, title: plan.title }, exam, teacher_name: teacherName, roster });
     }
 
