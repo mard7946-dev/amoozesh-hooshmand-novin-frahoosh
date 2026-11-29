@@ -32,10 +32,10 @@ const inline = [...page.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/gi)].map(x =
 assert.doesNotThrow(() => new Function(inline), "Page JavaScript must parse");
 console.log("Personalized exam paper checks passed.");
 
-import { findScheduledTeacher, normalizeTimetableMatch } from "../supabase/functions/_shared/schedule-matching.mjs";
+import { findScheduledTeacher, normalizeSubjectMatch, normalizeTimetableMatch } from "../supabase/functions/_shared/schedule-matching.mjs";
 
 assert.equal(normalizeTimetableMatch("۷/۱"), normalizeTimetableMatch("7 / 1"), "Persian digits and spacing in class labels must normalize");
-assert.equal(normalizeTimetableMatch("املاء فارسی"), normalizeTimetableMatch("املای فارسی"), "Arabic/Persian hamza variants must normalize");
+assert.equal(normalizeSubjectMatch("املاء فارسی"), normalizeSubjectMatch("املای فارسی"), "Common Arabic/Persian spelling variants of dictation must normalize");
 assert.equal(normalizeTimetableMatch("ي ک"), normalizeTimetableMatch("ی‌ک"), "Arabic Yeh/Kaf and ZWNJ must normalize");
 const scheduleRows = [
   { class_name: "۷/۱", subject: "املاء فارسی", teacher_name: "دبیر اول" },
