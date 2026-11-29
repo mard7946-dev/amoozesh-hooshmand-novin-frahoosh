@@ -25,6 +25,7 @@ on:
       - 'manager-assistant.html'
       - 'teacher-assistant.html'
       - 'teacher-photo-exam.html'
+      - 'personalized-exam-papers.html'
       - 'jalali-date.js'
       - 'reports-utils.js'
       - 'parent-management.html'
