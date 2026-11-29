@@ -16,16 +16,22 @@ export function normalizeTimetableMatch(value) {
     .replace(/[\s\p{P}\p{S}]+/gu, "");
 }
 
+export function normalizeSubjectMatch(value) {
+  return normalizeTimetableMatch(value)
+    .replace(/املای/g, "املا")
+    .replace(/انشای/g, "انشا");
+}
+
 export function findScheduledTeacher(entries, className, subject) {
   const classKey = normalizeTimetableMatch(className);
-  const subjectKey = normalizeTimetableMatch(subject);
+  const subjectKey = normalizeSubjectMatch(subject);
   if (!classKey || !subjectKey) return { teacherName: "", candidates: [] };
 
   const candidates = [];
   const seen = new Set();
   for (const entry of entries ?? []) {
     if (normalizeTimetableMatch(entry?.class_name) !== classKey) continue;
-    if (normalizeTimetableMatch(entry?.subject) !== subjectKey) continue;
+    if (normalizeSubjectMatch(entry?.subject) !== subjectKey) continue;
     const teacherName = String(entry?.teacher_name ?? "").trim();
     const teacherKey = normalizeTimetableMatch(teacherName);
     if (!teacherKey || seen.has(teacherKey)) continue;
