@@ -23,6 +23,11 @@ assert.ok(page.includes("pupil.photo_valid") && page.includes("!p.seat_no"), "Ge
 assert.ok(page.includes('page.className="paper-page"+(pageIndex?" no-header":"")'), "Only the first source page may carry the student header");
 assert.ok(page.includes("individualStudent") && page.includes("printOne") && page.includes('window.print()'), "Both individual and batch print-to-PDF flows must be available");
 assert.ok(page.includes("pdfPages.length%2===1") && page.includes("paper-page no-header blank"), "Odd page counts must be padded so every student copy starts on a new duplex front side");
+assert.ok(page.includes("بازگشت به پنل مدیریت") && page.includes('returnRole=role==="manager"?"manager":"deputy"'), "Back navigation must return to the authenticated manager or deputy portal, never the teacher panel");
+assert.ok(page.includes("کلاس و درس") && !page.includes("کلاس مجاز شما"), "Management UI must not describe school-wide classes as teacher assignments");
+assert.ok(page.includes("در حال بررسی دسترسی مدیریت") && page.includes("دسترسی مدیریت تأیید شد"), "Status text must identify management access");
+assert.ok(page.includes("if(!String(rosterData.teacher_name||\"\").trim())") && page.includes("تا آن زمان صدور برگه متوقف است"), "Paper generation must stop if the API response lacks the required teacher name");
+assert.ok(page.includes("esc(rosterData.teacher_name)") && !page.includes('rosterData.teacher_name||exam.teacher_name||"—"'), "Printed header must use a verified teacher name and never silently print a dash");
 const inline = [...page.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/gi)].map(x => x[1]).filter(x => x.trim()).at(-1);
 assert.doesNotThrow(() => new Function(inline), "Page JavaScript must parse");
 console.log("Personalized exam paper checks passed.");
