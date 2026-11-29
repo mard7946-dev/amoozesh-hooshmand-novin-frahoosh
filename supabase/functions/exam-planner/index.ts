@@ -176,6 +176,30 @@ Deno.serve(async (req: Request) => {
     const body = await req.json().catch(() => ({}));
     const action = clean(body.action, 40);
 
+    if (action === "paper_options") {
+      if (!teacher) return reply({ message: "این بخش فقط برای دبیران همین مدرسه است." }, 403);
+      const username = clean(profile.username, 120);
+      if (!username) return reply({ message: "نام کاربری دبیر در پروندهٔ حساب ثبت نشده است." }, 403);
+      const { data: assignments, error: assignmentError } = await admin.from("weekly_schedule_entries")
+        .select("class_name,subject,teacher_username")
+        .eq("tenant_school_id", schoolId);
+      if (assignmentError) throw assignmentError;
+      const assigned = (assignments ?? []).filter((item: any) => normalize(item.teacher_username) === normalize(username))
+        .map((item: any) => ({ class_name: clean(item.class_name, 80), subject: clean(item.subject, 100) }))
+        .filter((item: any) => item.class_name && item.subject);
+      const uniqueAssignments = [...new Map(assigned.map((item: any) => [item.class_name + "|" + item.subject, item])).values()];
+      const { data: plans, error: plansError } = await admin.from("school_exam_plans")
+        .select("id,title,status,schedule").eq("school_id", schoolId).eq("status", "published")
+        .order("published_at", { ascending: false }).limit(30);
+      if (plansError) throw plansError;
+      return reply({ ok: true, assignments: uniqueAssignments,
+        plans: (plans ?? []).map((plan: any) => ({ id: plan.id, title: plan.title,
+          exams: (Array.isArray(plan.schedule) ? plan.schedule : []).map((item: any) => ({
+            grade: item.grade, subject: item.subject, exam_date: item.exam_date,
+            start_time: item.start_time, end_time: item.end_time, duration_minutes: item.duration_minutes,
+          })) })) });
+    }
+
     if (action === "paper_roster") {
       if (!teacher) return reply({ message: "این بخش فقط برای دبیران همین مدرسه است." }, 403);
       const planId = clean(body.plan_id, 64);
