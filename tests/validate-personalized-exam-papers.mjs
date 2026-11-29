@@ -65,3 +65,6 @@ console.log("Personalized exam paper and normalized teacher matching checks pass
 assert.ok(page.includes("paper-student{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))") && page.includes("font-size:13pt;font-weight:900"), "Student identity, class, teacher and seat number must appear in four clearly bordered, large-print fields");
 assert.ok(page.includes("paper-brand") && page.includes("border-top:1mm solid #c8a34d"), "The question sheet must attach directly beneath the complete framed header without an artificial gap");
 assert.ok(page.includes("trimTopWhitespace(pages[0])") && page.includes("trimTopWhitespace(loaded[0])"), "Leading blank space on the first question page must be cropped for both PDF and image sources");
+
+assert.ok(page.includes(".paper-header{flex:0 0 auto;width:100%;margin:0") && page.includes(".paper-content{flex:1;min-height:0;width:100%;margin:0") && page.includes("border-top:0"), "Header and question image must share identical outer width and meet without a separator gap");
+assert.ok(page.includes("counts[x]>=minHits") && page.includes("cropWidth=right-left+1"), "First question page must be cropped to detected table side borders when present");
