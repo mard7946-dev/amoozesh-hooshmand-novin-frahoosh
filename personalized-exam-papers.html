@@ -34,7 +34,8 @@
 "use strict";
 const API="https://gtmmllcxhdejwjjnyzrh.supabase.co/functions/v1/exam-planner";
 const KEY="sb_publishable_esNNTGYl6aXb6FlINJxPKA_Dl6KuInP";
-const token=sessionStorage.getItem("frahoosh_novin_access_token")||"",role=sessionStorage.getItem("frahoosh_novin_role")||"";\nconst allowedRoles=["manager","executive_deputy","executive","معاون اجرایی","معاونت اجرایی"];
+const token=sessionStorage.getItem("frahoosh_novin_access_token")||"",role=sessionStorage.getItem("frahoosh_novin_role")||"";
+const allowedRoles=["manager","executive_deputy","executive","معاون اجرایی","معاونت اجرایی"];
 const $=id=>document.getElementById(id);
 let options=null,rosterData=null,pdfPages=[];
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
