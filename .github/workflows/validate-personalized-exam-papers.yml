@@ -1,0 +1,30 @@
+name: Validate personalized exam papers
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'personalized-exam-papers.html'
+      - 'portal.html'
+      - 'supabase/functions/exam-planner/index.ts'
+      - 'tests/validate-personalized-exam-papers.mjs'
+      - '.github/workflows/validate-personalized-exam-papers.yml'
+  push:
+    branches: [feature/personalized-exam-papers]
+    paths:
+      - 'personalized-exam-papers.html'
+      - 'portal.html'
+      - 'supabase/functions/exam-planner/index.ts'
+      - 'tests/validate-personalized-exam-papers.mjs'
+      - '.github/workflows/validate-personalized-exam-papers.yml'
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate personalized exam paper flow
+        run: node tests/validate-personalized-exam-papers.mjs

@@ -161,7 +161,7 @@ Deno.serve(async (req: Request) => {
     const { data: auth, error: authError } = await admin.auth.getUser(token);
     if (authError || !auth.user) return reply({ message: "نشست معتبر نیست؛ دوباره وارد شوید." }, 401);
     const { data: profile, error: profileError } = await admin.from("account_settings")
-      .select("auth_user_id,role,national_code,tenant_school_id").eq("auth_user_id", auth.user.id).maybeSingle();
+      .select("auth_user_id,role,national_code,tenant_school_id,username").eq("auth_user_id", auth.user.id).maybeSingle();
     if (profileError || !profile?.tenant_school_id) return reply({ message: "حساب به مدرسهٔ مشخصی متصل نیست." }, 403);
     const schoolId = String(profile.tenant_school_id);
     const { data: memberships, error: membershipError } = await admin.from("school_memberships")
@@ -172,8 +172,84 @@ Deno.serve(async (req: Request) => {
     const manager = managerRoles.has(role) && [...roles].some(r => managerRoles.has(r));
     const deputy = deputyRoles.has(role) && [...roles].some(r => deputyRoles.has(r));
     const student = studentRoles.has(role) && [...roles].some(r => studentRoles.has(r));
+    const teacher = ["teacher", "دبیر", "معلم"].includes(role) && [...roles].some(r => ["teacher", "دبیر", "معلم"].includes(r));
+    const executiveDeputyRoles = new Set(["executive_deputy", "executive", "معاون اجرایی", "معاونت اجرایی"]);
+    const executiveDeputy = executiveDeputyRoles.has(role) && [...roles].some(r => executiveDeputyRoles.has(r));
+    const paperManager = manager || executiveDeputy;
     const body = await req.json().catch(() => ({}));
     const action = clean(body.action, 40);
+
+    if (action === "paper_options") {
+      if (!paperManager) return reply({ message: "این بخش فقط برای مدیر مدرسه و معاون اجرایی مجاز است." }, 403);
+      const { data: plans, error: plansError } = await admin.from("school_exam_plans")
+        .select("id,title,status,schedule").eq("school_id", schoolId).eq("status", "published")
+        .order("published_at", { ascending: false }).limit(30);
+      if (plansError) throw plansError;
+      const assignments: any[] = [];
+      for (const plan of plans ?? []) {
+        const exams = Array.isArray(plan.schedule) ? plan.schedule : [];
+        for (const exam of exams) {
+          const grade = normalize(exam.grade), subject = clean(exam.subject, 100);
+          if (!grade || !subject) continue;
+          const pupils = await getStudentsForGrade(admin, schoolId, grade);
+          const classes = [...new Set(pupils.map((pupil: any) => clean(pupil.class_name, 80)).filter(Boolean))];
+          for (const class_name of classes) assignments.push({ class_name, subject });
+        }
+      }
+      const uniqueAssignments = [...new Map(assignments.map(item => [item.class_name + "|" + item.subject, item])).values()];
+      return reply({ ok: true, assignments: uniqueAssignments,
+        plans: (plans ?? []).map((plan: any) => ({ id: plan.id, title: plan.title,
+          exams: (Array.isArray(plan.schedule) ? plan.schedule : []).map((item: any) => ({
+            grade: item.grade, subject: item.subject, exam_date: item.exam_date,
+            start_time: item.start_time, end_time: item.end_time, duration_minutes: item.duration_minutes,
+          })) })) });
+    }
+
+    if (action === "paper_roster") {
+      if (!paperManager) return reply({ message: "این بخش فقط برای مدیر مدرسه و معاون اجرایی مجاز است." }, 403);
+      const planId = clean(body.plan_id, 64);
+      const className = clean(body.class_name, 80);
+      const subject = clean(body.subject, 100);
+      if (!planId || !className || !subject) return reply({ message: "برنامه، کلاس یا درس کامل نیست." }, 400);
+      const { data: plan, error: planError } = await admin.from("school_exam_plans")
+        .select("id,title,schedule,status").eq("id", planId).eq("school_id", schoolId).maybeSingle();
+      if (planError) throw planError;
+      if (!plan || plan.status !== "published") return reply({ message: "فقط برنامهٔ امتحانی منتشرشده قابل استفاده است." }, 409);
+      const matchingExams = (Array.isArray(plan.schedule) ? plan.schedule : [])
+        .filter((item: any) => normalize(item.grade) && normalize(item.subject) === normalize(subject));
+      const gradeCandidates = [...new Set(matchingExams.map((item: any) => normalize(item.grade)))];
+      const classMatches: any[][] = [];
+      for (const candidateGrade of gradeCandidates) {
+        const gradeStudents = await getStudentsForGrade(admin, schoolId, candidateGrade);
+        const matches = gradeStudents.filter((pupil: any) => normalize(pupil.class_name) === normalize(className));
+        if (matches.length) classMatches.push(matches);
+      }
+      if (!classMatches.length) return reply({ message: "دانش‌آموزی در این کلاس از فهرست همین مدرسه و پایهٔ آزمون پیدا نشد." }, 404);
+      if (classMatches.length > 1) return reply({ message: "نام این کلاس در چند پایه تکرار شده است؛ برای جلوگیری از اختلاط پرونده‌ها، مدیریت باید نام کلاس‌ها را یکتا کند." }, 409);
+      const classStudents = classMatches[0];
+      const grade = normalize(classStudents[0].grade);
+      if (classStudents.some((pupil: any) => normalize(pupil.grade) !== grade)) return reply({ message: "اطلاعات پایهٔ کلاس یکسان نیست؛ ابتدا پرونده‌ها را اصلاح کنید." }, 409);
+      const exam = matchingExams.find((item: any) => normalize(item.grade) === grade);
+      if (!exam) return reply({ message: "برای این درس و پایه در برنامهٔ منتشرشده آزمونی ثبت نشده است." }, 404);
+      const examKey = planId + "|" + clean(exam.grade, 40) + "|" + clean(exam.subject, 100) + "|" + clean(exam.exam_date, 10);
+      const ids = classStudents.map((pupil: any) => pupil.id);
+      const { data: seats, error: seatError } = await admin.from("exam_seats")
+        .select("student_id,seat_no").eq("tenant_school_id", schoolId).eq("exam_name", examKey).in("student_id", ids);
+      if (seatError) throw seatError;
+      const seatMap = new Map((seats ?? []).map((seat: any) => [String(seat.student_id), seat.seat_no]));
+      const photoUrls = await Promise.all(classStudents.map((pupil: any) => signedStudentPhoto(admin, schoolId, pupil.photo)));
+      const roster = classStudents.map((pupil: any, index: number) => ({
+        student_id: pupil.id, first_name: pupil.first_name, last_name: pupil.last_name,
+        grade: pupil.grade, class_name: pupil.class_name, seat_no: seatMap.get(String(pupil.id)) ?? null,
+        photo_url: photoUrls[index],
+      }));
+      const { data: teacherRows, error: teacherError } = await admin.from("weekly_schedule_entries")
+        .select("teacher_name").eq("tenant_school_id", schoolId).eq("class_name", className).eq("subject", subject);
+      if (teacherError) throw teacherError;
+      const teacherName = clean(teacherRows?.find((row: any) => clean(row.teacher_name, 120))?.teacher_name, 120);
+      if (!teacherName) return reply({ message: "نام دبیر این درس در برنامهٔ هفتگی ثبت نشده است؛ مدیریت باید مشخصات دبیر را تکمیل کند." }, 409);
+      return reply({ ok: true, plan: { id: plan.id, title: plan.title }, exam, teacher_name: teacherName, roster });
+    }
 
     if (action === "student_list") {
       if (!student) return reply({ message: "این بخش فقط برای دانش‌آموزان است." }, 403);
