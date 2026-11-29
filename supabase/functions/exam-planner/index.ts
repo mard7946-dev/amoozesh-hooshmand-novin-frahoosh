@@ -181,7 +181,7 @@ Deno.serve(async (req: Request) => {
       const username = clean(profile.username, 120);
       if (!username) return reply({ message: "نام کاربری دبیر در پروندهٔ حساب ثبت نشده است." }, 403);
       const { data: assignments, error: assignmentError } = await admin.from("weekly_schedule_entries")
-        .select("class_name,subject,teacher_username")
+        .select("class_name,subject,teacher_username,teacher_name")
         .eq("tenant_school_id", schoolId);
       if (assignmentError) throw assignmentError;
       const assigned = (assignments ?? []).filter((item: any) => normalize(item.teacher_username) === normalize(username))
@@ -211,7 +211,8 @@ Deno.serve(async (req: Request) => {
         .select("class_name,subject,teacher_username")
         .eq("tenant_school_id", schoolId).eq("class_name", className).eq("subject", subject);
       if (assignmentError) throw assignmentError;
-      if (!(assignments ?? []).some((item: any) => normalize(item.teacher_username) === normalize(username))) {
+      const ownAssignment = (assignments ?? []).find((item: any) => normalize(item.teacher_username) === normalize(username));
+      if (!ownAssignment) {
         return reply({ message: "این درس و کلاس در برنامهٔ هفتگی به حساب دبیر جاری اختصاص ندارد." }, 403);
       }
       const { data: plan, error: planError } = await admin.from("school_exam_plans")
@@ -247,7 +248,7 @@ Deno.serve(async (req: Request) => {
         grade: pupil.grade, class_name: pupil.class_name, seat_no: seatMap.get(String(pupil.id)) ?? null,
         photo_url: photoUrls[index],
       }));
-      return reply({ ok: true, plan: { id: plan.id, title: plan.title }, exam, roster });
+      return reply({ ok: true, plan: { id: plan.id, title: plan.title }, exam, teacher_name: clean(ownAssignment.teacher_name, 120), roster });
     }
 
     if (action === "student_list") {
