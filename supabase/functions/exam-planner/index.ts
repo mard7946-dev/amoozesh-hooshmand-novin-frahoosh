@@ -161,7 +161,7 @@ Deno.serve(async (req: Request) => {
     const { data: auth, error: authError } = await admin.auth.getUser(token);
     if (authError || !auth.user) return reply({ message: "نشست معتبر نیست؛ دوباره وارد شوید." }, 401);
     const { data: profile, error: profileError } = await admin.from("account_settings")
-      .select("auth_user_id,role,national_code,tenant_school_id").eq("auth_user_id", auth.user.id).maybeSingle();
+      .select("auth_user_id,role,national_code,tenant_school_id,username").eq("auth_user_id", auth.user.id).maybeSingle();
     if (profileError || !profile?.tenant_school_id) return reply({ message: "حساب به مدرسهٔ مشخصی متصل نیست." }, 403);
     const schoolId = String(profile.tenant_school_id);
     const { data: memberships, error: membershipError } = await admin.from("school_memberships")
@@ -172,8 +172,51 @@ Deno.serve(async (req: Request) => {
     const manager = managerRoles.has(role) && [...roles].some(r => managerRoles.has(r));
     const deputy = deputyRoles.has(role) && [...roles].some(r => deputyRoles.has(r));
     const student = studentRoles.has(role) && [...roles].some(r => studentRoles.has(r));
+    const teacher = ["teacher", "دبیر", "معلم"].includes(role) && [...roles].some(r => ["teacher", "دبیر", "معلم"].includes(r));
     const body = await req.json().catch(() => ({}));
     const action = clean(body.action, 40);
+
+    if (action === "paper_roster") {
+      if (!teacher) return reply({ message: "این بخش فقط برای دبیران همین مدرسه است." }, 403);
+      const planId = clean(body.plan_id, 64);
+      const className = clean(body.class_name, 80);
+      const subject = clean(body.subject, 100);
+      const username = clean(profile.username, 120);
+      if (!planId || !className || !subject || !username) return reply({ message: "برنامه، کلاس، درس یا شناسهٔ دبیر کامل نیست." }, 400);
+      const { data: assignments, error: assignmentError } = await admin.from("weekly_schedule_entries")
+        .select("class_name,subject,teacher_username")
+        .eq("tenant_school_id", schoolId).eq("class_name", className).eq("subject", subject);
+      if (assignmentError) throw assignmentError;
+      if (!(assignments ?? []).some((item: any) => normalize(item.teacher_username) === normalize(username))) {
+        return reply({ message: "این درس و کلاس در برنامهٔ هفتگی به حساب دبیر جاری اختصاص ندارد." }, 403);
+      }
+      const { data: plan, error: planError } = await admin.from("school_exam_plans")
+        .select("id,title,schedule,status").eq("id", planId).eq("school_id", schoolId).maybeSingle();
+      if (planError) throw planError;
+      if (!plan || plan.status !== "published") return reply({ message: "فقط برنامهٔ امتحانی منتشرشده قابل استفاده است." }, 409);
+      const matchingExams = (Array.isArray(plan.schedule) ? plan.schedule : [])
+        .filter((item: any) => normalize(item.grade) && normalize(item.subject) === normalize(subject));
+      const students = await getStudentsForGrade(admin, schoolId, matchingExams[0]?.grade || "");
+      const classStudents = students.filter((pupil: any) => normalize(pupil.class_name) === normalize(className));
+      if (!classStudents.length) return reply({ message: "دانش‌آموزی در این کلاس از فهرست همین مدرسه پیدا نشد." }, 404);
+      const grade = normalize(classStudents[0].grade);
+      if (classStudents.some((pupil: any) => normalize(pupil.grade) !== grade)) return reply({ message: "اطلاعات پایهٔ کلاس یکسان نیست؛ ابتدا پرونده‌ها را اصلاح کنید." }, 409);
+      const exam = matchingExams.find((item: any) => normalize(item.grade) === grade);
+      if (!exam) return reply({ message: "برای این درس و پایه در برنامهٔ منتشرشده آزمونی ثبت نشده است." }, 404);
+      const examKey = planId + "|" + clean(exam.grade, 40) + "|" + clean(exam.subject, 100) + "|" + clean(exam.exam_date, 10);
+      const ids = classStudents.map((pupil: any) => pupil.id);
+      const { data: seats, error: seatError } = await admin.from("exam_seats")
+        .select("student_id,seat_no").eq("tenant_school_id", schoolId).eq("exam_name", examKey).in("student_id", ids);
+      if (seatError) throw seatError;
+      const seatMap = new Map((seats ?? []).map((seat: any) => [String(seat.student_id), seat.seat_no]));
+      const photoUrls = await Promise.all(classStudents.map((pupil: any) => signedStudentPhoto(admin, schoolId, pupil.photo)));
+      const roster = classStudents.map((pupil: any, index: number) => ({
+        student_id: pupil.id, first_name: pupil.first_name, last_name: pupil.last_name,
+        grade: pupil.grade, class_name: pupil.class_name, seat_no: seatMap.get(String(pupil.id)) ?? null,
+        photo_url: photoUrls[index],
+      }));
+      return reply({ ok: true, plan: { id: plan.id, title: plan.title }, exam, roster });
+    }
 
     if (action === "student_list") {
       if (!student) return reply({ message: "این بخش فقط برای دانش‌آموزان است." }, 403);
