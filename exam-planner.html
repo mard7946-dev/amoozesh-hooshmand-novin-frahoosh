@@ -354,6 +354,79 @@
  .entry-print-page.cards-2 .entry-card{height:100%!important;min-height:0!important}
  .no-print,#editor,#status,#savedPanel{display:none!important}
 }
+/* Compact two-up typography so all 11 exam rows remain visible. */
+.entry-print-page.cards-2 .entry-card{
+  grid-template-rows:21mm 17mm minmax(0,1fr) 38mm 6mm!important;
+  gap:.45mm!important;padding:1.5mm!important;
+}
+.entry-print-page.cards-2 .entry-hero{
+  min-height:21mm!important;height:21mm!important;
+}
+.entry-print-page.cards-2 .entry-hero-logo img{
+  width:18mm!important;height:18mm!important;max-height:18mm!important;
+}
+.entry-print-page.cards-2 .entry-profile{
+  padding:.55mm .8mm!important;gap:.7mm!important;
+}
+.entry-print-page.cards-2 .entry-card-photo,
+.entry-print-page.cards-2 .entry-card-no-photo{
+  width:min(100%,13mm)!important;height:min(100%,16mm)!important;max-height:16mm!important;
+}
+.entry-print-page.cards-2 .entry-dates{gap:.2mm!important;padding:.2mm .5mm!important}
+.entry-print-page.cards-2 .entry-date-label{font-size:4.7px!important;line-height:1!important}
+.entry-print-page.cards-2 .entry-date-value{font-size:6.2px!important;line-height:1.05!important}
+.entry-print-page.cards-2 .entry-student-meta{gap:.35mm!important}
+.entry-print-page.cards-2 .entry-student-meta div{padding:.3mm!important}
+.entry-print-page.cards-2 .entry-student-meta small{font-size:5.1px!important;line-height:1!important}
+.entry-print-page.cards-2 .entry-student-meta strong{font-size:6.5px!important;line-height:1.05!important}
+.entry-print-page.cards-2 .entry-table-wrap{
+  gap:.15mm!important;overflow:hidden!important;min-height:0!important;
+}
+.entry-print-page.cards-2 .entry-section-heading{
+  flex:0 0 2.7mm!important;height:2.7mm!important;font-size:6.2px!important;line-height:1!important;
+}
+.entry-print-page.cards-2 .entry-card-table{
+  flex:1 1 0!important;height:auto!important;min-height:0!important;
+  font-size:5px!important;line-height:1!important;border-radius:.7mm!important;
+  border-spacing:0!important;
+}
+.entry-print-page.cards-2 .entry-card-table thead tr{height:3.2mm!important}
+.entry-print-page.cards-2 .entry-card-table tbody tr{
+  height:3.65mm!important;min-height:3.65mm!important;
+  break-inside:avoid!important;page-break-inside:avoid!important;
+}
+.entry-print-page.cards-2 .entry-card-table th{
+  font-size:4.7px!important;line-height:1!important;padding:0 .12mm!important;
+}
+.entry-print-page.cards-2 .entry-card-table td{
+  font-size:5px!important;line-height:1.02!important;
+  padding:0 .12mm!important;overflow:hidden!important;
+}
+.entry-print-page.cards-2 .entry-card-table td strong{
+  min-width:4mm!important;padding:0 .4mm!important;font-size:5px!important;line-height:1!important;
+}
+.entry-print-page.cards-2 .entry-rules-panel{
+  min-height:0!important;overflow:hidden!important;border-radius:1mm!important;
+}
+.entry-print-page.cards-2 .entry-rules-title{
+  font-size:6px!important;line-height:1!important;padding:.45mm 2.5mm .45mm 1.5mm!important;
+}
+.entry-print-page.cards-2 .entry-rules{
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;
+  grid-template-rows:repeat(6,minmax(0,1fr))!important;
+  gap:.12mm .7mm!important;padding:.25mm .6mm!important;
+}
+.entry-print-page.cards-2 .entry-rules li{
+  font-size:4.7px!important;line-height:1.04!important;
+  padding:.08mm 2.8mm .08mm 0!important;border-bottom:0!important;
+}
+.entry-print-page.cards-2 .entry-rules li:before{
+  width:2.1mm!important;height:2.1mm!important;font-size:4.3px!important;
+}
+.entry-print-page.cards-2 .entry-footer{
+  font-size:5.2px!important;line-height:1!important;padding:.2mm .7mm!important;
+}
+.entry-print-page.cards-2 .entry-footer span:nth-child(2){font-size:6.4px!important}
 </style>
 </head>
 <body><main>
