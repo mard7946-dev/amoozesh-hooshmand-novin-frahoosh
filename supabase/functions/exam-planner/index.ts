@@ -250,10 +250,24 @@ Deno.serve(async (req: Request) => {
         .select("id,title,grade_plans,schedule,status").eq("id", id).eq("school_id", schoolId).maybeSingle();
       if (planError) throw planError;
       if (!plan || plan.status !== "published") return reply({ message: "کارت فقط برای برنامهٔ منتشرشده صادر می‌شود." }, 409);
-      const { data: seats, error: seatError } = await admin.from("exam_seats")
-        .select("student_id,exam_name,seat_no").eq("tenant_school_id", schoolId).like("exam_name", id + "|%");
-      if (seatError) throw seatError;
-      const seatMap = new Map((seats ?? []).map((seat: any) => [String(seat.student_id) + "|" + seat.exam_name, seat.seat_no]));
+      // PostgREST returns at most 1,000 rows by default. A plan with
+      // 100 students and 11 exams already has 1,100 seat rows, so fetch
+      // every page explicitly before validating or rendering entry cards.
+      const seats: any[] = [];
+      for (let offset = 0; ; offset += 500) {
+        const { data: batch, error: seatError } = await admin.from("exam_seats")
+          .select("student_id,exam_name,seat_no")
+          .eq("tenant_school_id", schoolId)
+          .like("exam_name", id + "|%")
+          .order("exam_name", { ascending: true })
+          .order("student_id", { ascending: true })
+          .range(offset, offset + 499);
+        if (seatError) throw seatError;
+        const page = batch ?? [];
+        seats.push(...page);
+        if (page.length < 500) break;
+      }
+      const seatMap = new Map(seats.map((seat: any) => [String(seat.student_id) + "|" + seat.exam_name, seat.seat_no]));
       const cards: any[] = [];
       const grades = Array.isArray(plan.grade_plans) ? plan.grade_plans : [];
       for (const gradePlan of grades) {
