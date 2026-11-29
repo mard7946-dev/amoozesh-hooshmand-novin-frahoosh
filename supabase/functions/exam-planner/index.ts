@@ -173,25 +173,30 @@ Deno.serve(async (req: Request) => {
     const deputy = deputyRoles.has(role) && [...roles].some(r => deputyRoles.has(r));
     const student = studentRoles.has(role) && [...roles].some(r => studentRoles.has(r));
     const teacher = ["teacher", "دبیر", "معلم"].includes(role) && [...roles].some(r => ["teacher", "دبیر", "معلم"].includes(r));
+    const executiveDeputyRoles = new Set(["executive_deputy", "executive", "معاون اجرایی", "معاونت اجرایی"]);
+    const executiveDeputy = executiveDeputyRoles.has(role) && [...roles].some(r => executiveDeputyRoles.has(r));
+    const paperManager = manager || executiveDeputy;
     const body = await req.json().catch(() => ({}));
     const action = clean(body.action, 40);
 
     if (action === "paper_options") {
-      if (!teacher) return reply({ message: "این بخش فقط برای دبیران همین مدرسه است." }, 403);
-      const username = clean(profile.username, 120);
-      if (!username) return reply({ message: "نام کاربری دبیر در پروندهٔ حساب ثبت نشده است." }, 403);
-      const { data: assignments, error: assignmentError } = await admin.from("weekly_schedule_entries")
-        .select("class_name,subject,teacher_username,teacher_name")
-        .eq("tenant_school_id", schoolId);
-      if (assignmentError) throw assignmentError;
-      const assigned = (assignments ?? []).filter((item: any) => normalize(item.teacher_username) === normalize(username))
-        .map((item: any) => ({ class_name: clean(item.class_name, 80), subject: clean(item.subject, 100) }))
-        .filter((item: any) => item.class_name && item.subject);
-      const uniqueAssignments = [...new Map(assigned.map((item: any) => [item.class_name + "|" + item.subject, item])).values()];
+      if (!paperManager) return reply({ message: "این بخش فقط برای مدیر مدرسه و معاون اجرایی مجاز است." }, 403);
       const { data: plans, error: plansError } = await admin.from("school_exam_plans")
         .select("id,title,status,schedule").eq("school_id", schoolId).eq("status", "published")
         .order("published_at", { ascending: false }).limit(30);
       if (plansError) throw plansError;
+      const assignments: any[] = [];
+      for (const plan of plans ?? []) {
+        const exams = Array.isArray(plan.schedule) ? plan.schedule : [];
+        for (const exam of exams) {
+          const grade = normalize(exam.grade), subject = clean(exam.subject, 100);
+          if (!grade || !subject) continue;
+          const pupils = await getStudentsForGrade(admin, schoolId, grade);
+          const classes = [...new Set(pupils.map((pupil: any) => clean(pupil.class_name, 80)).filter(Boolean))];
+          for (const class_name of classes) assignments.push({ class_name, subject });
+        }
+      }
+      const uniqueAssignments = [...new Map(assignments.map(item => [item.class_name + "|" + item.subject, item])).values()];
       return reply({ ok: true, assignments: uniqueAssignments,
         plans: (plans ?? []).map((plan: any) => ({ id: plan.id, title: plan.title,
           exams: (Array.isArray(plan.schedule) ? plan.schedule : []).map((item: any) => ({
@@ -201,20 +206,11 @@ Deno.serve(async (req: Request) => {
     }
 
     if (action === "paper_roster") {
-      if (!teacher) return reply({ message: "این بخش فقط برای دبیران همین مدرسه است." }, 403);
+      if (!paperManager) return reply({ message: "این بخش فقط برای مدیر مدرسه و معاون اجرایی مجاز است." }, 403);
       const planId = clean(body.plan_id, 64);
       const className = clean(body.class_name, 80);
       const subject = clean(body.subject, 100);
-      const username = clean(profile.username, 120);
-      if (!planId || !className || !subject || !username) return reply({ message: "برنامه، کلاس، درس یا شناسهٔ دبیر کامل نیست." }, 400);
-      const { data: assignments, error: assignmentError } = await admin.from("weekly_schedule_entries")
-        .select("class_name,subject,teacher_username,teacher_name")
-        .eq("tenant_school_id", schoolId).eq("class_name", className).eq("subject", subject);
-      if (assignmentError) throw assignmentError;
-      const ownAssignment = (assignments ?? []).find((item: any) => normalize(item.teacher_username) === normalize(username));
-      if (!ownAssignment) {
-        return reply({ message: "این درس و کلاس در برنامهٔ هفتگی به حساب دبیر جاری اختصاص ندارد." }, 403);
-      }
+      if (!planId || !className || !subject) return reply({ message: "برنامه، کلاس یا درس کامل نیست." }, 400);
       const { data: plan, error: planError } = await admin.from("school_exam_plans")
         .select("id,title,schedule,status").eq("id", planId).eq("school_id", schoolId).maybeSingle();
       if (planError) throw planError;
@@ -247,8 +243,11 @@ Deno.serve(async (req: Request) => {
         grade: pupil.grade, class_name: pupil.class_name, seat_no: seatMap.get(String(pupil.id)) ?? null,
         photo_url: photoUrls[index],
       }));
-      const teacherName = clean(ownAssignment.teacher_name, 120);
-      if (!teacherName) return reply({ message: "نام دبیر در برنامهٔ هفتگی ثبت نشده است؛ مدیریت باید مشخصات دبیر را تکمیل کند." }, 409);
+      const { data: teacherRows, error: teacherError } = await admin.from("weekly_schedule_entries")
+        .select("teacher_name").eq("tenant_school_id", schoolId).eq("class_name", className).eq("subject", subject);
+      if (teacherError) throw teacherError;
+      const teacherName = clean(teacherRows?.find((row: any) => clean(row.teacher_name, 120))?.teacher_name, 120);
+      if (!teacherName) return reply({ message: "نام دبیر این درس در برنامهٔ هفتگی ثبت نشده است؛ مدیریت باید مشخصات دبیر را تکمیل کند." }, 409);
       return reply({ ok: true, plan: { id: plan.id, title: plan.title }, exam, teacher_name: teacherName, roster });
     }
 
