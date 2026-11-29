@@ -208,7 +208,7 @@ Deno.serve(async (req: Request) => {
       const username = clean(profile.username, 120);
       if (!planId || !className || !subject || !username) return reply({ message: "برنامه، کلاس، درس یا شناسهٔ دبیر کامل نیست." }, 400);
       const { data: assignments, error: assignmentError } = await admin.from("weekly_schedule_entries")
-        .select("class_name,subject,teacher_username")
+        .select("class_name,subject,teacher_username,teacher_name")
         .eq("tenant_school_id", schoolId).eq("class_name", className).eq("subject", subject);
       if (assignmentError) throw assignmentError;
       const ownAssignment = (assignments ?? []).find((item: any) => normalize(item.teacher_username) === normalize(username));
