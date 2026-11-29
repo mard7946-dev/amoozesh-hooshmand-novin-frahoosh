@@ -196,8 +196,16 @@ Deno.serve(async (req: Request) => {
       if (!plan || plan.status !== "published") return reply({ message: "فقط برنامهٔ امتحانی منتشرشده قابل استفاده است." }, 409);
       const matchingExams = (Array.isArray(plan.schedule) ? plan.schedule : [])
         .filter((item: any) => normalize(item.grade) && normalize(item.subject) === normalize(subject));
-      const students = await getStudentsForGrade(admin, schoolId, matchingExams[0]?.grade || "");
-      const classStudents = students.filter((pupil: any) => normalize(pupil.class_name) === normalize(className));
+      const classStudents: any[] = [];
+      for (let from = 0; ; from += 500) {
+        const { data: batch, error: rosterError } = await admin.from("students")
+          .select("id,first_name,last_name,grade,class_name,photo")
+          .eq("tenant_school_id", schoolId).eq("class_name", className)
+          .order("last_name", { ascending: true }).range(from, from + 499);
+        if (rosterError) throw rosterError;
+        classStudents.push(...(batch ?? []));
+        if ((batch ?? []).length < 500) break;
+      }
       if (!classStudents.length) return reply({ message: "دانش‌آموزی در این کلاس از فهرست همین مدرسه پیدا نشد." }, 404);
       const grade = normalize(classStudents[0].grade);
       if (classStudents.some((pupil: any) => normalize(pupil.grade) !== grade)) return reply({ message: "اطلاعات پایهٔ کلاس یکسان نیست؛ ابتدا پرونده‌ها را اصلاح کنید." }, 409);
