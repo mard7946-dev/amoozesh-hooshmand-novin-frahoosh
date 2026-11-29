@@ -221,17 +221,16 @@ Deno.serve(async (req: Request) => {
       if (!plan || plan.status !== "published") return reply({ message: "فقط برنامهٔ امتحانی منتشرشده قابل استفاده است." }, 409);
       const matchingExams = (Array.isArray(plan.schedule) ? plan.schedule : [])
         .filter((item: any) => normalize(item.grade) && normalize(item.subject) === normalize(subject));
-      const classStudents: any[] = [];
-      for (let from = 0; ; from += 500) {
-        const { data: batch, error: rosterError } = await admin.from("students")
-          .select("id,first_name,last_name,grade,class_name,photo")
-          .eq("tenant_school_id", schoolId).eq("class_name", className)
-          .order("last_name", { ascending: true }).range(from, from + 499);
-        if (rosterError) throw rosterError;
-        classStudents.push(...(batch ?? []));
-        if ((batch ?? []).length < 500) break;
+      const gradeCandidates = [...new Set(matchingExams.map((item: any) => normalize(item.grade)))];
+      const classMatches: any[][] = [];
+      for (const candidateGrade of gradeCandidates) {
+        const gradeStudents = await getStudentsForGrade(admin, schoolId, candidateGrade);
+        const matches = gradeStudents.filter((pupil: any) => normalize(pupil.class_name) === normalize(className));
+        if (matches.length) classMatches.push(matches);
       }
-      if (!classStudents.length) return reply({ message: "دانش‌آموزی در این کلاس از فهرست همین مدرسه پیدا نشد." }, 404);
+      if (!classMatches.length) return reply({ message: "دانش‌آموزی در این کلاس از فهرست همین مدرسه و پایهٔ آزمون پیدا نشد." }, 404);
+      if (classMatches.length > 1) return reply({ message: "نام این کلاس در چند پایه تکرار شده است؛ برای جلوگیری از اختلاط پرونده‌ها، مدیریت باید نام کلاس‌ها را یکتا کند." }, 409);
+      const classStudents = classMatches[0];
       const grade = normalize(classStudents[0].grade);
       if (classStudents.some((pupil: any) => normalize(pupil.grade) !== grade)) return reply({ message: "اطلاعات پایهٔ کلاس یکسان نیست؛ ابتدا پرونده‌ها را اصلاح کنید." }, 409);
       const exam = matchingExams.find((item: any) => normalize(item.grade) === grade);
