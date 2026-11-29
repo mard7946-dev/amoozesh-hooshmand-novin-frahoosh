@@ -12,7 +12,7 @@ assert.ok(api.includes('action === "paper_options"') && api.includes('action ===
 assert.ok(api.includes('weekly_schedule_entries') && api.includes('normalize(item.teacher_username) === normalize(username)'), "Teacher access must be checked against the assigned weekly schedule");
 assert.ok(api.includes('.eq("tenant_school_id", schoolId)') && api.includes('.eq("school_id", schoolId)'), "All roster, schedule, plan and seat reads must remain school-scoped");
 assert.ok(api.includes('signedStudentPhoto(admin, schoolId, pupil.photo)') && api.includes('seatMap.get(String(pupil.id))'), "Roster must use real private student photos and per-student exam seat assignments");
-assert.ok(page.includes('accept="application/pdf,.pdf"') && page.includes("pdfjsLib.getDocument"), "Teacher must upload one source PDF and preserve its pages");
+assert.ok(page.includes('accept="application/pdf,.pdf,image/jpeg,image/png,image/webp"') && page.includes("pdfjsLib.getDocument") && page.includes("image/webp"), "Teacher must upload one source PDF and preserve its pages");
 assert.ok(page.includes("pupil.photo_valid") && page.includes("!p.seat_no"), "Generation must stop for missing/invalid photos or seat numbers");
 assert.ok(page.includes('page.className="paper-page"+(pageIndex?" no-header":"")'), "Only the first source page may carry the student header");
 assert.ok(page.includes("individualStudent") && page.includes("printOne") && page.includes('window.print()'), "Both individual and batch print-to-PDF flows must be available");
