@@ -84,9 +84,10 @@ jobs:
           GITHUB_PAGES: true
         run: |
           mkdir -p _site
-          cp manager-assistant.html teacher-assistant.html school-library.html school-planning.html question-bank.html study-certificate.html index.html manifest.webmanifest service-worker.js portal.html panel-return.js student-module.html platform-admin.html settings.html reports.html family-communication.html parent-management.html parent-meetings.html family-invitations.html family-invitations-review.html parent-invitations.html academic-review.html messages.html users.html bulletin.html directory.html counseling.html exam-center.html exam-entry-cards.html exam-planner.html personalized-exam-papers.html _site/
+          cp manager-assistant.html teacher-assistant.html school-library.html school-planning.html question-bank.html study-certificate.html index.html manifest.webmanifest service-worker.js portal.html panel-return.js student-module.html platform-admin.html settings.html reports.html family-communication.html parent-management.html parent-meetings.html family-invitations.html family-invitations-review.html parent-invitations.html academic-review.html messages.html users.html bulletin.html directory.html counseling.html exam-center.html exam-entry-cards.html exam-planner.html _site/
           cp finance.html cashbook.html about.html _site/
           cp teacher-photo-exam.html _site/
+          cp personalized-exam-papers.html _site/
           cp report-cards.html academic-analytics.html _site/
           printf '{"build":"%s","commit":"%s","built_at":"%s"}\n' "$GITHUB_RUN_NUMBER" "$(git rev-parse --short HEAD)" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > _site/build-info.json
           cp jalali-date.js reports-utils.js _site/
