@@ -247,7 +247,9 @@ Deno.serve(async (req: Request) => {
         grade: pupil.grade, class_name: pupil.class_name, seat_no: seatMap.get(String(pupil.id)) ?? null,
         photo_url: photoUrls[index],
       }));
-      return reply({ ok: true, plan: { id: plan.id, title: plan.title }, exam, teacher_name: clean(ownAssignment.teacher_name, 120), roster });
+      const teacherName = clean(ownAssignment.teacher_name, 120);
+      if (!teacherName) return reply({ message: "نام دبیر در برنامهٔ هفتگی ثبت نشده است؛ مدیریت باید مشخصات دبیر را تکمیل کند." }, 409);
+      return reply({ ok: true, plan: { id: plan.id, title: plan.title }, exam, teacher_name: teacherName, roster });
     }
 
     if (action === "student_list") {
