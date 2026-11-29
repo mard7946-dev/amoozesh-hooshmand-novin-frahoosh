@@ -37,6 +37,8 @@ assert.doesNotThrow(() => new Function(inline), "Page JavaScript must parse");
 assert.equal(normalizeClassMatch("۷/۱"), normalizeClassMatch("7 / 1"), "Persian digits and spacing in class labels must normalize");
 assert.notEqual(normalizeClassMatch("۷/۱"), normalizeClassMatch("71"), "Class matching must preserve separators to avoid collisions");
 assert.equal(normalizeSubjectMatch("املاء فارسی"), normalizeSubjectMatch("املای فارسی"), "Common Arabic/Persian spelling variants of dictation must normalize");
+assert.equal(normalizeSubjectMatch("دینی ( از من تا خدا )"), normalizeSubjectMatch("دینی"), "Exam display title for the religion course must match its short weekly-schedule title");
+assert.equal(normalizeSubjectMatch("دینی و پیام آسمانی ( از من تا خدا )"), normalizeSubjectMatch("دینی"), "Legacy full religion course title must match its short weekly-schedule title");
 assert.equal(normalizeTimetableMatch("ي ک"), normalizeTimetableMatch("ی‌ک"), "Arabic Yeh/Kaf and ZWNJ must normalize");
 const scheduleRows = [
   { class_name: "۷/۱", subject: "املاء فارسی", teacher_name: "دبیر اول" },
