@@ -7,41 +7,116 @@
 :root{color-scheme:dark;--bg:#081326;--panel:#10213a;--line:#304461;--text:#f3f6ff;--muted:#a8b8d2;--mint:#63e0c0;--gold:#f5ce7a}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 12% 0,#17365a,transparent 42%),var(--bg);color:var(--text);font:14px Tahoma,"Segoe UI",sans-serif}main{max-width:1100px;margin:auto;padding:16px}header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 0}h1{font-size:clamp(22px,4vw,30px);color:var(--mint);margin:0}h2{font-size:18px;margin:0 0 12px}p,.muted{color:var(--muted);line-height:1.9}.panel{background:#0e1b32;border:1px solid var(--line);border-radius:15px;padding:16px;margin:13px 0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}.field{display:grid;gap:6px}.field label{color:var(--muted);font-size:13px}.field input,.field select{width:100%;min-width:0;padding:11px;border:1px solid var(--line);border-radius:9px;background:#081326;color:var(--text);font:inherit}.actions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.btn{font:inherit;border:1px solid var(--line);border-radius:10px;background:#203451;color:var(--text);padding:10px 14px;cursor:pointer}.btn.primary{background:#135c50;border-color:var(--mint)}.btn.gold{border-color:#8b713a;color:#ffe4a5}.btn:disabled{opacity:.5;cursor:wait}.status{padding:11px 13px;border:1px solid var(--line);border-radius:11px;background:#10213a;line-height:1.9;margin:10px 0}.status.error{border-color:#824d4d;color:#ffd0d0;background:#3a2228}.status.ok{border-color:#276b57;color:#b8f5da}.grade-card{border:1px solid #405571;border-radius:12px;padding:13px;margin:12px 0;background:#0a172b}.grade-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.subject-row{display:grid;grid-template-columns:minmax(150px,1.2fr) minmax(95px,.55fr) minmax(105px,.65fr) minmax(105px,.65fr) minmax(180px,1.5fr) auto;gap:8px;align-items:end;margin:10px 0;padding:12px;border:1px solid #304461;border-radius:12px;background:#10213a}.subject-field{display:grid;gap:6px;min-width:0}.subject-field label{font-size:12px;color:var(--muted)}.subject-field input{width:100%;min-width:0;padding:10px;border:1px solid var(--line);border-radius:8px;background:#081326;color:var(--text);font:inherit}.section-note{border-right:3px solid var(--mint);padding:8px 12px;background:#10213a;border-radius:8px}.schedule-cards{display:grid;gap:14px}.schedule-card{border:1px solid var(--line);border-radius:13px;padding:14px;background:#0a172b}.schedule-card h2{margin:0 0 8px}.schedule-card table{min-width:780px}.schedule-card th{white-space:nowrap}.meta-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:10px 0}.meta-chip{border:1px solid var(--line);border-radius:9px;padding:8px;color:var(--muted)}.meta-chip strong{display:block;color:var(--text);margin-top:3px}.manual-table{min-width:1050px}.manual-table select,.manual-table input{width:100%;min-width:90px;padding:9px;border:1px solid var(--line);border-radius:8px;background:#081326;color:var(--text);font:inherit}.manual-table input[data-jalali-date]{min-width:118px}.manual-table .row-scope{min-width:190px}.manual-table .duration-cell{white-space:nowrap;color:var(--mint);font-weight:bold}.manual-table .seat-pending{color:var(--gold);white-space:nowrap}.grade-subjects{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.grade-subject-row{display:flex;gap:6px;align-items:center}.grade-subject-row input{min-width:150px;padding:9px;border:1px solid var(--line);border-radius:8px;background:#081326;color:var(--text);font:inherit}.grade-card .grade-name{padding:10px;border:1px solid var(--line);border-radius:8px;background:#081326;color:var(--text);font:inherit}.subject-row select{min-width:0;padding:10px;border:1px solid var(--line);border-radius:8px;background:#081326;color:var(--text);font:inherit}.subject-row input{min-width:0;padding:10px;border:1px solid var(--line);border-radius:8px;background:#081326;color:var(--text);font:inherit}.weekdays{display:flex;gap:7px;flex-wrap:wrap}.weekday{border:1px solid var(--line);padding:8px 10px;border-radius:9px}.weekday input{accent-color:#63e0c0}.table-wrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:620px;margin-top:10px}th,td{padding:10px;text-align:right;border-bottom:1px solid var(--line)}th{color:var(--muted)}.pill{border:1px solid var(--line);border-radius:30px;padding:4px 9px;font-size:12px}.empty{padding:16px;text-align:center;color:var(--muted)}[hidden]{display:none!important}@media(max-width:760px){.subject-row{grid-template-columns:1fr 1fr}.subject-row .subject-name,.subject-row .subject-budget{grid-column:1/-1}.subject-row .subject-field:first-child,.subject-row .subject-field:last-of-type{grid-column:1/-1}}@media print{body{background:#fff;color:#111}main{max-width:none}.no-print,#editor,#status,#savedPanel{display:none!important}.panel,.grade-card{background:#fff;color:#111;border-color:#bbb}table{color:#111}th{color:#333}td,th{border-color:#bbb}}
 @page{size:A4 portrait;margin:7mm}
-.entry-cards-grid{display:grid;grid-template-columns:1fr;gap:3mm}
-.entry-card{position:relative;isolation:isolate;height:138mm;overflow:hidden;background:#fff;color:#17243a;border:1.2px solid #b8a16b;border-radius:3mm;padding:5mm;display:flex;flex-direction:column;gap:2.3mm;break-inside:avoid;page-break-inside:avoid;box-shadow:0 2mm 5mm rgba(13,31,56,.10);font-family:Tahoma,"Segoe UI",sans-serif}
-.entry-card:before{content:"";position:absolute;z-index:-1;inset:0;background-image:url('assets/school-logo.svg');background-repeat:no-repeat;background-position:center 58%;background-size:64mm 64mm;opacity:.12;pointer-events:none}
-.entry-card:after{content:"";position:absolute;z-index:-1;inset:2mm;border:1px solid rgba(181,139,54,.32);pointer-events:none}
-.entry-card.page-break{break-after:page;page-break-after:always}
-.entry-card-head{position:relative;display:grid;grid-template-columns:16mm minmax(0,1fr) minmax(34mm,auto);align-items:center;gap:2.2mm;margin:-5mm -5mm 0;padding:3mm 4mm 2.5mm;background:linear-gradient(112deg,#0b1d36,#173b63);color:#fff;border-bottom:1.1mm solid #c6a45c;min-height:22mm}
-.entry-card-logo{grid-column:1;width:15mm;height:15mm;object-fit:contain;background:#fff;border-radius:50%;padding:1mm;border:1px solid #d5bd82;justify-self:start}
-.entry-card-brand{grid-column:2;min-width:0;text-align:center;display:grid;gap:.35mm}
-.entry-card-school{font-size:8.2px;font-weight:900;line-height:1.45;color:#fff;white-space:normal;overflow-wrap:anywhere}
-.entry-card-slogan{font-size:6.5px;color:#f0dfb8;margin-top:.6mm;letter-spacing:0;white-space:normal}
+.entry-cards-grid{display:grid;grid-template-columns:1fr;gap:5mm}
+.entry-print-page{--card-count:2;display:grid;grid-template-columns:1fr;grid-template-rows:repeat(var(--card-count),minmax(0,1fr));gap:2mm;width:196mm;height:283mm;margin:0 auto 8mm;break-after:page;page-break-after:always;overflow:hidden}
+.entry-print-page:last-child{break-after:auto;page-break-after:auto}
+.entry-card{position:relative;isolation:isolate;min-height:0;height:100%;overflow:hidden;background:linear-gradient(145deg,#fff 0%,#fbfcff 56%,#f7f3e8 100%);color:#142744;border:1.2px solid #c19a4c;border-radius:3mm;padding:4mm;display:flex;flex-direction:column;gap:1.5mm;break-inside:avoid;page-break-inside:avoid;box-shadow:0 1mm 3mm rgba(13,31,56,.10);font-family:Tahoma,"Segoe UI",sans-serif}
+.entry-card:before{content:"";position:absolute;z-index:-1;inset:0;background-image:url('assets/school-logo.svg');background-repeat:no-repeat;background-position:center 56%;background-size:62mm 62mm;opacity:.11;pointer-events:none}
+.entry-card:after{content:"";position:absolute;z-index:-1;inset:1.5mm;border:1px solid rgba(181,139,54,.35);border-radius:2mm;pointer-events:none}
+.entry-card-head{position:relative;display:grid;grid-template-columns:15mm minmax(0,1fr) minmax(34mm,auto);align-items:center;gap:2mm;margin:-4mm -4mm 0;padding:2.5mm 3.5mm 2mm;background:linear-gradient(112deg,#081a33,#173b63 62%,#0b2444);color:#fff;border-bottom:1mm solid #c6a45c;min-height:20mm}
+.entry-card-logo{grid-column:1;width:13mm;height:13mm;object-fit:contain;background:#fff;border-radius:50%;padding:1mm;border:1px solid #d5bd82;justify-self:start}
+.entry-card-brand{grid-column:2;min-width:0;text-align:center;display:grid;gap:.5mm}
+.entry-card-school{font-size:8px;font-weight:900;line-height:1.45;color:#fff;white-space:normal;overflow-wrap:anywhere}
+.entry-card-slogan{font-size:6.2px;color:#f0dfb8;margin-top:.5mm;letter-spacing:0;white-space:normal}
 .entry-card-titlebox{grid-column:3;text-align:right;white-space:normal;min-width:0}
 .entry-card-title{font-size:8px;font-weight:900;color:#ffe3a1;line-height:1.5}
-.entry-card-subtitle{font-size:6.4px;color:#d9e4f1;margin-top:1mm;line-height:1.4;overflow-wrap:anywhere}
-.entry-card-identity{display:grid;grid-template-columns:minmax(0,1fr) 18mm;gap:2mm;align-items:center}
-.entry-card-info{display:grid;grid-template-columns:1fr 1fr;gap:1mm 1.5mm;align-content:center;min-width:0}
-.entry-card-info div{min-width:0;border-bottom:1px solid #d9e0e9;padding:1mm}
-.entry-card-info small{display:block;color:#65758a;font-size:6.5px;margin-bottom:.4mm;line-height:1.35}
-.entry-card-info strong{display:block;color:#172b46;font-size:7.6px;font-weight:800;line-height:1.4;overflow-wrap:anywhere;word-break:normal}
-.entry-card-photo,.entry-card-no-photo{width:17mm;height:18mm;object-fit:cover;object-position:center;border:1px solid #b99a55;border-radius:2mm;background:#f1f4f7}
+.entry-card-subtitle{font-size:6.2px;color:#d9e4f1;margin-top:.7mm;line-height:1.4;overflow-wrap:anywhere}
+.entry-card-identity{display:grid;grid-template-columns:minmax(0,1fr) 19mm;gap:2mm;align-items:center}
+.entry-card-info{display:grid;grid-template-columns:1fr 1fr;gap:.8mm 1.5mm;align-content:center;min-width:0}
+.entry-card-info div{min-width:0;border-bottom:1px solid #d9e0e9;padding:.8mm 1mm;background:rgba(255,255,255,.72);border-radius:1mm}
+.entry-card-info small{display:block;color:#65758a;font-size:6.2px;margin-bottom:.3mm;line-height:1.3}
+.entry-card-info strong{display:block;color:#172b46;font-size:7.4px;font-weight:800;line-height:1.35;overflow-wrap:anywhere;word-break:normal}
+.entry-card-photo,.entry-card-no-photo{width:18mm;height:19mm;object-fit:cover;object-position:center;border:1px solid #b99a55;border-radius:2mm;background:#f1f4f7}
 .entry-card-no-photo{display:grid;place-items:center;text-align:center;color:#68778b;font-size:6px;padding:1mm}
-.entry-card-section-title{display:flex;align-items:center;gap:2mm;color:#173b63;font-size:9px;font-weight:900;margin-top:.3mm}
+.entry-card-section-title{display:flex;align-items:center;gap:2mm;color:#173b63;font-size:8.5px;font-weight:900;margin-top:.2mm}
 .entry-card-section-title:after{content:"";height:1px;background:#c9b37f;flex:1}
-.entry-card table{width:100%;min-width:0;margin:0;border-collapse:collapse;color:#17243a;font-size:8px;table-layout:fixed}
-.entry-card th,.entry-card td{padding:1.2mm .55mm;border:1px solid #d7dee8;text-align:center;line-height:1.35;overflow-wrap:anywhere}
-.entry-card th{background:#edf1f6;color:#354b67;font-size:7px;font-weight:800}
-.entry-card td{background:rgba(255,255,255,.78)}
-.entry-card td strong{display:inline-block;background:#173b63;color:#fff;border-radius:1.2mm;padding:.7mm 2mm;font-size:9px;min-width:8mm}
-.entry-card-rules{display:grid;grid-template-columns:1fr 1fr;gap:1mm 3mm;margin:0;padding:0;list-style:none;counter-reset:exam-rule}
-.entry-card-rules li{counter-increment:exam-rule;position:relative;padding:1mm 6mm 1mm 1mm;color:#39495e;font-size:6.6px;line-height:1.45;border-bottom:1px dotted #d6dce5;min-height:7mm;overflow-wrap:anywhere}
-.entry-card-rules li:before{content:counter(exam-rule, persian);position:absolute;right:0;top:1mm;width:4.5mm;height:4.5mm;display:grid;place-items:center;border-radius:50%;background:#f1e8d3;color:#765a22;font-size:7px;font-weight:900}
-.entry-card-foot{margin-top:auto;border-top:1px solid #d5c49c;padding-top:1.7mm;display:flex;justify-content:space-between;align-items:center;gap:2mm;color:#52647b;font-size:7px}
-.entry-card-foot strong{color:#173b63}
+.entry-card table{width:100%;min-width:0;margin:0;border-collapse:collapse;color:#17243a;font-size:7.2px;table-layout:fixed}
+.entry-card th,.entry-card td{padding:.8mm .45mm;border:1px solid #cbd4e0;text-align:center;line-height:1.3;overflow-wrap:anywhere}
+.entry-card th{background:#e9eef5;color:#263f60;font-size:6.6px;font-weight:900}
+.entry-card td{background:rgba(255,255,255,.82)}
+.entry-card td strong{display:inline-block;background:#173b63;color:#fff;border-radius:1mm;padding:.45mm 1.5mm;font-size:8px;min-width:7mm}
+.entry-card-rules{display:grid;grid-template-columns:1fr 1fr;gap:.7mm 2.5mm;margin:0;padding:0;list-style:none;counter-reset:exam-rule}
+.entry-card-rules li{counter-increment:exam-rule;position:relative;padding:.7mm 5.5mm .7mm 1mm;color:#293d58;font-size:6px;line-height:1.35;border-bottom:1px dotted #d0d8e3;min-height:5mm;overflow-wrap:anywhere}
+.entry-card-rules li:before{content:counter(exam-rule, persian);position:absolute;right:0;top:.5mm;width:4mm;height:4mm;display:grid;place-items:center;border-radius:50%;background:#f1e8d3;color:#765a22;font-size:6px;font-weight:900}
+.entry-card-foot{margin-top:auto;border-top:1px solid #d5c49c;padding-top:1mm;display:flex;justify-content:space-between;align-items:center;gap:2mm;color:#52647b;font-size:6px}
 .entry-card-seal{font-weight:900;color:#8a6b2e;white-space:nowrap}
-@media screen{.entry-card{max-width:190mm;margin:0 auto 4mm}}
-@media print{html,body{background:#fff!important;color:#111!important}body{print-color-adjust:exact;-webkit-print-color-adjust:exact}main{max-width:none;padding:0}.no-print,#editor,#status,#savedPanel{display:none!important}#schedulePanel{border:0;padding:0;margin:0;background:#fff}#schedulePanel>.grade-head{display:none!important}#scheduleOutput{display:block}.schedule-card{display:none!important}.entry-cards-grid{gap:3mm}.entry-card{height:138mm;margin:0;border:1.2px solid #b8a16b;border-radius:2mm;padding:5mm;box-shadow:none}.entry-card:before{opacity:.065}.entry-card table{color:#17243a}.entry-card th{color:#354b67}.entry-card td,.entry-card th{border-color:#d7dee8}}
+.entry-print-page.cards-1{--card-count:1}
+.entry-print-page.cards-2{--card-count:2}
+.entry-print-page.cards-3{--card-count:3}
+.entry-print-page.cards-4{--card-count:4}
+.entry-print-page.cards-2 .entry-card{padding:2.5mm;gap:1mm}
+.entry-print-page.cards-2 .entry-card-head{margin:-2.5mm -2.5mm 0;min-height:15mm;padding:1.7mm 2.5mm 1.3mm;grid-template-columns:11mm minmax(0,1fr) minmax(28mm,auto)}
+.entry-print-page.cards-2 .entry-card-logo{width:10mm;height:10mm}
+.entry-print-page.cards-2 .entry-card-school{font-size:6.8px}
+.entry-print-page.cards-2 .entry-card-slogan,.entry-print-page.cards-2 .entry-card-subtitle{font-size:5.2px}
+.entry-print-page.cards-2 .entry-card-title{font-size:6.8px}
+.entry-print-page.cards-2 .entry-card-identity{grid-template-columns:minmax(0,1fr) 15mm}
+.entry-print-page.cards-2 .entry-card-photo,.entry-print-page.cards-2 .entry-card-no-photo{width:14mm;height:15mm}
+.entry-print-page.cards-2 .entry-card-info small{font-size:5.2px}
+.entry-print-page.cards-2 .entry-card-info strong{font-size:6.2px}
+.entry-print-page.cards-2 .entry-card-section-title{font-size:7px}
+.entry-print-page.cards-2 .entry-card table{font-size:6px}
+.entry-print-page.cards-2 .entry-card th{font-size:5.6px}
+.entry-print-page.cards-2 .entry-card th,.entry-print-page.cards-2 .entry-card td{padding:.45mm .3mm}
+.entry-print-page.cards-2 .entry-card-rules li{font-size:5.1px;min-height:4mm;padding:.5mm 4.5mm .5mm .5mm}
+.entry-print-page.cards-2 .entry-card-rules li:before{width:3.3mm;height:3.3mm;font-size:5px}
+.entry-print-page.cards-2 .entry-card-foot{font-size:5.2px}
+.entry-print-page.cards-3 .entry-card{padding:1.8mm;gap:.55mm}
+.entry-print-page.cards-3 .entry-card-head{margin:-1.8mm -1.8mm 0;min-height:10mm;padding:1mm 1.8mm;grid-template-columns:8mm minmax(0,1fr) minmax(24mm,auto);gap:1mm}
+.entry-print-page.cards-3 .entry-card-logo{width:7.5mm;height:7.5mm}
+.entry-print-page.cards-3 .entry-card-school{font-size:5.2px}
+.entry-print-page.cards-3 .entry-card-slogan,.entry-print-page.cards-3 .entry-card-subtitle{font-size:4.2px}
+.entry-print-page.cards-3 .entry-card-title{font-size:5.2px}
+.entry-print-page.cards-3 .entry-card-identity{grid-template-columns:minmax(0,1fr) 11mm;gap:1mm}
+.entry-print-page.cards-3 .entry-card-photo,.entry-print-page.cards-3 .entry-card-no-photo{width:10mm;height:11mm}
+.entry-print-page.cards-3 .entry-card-info{gap:.35mm .7mm}
+.entry-print-page.cards-3 .entry-card-info small{font-size:4.2px}
+.entry-print-page.cards-3 .entry-card-info strong{font-size:5px}
+.entry-print-page.cards-3 .entry-card-section-title{font-size:5.8px}
+.entry-print-page.cards-3 .entry-card table{font-size:4.8px}
+.entry-print-page.cards-3 .entry-card th{font-size:4.3px}
+.entry-print-page.cards-3 .entry-card th,.entry-print-page.cards-3 .entry-card td{padding:.22mm .15mm}
+.entry-print-page.cards-3 .entry-card-rules{gap:.2mm 1mm}
+.entry-print-page.cards-3 .entry-card-rules li{font-size:4.1px;line-height:1.2;min-height:2.8mm;padding:.25mm 3.5mm .25mm .2mm}
+.entry-print-page.cards-3 .entry-card-rules li:before{width:2.6mm;height:2.6mm;font-size:4px;top:.2mm}
+.entry-print-page.cards-3 .entry-card-foot{font-size:4.2px;padding-top:.4mm}
+.entry-print-page.cards-4 .entry-card{padding:1.1mm;gap:.25mm;border-radius:1mm}
+.entry-print-page.cards-4 .entry-card:before{background-size:35mm 35mm;opacity:.09}
+.entry-print-page.cards-4 .entry-card-head{margin:-1.1mm -1.1mm 0;min-height:7mm;padding:.5mm 1mm;grid-template-columns:6mm minmax(0,1fr) minmax(19mm,auto);gap:.5mm}
+.entry-print-page.cards-4 .entry-card-logo{width:5.5mm;height:5.5mm;padding:.3mm}
+.entry-print-page.cards-4 .entry-card-school{font-size:4.2px;line-height:1.2}
+.entry-print-page.cards-4 .entry-card-slogan,.entry-print-page.cards-4 .entry-card-subtitle{font-size:3.4px;margin-top:0}
+.entry-print-page.cards-4 .entry-card-title{font-size:4.2px}
+.entry-print-page.cards-4 .entry-card-identity{grid-template-columns:minmax(0,1fr) 8mm;gap:.5mm}
+.entry-print-page.cards-4 .entry-card-photo,.entry-print-page.cards-4 .entry-card-no-photo{width:7.5mm;height:8mm}
+.entry-print-page.cards-4 .entry-card-info{gap:.15mm .35mm}
+.entry-print-page.cards-4 .entry-card-info div{padding:.2mm}
+.entry-print-page.cards-4 .entry-card-info small{font-size:3.4px;margin:0}
+.entry-print-page.cards-4 .entry-card-info strong{font-size:4.1px;line-height:1.15}
+.entry-print-page.cards-4 .entry-card-section-title{font-size:4.6px;margin:0}
+.entry-print-page.cards-4 .entry-card table{font-size:3.9px}
+.entry-print-page.cards-4 .entry-card th{font-size:3.6px}
+.entry-print-page.cards-4 .entry-card th,.entry-print-page.cards-4 .entry-card td{padding:.1mm .08mm;line-height:1.1}
+.entry-print-page.cards-4 .entry-card td strong{font-size:4px;min-width:4mm;padding:.1mm .4mm}
+.entry-print-page.cards-4 .entry-card-rules{gap:0 .5mm}
+.entry-print-page.cards-4 .entry-card-rules li{font-size:3.4px;line-height:1.1;min-height:1.8mm;padding:.1mm 2.8mm .1mm 0}
+.entry-print-page.cards-4 .entry-card-rules li:before{width:2mm;height:2mm;font-size:3.2px;top:0}
+.entry-print-page.cards-4 .entry-card-foot{font-size:3.4px;padding-top:.2mm}
+@media screen{.entry-print-page{box-shadow:0 2mm 8mm rgba(0,0,0,.15);background:#fff}.entry-card{max-width:none;margin:0}}
+@media print{
+ html,body{background:#fff!important;color:#111!important;margin:0!important;padding:0!important}
+ body{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ main{max-width:none;padding:0}
+ .no-print,#editor,#status,#savedPanel{display:none!important}
+ #schedulePanel{border:0;padding:0;margin:0;background:#fff}
+ #schedulePanel>.grade-head{display:none!important}
+ #scheduleOutput{display:block}
+ .schedule-card{display:none!important}
+ .entry-cards-grid{display:block;gap:0}
+ .entry-print-page{width:196mm;height:283mm;margin:0;box-shadow:none;overflow:hidden;break-after:page;page-break-after:always}
+ .entry-print-page:last-child{break-after:auto;page-break-after:auto}
+ .entry-card{width:100%;margin:0;border:1.1px solid #b8a16b;border-radius:1.5mm;box-shadow:none;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+}
 </style>
 </head>
 <body><main>
@@ -81,7 +156,7 @@
 </section>
 <section id="savedPanel" class="panel no-print" hidden><h2>پیش‌نویس‌ها و برنامه‌های قبلی</h2><div class="grid"><div class="field"><label for="savedPlans">انتخاب برنامه</label><select id="savedPlans"><option value="">انتخاب کنید…</option></select></div><div class="field" style="align-content:end"><div class="actions"><button class="btn" id="loadPlan" type="button">بارگذاری برنامه</button><button class="btn gold" id="editPublished" type="button" hidden>ویرایش برنامه منتشرشده</button></div></div></div></section>
 <section id="schedulePanel" class="panel" hidden>
-<div class="grade-head"><div><h2 id="scheduleTitle">پیش‌نمایش برنامه</h2><div class="muted" id="scheduleMeta"></div></div><div class="actions no-print"><button class="btn" id="csv" type="button">دریافت Excel (CSV)</button><button class="btn" id="print" type="button">چاپ / ذخیره PDF</button></div></div>
+<div class="grade-head"><div><h2 id="scheduleTitle">پیش‌نمایش برنامه</h2><div class="muted" id="scheduleMeta"></div></div><div class="actions no-print"><label class="field print-setting" for="cardsPerPage">تعداد کارت در هر برگ A4<select id="cardsPerPage"><option value="1">یک کارت</option><option value="2" selected>دو کارت</option><option value="3">سه کارت</option><option value="4">چهار کارت</option></select></label><button class="btn" id="csv" type="button">دریافت Excel (CSV)</button><button class="btn" id="print" type="button">چاپ / ذخیره PDF</button></div></div>
 <div id="scheduleOutput"></div>
 </section>
 </main>
@@ -94,7 +169,7 @@ const token=sessionStorage.getItem("frahoosh_novin_access_token")||"";
 const role=sessionStorage.getItem("frahoosh_novin_role")||"";
 const schoolName=sessionStorage.getItem("frahoosh_novin_school_name")||"مدرسه";
 const $=id=>document.getElementById(id);
-let currentPlanId="",currentSchedule=[],currentCanPublish=false,availableGrades=[];
+let currentPlanId="",currentSchedule=[],currentCanPublish=false,availableGrades=[],currentEntryCards=[],currentEntryTitle="";
 const weekdayLabels={6:"شنبه",0:"یکشنبه",1:"دوشنبه",2:"سه‌شنبه",3:"چهارشنبه",4:"پنجشنبه",5:"جمعه"};
 $("schoolLabel").textContent=schoolName+" · ثبت دستی برنامه و صدور کارت آزمون";
 function status(message,error=false,ok=false){$("status").textContent=message;$("status").className="status"+(error?" error":ok?" ok":"")}
@@ -115,36 +190,45 @@ function collectSchedule(){const rows=[...$("examRows").querySelectorAll("tr")];
 function validateEditor(){const title=$("title").value.trim(),gradePlans=collectGradePlans();if(title.length<2)throw new Error("عنوان دوره امتحانی را وارد کنید.");if(!gradePlans.length)throw new Error("حداقل یک پایه اضافه کنید.");const seenGrades=new Set();for(const g of gradePlans){if(!g.grade||seenGrades.has(g.grade))throw new Error("نام پایه‌ها باید کامل و یکتا باشد.");seenGrades.add(g.grade);if(!g.subjects.length||g.subjects.some(s=>!s.subject))throw new Error("فهرست دروس پایه "+g.grade+" را کامل کنید.");const subjects=g.subjects.map(s=>s.subject);if(new Set(subjects).size!==subjects.length)throw new Error("نام درس تکراری در پایه "+g.grade+" وجود دارد.")}const schedule=collectSchedule(),seen=new Set(),byDate=new Map();for(const item of schedule){const declared=gradePlans.find(g=>g.grade===item.grade)?.subjects.some(s=>s.subject===item.subject);if(!declared)throw new Error("درس "+item.subject+" در فهرست دروس پایه "+item.grade+" تعریف نشده است.");const key=item.grade+"|"+item.subject;if(seen.has(key))throw new Error("برای درس "+item.subject+" در پایه "+item.grade+" بیش از یک ردیف ثبت شده است.");seen.add(key);const k=item.grade+"|"+item.exam_date;if(!byDate.has(k))byDate.set(k,[]);byDate.get(k).push(item)}for(const items of byDate.values()){items.sort((a,b)=>a.start_time.localeCompare(b.start_time));for(let i=1;i<items.length;i++)if(items[i].start_time<items[i-1].end_time)throw new Error("ساعت دو آزمون در یک پایه با هم تداخل دارد.")}const dates=schedule.map(x=>x.exam_date).sort();return {title,gradePlans,schedule,start:dates[0],end:dates[dates.length-1],days:[...new Set(schedule.map(x=>x.weekday))]}}
 function renderSchedule(schedule,title,meta){currentSchedule=schedule;$("scheduleTitle").textContent=title;$("scheduleMeta").textContent=meta;$("scheduleOutput").replaceChildren();const groups=new Map();schedule.forEach(item=>{if(!groups.has(item.grade))groups.set(item.grade,[]);groups.get(item.grade).push(item)});for(const [grade,items] of groups){const section=document.createElement("section");section.className="schedule-card";const h=document.createElement("h2");h.textContent="پایه "+grade;section.append(h);const table=document.createElement("table");table.innerHTML="<thead><tr><th>ردیف</th><th>روز</th><th>تاریخ</th><th>نام درس</th><th>ساعت شروع</th><th>ساعت پایان</th><th>مدت آزمون</th><th>بودجه‌بندی / محدوده امتحان</th><th>شماره صندلی</th></tr></thead>";const body=document.createElement("tbody");items.sort((a,b)=>a.exam_date.localeCompare(b.exam_date)||a.start_time.localeCompare(b.start_time)).forEach((x,i)=>{const tr=document.createElement("tr");const day=weekdayLabels[x.weekday??new Date(x.exam_date+"T12:00:00Z").getUTCDay()];tr.innerHTML="<td>"+fa(i+1)+"</td><td>"+esc(day)+"</td><td>"+esc(dateFa(x.exam_date))+"</td><td>"+esc(x.subject)+"</td><td>"+esc(x.start_time)+"</td><td>"+esc(x.end_time)+"</td><td>"+fa(x.duration_minutes)+" دقیقه</td><td>"+esc(x.exam_scope||"—")+"</td><td>"+(x.seat_no?fa(x.seat_no):"پس از تولید کارت")+"</td>";body.append(tr)});table.append(body);section.append(table);$("scheduleOutput").append(section)}$("schedulePanel").hidden=false}
 function renderEntryCards(cards,title){
-  $("scheduleOutput").replaceChildren();
+  currentEntryCards=Array.isArray(cards)?cards:[];
+  currentEntryTitle=title||"";
+  const pageSize=Math.min(4,Math.max(1,Number($("cardsPerPage")?.value||2)));
   const grid=document.createElement("div");grid.className="entry-cards-grid";
   const allExams=[];
   const rules=[
-    "ماده ۱۴ ـ مدیر مدرسه موظف است پیش از برگزاری آزمون، مفاد آیین‌نامه رسیدگی به تخلفات امتحانی را به اطلاع دانش‌آموزان برساند.",
-    "ماده ۱ ـ مقررات رسیدگی به تخلفات، هم در امتحانات داخلی مدارس و هم در امتحانات نهایی اجرا می‌شود.",
-    "ماده ۶ ـ کارت ورود به جلسه شخصی است؛ شرکت فردی به‌جای دانش‌آموز اصلی، تخلف امتحانی محسوب می‌شود.",
-    "ماده ۷ ـ تخلفی که هنگام تصحیح یا در زمان دیگری آشکار شود نیز مشمول آیین‌نامه است.",
-    "ماده ۹ ـ رسیدگی به تخلف در امتحانات داخلی بر عهده شورای مدرسه و در امتحانات نهایی بر عهده کمیسیون مربوط است.",
-    "یادآوری اجرایی مدرسه ـ به‌موقع حاضر شوید، فقط وسایل مجاز همراه داشته باشید، نظم جلسه را رعایت کنید و پاسخ‌برگ را به مراقب تحویل دهید."
+    "حداقل ۱۵ دقیقه پیش از شروع آزمون در مدرسه حضور داشته باشید.",
+    "رعایت لباس فرم و ضوابط پوشش مدرسه در تمام روزهای امتحانات الزامی است.",
+    "وسایل موردنیاز امتحان را شخصاً همراه داشته باشید؛ استفاده از وسایل مشترک ممنوع است.",
+    "از همراه داشتن تلفن همراه و ساعت هوشمند خودداری کنید.",
+    "از آوردن کیف، جامدادی، جزوه و وسایل اضافی به جلسه امتحان خودداری کنید.",
+    "مراقبان در طول آزمون فقط به اشکالات چاپی پاسخ می‌دهند.",
+    "نوشتن نام و نام خانوادگی روی تمام برگه‌های امتحانی الزامی است.",
+    "پاسخ‌ها را خوانا و فقط با خودکار آبی بنویسید؛ استفاده از مداد، خودکار رنگی و لاک غلط‌گیر مجاز نیست."
   ];
-  (cards||[]).forEach((card,index)=>{
-    const pupil=card.student||{}, exams=[...(card.exams||[])].sort((a,b)=>a.exam_date.localeCompare(b.exam_date)||String(a.start_time).localeCompare(String(b.start_time)));
+  const rendered=[];
+  currentEntryCards.forEach(card=>{
+    const pupil=card.student||{};
+    const exams=[...(card.exams||[])].sort((a,b)=>String(a.exam_date).localeCompare(String(b.exam_date))||String(a.start_time).localeCompare(String(b.start_time)));
     allExams.push(...exams.map(exam=>({...exam,grade:pupil.grade,student_name:[pupil.first_name,pupil.last_name].filter(Boolean).join(" ")})));
     const examTitle=String(card.title||title||"دوره امتحانی");
-    const yearMatch=examTitle.match(/(?:۱۴|14)\d{2}\s*[-–]\s*(?:۱۴|14)\d{2}/);
-    const academicYear=yearMatch?fa(yearMatch[0]):"—";
+    const normalizedTitle=examTitle.replace(/[۰-۹]/g,d=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)));
+    const yearMatch=normalizedTitle.match(/((?:13|14)\d{2})\s*[-–/]\s*((?:13|14)\d{2})/);
+    const academicYear=yearMatch?fa(yearMatch[1]+"-"+yearMatch[2]):(exams[0]?.exam_date?fa(dateFa(exams[0].exam_date).slice(0,4)):"—");
+    const dateStart=exams[0]?.exam_date?fa(dateFa(exams[0].exam_date)):"—";
+    const dateEnd=exams.length&&exams[exams.length-1]?.exam_date?fa(dateFa(exams[exams.length-1].exam_date)):"—";
     const examType=card.exam_type||card.examType||"امتحانات مدرسه";
     const photo=card.photo_url
       ? '<img class="entry-card-photo" src="'+esc(card.photo_url)+'" alt="عکس دانش‌آموز" loading="eager" decoding="sync">'
       : '<div class="entry-card-no-photo">عکس دانش‌آموز<br>ثبت نشده است</div>';
-    const rows=exams.map((exam,i)=>'<tr><td>'+fa(i+1)+'</td><td>'+esc(weekdayLabels[exam.weekday??new Date(exam.exam_date+"T12:00:00Z").getUTCDay()])+'</td><td>'+esc(fa(dateFa(exam.exam_date)))+'</td><td>'+esc(fa(exam.subject))+'</td><td>'+esc(fa(exam.start_time||"—"))+'</td><td>'+fa(exam.duration_minutes||0)+' دقیقه</td><td>'+esc(fa(exam.exam_scope||"—"))+'</td><td><strong>'+esc(fa(exam.seat_no||"—"))+'</strong></td></tr>').join("");
+    const rows=exams.map((exam,i)=>'<tr><td>'+fa(i+1)+'</td><td>'+esc(weekdayLabels[exam.weekday??new Date(exam.exam_date+"T12:00:00Z").getUTCDay()])+'</td><td>'+esc(fa(dateFa(exam.exam_date)))+'</td><td>'+esc(fa(exam.subject))+'</td><td>'+esc(fa(exam.start_time||"—"))+'</td><td>'+esc(fa(exam.end_time||"—"))+'</td><td>'+fa(exam.duration_minutes||0)+' دقیقه</td><td>'+esc(fa(exam.exam_scope||"—"))+'</td><td><strong>'+esc(fa(exam.seat_no||"—"))+'</strong></td></tr>').join("");
     const ruleItems=rules.map(rule=>"<li>"+esc(rule)+"</li>").join("");
     const section=document.createElement("article");
-    section.className="entry-card"+(index<cards.length-1&&(index+1)%2===0?" page-break":"");
+    section.className="entry-card";
     section.innerHTML=
       '<div class="entry-card-head">'+
         '<img class="entry-card-logo" src="assets/school-logo.svg" alt="نشان مدرسه">'+
         '<div class="entry-card-brand"><div class="entry-card-school">مدیریت آموزش و پرورش شهرستان قدس</div><div class="entry-card-school">دبیرستان سردار شهید حاجی‌زاده ۲</div><div class="entry-card-slogan">سامانه هوشمند، مدرسه یکپارچه، دانش آموز خلاق</div></div>'+
-        '<div class="entry-card-titlebox"><div class="entry-card-title">کارت ورود به جلسه</div><div class="entry-card-subtitle">'+esc(fa(card.title||title||"دوره امتحانی"))+'</div></div>'+
+        '<div class="entry-card-titlebox"><div class="entry-card-title">کارت ورود به جلسه امتحان</div><div class="entry-card-subtitle">'+esc(fa(card.title||title||"دوره امتحانی"))+'</div></div>'+
       '</div>'+
       '<div class="entry-card-identity"><div class="entry-card-info">'+
         '<div><small>نام و نام خانوادگی</small><strong>'+esc(fa([pupil.first_name,pupil.last_name].filter(Boolean).join(" ")||"—"))+'</strong></div>'+
@@ -152,22 +236,29 @@ function renderEntryCards(cards,title){
         '<div><small>پایه تحصیلی</small><strong>'+esc(fa(pupil.grade||"—"))+'</strong></div>'+
         '<div><small>کلاس</small><strong>'+esc(fa(pupil.class_name||"—"))+'</strong></div>'+
         '<div><small>کد ملی</small><strong>'+esc(fa(pupil.national_code||"—"))+'</strong></div>'+
-        '<div><small>تعداد آزمون‌های این دوره</small><strong>'+fa(exams.length)+" آزمون</strong></div>"+
-        '<div><small>نوع امتحان</small><strong>'+esc(fa(examType))+'</strong></div>'+
         '<div><small>سال تحصیلی</small><strong>'+esc(academicYear)+'</strong></div>'+
+        '<div><small>بازه امتحانات</small><strong>'+dateStart+' تا '+dateEnd+'</strong></div>'+
+        '<div><small>تعداد آزمون‌ها / نوع امتحان</small><strong>'+fa(exams.length)+' آزمون · '+esc(fa(examType))+'</strong></div>'+
       '</div>'+photo+'</div>'+
       '<div class="entry-card-section-title">برنامه اختصاصی آزمون‌ها</div>'+
-      '<table><colgroup><col style="width:5%"><col style="width:9%"><col style="width:12%"><col style="width:18%"><col style="width:10%"><col style="width:9%"><col style="width:25%"><col style="width:12%"></colgroup><thead><tr><th>ردیف</th><th>روز</th><th>تاریخ</th><th>درس</th><th>شروع</th><th>مدت</th><th>محدوده امتحان</th><th>شماره صندلی</th></tr></thead><tbody>'+rows+'</tbody></table>'+
-      '<div class="entry-card-section-title">توصیه‌ها و آیین‌نامه امتحانات</div>'+
+      '<table><colgroup><col style="width:4%"><col style="width:7%"><col style="width:10%"><col style="width:15%"><col style="width:8%"><col style="width:8%"><col style="width:8%"><col style="width:26%"><col style="width:14%"></colgroup><thead><tr><th>ردیف</th><th>روز</th><th>تاریخ</th><th>درس</th><th>شروع</th><th>پایان</th><th>مدت</th><th>محدوده امتحان</th><th>شماره صندلی</th></tr></thead><tbody>'+(rows||'<tr><td colspan="9">برای این دانش‌آموز برنامه امتحانی منتشرشده‌ای ثبت نشده است.</td></tr>')+'</tbody></table>'+
+      '<div class="entry-card-section-title">توصیه‌ها و مقررات جلسه امتحان</div>'+
       '<ol class="entry-card-rules">'+ruleItems+'</ol>'+
-      '<div class="entry-card-foot"><span>این کارت مختص دانش‌آموز درج‌شده و این دوره امتحانی است.</span><span class="entry-card-seal">مهر و امضای مدیریت مدرسه</span></div>';
+      '<div class="entry-card-foot"><span>این کارت مختص دانش‌آموز درج‌شده و همین دوره امتحانی است.</span><span class="entry-card-seal">مهر و امضای مدیریت مدرسه</span></div>';
     const image=section.querySelector(".entry-card-photo");
     if(image)image.addEventListener("error",()=>{const fallback=document.createElement("div");fallback.className="entry-card-no-photo";fallback.textContent="نمایش عکس ممکن نشد";image.replaceWith(fallback)},{once:true});
-    grid.append(section);
+    rendered.push(section);
   });
+  for(let i=0;i<rendered.length;i+=pageSize){
+    const page=document.createElement("section");
+    page.className="entry-print-page cards-"+pageSize;
+    page.style.setProperty("--card-count",String(Math.min(pageSize,rendered.length-i)));
+    rendered.slice(i,i+pageSize).forEach(card=>page.append(card));
+    grid.append(page);
+  }
   $("scheduleOutput").append(grid);currentSchedule=allExams;
   $("scheduleTitle").textContent="کارت‌های ورود به جلسه"+(title?" · "+title:"");
-  $("scheduleMeta").textContent=fa(cards?.length||0)+" کارت رسمی · دو کارت در هر صفحه A4 · نشان مدرسه به‌صورت واترمارک";
+  $("scheduleMeta").textContent=fa(currentEntryCards.length)+" کارت اختصاصی · "+fa(pageSize)+" کارت در هر برگ A4 · لوگوی مدرسه به‌صورت واترمارک";
   $("schedulePanel").hidden=false;
 }
 async function loadEntryCards(planId){const data=await api({action:"entry_cards",id:planId});if(!data.cards?.length)throw new Error("برای این برنامه کارت دانش‌آموزی پیدا نشد.");renderEntryCards(data.cards,data.plan?.title||"");}
@@ -184,7 +275,7 @@ $("save").onclick=async()=>{try{await saveDraft();status("پیش‌نویس بر
 $("publish").onclick=async()=>{try{$("publish").disabled=true;await publishPlan(false)}catch(e){status(e.message,true)}finally{$("publish").disabled=false}};
 $("savePublish").onclick=async()=>{if(!currentCanPublish)return;if(!confirm("برنامه ذخیره و برای همه دانش‌آموزان پایه‌های انتخاب‌شده منتشر شود و کارت‌ها و شماره صندلی‌ها تولید شوند؟"))return;try{$("savePublish").disabled=true;$("save").disabled=true;await saveDraft();await publishPlan(true)}catch(e){status(e.message,true)}finally{$("savePublish").disabled=false;$("save").disabled=false}};
 $("loadPlan").onclick=async()=>{try{const id=$("savedPlans").value;if(!id)throw new Error("ابتدا یک برنامه انتخاب کنید.");const plans=await loadPlans();const plan=plans.find(p=>p.id===id);if(plan)await fillPlan(plan)}catch(e){status(e.message,true)}};
-$("csv").onclick=exportCsv;$("print").onclick=async()=>{const images=[...document.querySelectorAll(".entry-card-photo")];await Promise.all(images.map(img=>img.decode().catch(()=>undefined)));window.print()};$("back").onclick=()=>{location.href="portal.html?step=panel&role="+encodeURIComponent(role)};
+$("csv").onclick=exportCsv;$("cardsPerPage").addEventListener("change",()=>{if(currentEntryCards.length)renderEntryCards(currentEntryCards,currentEntryTitle)});$("print").onclick=async()=>{const images=[...document.querySelectorAll(".entry-card-photo")];await Promise.all(images.map(img=>img.decode().catch(()=>undefined)));window.print()};$("back").onclick=()=>{location.href="portal.html?step=panel&role="+encodeURIComponent(role)};
 async function fileAsBase64(file){return await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||"").split(",")[1]||"");reader.onerror=()=>reject(new Error("خواندن فایل عکس ناموفق بود."));reader.readAsDataURL(file)})}
 function validatePhotoFile(file){if(!file)throw new Error("ابتدا فایل عکس را انتخاب کنید.");if(!["image/jpeg","image/png","image/webp"].includes(file.type))throw new Error("فقط عکس JPG، PNG یا WEBP پذیرفته می‌شود.");if(file.size>5*1024*1024)throw new Error("حجم هر عکس باید حداکثر ۵ مگابایت باشد.");}
 async function refreshPhotoStatus(){const data=await api({action:"photo_status"});const rows=(data.counts||[]).map(x=>'<tr><td>'+esc(x.grade)+'</td><td>'+fa(x.total)+'</td><td>'+fa(x.with_photo)+'</td><td>'+fa(x.missing)+'</td></tr>').join("");$("photoStatus").innerHTML='<div class="muted">وضعیت مخزن عکس مدرسه</div><div class="table-wrap"><table><thead><tr><th>پایه</th><th>کل دانش‌آموزان</th><th>دارای عکس</th><th>بدون عکس</th></tr></thead><tbody>'+rows+'</tbody></table></div>'}
