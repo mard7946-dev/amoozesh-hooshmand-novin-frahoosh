@@ -46,7 +46,8 @@ const roles=[
 const rolesRoot=document.getElementById('roles'),modules=document.getElementById('modules');
 let selectedRole=roles[0];
 let portalAuthToken='';
-let portalAuthUserRole='';\nlet portalAuthProfileRole=sessionStorage.getItem('frahoosh_novin_profile_role')||'';
+let portalAuthUserRole='';
+let portalAuthProfileRole=sessionStorage.getItem('frahoosh_novin_profile_role')||'';
 // Share the active, in-memory login session only with another same-origin tab
 // that explicitly requests it. The token is never persisted or placed in a URL.
 if('BroadcastChannel' in window){
