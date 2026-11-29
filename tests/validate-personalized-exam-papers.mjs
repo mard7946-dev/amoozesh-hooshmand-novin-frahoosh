@@ -6,10 +6,14 @@ const portal = readFileSync("portal.html", "utf8");
 const api = readFileSync("supabase/functions/exam-planner/index.ts", "utf8");
 const workflow = readFileSync(".github/workflows/publish-six-icon-portal.yml", "utf8");
 
-assert.ok(portal.includes("تولید برگه اختصاصی امتحان") && portal.includes("personalized-exam-papers.html"), "Teacher portal must expose the dedicated module");
+assert.ok(portal.includes("تولید برگه اختصاصی امتحان") && portal.includes("personalized-exam-papers.html"), "Manager and executive deputy portals must expose the dedicated module");
+assert.ok(!portal.includes("بارگذاری یک‌باره PDF سؤال و صدور نسخه اختصاصی برای دانش‌آموزان کلاس"), "Teacher menu must not expose the dedicated module");
+assert.ok(portal.includes("r.id==='manager'") && portal.includes("executive_deputy"), "Menu visibility must be limited to manager and executive deputy");
 assert.ok(workflow.includes("'personalized-exam-papers.html'"), "GitHub Pages workflow must publish the new page");
 assert.ok(api.includes('action === "paper_options"') && api.includes('action === "paper_roster"'), "Edge function must expose teacher options and class roster actions");
-assert.ok(api.includes('weekly_schedule_entries') && api.includes('normalize(item.teacher_username) === normalize(username)'), "Teacher access must be checked against the assigned weekly schedule");
+assert.ok(api.includes("const paperManager = manager || executiveDeputy"), "Backend must authorize only manager and executive deputy");
+assert.ok(api.includes("if (!paperManager)") && api.includes("این بخش فقط برای مدیر مدرسه و معاون اجرایی مجاز است"), "Both paper endpoints must reject all other roles");
+assert.ok(api.includes("const executiveDeputy = executiveDeputyRoles.has(role)"), "Executive deputy must be checked as an explicit role");
 assert.ok(api.includes('.eq("tenant_school_id", schoolId)') && api.includes('.eq("school_id", schoolId)'), "All roster, schedule, plan and seat reads must remain school-scoped");
 assert.ok(api.includes('signedStudentPhoto(admin, schoolId, pupil.photo)') && api.includes('seatMap.get(String(pupil.id))'), "Roster must use real private student photos and per-student exam seat assignments");
 assert.ok(page.includes('accept="application/pdf,.pdf,image/jpeg,image/png,image/webp"') && page.includes("pdfjsLib.getDocument") && page.includes("image/webp"), "Teacher must upload one source PDF and preserve its pages");
