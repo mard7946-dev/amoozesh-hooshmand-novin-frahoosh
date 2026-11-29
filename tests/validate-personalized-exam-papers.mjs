@@ -1,3 +1,4 @@
+import { findScheduledTeacher, normalizeSubjectMatch, normalizeTimetableMatch } from "../supabase/functions/_shared/schedule-matching.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
@@ -30,9 +31,8 @@ assert.ok(page.includes("if(!String(rosterData.teacher_name||\"\").trim())") && 
 assert.ok(page.includes("esc(rosterData.teacher_name)") && !page.includes('rosterData.teacher_name||exam.teacher_name||"—"'), "Printed header must use a verified teacher name and never silently print a dash");
 const inline = [...page.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/gi)].map(x => x[1]).filter(x => x.trim()).at(-1);
 assert.doesNotThrow(() => new Function(inline), "Page JavaScript must parse");
-console.log("Personalized exam paper checks passed.");
 
-import { findScheduledTeacher, normalizeSubjectMatch, normalizeTimetableMatch } from "../supabase/functions/_shared/schedule-matching.mjs";
+
 
 assert.equal(normalizeTimetableMatch("۷/۱"), normalizeTimetableMatch("7 / 1"), "Persian digits and spacing in class labels must normalize");
 assert.equal(normalizeSubjectMatch("املاء فارسی"), normalizeSubjectMatch("املای فارسی"), "Common Arabic/Persian spelling variants of dictation must normalize");
@@ -51,3 +51,5 @@ const ambiguous = findScheduledTeacher([
 assert.deepEqual(ambiguous, { teacherName: "", candidates: ["دبیر اول", "دبیر دوم"] }, "Conflicting teacher assignments must be reported as ambiguous, never silently selected");
 assert.ok(api.includes('import { findScheduledTeacher } from "../_shared/schedule-matching.mjs"') && api.includes('teacherCandidates.length > 1'), "Paper roster must use normalized schedule matching and reject ambiguous assignments");
 assert.ok(api.includes('.select("class_name,subject,teacher_name").eq("tenant_school_id", schoolId)'), "Teacher lookup must remain restricted to the active school");
+
+console.log("Personalized exam paper and normalized teacher matching checks passed.");
