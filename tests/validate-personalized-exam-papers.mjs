@@ -1,4 +1,4 @@
-import { findScheduledTeacher, normalizeSubjectMatch, normalizeTimetableMatch } from "../supabase/functions/_shared/schedule-matching.mjs";
+import { findScheduledTeacher, normalizeClassMatch, normalizeSubjectMatch, normalizeTimetableMatch } from "../supabase/functions/_shared/schedule-matching.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
@@ -34,7 +34,8 @@ assert.doesNotThrow(() => new Function(inline), "Page JavaScript must parse");
 
 
 
-assert.equal(normalizeTimetableMatch("۷/۱"), normalizeTimetableMatch("7 / 1"), "Persian digits and spacing in class labels must normalize");
+assert.equal(normalizeClassMatch("۷/۱"), normalizeClassMatch("7 / 1"), "Persian digits and spacing in class labels must normalize");
+assert.notEqual(normalizeClassMatch("۷/۱"), normalizeClassMatch("71"), "Class matching must preserve separators to avoid collisions");
 assert.equal(normalizeSubjectMatch("املاء فارسی"), normalizeSubjectMatch("املای فارسی"), "Common Arabic/Persian spelling variants of dictation must normalize");
 assert.equal(normalizeTimetableMatch("ي ک"), normalizeTimetableMatch("ی‌ک"), "Arabic Yeh/Kaf and ZWNJ must normalize");
 const scheduleRows = [
