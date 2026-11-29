@@ -117,6 +117,137 @@
  .entry-print-page:last-child{break-after:auto;page-break-after:auto}
  .entry-card{width:100%;margin:0;border:1.1px solid #b8a16b;border-radius:1.5mm;box-shadow:none;print-color-adjust:exact;-webkit-print-color-adjust:exact}
 }
+
+/* Premium official exam admission-card design */
+.entry-print-page{box-sizing:border-box;display:grid;grid-template-columns:1fr;grid-template-rows:repeat(var(--card-count),minmax(0,1fr));gap:2.2mm;width:196mm;height:283mm;margin:0 auto 8mm;overflow:hidden;break-after:page;page-break-after:always;background:#fff}
+.entry-print-page:last-child{break-after:auto;page-break-after:auto}
+.entry-card{box-sizing:border-box;position:relative;isolation:isolate;display:flex;flex-direction:column;gap:1.7mm;min-height:0;height:100%;width:100%;padding:2.6mm;overflow:hidden;border:1.15px solid #c9a34d;border-radius:4mm;background:linear-gradient(145deg,#fff 0%,#f8faff 54%,#fffdf7 100%);color:#10294c;font-family:"B Nazanin","B Zar",Tahoma,sans-serif;box-shadow:0 1mm 3mm rgba(7,27,57,.13);break-inside:avoid;page-break-inside:avoid}
+.entry-card:before{content:"";position:absolute;z-index:-1;inset:0;background:url("assets/school-logo.svg") no-repeat center 57%/70mm 70mm;opacity:.075;pointer-events:none}
+.entry-hero{position:relative;flex:0 0 19%;min-height:0;display:grid;grid-template-columns:25% minmax(0,1fr) 20%;align-items:stretch;overflow:hidden;border-radius:2.5mm;background:linear-gradient(112deg,#071b38 0%,#103969 58%,#09234a 100%);border-bottom:1.4mm solid #d8b34e;color:#fff}
+.entry-hero-photo{position:relative;min-width:0;overflow:hidden}
+.entry-hero-photo img{width:100%;height:100%;display:block;object-fit:cover;object-position:center}
+.entry-hero-photo:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent 55%,rgba(8,29,59,.78))}
+.entry-hero-main{min-width:0;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:1.5mm 2mm;gap:.7mm}
+.entry-hero-school{font-size:clamp(8px,1.15vw,15px);font-weight:900;line-height:1.3;color:#fff}
+.entry-hero-main h1{margin:0;color:#fff;font-size:clamp(17px,2.2vw,29px);font-weight:1000;line-height:1.35;white-space:nowrap}
+.entry-hero-subtitle{color:#f7c85b;font-size:clamp(9px,1.25vw,16px);font-weight:900;line-height:1.35}
+.entry-hero-year{margin-top:.5mm;padding:1mm 5mm;border-radius:99px;background:linear-gradient(90deg,#e9bd51,#ffe28a,#d5a63c);color:#10294c;font-size:clamp(9px,1.25vw,16px);font-weight:1000;white-space:nowrap}
+.entry-hero-logo{display:grid;place-items:center;padding:2mm;background:linear-gradient(135deg,rgba(255,255,255,.98),rgba(244,247,252,.96));clip-path:ellipse(90% 100% at 100% 50%)}
+.entry-hero-logo img{width:min(92%,34mm);height:92%;max-height:100%;object-fit:contain;border-radius:50%;background:#fff;padding:1.2mm}
+.entry-profile{flex:0 0 15%;min-height:0;display:grid;grid-template-columns:15% 31% minmax(0,1fr);gap:2mm;align-items:stretch;padding:1.5mm 2mm;border:1px solid #d8e0ec;border-radius:3mm;background:linear-gradient(110deg,#f2f6fd,#fff 50%,#f0f5ff);box-shadow:0 .6mm 1.6mm rgba(16,41,76,.10)}
+.entry-student-photo{min-width:0;min-height:0;display:grid;place-items:center}
+.entry-card-photo,.entry-card-no-photo{width:100%;height:100%;max-height:100%;object-fit:cover;object-position:center;border:1mm solid #d9b74f;border-radius:3mm;background:#edf2f8}
+.entry-card-no-photo{display:grid;place-items:center;text-align:center;color:#66758b;font-size:8px;padding:1mm}
+.entry-dates{min-width:0;display:flex;flex-direction:column;justify-content:space-evenly;gap:1mm;padding:1mm 2mm;border-left:1px solid #d6ad48;border-right:1px solid #d6ad48}
+.entry-date-line{display:grid;grid-template-columns:1fr auto;align-items:center;gap:1mm;padding:1mm 0;border-bottom:1px solid #d8e0eb}
+.entry-date-line:last-child{border-bottom:0}
+.entry-date-label{font-size:clamp(6px,.8vw,11px);color:#526985;font-weight:800}
+.entry-date-value{font-size:clamp(8px,1.15vw,15px);color:#10294c;font-weight:1000;line-height:1.35;text-align:center}
+.entry-date-note{font-size:clamp(5px,.65vw,9px);color:#687a91;text-align:center}
+.entry-student-meta{display:grid;grid-template-columns:1fr 1fr;gap:1mm 2mm;align-content:center;min-width:0}
+.entry-student-meta div{min-width:0;padding:1mm 1.4mm;border-bottom:1px solid #d5deea}
+.entry-student-meta small{display:block;color:#667991;font-size:clamp(6px,.75vw,10px);font-weight:700;line-height:1.2}
+.entry-student-meta strong{display:block;color:#10294c;font-size:clamp(8px,1.1vw,14px);font-weight:1000;line-height:1.35;overflow-wrap:anywhere}
+.entry-table-wrap{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:1mm}
+.entry-section-heading{display:flex;align-items:center;gap:2mm;color:#0b2b55;font-size:clamp(10px,1.25vw,17px);font-weight:1000;line-height:1.25}
+.entry-section-heading:before,.entry-section-heading:after{content:"";height:1px;background:linear-gradient(90deg,#d6b04c,#7891b2);flex:1}
+.entry-card-table{width:100%;height:100%;min-height:0;border-collapse:separate;border-spacing:0;table-layout:fixed;border:1px solid #d5b04f;border-radius:2.5mm;overflow:hidden;color:#142b4b;font-size:clamp(7px,.92vw,12px)}
+.entry-card-table th{background:#0b2e5b;color:#fff;font-weight:900;font-size:clamp(7px,.9vw,12px);padding:1.1mm .6mm;border:1px solid #6e84a4;line-height:1.25}
+.entry-card-table td{background:rgba(255,255,255,.91);font-weight:800;padding:.9mm .55mm;border:1px solid #d3dbe6;text-align:center;line-height:1.25;overflow-wrap:anywhere}
+.entry-card-table tbody tr:nth-child(even) td{background:rgba(239,244,251,.93)}
+.entry-card-table td strong{display:inline-block;min-width:8mm;padding:.6mm 1.6mm;border-radius:2mm;background:#0b356b;color:#fff;font-size:clamp(8px,1vw,13px);font-weight:1000}
+.entry-rules-panel{flex:0 0 20%;min-height:0;display:flex;flex-direction:column;overflow:hidden;border:1px solid #d7dfeb;border-radius:3mm;background:linear-gradient(115deg,#f1f6ff,#fff 55%,#f2f6ff);box-shadow:0 .6mm 1.5mm rgba(16,41,76,.1)}
+.entry-rules-title{flex:0 0 auto;align-self:flex-start;margin:0;padding:1.2mm 5mm 1.2mm 3mm;border-radius:0 0 0 3mm;background:linear-gradient(100deg,#0a2b56,#174a7e);color:#fff;font-size:clamp(9px,1.15vw,15px);font-weight:1000}
+.entry-rules{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:1fr 1fr;grid-auto-flow:row;gap:.5mm 3mm;margin:0;padding:1mm 2.5mm 1.5mm;list-style:none;counter-reset:exam-rule}
+.entry-rules li{counter-increment:exam-rule;position:relative;display:flex;align-items:center;min-width:0;padding:.5mm 5mm .5mm 0;border-bottom:1px dotted #c9d4e3;color:#172f52;font-size:clamp(6px,.73vw,10px);font-weight:800;line-height:1.28;overflow-wrap:anywhere}
+.entry-rules li:before{content:counter(exam-rule);position:absolute;right:0;top:50%;transform:translateY(-50%);width:3.7mm;height:3.7mm;display:grid;place-items:center;border-radius:50%;background:#f0c64e;color:#10294c;font-size:clamp(6px,.7vw,9px);font-weight:1000}
+.entry-footer{flex:0 0 6%;min-height:0;display:grid;grid-template-columns:1fr 1.3fr 1fr;align-items:center;gap:2mm;padding:1mm 3mm;border-radius:2mm;background:linear-gradient(100deg,#061a36,#103b6b,#061a36);color:#fff;font-size:clamp(7px,.85vw,11px);font-weight:900}
+.entry-footer span:nth-child(2){text-align:center;color:#ffdf83;font-size:clamp(10px,1.3vw,17px);font-weight:1000}
+.entry-footer span:last-child{text-align:left}
+.entry-print-page.cards-1 .entry-card{gap:2mm;padding:3mm}
+.entry-print-page.cards-2 .entry-card{gap:1.2mm;padding:1.8mm;border-radius:2.5mm}
+.entry-print-page.cards-2 .entry-hero{flex-basis:18%;grid-template-columns:22% minmax(0,1fr) 17%}
+.entry-print-page.cards-2 .entry-hero-main h1{font-size:15px}
+.entry-print-page.cards-2 .entry-hero-school,.entry-print-page.cards-2 .entry-hero-subtitle,.entry-print-page.cards-2 .entry-hero-year{font-size:8px}
+.entry-print-page.cards-2 .entry-profile{flex-basis:15%;grid-template-columns:13% 30% minmax(0,1fr);gap:1mm}
+.entry-print-page.cards-2 .entry-student-meta small{font-size:5.5px}
+.entry-print-page.cards-2 .entry-student-meta strong{font-size:7px}
+.entry-print-page.cards-2 .entry-date-label,.entry-print-page.cards-2 .entry-date-note{font-size:5.5px}
+.entry-print-page.cards-2 .entry-date-value{font-size:8px}
+.entry-print-page.cards-2 .entry-section-heading{font-size:9px}
+.entry-print-page.cards-2 .entry-card-table,.entry-print-page.cards-2 .entry-card-table th{font-size:6.4px}
+.entry-print-page.cards-2 .entry-card-table th,.entry-print-page.cards-2 .entry-card-table td{padding:.45mm .25mm}
+.entry-print-page.cards-2 .entry-card-table td strong{font-size:7px;min-width:5mm}
+.entry-print-page.cards-2 .entry-rules-panel{flex-basis:22%}
+.entry-print-page.cards-2 .entry-rules-title{font-size:8px}
+.entry-print-page.cards-2 .entry-rules{gap:.2mm 1.5mm;padding:.5mm 1.5mm}
+.entry-print-page.cards-2 .entry-rules li{font-size:5.3px;line-height:1.15;padding:.25mm 3.7mm .25mm 0}
+.entry-print-page.cards-2 .entry-rules li:before{width:2.8mm;height:2.8mm;font-size:5px}
+.entry-print-page.cards-2 .entry-footer{font-size:5.5px}
+.entry-print-page.cards-2 .entry-footer span:nth-child(2){font-size:8px}
+.entry-print-page.cards-3 .entry-card{gap:.7mm;padding:1.1mm;border-radius:1.7mm}
+.entry-print-page.cards-3 .entry-hero{flex-basis:16%;grid-template-columns:20% minmax(0,1fr) 15%}
+.entry-print-page.cards-3 .entry-hero-main{gap:.2mm;padding:.5mm}
+.entry-print-page.cards-3 .entry-hero-main h1{font-size:9px}
+.entry-print-page.cards-3 .entry-hero-school,.entry-print-page.cards-3 .entry-hero-subtitle,.entry-print-page.cards-3 .entry-hero-year{font-size:5.5px}
+.entry-print-page.cards-3 .entry-hero-year{padding:.4mm 2mm}
+.entry-print-page.cards-3 .entry-profile{flex-basis:14%;grid-template-columns:12% 29% minmax(0,1fr);gap:.5mm;padding:.5mm}
+.entry-print-page.cards-3 .entry-card-photo,.entry-print-page.cards-3 .entry-card-no-photo{border-width:.4mm;border-radius:1mm}
+.entry-print-page.cards-3 .entry-student-meta{gap:.2mm .6mm}
+.entry-print-page.cards-3 .entry-student-meta div{padding:.3mm}
+.entry-print-page.cards-3 .entry-student-meta small,.entry-print-page.cards-3 .entry-date-label,.entry-print-page.cards-3 .entry-date-note{font-size:4px}
+.entry-print-page.cards-3 .entry-student-meta strong,.entry-print-page.cards-3 .entry-date-value{font-size:5.5px}
+.entry-print-page.cards-3 .entry-dates{padding:.3mm}
+.entry-print-page.cards-3 .entry-section-heading{font-size:6.5px}
+.entry-print-page.cards-3 .entry-card-table,.entry-print-page.cards-3 .entry-card-table th{font-size:4.5px}
+.entry-print-page.cards-3 .entry-card-table th,.entry-print-page.cards-3 .entry-card-table td{padding:.18mm .1mm;line-height:1.12}
+.entry-print-page.cards-3 .entry-card-table td strong{font-size:5px;min-width:3.5mm;padding:.1mm .3mm}
+.entry-print-page.cards-3 .entry-rules-panel{flex-basis:24%}
+.entry-print-page.cards-3 .entry-rules-title{font-size:5.5px;padding:.4mm 2mm}
+.entry-print-page.cards-3 .entry-rules{gap:0 .6mm;padding:.3mm .7mm}
+.entry-print-page.cards-3 .entry-rules li{font-size:3.7px;line-height:1.08;padding:.12mm 2.4mm .12mm 0}
+.entry-print-page.cards-3 .entry-rules li:before{width:1.8mm;height:1.8mm;font-size:3.3px}
+.entry-print-page.cards-3 .entry-footer{flex-basis:5%;font-size:4px;padding:.3mm 1mm}
+.entry-print-page.cards-3 .entry-footer span:nth-child(2){font-size:6px}
+.entry-print-page.cards-4 .entry-card{gap:.35mm;padding:.6mm;border-radius:1mm}
+.entry-print-page.cards-4 .entry-hero{flex-basis:14%;grid-template-columns:18% minmax(0,1fr) 13%;border-bottom-width:.5mm}
+.entry-print-page.cards-4 .entry-hero-main{gap:0;padding:.2mm}
+.entry-print-page.cards-4 .entry-hero-main h1{font-size:6px}
+.entry-print-page.cards-4 .entry-hero-school,.entry-print-page.cards-4 .entry-hero-subtitle,.entry-print-page.cards-4 .entry-hero-year{font-size:3.8px}
+.entry-print-page.cards-4 .entry-hero-year{padding:.2mm 1mm;margin-top:0}
+.entry-print-page.cards-4 .entry-hero-logo{padding:.5mm}
+.entry-print-page.cards-4 .entry-profile{flex-basis:14%;grid-template-columns:11% 28% minmax(0,1fr);gap:.3mm;padding:.3mm}
+.entry-print-page.cards-4 .entry-student-meta{gap:0 .3mm}
+.entry-print-page.cards-4 .entry-student-meta div{padding:.1mm}
+.entry-print-page.cards-4 .entry-student-meta small,.entry-print-page.cards-4 .entry-date-label,.entry-print-page.cards-4 .entry-date-note{font-size:3px}
+.entry-print-page.cards-4 .entry-student-meta strong,.entry-print-page.cards-4 .entry-date-value{font-size:4px}
+.entry-print-page.cards-4 .entry-dates{padding:.1mm}
+.entry-print-page.cards-4 .entry-section-heading{font-size:4.5px}
+.entry-print-page.cards-4 .entry-card-table,.entry-print-page.cards-4 .entry-card-table th{font-size:3.4px}
+.entry-print-page.cards-4 .entry-card-table th,.entry-print-page.cards-4 .entry-card-table td{padding:.08mm .04mm;line-height:1.05}
+.entry-print-page.cards-4 .entry-card-table td strong{font-size:3.8px;min-width:2.5mm;padding:0 .2mm}
+.entry-print-page.cards-4 .entry-rules-panel{flex-basis:26%}
+.entry-print-page.cards-4 .entry-rules-title{font-size:4px;padding:.2mm 1mm}
+.entry-print-page.cards-4 .entry-rules{gap:0 .3mm;padding:.1mm .3mm}
+.entry-print-page.cards-4 .entry-rules li{font-size:2.8px;line-height:1.02;padding:0 1.8mm 0 0}
+.entry-print-page.cards-4 .entry-rules li:before{width:1.3mm;height:1.3mm;font-size:2.6px}
+.entry-print-page.cards-4 .entry-footer{flex-basis:5%;font-size:3px;padding:.1mm .5mm}
+.entry-print-page.cards-4 .entry-footer span:nth-child(2){font-size:4px}
+@media screen{.entry-print-page{box-shadow:0 2mm 8mm rgba(0,0,0,.16);background:#fff}.entry-card{max-width:none}}
+@media print{
+ html,body{background:#fff!important;margin:0!important;padding:0!important}
+ body{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ main{max-width:none;padding:0}
+ .no-print,#editor,#status,#savedPanel{display:none!important}
+ #schedulePanel{border:0;padding:0;margin:0;background:#fff}
+ #schedulePanel>.grade-head{display:none!important}
+ #scheduleOutput{display:block}
+ .schedule-card{display:none!important}
+ .entry-cards-grid{display:block}
+ .entry-print-page{width:196mm;height:283mm;margin:0;box-shadow:none;overflow:hidden;break-after:page;page-break-after:always}
+ .entry-print-page:last-child{break-after:auto;page-break-after:auto}
+ .entry-card{box-shadow:none;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+}
 </style>
 </head>
 <body><main>
@@ -196,14 +327,18 @@ function renderEntryCards(cards,title){
   const grid=document.createElement("div");grid.className="entry-cards-grid";
   const allExams=[];
   const rules=[
-    "حداقل ۱۵ دقیقه پیش از شروع آزمون در مدرسه حضور داشته باشید.",
-    "رعایت لباس فرم و ضوابط پوشش مدرسه در تمام روزهای امتحانات الزامی است.",
-    "وسایل موردنیاز امتحان را شخصاً همراه داشته باشید؛ استفاده از وسایل مشترک ممنوع است.",
-    "از همراه داشتن تلفن همراه و ساعت هوشمند خودداری کنید.",
-    "از آوردن کیف، جامدادی، جزوه و وسایل اضافی به جلسه امتحان خودداری کنید.",
-    "مراقبان در طول آزمون فقط به اشکالات چاپی پاسخ می‌دهند.",
-    "نوشتن نام و نام خانوادگی روی تمام برگه‌های امتحانی الزامی است.",
-    "پاسخ‌ها را خوانا و فقط با خودکار آبی بنویسید؛ استفاده از مداد، خودکار رنگی و لاک غلط‌گیر مجاز نیست."
+    "دانش‌آموزان می‌بایست حداقل ۱۵ دقیقه قبل از شروع آزمون در مدرسه حضور داشته باشند.",
+    "رعایت قوانین دانش‌آموزی اعم از داشتن ظاهر موجه و پوشیدن لباس فرم در تمام ایام امتحانات الزامی می‌باشد.",
+    "دانش‌آموزان موظفند کلیه وسایل مورد نیاز امتحان را همراه داشته باشند و استفاده از وسایل مشترک در جلسه امتحان ممنوع می‌باشد.",
+    "از به همراه داشتن تلفن همراه جداً خودداری نمایید.",
+    "از آوردن هرگونه وسایل اضافی مانند کیف، جامدادی، جزوه و ساعت هوشمند خودداری کنید.",
+    "در طول آزمون، مراقبین به هیچ‌گونه سؤالی جز اشکالات چاپی پاسخ نخواهند داد.",
+    "نوشتن نام و نام خانوادگی بر روی تمامی برگه‌های امتحانی الزامی است.",
+    "پاسخ سؤالات فقط با خودکار آبی و خوانا باشد؛ استفاده از لاک غلط‌گیر، مداد و خودکار رنگی با رنگ‌های دیگر مجاز نمی‌باشد.",
+    "خواهشمند است قبل از حضور در سالن امتحانات به کارهای ضروری خود اعم از آب خوردن و سرویس بهداشتی رسیدگی نمایید؛ زیرا خارج شدن از سالن امتحان جز با اجازه مراقبین و تحویل برگه امتحانی جایز نخواهد بود.",
+    "هرگونه بی‌نظمی که برهم‌زننده شرایط امتحان باشد، حتی بعد از پایان آزمون، جزء موارد انضباطی محسوب شده و شامل کسر نمره انضباطی می‌گردد.",
+    "در صورت برگزاری کلاس‌های آمادگی پیش از آزمون، از قبل در گروه‌های پایه اطلاع‌رسانی خواهد شد.",
+    "در صورتی که با اعلام آموزش و پرورش و به هر دلیل مانند آلودگی هوا، یکی از روزهای امتحانات تعطیل شود، روند و روز آزمون‌ها تغییر نخواهد کرد و فقط همان آزمون مورد نظر به آخر موکول خواهد شد."
   ];
   const rendered=[];
   currentEntryCards.forEach(card=>{
@@ -213,7 +348,7 @@ function renderEntryCards(cards,title){
     const examTitle=String(card.title||title||"دوره امتحانی");
     const normalizedTitle=examTitle.replace(/[۰-۹]/g,d=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)));
     const yearMatch=normalizedTitle.match(/((?:13|14)\d{2})\s*[-–/]\s*((?:13|14)\d{2})/);
-    const academicYear=yearMatch?fa(yearMatch[1]+"-"+yearMatch[2]):(exams[0]?.exam_date?fa(dateFa(exams[0].exam_date).slice(0,4)):"—");
+    const academicYear=yearMatch?fa(yearMatch[1]+" - "+yearMatch[2]):(exams[0]?.exam_date?fa(dateFa(exams[0].exam_date).slice(0,4)):"—");
     const dateStart=exams[0]?.exam_date?fa(dateFa(exams[0].exam_date)):"—";
     const dateEnd=exams.length&&exams[exams.length-1]?.exam_date?fa(dateFa(exams[exams.length-1].exam_date)):"—";
     const examType=card.exam_type||card.examType||"امتحانات مدرسه";
@@ -222,43 +357,42 @@ function renderEntryCards(cards,title){
       : '<div class="entry-card-no-photo">عکس دانش‌آموز<br>ثبت نشده است</div>';
     const rows=exams.map((exam,i)=>'<tr><td>'+fa(i+1)+'</td><td>'+esc(weekdayLabels[exam.weekday??new Date(exam.exam_date+"T12:00:00Z").getUTCDay()])+'</td><td>'+esc(fa(dateFa(exam.exam_date)))+'</td><td>'+esc(fa(exam.subject))+'</td><td>'+esc(fa(exam.start_time||"—"))+'</td><td>'+esc(fa(exam.end_time||"—"))+'</td><td>'+fa(exam.duration_minutes||0)+' دقیقه</td><td>'+esc(fa(exam.exam_scope||"—"))+'</td><td><strong>'+esc(fa(exam.seat_no||"—"))+'</strong></td></tr>').join("");
     const ruleItems=rules.map(rule=>"<li>"+esc(rule)+"</li>").join("");
-    const section=document.createElement("article");
-    section.className="entry-card";
+    const section=document.createElement("article");section.className="entry-card";
     section.innerHTML=
-      '<div class="entry-card-head">'+
-        '<img class="entry-card-logo" src="assets/school-logo.svg" alt="نشان مدرسه">'+
-        '<div class="entry-card-brand"><div class="entry-card-school">مدیریت آموزش و پرورش شهرستان قدس</div><div class="entry-card-school">دبیرستان سردار شهید حاجی‌زاده ۲</div><div class="entry-card-slogan">سامانه هوشمند، مدرسه یکپارچه، دانش آموز خلاق</div></div>'+
-        '<div class="entry-card-titlebox"><div class="entry-card-title">کارت ورود به جلسه امتحان</div><div class="entry-card-subtitle">'+esc(fa(card.title||title||"دوره امتحانی"))+'</div></div>'+
-      '</div>'+
-      '<div class="entry-card-identity"><div class="entry-card-info">'+
-        '<div><small>نام و نام خانوادگی</small><strong>'+esc(fa([pupil.first_name,pupil.last_name].filter(Boolean).join(" ")||"—"))+'</strong></div>'+
-        '<div><small>نام پدر</small><strong>'+esc(fa(pupil.father_name||"—"))+'</strong></div>'+
-        '<div><small>پایه تحصیلی</small><strong>'+esc(fa(pupil.grade||"—"))+'</strong></div>'+
-        '<div><small>کلاس</small><strong>'+esc(fa(pupil.class_name||"—"))+'</strong></div>'+
-        '<div><small>کد ملی</small><strong>'+esc(fa(pupil.national_code||"—"))+'</strong></div>'+
-        '<div><small>سال تحصیلی</small><strong>'+esc(academicYear)+'</strong></div>'+
-        '<div><small>بازه امتحانات</small><strong>'+dateStart+' تا '+dateEnd+'</strong></div>'+
-        '<div><small>تعداد آزمون‌ها / نوع امتحان</small><strong>'+fa(exams.length)+' آزمون · '+esc(fa(examType))+'</strong></div>'+
-      '</div>'+photo+'</div>'+
-      '<div class="entry-card-section-title">برنامه اختصاصی آزمون‌ها</div>'+
-      '<table><colgroup><col style="width:4%"><col style="width:7%"><col style="width:10%"><col style="width:15%"><col style="width:8%"><col style="width:8%"><col style="width:8%"><col style="width:26%"><col style="width:14%"></colgroup><thead><tr><th>ردیف</th><th>روز</th><th>تاریخ</th><th>درس</th><th>شروع</th><th>پایان</th><th>مدت</th><th>محدوده امتحان</th><th>شماره صندلی</th></tr></thead><tbody>'+(rows||'<tr><td colspan="9">برای این دانش‌آموز برنامه امتحانی منتشرشده‌ای ثبت نشده است.</td></tr>')+'</tbody></table>'+
-      '<div class="entry-card-section-title">توصیه‌ها و مقررات جلسه امتحان</div>'+
-      '<ol class="entry-card-rules">'+ruleItems+'</ol>'+
-      '<div class="entry-card-foot"><span>این کارت مختص دانش‌آموز درج‌شده و همین دوره امتحانی است.</span><span class="entry-card-seal">مهر و امضای مدیریت مدرسه</span></div>';
+      '<header class="entry-hero">'+
+        '<div class="entry-hero-photo"><img src="assets/frahoosh-school-building.jpg" alt="نمای ساختمان آموزشی"></div>'+
+        '<div class="entry-hero-main"><div class="entry-hero-school">دبیرستان سردار شهید حاجی‌زاده ۲</div><h1>کارت ورود به جلسه امتحان</h1><div class="entry-hero-subtitle">برنامه‌ریزی هوشمند امتحانات</div><div class="entry-hero-year">سال تحصیلی: '+esc(academicYear)+'</div></div>'+
+        '<div class="entry-hero-logo"><img src="assets/school-logo.svg" alt="نشان فراهوش نوین"></div>'+
+      '</header>'+
+      '<section class="entry-profile">'+
+        '<div class="entry-student-photo">'+photo+'</div>'+
+        '<div class="entry-dates">'+
+          '<div class="entry-date-line"><div><div class="entry-date-label">زمان شروع امتحانات</div><div class="entry-date-value">'+dateStart+'</div></div><div class="entry-date-note">'+(exams[0]?.exam_date?esc(weekdayLabels[new Date(exams[0].exam_date+"T12:00:00Z").getUTCDay()]||""):"")+'</div></div>'+
+          '<div class="entry-date-line"><div><div class="entry-date-label">زمان پایان امتحانات</div><div class="entry-date-value">'+dateEnd+'</div></div><div class="entry-date-note">'+(exams.length?esc(weekdayLabels[new Date(exams[exams.length-1].exam_date+"T12:00:00Z").getUTCDay()]||""):"")+'</div></div>'+
+        '</div>'+
+        '<div class="entry-student-meta">'+
+          '<div><small>نام و نام خانوادگی</small><strong>'+esc(fa([pupil.first_name,pupil.last_name].filter(Boolean).join(" ")||"—"))+'</strong></div>'+
+          '<div><small>پایه تحصیلی</small><strong>'+esc(fa(pupil.grade||"—"))+'</strong></div>'+
+          '<div><small>کد ملی</small><strong>'+esc(fa(pupil.national_code||"—"))+'</strong></div>'+
+          '<div><small>نوع امتحان</small><strong>'+esc(fa(examType))+'</strong></div>'+
+        '</div>'+
+      '</section>'+
+      '<section class="entry-table-wrap"><div class="entry-section-heading">برنامه اختصاصی امتحانات</div>'+
+      '<table class="entry-card-table"><colgroup><col style="width:4%"><col style="width:7%"><col style="width:10%"><col style="width:16%"><col style="width:8%"><col style="width:8%"><col style="width:9%"><col style="width:25%"><col style="width:13%"></colgroup><thead><tr><th>ردیف</th><th>روز</th><th>تاریخ</th><th>درس</th><th>شروع</th><th>پایان</th><th>مدت</th><th>محدوده امتحان</th><th>شماره صندلی</th></tr></thead><tbody>'+(rows||'<tr><td colspan="9">برای این دانش‌آموز برنامه امتحانی منتشرشده‌ای ثبت نشده است.</td></tr>')+'</tbody></table></section>'+
+      '<section class="entry-rules-panel"><div class="entry-rules-title">توصیه‌ها و آیین‌نامه امتحانات</div><ol class="entry-rules">'+ruleItems+'</ol></section>'+
+      '<footer class="entry-footer"><span>مدیریت دبیرستان سردار شهید حاجی‌زاده ۲</span><span>موفق و سربلند باشید</span><span>فراهوش نوین</span></footer>';
     const image=section.querySelector(".entry-card-photo");
     if(image)image.addEventListener("error",()=>{const fallback=document.createElement("div");fallback.className="entry-card-no-photo";fallback.textContent="نمایش عکس ممکن نشد";image.replaceWith(fallback)},{once:true});
     rendered.push(section);
   });
   for(let i=0;i<rendered.length;i+=pageSize){
-    const page=document.createElement("section");
-    page.className="entry-print-page cards-"+pageSize;
+    const page=document.createElement("section");page.className="entry-print-page cards-"+pageSize;
     page.style.setProperty("--card-count",String(Math.min(pageSize,rendered.length-i)));
-    rendered.slice(i,i+pageSize).forEach(card=>page.append(card));
-    grid.append(page);
+    rendered.slice(i,i+pageSize).forEach(card=>page.append(card));grid.append(page);
   }
   $("scheduleOutput").append(grid);currentSchedule=allExams;
   $("scheduleTitle").textContent="کارت‌های ورود به جلسه"+(title?" · "+title:"");
-  $("scheduleMeta").textContent=fa(currentEntryCards.length)+" کارت اختصاصی · "+fa(pageSize)+" کارت در هر برگ A4 · لوگوی مدرسه به‌صورت واترمارک";
+  $("scheduleMeta").textContent=fa(currentEntryCards.length)+" کارت اختصاصی · "+fa(pageSize)+" کارت در هر برگ A4 · طرح رسمی سرمه‌ای و طلایی";
   $("schedulePanel").hidden=false;
 }
 async function loadEntryCards(planId){const data=await api({action:"entry_cards",id:planId});if(!data.cards?.length)throw new Error("برای این برنامه کارت دانش‌آموزی پیدا نشد.");renderEntryCards(data.cards,data.plan?.title||"");}
