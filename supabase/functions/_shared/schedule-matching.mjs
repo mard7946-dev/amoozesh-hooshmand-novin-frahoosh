@@ -29,7 +29,14 @@ export function normalizeClassMatch(value) {
 }
 
 export function normalizeSubjectMatch(value) {
-  return normalizeTimetableMatch(value)
+  const normalized = normalizeTimetableMatch(value);
+  const religionAliases = new Set([
+    normalizeTimetableMatch("دینی ( از من تا خدا )"),
+    normalizeTimetableMatch("دینی و پیام آسمانی ( از من تا خدا )"),
+  ]);
+  if (religionAliases.has(normalized)) return normalizeTimetableMatch("دینی");
+
+  return normalized
     .replace(/املای/g, "املا")
     .replace(/انشای/g, "انشا");
 }
