@@ -248,6 +248,42 @@
  .entry-print-page:last-child{break-after:auto;page-break-after:auto}
  .entry-card{box-shadow:none;print-color-adjust:exact;-webkit-print-color-adjust:exact}
 }
+
+/* Keep every exam row visible; reserve space for identity, schedule and rules. */
+.entry-card{gap:1mm!important}
+.entry-hero{flex:0 0 14%!important;min-height:0}
+.entry-profile{flex:0 0 19%!important;min-height:0;grid-template-columns:20% minmax(0,1fr) 20%!important}
+.entry-table-wrap{flex:1 1 42%!important;min-height:0;overflow:visible}
+.entry-card-table{height:auto!important;flex:1 1 auto;min-height:0;table-layout:fixed}
+.entry-card-table thead{display:table-header-group}
+.entry-card-table tbody{display:table-row-group}
+.entry-card-table tbody tr{break-inside:avoid;page-break-inside:avoid;height:auto}
+.entry-card-table th,.entry-card-table td{line-height:1.18;padding:.65mm .35mm}
+.entry-rules-panel{flex:0 0 18%!important;min-height:0}
+.entry-rules{grid-template-columns:1fr 1fr;grid-auto-flow:row}
+.entry-footer{flex:0 0 6%!important}
+.entry-print-page.cards-1 .entry-hero{flex-basis:14%!important}
+.entry-print-page.cards-1 .entry-profile{flex-basis:19%!important}
+.entry-print-page.cards-1 .entry-rules-panel{flex-basis:18%!important}
+.entry-print-page.cards-2 .entry-hero{flex-basis:14%!important}
+.entry-print-page.cards-2 .entry-profile{flex-basis:19%!important;grid-template-columns:20% minmax(0,1fr) 20%!important}
+.entry-print-page.cards-2 .entry-table-wrap{flex-basis:42%!important}
+.entry-print-page.cards-2 .entry-rules-panel{flex-basis:18%!important}
+.entry-print-page.cards-2 .entry-card-table,.entry-print-page.cards-2 .entry-card-table th{font-size:6.8px}
+.entry-print-page.cards-2 .entry-card-table th,.entry-print-page.cards-2 .entry-card-table td{padding:.28mm .18mm;line-height:1.12}
+.entry-print-page.cards-3 .entry-hero{flex-basis:12%!important}
+.entry-print-page.cards-3 .entry-profile{flex-basis:17%!important;grid-template-columns:18% minmax(0,1fr) 18%!important}
+.entry-print-page.cards-3 .entry-table-wrap{flex-basis:45%!important}
+.entry-print-page.cards-3 .entry-rules-panel{flex-basis:20%!important}
+.entry-print-page.cards-3 .entry-card-table,.entry-print-page.cards-3 .entry-card-table th{font-size:4.2px}
+.entry-print-page.cards-3 .entry-card-table th,.entry-print-page.cards-3 .entry-card-table td{padding:.12mm .08mm;line-height:1.05}
+.entry-print-page.cards-4 .entry-hero{flex-basis:10%!important}
+.entry-print-page.cards-4 .entry-profile{flex-basis:16%!important;grid-template-columns:17% minmax(0,1fr) 17%!important}
+.entry-print-page.cards-4 .entry-table-wrap{flex-basis:48%!important}
+.entry-print-page.cards-4 .entry-rules-panel{flex-basis:20%!important}
+.entry-print-page.cards-4 .entry-card-table,.entry-print-page.cards-4 .entry-card-table th{font-size:3.2px}
+.entry-print-page.cards-4 .entry-card-table th,.entry-print-page.cards-4 .entry-card-table td{padding:.06mm .03mm;line-height:1.02}
+
 </style>
 </head>
 <body><main>
@@ -320,37 +356,6 @@ function addScheduleRow(data={}){const row=document.createElement("tr");row.inne
 function collectSchedule(){const rows=[...$("examRows").querySelectorAll("tr")];if(!rows.length)throw new Error("حداقل یک ردیف امتحان اضافه کنید.");return rows.map((row,i)=>{const grade=row.querySelector(".row-grade").value,weekday=Number(row.querySelector(".row-day").value),dateText=row.querySelector(".row-date").value,subject=row.querySelector(".row-subject").value,start=row.querySelector(".row-start").value,end=row.querySelector(".row-end").value,duration=durationFor(row);if(!grade||!subject||!dateText||row.querySelector(".row-day").value==="")throw new Error("اطلاعات ردیف "+(i+1)+" کامل نیست.");const examDate=dateISO(dateText);if(new Date(examDate+"T12:00:00Z").getUTCDay()!==weekday)throw new Error("روز انتخاب‌شده با تاریخ ردیف "+(i+1)+" مطابقت ندارد.");if(!start||!end||end<=start)throw new Error("ساعت پایان ردیف "+(i+1)+" باید بعد از ساعت شروع باشد.");if(!Number.isInteger(duration)||duration<1||duration>360)throw new Error("مدت آزمون ردیف "+(i+1)+" باید بین ۱ تا ۳۶۰ دقیقه باشد.");return {grade,weekday,exam_date:examDate,subject,start_time:start,end_time:end,duration_minutes:duration,exam_scope:row.querySelector(".row-scope").value.trim()}})}
 function validateEditor(){const title=$("title").value.trim(),gradePlans=collectGradePlans();if(title.length<2)throw new Error("عنوان دوره امتحانی را وارد کنید.");if(!gradePlans.length)throw new Error("حداقل یک پایه اضافه کنید.");const seenGrades=new Set();for(const g of gradePlans){if(!g.grade||seenGrades.has(g.grade))throw new Error("نام پایه‌ها باید کامل و یکتا باشد.");seenGrades.add(g.grade);if(!g.subjects.length||g.subjects.some(s=>!s.subject))throw new Error("فهرست دروس پایه "+g.grade+" را کامل کنید.");const subjects=g.subjects.map(s=>s.subject);if(new Set(subjects).size!==subjects.length)throw new Error("نام درس تکراری در پایه "+g.grade+" وجود دارد.")}const schedule=collectSchedule(),seen=new Set(),byDate=new Map();for(const item of schedule){const declared=gradePlans.find(g=>g.grade===item.grade)?.subjects.some(s=>s.subject===item.subject);if(!declared)throw new Error("درس "+item.subject+" در فهرست دروس پایه "+item.grade+" تعریف نشده است.");const key=item.grade+"|"+item.subject;if(seen.has(key))throw new Error("برای درس "+item.subject+" در پایه "+item.grade+" بیش از یک ردیف ثبت شده است.");seen.add(key);const k=item.grade+"|"+item.exam_date;if(!byDate.has(k))byDate.set(k,[]);byDate.get(k).push(item)}for(const items of byDate.values()){items.sort((a,b)=>a.start_time.localeCompare(b.start_time));for(let i=1;i<items.length;i++)if(items[i].start_time<items[i-1].end_time)throw new Error("ساعت دو آزمون در یک پایه با هم تداخل دارد.")}const dates=schedule.map(x=>x.exam_date).sort();return {title,gradePlans,schedule,start:dates[0],end:dates[dates.length-1],days:[...new Set(schedule.map(x=>x.weekday))]}}
 function renderSchedule(schedule,title,meta){currentSchedule=schedule;$("scheduleTitle").textContent=title;$("scheduleMeta").textContent=meta;$("scheduleOutput").replaceChildren();const groups=new Map();schedule.forEach(item=>{if(!groups.has(item.grade))groups.set(item.grade,[]);groups.get(item.grade).push(item)});for(const [grade,items] of groups){const section=document.createElement("section");section.className="schedule-card";const h=document.createElement("h2");h.textContent="پایه "+grade;section.append(h);const table=document.createElement("table");table.innerHTML="<thead><tr><th>ردیف</th><th>روز</th><th>تاریخ</th><th>نام درس</th><th>ساعت شروع</th><th>ساعت پایان</th><th>مدت آزمون</th><th>بودجه‌بندی / محدوده امتحان</th><th>شماره صندلی</th></tr></thead>";const body=document.createElement("tbody");items.sort((a,b)=>a.exam_date.localeCompare(b.exam_date)||a.start_time.localeCompare(b.start_time)).forEach((x,i)=>{const tr=document.createElement("tr");const day=weekdayLabels[x.weekday??new Date(x.exam_date+"T12:00:00Z").getUTCDay()];tr.innerHTML="<td>"+fa(i+1)+"</td><td>"+esc(day)+"</td><td>"+esc(dateFa(x.exam_date))+"</td><td>"+esc(x.subject)+"</td><td>"+esc(x.start_time)+"</td><td>"+esc(x.end_time)+"</td><td>"+fa(x.duration_minutes)+" دقیقه</td><td>"+esc(x.exam_scope||"—")+"</td><td>"+(x.seat_no?fa(x.seat_no):"پس از تولید کارت")+"</td>";body.append(tr)});table.append(body);section.append(table);$("scheduleOutput").append(section)}$("schedulePanel").hidden=false}
-/* Identity block must remain visible and readable in every print density. */
-.entry-hero{flex:0 0 15%!important;min-height:22mm}
-.entry-hero-logo img{width:min(78%,25mm);height:78%;max-height:25mm}
-.entry-profile{flex:0 0 23%!important;min-height:34mm;grid-template-columns:22% minmax(0,1fr) 20%!important;gap:2mm;padding:2mm 2.5mm}
-.entry-student-photo{min-width:0;min-height:0;padding:1mm}
-.entry-card-photo,.entry-card-no-photo{width:100%;height:100%;min-height:28mm;max-height:none;object-fit:cover;object-position:center;border:1mm solid #d9b74f;border-radius:2mm}
-.entry-student-meta{grid-template-columns:1fr 1fr;gap:2mm;align-content:center}
-.entry-student-meta div{padding:2mm 2.2mm;min-height:12mm}
-.entry-student-meta small{font-size:clamp(10px,1.15vw,14px);margin-bottom:1mm}
-.entry-student-meta strong{font-size:clamp(14px,1.65vw,21px);line-height:1.5}
-.entry-dates{padding:1.5mm 2mm}
-.entry-date-label{font-size:clamp(9px,1vw,12px)}
-.entry-date-value{font-size:clamp(11px,1.35vw,17px)}
-.entry-date-note{font-size:clamp(8px,.9vw,11px)}
-.entry-print-page.cards-1 .entry-hero{flex-basis:15%!important}
-.entry-print-page.cards-1 .entry-profile{flex-basis:23%!important;min-height:34mm}
-.entry-print-page.cards-2 .entry-hero{flex-basis:15%!important}
-.entry-print-page.cards-2 .entry-profile{flex-basis:22%!important;min-height:27mm;grid-template-columns:22% minmax(0,1fr) 20%!important}
-.entry-print-page.cards-2 .entry-card-photo,.entry-print-page.cards-2 .entry-card-no-photo{min-height:22mm}
-.entry-print-page.cards-2 .entry-student-meta small{font-size:8px}
-.entry-print-page.cards-2 .entry-student-meta strong{font-size:11px}
-.entry-print-page.cards-3 .entry-hero{flex-basis:14%!important}
-.entry-print-page.cards-3 .entry-profile{flex-basis:20%!important;min-height:18mm;grid-template-columns:21% minmax(0,1fr) 19%!important}
-.entry-print-page.cards-3 .entry-card-photo,.entry-print-page.cards-3 .entry-card-no-photo{min-height:16mm}
-.entry-print-page.cards-3 .entry-student-meta small{font-size:6px}
-.entry-print-page.cards-3 .entry-student-meta strong{font-size:8px}
-.entry-print-page.cards-4 .entry-hero{flex-basis:12%!important}
-.entry-print-page.cards-4 .entry-profile{flex-basis:19%!important;min-height:13mm;grid-template-columns:20% minmax(0,1fr) 18%!important}
-.entry-print-page.cards-4 .entry-card-photo,.entry-print-page.cards-4 .entry-card-no-photo{min-height:11mm}
-.entry-print-page.cards-4 .entry-student-meta small{font-size:4px}
-.entry-print-page.cards-4 .entry-student-meta strong{font-size:5.5px}
 
 function renderEntryCards(cards,title){
   currentEntryCards=Array.isArray(cards)?cards:[];
