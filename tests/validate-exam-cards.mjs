@@ -7,6 +7,11 @@ const planner = readFileSync("exam-planner.html", "utf8");
 const plannerApi = readFileSync("supabase/functions/exam-planner/index.ts", "utf8");
 const publish = readFileSync(".github/workflows/publish-six-icon-portal.yml", "utf8");
 
+
+assert.ok(cards.includes("data-select-student") && cards.includes("selectedStudentIds") && cards.includes("صدور و چاپ انتخابی"), "Users must be able to select individual students and issue only selected cards");
+assert.ok(cards.includes("selectFiltered") && cards.includes("clearSelection") && cards.includes("selectedStudents()"), "Selection controls must support selecting the current filtered roster and clearing selections");
+assert.ok(cards.includes("await saveMany(list)") && cards.includes("const refreshed=students.filter(s=>ids.has(String(s.id)))"), "Selective issuance must save selected cards and print the same selected student set after refresh");
+
 assert.ok(cards.includes("i+=2") && cards.includes("grid-template-rows:132mm 132mm"), "Print layout must place exactly two cards on each A4 page");
 assert.ok(cards.includes("ردیف") && cards.includes("روز") && cards.includes("نام درس") && cards.includes("تاریخ آزمون") && cards.includes("ساعت شروع") && cards.includes("ساعت پایان") && cards.includes("مدت") && cards.includes("شماره صندلی"), "Card table must show row, day, subject, date, start/end time, duration, and seat");
 assert.ok(cards.includes('seatAssignments.get(String(c.student_id)+"|"+String(x.exam_key))'), "Each student must resolve a separate seat assignment for every exam");
