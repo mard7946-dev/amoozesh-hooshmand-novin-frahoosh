@@ -28,6 +28,7 @@ assert.match(reusableSessionMigration, /primary key \(invite_id, session_hash\)/
 assert.match(reusableSessionMigration, /for update/i);
 assert.match(reusableSessionMigration, /v_existing/i);
 assert.match(reusableSessionMigration, /use_count = use_count \+ 1/i);
+assert.match(reusableSessionMigration, /set use_count = 0[\s\S]*meeting\.status = 'active'/i);
 assert.match(token, /host: false, screenShare: false, role: "guest"/);
 assert.match(token, /auth\.getUser\(bearer\)/);
 assert.match(meetings, /if \(action === "guest_link"\)/);
