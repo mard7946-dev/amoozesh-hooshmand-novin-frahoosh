@@ -198,9 +198,10 @@ document.getElementById("parentTemplate").addEventListener("click",()=>downloadT
 function renderParentImport(data){
  const status=document.getElementById("parentImportStatus"),wrap=document.getElementById("parentImportResults");
  const succeededRows=(data.results||[]).filter(x=>x.success).reduce((n,x)=>n+((x.rows&&x.rows.length)||1),0);
- const failedRows=Math.max(0,Number(data.total||0)-succeededRows);
+ const complete=data.complete!==false;
+ const failedRows=complete?Math.max(0,Number(data.total||0)-succeededRows):(data.results||[]).filter(x=>!x.success).length;
  status.className="status "+(failedRows?"error":"ok");
- status.textContent="ردیف‌ها: "+data.total+" · ردیف‌های موفق: "+succeededRows+" · ردیف‌های ناموفق: "+failedRows+" · حساب‌های ایجادشده: "+(data.results||[]).filter(x=>x.success&&x.created).length;
+ status.textContent=(complete?"ردیف‌ها: "+data.total+" · ردیف‌های موفق: "+succeededRows+" · ردیف‌های ناموفق: "+failedRows:"نتیجهٔ دسته‌های انجام‌شده · ردیف‌های موفق: "+succeededRows+" · ردیف‌های ناموفق: "+failedRows)+" · حساب‌های ایجادشده: "+(data.results||[]).filter(x=>x.success&&x.created).length;
  wrap.replaceChildren();
  const table=document.createElement("table"),head=document.createElement("thead"),hr=document.createElement("tr");
  ["وضعیت","ردیف‌های اکسل","نام کاربری ولی","رمز اولیه","فرزندان متصل و نسبت / توضیح"].forEach(v=>hr.append(el("th","",v)));
@@ -254,6 +255,7 @@ function normalizeParentRows(sourceRows){
 }
 document.getElementById("importParents").addEventListener("click",async()=>{
  const button=document.getElementById("importParents");button.disabled=true;
+ const accumulatedResults=[];let processedParents=0,totalParents=0;
  try{
   const sourceRows=await parseExcel(document.getElementById("parentExcel"));
   if(!sourceRows.length)throw new Error("فایل اکسل ردیف اطلاعات ندارد.");
@@ -262,13 +264,27 @@ document.getElementById("importParents").addEventListener("click",async()=>{
   if(!valid.length)throw new Error("فایل خوانده شد، اما ستون‌های لازم شناسایی نشدند. عنوان‌های کد ملی ولی، نام ولی و کد ملی دانش‌آموز را بررسی کنید؛ هیچ اطلاعاتی ثبت نشد.");
   const sample=valid.slice(0,3).map(r=>r.parent_name+" ← "+[r.student_first_name,r.student_last_name].filter(Boolean).join(" ")+" (شناسه ولی: …"+r.parent_national_code.slice(-4)+")").join("\n");
   const invalid=rows.length-valid.length;
-  const message="از فایل "+sourceRows.length+" ردیف خوانده شد.\nردیف‌های قابل بررسی: "+valid.length+"\nردیف‌های ناقص: "+invalid+"\n\nنمونه اطلاعات استخراج‌شده:\n"+sample+"\n\nبا ادامه، ردیف‌های معتبر برای بررسی و اتصال به پرونده دانش‌آموزان ارسال می‌شوند. ادامه می‌دهید؟";
+  const message="از فایل "+sourceRows.length+" ردیف خوانده شد.\nردیف‌های قابل بررسی: "+valid.length+"\nردیف‌های ناقص: "+invalid+"\n\nنمونه اطلاعات استخراج‌شده:\n"+sample+"\n\nسامانه اطلاعات را در دسته‌های حداکثر ۵ ولی پردازش می‌کند. اگر ارتباط قطع شود، اجرای دوباره همین فایل امن است و حساب تکراری نمی‌سازد. ادامه می‌دهید؟";
   if(!confirm(message))return;
-  document.getElementById("parentImportStatus").textContent="در حال بررسی پرونده دانش‌آموزان و ساخت حساب‌های اولیا…";
-  const result=await api({action:"import_parents",rows});
-  renderParentImport(result);await load();await loadProfiles();
+  const statusBox=document.getElementById("parentImportStatus");
+  statusBox.className="status";statusBox.textContent="شروع ورود گروهی؛ در حال آماده‌سازی دستهٔ اول…";
+  let offset=0;
+  while(true){
+   const result=await api({action:"import_parents",rows,offset,batch_size:5,include_row_errors:offset===0});
+   accumulatedResults.push(...(result.results||[]));
+   totalParents=Number(result.total_parents||totalParents);
+   const nextOffset=Number(result.next_offset);
+   if(!Number.isFinite(nextOffset)||nextOffset<=offset&& !result.done)throw new Error("پاسخ دستهٔ فعلی معتبر نبود؛ برای جلوگیری از ثبت ناقص، عملیات متوقف شد.");
+   processedParents=nextOffset;offset=nextOffset;
+   statusBox.textContent="در حال ساخت و اتصال حساب‌ها… "+processedParents+" از "+totalParents+" ولی پردازش شدند.";
+   if(result.done)break;
+  }
+  renderParentImport({success:true,total:rows.length,results:accumulatedResults,complete:true});
+  await load();await loadProfiles();
  }catch(error){
-  const status=document.getElementById("parentImportStatus");status.className="status error";status.textContent=error.message||"ورود گروهی اولیا انجام نشد.";
+  if(accumulatedResults.length)renderParentImport({total:0,results:accumulatedResults,complete:false});
+  const statusBox=document.getElementById("parentImportStatus");statusBox.className="status error";
+  statusBox.textContent=(error.message||"ورود گروهی اولیا متوقف شد.")+(processedParents?"\nتا این مرحله "+processedParents+" از "+(totalParents||"?")+" ولی پردازش شده‌اند. برای ادامه، همین فایل را دوباره اجرا کنید؛ حساب‌های قبلی و اتصال‌های ثبت‌شده تکرار نخواهند شد.":"");
  }finally{button.disabled=false}
 });
 document.getElementById("peopleTemplate").addEventListener("click",()=>downloadTemplate([{"گروه":"دانش‌آموز","کد ملی":"0012345678","نام":"نمونه","نام خانوادگی":"دانش‌آموز","کلاس":"۷/۱","پایه":"هفتم","شماره تماس":"09120000000","شماره تماس اولیا":"09121111111","نام پدر":"نام پدر","دین":"اسلام","مذهب":"شیعه"},{"گروه":"دبیر","کد ملی":"0023456789","نام":"نمونه","نام خانوادگی":"دبیر","شماره تماس":"09122222222","نام پدر":"نام پدر","دین":"اسلام","مذهب":"شیعه","درس":"ریاضی"},{"گروه":"معاون اجرایی","کد ملی":"0034567890","نام":"نمونه","نام خانوادگی":"معاون","شماره تماس":"09123333333","نام پدر":"نام پدر","دین":"اسلام","مذهب":"شیعه"}],"frahoosh-profile-template.xlsx"));document.getElementById("scheduleTemplate").addEventListener("click",()=>downloadTemplate([{"کلاس":"۷/۱","روز":"شنبه","زنگ":1,"درس":"ریاضی","نام دبیر":"نام دبیر","پایه":"هفتم","هفته":1},{"کلاس":"۷/۱","روز":"شنبه","زنگ":2,"درس":"فارسی","نام دبیر":"نام دبیر","پایه":"هفتم","هفته":1}],"frahoosh-weekly-schedule-template.xlsx"));
