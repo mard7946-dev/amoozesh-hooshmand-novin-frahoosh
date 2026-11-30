@@ -15,6 +15,21 @@ alter table public.classroom_guest_invite_sessions enable row level security;
 revoke all on public.classroom_guest_invite_sessions from anon, authenticated;
 grant all on public.classroom_guest_invite_sessions to service_role;
 
+-- Start distinct-session accounting from this migration for still-active links.
+-- Prior use_count values counted reconnects as entries, so they cannot be mapped
+-- back to distinct browsers and would otherwise lock out already-authorized guests.
+update public.classroom_guest_invites as invite
+   set use_count = 0
+ where invite.revoked_at is null
+   and invite.expires_at > now()
+   and exists (
+     select 1
+       from public.classroom_ad_hoc_meetings meeting
+      where meeting.id = invite.meeting_id
+        and meeting.tenant_school_id = invite.tenant_school_id
+        and meeting.status = 'active'
+   );
+
 drop function if exists public.claim_classroom_guest_invite(text);
 
 create or replace function public.claim_classroom_guest_invite(
