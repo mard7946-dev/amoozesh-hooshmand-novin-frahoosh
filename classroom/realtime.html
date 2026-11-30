@@ -133,6 +133,20 @@ let profile=null,liveRoom=null,micOn=false,cameraOn=false,screenOn=false;
 const participantTiles=new Map();
 const BOARD_TOPIC="frahoosh-whiteboard-v1";
 let boardItems=[],boardCanEdit=false,boardMode="pen",boardDrawing=false,boardCurrent=null,boardSnapshotParts=new Map();
+const guestSessionStorageKey=guestToken?"frahoosh_guest_session_"+guestToken.slice(0,16):"";
+function getGuestSessionId(){
+ if(!guestSessionStorageKey)return "";
+ try{
+  let id=localStorage.getItem(guestSessionStorageKey);
+  if(!id){id=crypto.randomUUID();localStorage.setItem(guestSessionStorageKey,id);}
+  return id;
+ }catch(_){
+  let id=sessionStorage.getItem(guestSessionStorageKey);
+  if(!id){id=crypto.randomUUID();sessionStorage.setItem(guestSessionStorageKey,id);}
+  return id;
+ }
+}
+const guestSessionId=guestToken?getGuestSessionId():"";
 const boardCanvas=$("whiteboard"),boardCtx=boardCanvas.getContext("2d");
 function resizeBoard(){
  const width=Math.max(280,boardCanvas.clientWidth||640);
@@ -189,9 +203,9 @@ function setBoardEditor(enabled){
 }
 function receiveBoardMessage(message){
  if(!message||typeof message!=="object")return;
- if(message.type==="snapshot-part"&&typeof message.snapshotId==="string"&&Array.isArray(message.items)){const part=boardSnapshotParts.get(message.snapshotId)||{total:message.total,parts:[]};part.parts[message.index]=message.items;boardSnapshotParts.set(message.snapshotId,part);if(part.parts.filter(Boolean).length===part.total){boardItems=part.parts.flat().slice(-40);boardSnapshotParts.delete(message.snapshotId);renderBoard();}}
- if(message.type==="stroke"&&message.item){boardItems.push(message.item);boardItems=boardItems.slice(-40);renderBoard();}
- if(message.type==="text"&&message.item){boardItems.push(message.item);boardItems=boardItems.slice(-40);renderBoard();}
+ if(message.type==="snapshot-part"&&typeof message.snapshotId==="string"&&Array.isArray(message.items)){const part=boardSnapshotParts.get(message.snapshotId)||{total:message.total,parts:[]};part.parts[message.index]=message.items;boardSnapshotParts.set(message.snapshotId,part);if(part.parts.filter(Boolean).length===part.total){boardItems=part.parts.flat();boardSnapshotParts.delete(message.snapshotId);renderBoard();}}
+ if(message.type==="stroke"&&message.item){boardItems.push(message.item);renderBoard();}
+ if(message.type==="text"&&message.item){boardItems.push(message.item);renderBoard();}
  if(message.type==="undo"){boardItems.pop();renderBoard();}
  if(message.type==="clear"){boardItems=[];renderBoard();}
 }
@@ -202,7 +216,7 @@ boardCanvas.addEventListener("pointerdown",event=>{
  if(boardMode==="text"){
   const value=$("boardTextValue").value.trim();if(!value){say("ابتدا متن را در کادر تخته بنویسید.");return;}
   const item={type:"text",text:value,x:point.x,y:point.y,color:$("boardColor").value,fontSize:Number($("boardFontSize").value)};
-  boardItems.push(item);boardItems=boardItems.slice(-40);renderBoard();sendBoardMessage({type:"text",item});return;
+  boardItems.push(item);renderBoard();sendBoardMessage({type:"text",item});return;
  }
  boardDrawing=true;boardCurrent={type:"stroke",mode:boardMode,color:$("boardColor").value,size:Number($("boardSize").value),points:[point]};
  boardItems.push(boardCurrent);renderBoard();
@@ -318,7 +332,7 @@ async function enterRoom(room,scheduleEntryId,adHoc=null){
   say("در حال بررسی مجوز زنگ و دریافت توکن امن رسانه…");
   const guestFullName=[$("guestFirstName").value.trim(),$("guestLastName").value.trim()].filter(Boolean).join(" ");
   const credentials=guestMode
-   ? await postFunction("classroom-realtime-token",{guest_token:guestToken,guest_name:guestFullName})
+   ? await postFunction("classroom-realtime-token",{guest_token:guestToken,guest_name:guestFullName,guest_session_id:guestSessionId})
    : await postFunction("classroom-realtime-token",adHoc?{meeting_id:adHoc.id,join_code:adHoc.code,active_role:activeRole}:{room_id:Number(room.id),schedule_entry_id:Number(scheduleEntryId||0),active_role:activeRole});
   const sdk=window.LivekitClient;
   if(!sdk||!sdk.Room)throw new Error("کتابخانهٔ کلاس زنده بارگذاری نشد؛ صفحه را دوباره باز کنید.");
@@ -370,7 +384,7 @@ async function leaveRoom(){
  $("audioStart").classList.add("hidden");
  $("roomList").querySelectorAll("button").forEach(button=>button.disabled=false);
  for(const identity of [...participantTiles.keys()])removeTile(identity);
- micOn=false;cameraOn=false;screenOn=false;boardItems=[];renderBoard();setBoardEditor(false);
+ micOn=false;cameraOn=false;screenOn=false;renderBoard();setBoardEditor(false);
  $("micToggle").textContent="فعال‌کردن میکروفن";$("cameraToggle").textContent="فعال‌کردن دوربین";$("screenToggle").textContent="اشتراک‌گذاری صفحه";
  $("micToggle").classList.remove("active");$("cameraToggle").classList.remove("active");$("screenToggle").classList.remove("active");
  $("meetingPanel").classList.add("hidden");$("selector").classList.remove("hidden");
