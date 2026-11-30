@@ -59,7 +59,7 @@ Deno.serve(async (req: Request) => {
         .select("id,meeting_id,tenant_school_id,max_uses,use_count,expires_at,revoked_at")
         .eq("token_hash", tokenHash).maybeSingle();
       if (inviteError) throw inviteError;
-      if (!invite || invite.revoked_at || new Date(invite.expires_at).getTime() <= Date.now() || invite.use_count >= invite.max_uses) {
+      if (!invite || invite.revoked_at || new Date(invite.expires_at).getTime() <= Date.now()) {
         return reply({ message: "لینک مهمان نامعتبر، منقضی یا قبلاً استفاده شده است." }, 410);
       }
       const { data: meeting, error: meetingError } = await admin.from("classroom_ad_hoc_meetings")
@@ -80,13 +80,19 @@ Deno.serve(async (req: Request) => {
       const credentials = await createLiveKitParticipantToken(roomName, identity, guestName, {
         host: false, screenShare: false, role: "guest", ttlSeconds: Math.min(1800, remaining),
       });
+      const guestSessionId = clean(body?.guest_session_id);
+      if (!/^[A-Za-z0-9_-]{20,80}$/.test(guestSessionId)) {
+        return reply({ message: "شناسه نشست مهمان معتبر نیست؛ صفحه را تازه‌سازی کنید." }, 400);
+      }
+      const guestSessionHash = await sha256Hex(tokenHash + ":" + guestSessionId);
       const { data: claimedRows, error: claimError } = await admin.rpc("claim_classroom_guest_invite", {
         p_token_hash: tokenHash,
+        p_guest_session_hash: guestSessionHash,
       });
       if (claimError) throw claimError;
       const claimed = Array.isArray(claimedRows) ? claimedRows[0] : claimedRows;
       if (!claimed || claimed.id !== invite.id) {
-        return reply({ message: "ظرفیت ۱۰ ورود این لینک تکمیل شده یا لینک منقضی شده است." }, 410);
+        return reply({ message: "ظرفیت ۱۰ مهمان مستقل این لینک تکمیل شده یا لینک منقضی شده است." }, 410);
       }
       return reply({
         ok: true, ...credentials, expires_on: credentials.expires_at,
