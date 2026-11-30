@@ -427,7 +427,7 @@ Deno.serve(async (req: Request) => {
     const succeeded = results.filter(x => x.success).reduce((sum, x) => sum + (Array.isArray(x.rows) ? x.rows.length : 1), 0);
     const nextOffset = offset + selectedGroups.length;
     return reply({
-      success: true, total: rows.length, succeeded, failed: rows.length - succeeded, results,
+      success: true, total: rows.length, succeeded, failed: results.filter(x => x.success === false).length, results,
       processed_parents: selectedGroups.length, total_parents: parentGroups.length,
       next_offset: nextOffset, done: nextOffset >= parentGroups.length
     });
