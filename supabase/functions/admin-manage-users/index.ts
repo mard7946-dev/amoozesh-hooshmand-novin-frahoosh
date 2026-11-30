@@ -320,7 +320,12 @@ Deno.serve(async (req: Request) => {
         groups.set(parentCode, { parentCode, parentName, phone, children: [{ code: childCode, row: i + 2, name: childName, relationship }] });
       }
     }
-    const allChildCodes = [...new Set([...groups.values()].flatMap(g => g.children.map(c => c.code)))];
+    const parentGroups = [...groups.values()];
+    const offset = Math.max(0, Math.floor(Number(body.offset) || 0));
+    const batchSize = Math.min(5, Math.max(1, Math.floor(Number(body.batch_size) || 5)));
+    const selectedGroups = parentGroups.slice(offset, offset + batchSize);
+    const includeRowErrors = body.include_row_errors !== false && offset === 0;
+    const allChildCodes = [...new Set(selectedGroups.flatMap(g => g.children.map(c => c.code)))];
     const studentsResult = allChildCodes.length
       ? await admin.from("students").select("id,national_code,first_name,last_name,tenant_school_id").eq("tenant_school_id", schoolId).in("national_code", allChildCodes).limit(2000)
       : { data: [], error: null };
@@ -332,14 +337,14 @@ Deno.serve(async (req: Request) => {
       list.push(student);
       studentsByCode.set(code, list);
     }
-    const parentCodes = [...groups.keys()];
+    const parentCodes = selectedGroups.map(group => group.parentCode);
     const accountsResult = parentCodes.length
       ? await admin.from("account_settings").select("username,email,role,auth_user_id,tenant_school_id").in("username", parentCodes).limit(1000)
       : { data: [], error: null };
     if (accountsResult.error) return reply({ message: "بررسی حساب‌های قبلی اولیا انجام نشد." }, 500);
     const accountsByUsername = new Map((accountsResult.data ?? []).map((x: any) => [clean(x.username), x]));
-    const results: Array<Record<string, unknown>> = [...rowErrors];
-    for (const group of groups.values()) {
+    const results: Array<Record<string, unknown>> = includeRowErrors ? [...rowErrors] : [];
+    for (const group of selectedGroups) {
       const missing = group.children.filter(child => (studentsByCode.get(child.code) ?? []).length !== 1);
       if (missing.length) {
         results.push({ row: group.children[0].row, rows: group.children.map(x => x.row), success: false,
@@ -420,7 +425,12 @@ Deno.serve(async (req: Request) => {
       }
     }
     const succeeded = results.filter(x => x.success).reduce((sum, x) => sum + (Array.isArray(x.rows) ? x.rows.length : 1), 0);
-    return reply({ success: true, total: rows.length, succeeded, failed: rows.length - succeeded, results });
+    const nextOffset = offset + selectedGroups.length;
+    return reply({
+      success: true, total: rows.length, succeeded, failed: rows.length - succeeded, results,
+      processed_parents: selectedGroups.length, total_parents: parentGroups.length,
+      next_offset: nextOffset, done: nextOffset >= parentGroups.length
+    });
   }
 
   if (action === "import_profiles") {
