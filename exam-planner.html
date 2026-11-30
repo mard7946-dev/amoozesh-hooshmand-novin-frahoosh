@@ -103,6 +103,7 @@
 .entry-print-page.cards-4 .entry-card-rules li:before{width:2mm;height:2mm;font-size:3.2px;top:0}
 .entry-print-page.cards-4 .entry-card-foot{font-size:3.4px;padding-top:.2mm}
 @media screen{.entry-print-page{box-shadow:0 2mm 8mm rgba(0,0,0,.15);background:#fff}.entry-card{max-width:none;margin:0}}
+.pdf-export-option{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px 16px;margin:14px 0;border:1px solid #9b854f;border-radius:14px;background:#132744}.pdf-export-option strong{display:block;color:#f1d99b;font-size:17px}.pdf-export-option p{margin:4px 0 0;color:#b8c7dc}.pdf-export-option button{white-space:normal}
 @media print{
  html,body{background:#fff!important;color:#111!important;margin:0!important;padding:0!important}
  body{print-color-adjust:exact;-webkit-print-color-adjust:exact}
@@ -116,6 +117,12 @@
  .entry-print-page{width:196mm;height:283mm;margin:0;box-shadow:none;overflow:hidden;break-after:page;page-break-after:always}
  .entry-print-page:last-child{break-after:auto;page-break-after:auto}
  .entry-card{width:100%;margin:0;border:1.1px solid #b8a16b;border-radius:1.5mm;box-shadow:none;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ body.print-schedule .entry-cards-grid{display:none!important}
+ body.print-schedule .schedule-card{display:block!important;break-inside:avoid;page-break-inside:avoid;color:#111!important;background:#fff!important;border:1px solid #222!important;margin:0 0 8mm!important;padding:5mm!important}
+ body.print-schedule .schedule-card h2{color:#111!important}
+ body.print-schedule .schedule-card table{width:100%;border-collapse:collapse}
+ body.print-schedule .schedule-card th,body.print-schedule .schedule-card td{color:#111!important;border:1px solid #222!important;padding:2mm!important;font-size:10pt}
+ body.print-schedule .schedule-card th{background:#eee!important}
 }
 
 /* Premium official exam admission-card design */
@@ -609,6 +616,7 @@
 <section id="savedPanel" class="panel no-print" hidden><h2>پیش‌نویس‌ها و برنامه‌های قبلی</h2><div class="grid"><div class="field"><label for="savedPlans">انتخاب برنامه</label><select id="savedPlans"><option value="">انتخاب کنید…</option></select></div><div class="field" style="align-content:end"><div class="actions"><button class="btn" id="loadPlan" type="button">بارگذاری برنامه</button><button class="btn gold" id="editPublished" type="button" hidden>ویرایش برنامه منتشرشده</button></div></div></div></section>
 <section id="schedulePanel" class="panel" hidden>
 <div class="grade-head"><div><h2 id="scheduleTitle">پیش‌نمایش برنامه</h2><div class="muted" id="scheduleMeta"></div></div><div class="actions no-print"><label class="field print-setting" for="cardsPerPage">تعداد کارت در هر برگ A4<select id="cardsPerPage"><option value="1" selected>یک کارت کامل · خوانایی بیشتر</option><option value="2">دو کارت فشرده</option></select></label><button class="btn" id="csv" type="button">دریافت Excel (CSV)</button><button class="btn" id="print" type="button">چاپ / ذخیره PDF</button></div></div>
+<div class="pdf-export-option no-print"><div><strong>برنامه امتحانات</strong><p>تولید، بازبینی و انتشار برنامه امتحانات پایه‌ها</p></div><button class="btn gold" id="printSchedule" type="button">چاپ / ذخیره PDF برنامه امتحانات</button></div>
 <div id="scheduleOutput"></div>
 </section>
 </main>
@@ -731,7 +739,7 @@ $("save").onclick=async()=>{try{await saveDraft();status("پیش‌نویس بر
 $("publish").onclick=async()=>{try{$("publish").disabled=true;await publishPlan(false)}catch(e){status(e.message,true)}finally{$("publish").disabled=false}};
 $("savePublish").onclick=async()=>{if(!currentCanPublish)return;if(!confirm("برنامه ذخیره و برای همه دانش‌آموزان پایه‌های انتخاب‌شده منتشر شود و کارت‌ها و شماره صندلی‌ها تولید شوند؟"))return;try{$("savePublish").disabled=true;$("save").disabled=true;await saveDraft();await publishPlan(true)}catch(e){status(e.message,true)}finally{$("savePublish").disabled=false;$("save").disabled=false}};
 $("loadPlan").onclick=async()=>{try{const id=$("savedPlans").value;if(!id)throw new Error("ابتدا یک برنامه انتخاب کنید.");const plans=await loadPlans();const plan=plans.find(p=>p.id===id);if(plan)await fillPlan(plan)}catch(e){status(e.message,true)}};
-$("csv").onclick=exportCsv;$("cardsPerPage").addEventListener("change",()=>{if(currentEntryCards.length)renderEntryCards(currentEntryCards,currentEntryTitle)});$("print").onclick=async()=>{const images=[...document.querySelectorAll(".entry-card-photo")];await Promise.all(images.map(img=>img.decode().catch(()=>undefined)));window.print()};$("back").onclick=()=>{location.href="portal.html?step=panel&role="+encodeURIComponent(role)};
+$("csv").onclick=exportCsv;$("cardsPerPage").addEventListener("change",()=>{if(currentEntryCards.length)renderEntryCards(currentEntryCards,currentEntryTitle)});$("print").onclick=async()=>{const images=[...document.querySelectorAll(".entry-card-photo")];await Promise.all(images.map(img=>img.decode().catch(()=>undefined)));window.print()};$("printSchedule").onclick=()=>{if(!currentSchedule.length){status("برنامه‌ای برای چاپ وجود ندارد؛ ابتدا برنامهٔ موردنظر را بارگذاری کنید.",true);return}renderSchedule(currentSchedule,$("scheduleTitle").textContent,$("scheduleMeta").textContent);document.body.classList.add("print-schedule");const cleanup=()=>{document.body.classList.remove("print-schedule");window.removeEventListener("afterprint",cleanup);if(currentEntryCards.length)renderEntryCards(currentEntryCards,currentEntryTitle)};window.addEventListener("afterprint",cleanup);window.print()};$("back").onclick=()=>{location.href="portal.html?step=panel&role="+encodeURIComponent(role)};
 async function fileAsBase64(file){return await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||"").split(",")[1]||"");reader.onerror=()=>reject(new Error("خواندن فایل عکس ناموفق بود."));reader.readAsDataURL(file)})}
 function validatePhotoFile(file){if(!file)throw new Error("ابتدا فایل عکس را انتخاب کنید.");if(!["image/jpeg","image/png","image/webp"].includes(file.type))throw new Error("فقط عکس JPG، PNG یا WEBP پذیرفته می‌شود.");if(file.size>5*1024*1024)throw new Error("حجم هر عکس باید حداکثر ۵ مگابایت باشد.");}
 async function refreshPhotoStatus(){const data=await api({action:"photo_status"});const rows=(data.counts||[]).map(x=>'<tr><td>'+esc(x.grade)+'</td><td>'+fa(x.total)+'</td><td>'+fa(x.with_photo)+'</td><td>'+fa(x.missing)+'</td></tr>').join("");$("photoStatus").innerHTML='<div class="muted">وضعیت مخزن عکس مدرسه</div><div class="table-wrap"><table><thead><tr><th>پایه</th><th>کل دانش‌آموزان</th><th>دارای عکس</th><th>بدون عکس</th></tr></thead><tbody>'+rows+'</tbody></table></div>'}
