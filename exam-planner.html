@@ -612,7 +612,13 @@
 <section id="savedPanel" class="panel no-print" hidden><h2>پیش‌نویس‌ها و برنامه‌های قبلی</h2><div class="grid"><div class="field"><label for="savedPlans">انتخاب برنامه</label><select id="savedPlans"><option value="">انتخاب کنید…</option></select></div><div class="field" style="align-content:end"><div class="actions"><button class="btn" id="loadPlan" type="button">بارگذاری برنامه</button><button class="btn gold" id="editPublished" type="button" hidden>ویرایش برنامه منتشرشده</button></div></div></div></section>
 <section id="schedulePanel" class="panel" hidden>
 <div class="grade-head"><div><h2 id="scheduleTitle">پیش‌نمایش برنامه</h2><div class="muted" id="scheduleMeta"></div></div><div class="actions no-print"><label class="field print-setting" for="cardsPerPage">تعداد کارت در هر برگ A4<select id="cardsPerPage"><option value="1" selected>یک کارت کامل · خوانایی بیشتر</option><option value="2">دو کارت فشرده</option></select></label><button class="btn" id="csv" type="button">دریافت Excel (CSV)</button><button class="btn" id="print" type="button">چاپ / ذخیره PDF</button></div></div>
-<div id="scheduleOutput"></div>
+<div class="panel no-print" id="singleCardTools" hidden style="margin:12px 0">
+<h2>صدور مجدد کارت یک دانش‌آموز</h2>
+<p class="muted">نام دانش‌آموز را جست‌وجو و انتخاب کنید؛ فقط کارت همان دانش‌آموز چاپ یا PDF می‌شود.</p>
+<div class="grid"><div class="field"><label for="singleCardSearch">جست‌وجوی نام یا نام خانوادگی</label><input id="singleCardSearch" type="search" placeholder="نام دانش‌آموز را بنویسید…"></div>
+<div class="field"><label for="singleCardStudent">انتخاب دانش‌آموز</label><select id="singleCardStudent" disabled><option value="">ابتدا جست‌وجو کنید…</option></select></div></div>
+<div class="actions"><button class="btn primary" id="printSingleSelected" type="button" disabled>صدور و چاپ کارت همین دانش‌آموز</button></div><div class="muted" id="singleCardCount" aria-live="polite"></div>
+</div><div id="scheduleOutput"></div>
 </section>
 </main>
 <script src="jalali-date.js?v=20261117"></script>
@@ -624,7 +630,7 @@ const token=sessionStorage.getItem("frahoosh_novin_access_token")||"";
 const role=sessionStorage.getItem("frahoosh_novin_role")||"";
 const schoolName=sessionStorage.getItem("frahoosh_novin_school_name")||"مدرسه";
 const $=id=>document.getElementById(id);
-let currentPlanId="",currentSchedule=[],currentCanPublish=false,availableGrades=[],currentEntryCards=[],currentEntryTitle="";
+let currentPlanId="",currentSchedule=[],currentCanPublish=false,availableGrades=[],currentEntryCards=[],currentEntryTitle="",currentRenderedEntryCards="";
 const weekdayLabels={6:"شنبه",0:"یکشنبه",1:"دوشنبه",2:"سه‌شنبه",3:"چهارشنبه",4:"پنجشنبه",5:"جمعه"};
 $("schoolLabel").textContent=schoolName+" · ثبت دستی برنامه و صدور کارت آزمون";
 function status(message,error=false,ok=false){$("status").textContent=message;$("status").className="status"+(error?" error":ok?" ok":"")}
@@ -706,25 +712,6 @@ function renderEntryCards(cards,title){
       '<table class="entry-card-table"><colgroup><col style="width:4%"><col style="width:7%"><col style="width:10%"><col style="width:16%"><col style="width:8%"><col style="width:8%"><col style="width:9%"><col style="width:25%"><col style="width:13%"></colgroup><thead><tr><th>ردیف</th><th>روز</th><th>تاریخ</th><th>درس</th><th>شروع</th><th>پایان</th><th>مدت</th><th>محدوده امتحان</th><th>شماره صندلی</th></tr></thead><tbody>'+(rows||'<tr><td colspan="9">برای این دانش‌آموز برنامه امتحانی منتشرشده‌ای ثبت نشده است.</td></tr>')+'</tbody></table></section>'+
       '<section class="entry-rules-panel"><div class="entry-rules-title">توصیه‌ها و آیین‌نامه امتحانات</div><ol class="entry-rules">'+ruleItems+'</ol></section>'+
       '<footer class="entry-footer"><span>مدیر مدرسه: حسن مردانه جهان تیغ</span><span>موفق و سربلند باشید</span><span>فراهوش نوین</span></footer>';
-    const singlePrintButton=document.createElement("button");
-    singlePrintButton.type="button";
-    singlePrintButton.className="btn no-print entry-single-print";
-    singlePrintButton.textContent="چاپ تکی همین دانش‌آموز";
-    singlePrintButton.addEventListener("click",()=>{
-      const targetPage=document.createElement("section");
-      targetPage.className="entry-print-page single-entry-print-target cards-1";
-      targetPage.append(section.cloneNode(true));
-      grid.append(targetPage);
-      document.body.classList.add("print-single-entry-card");
-      const cleanup=()=>{
-        document.body.classList.remove("print-single-entry-card");
-        targetPage.remove();
-        window.removeEventListener("afterprint",cleanup);
-      };
-      window.addEventListener("afterprint",cleanup);
-      window.print();
-    });
-    section.append(singlePrintButton);
     const image=section.querySelector(".entry-card-photo");
     if(image)image.addEventListener("error",()=>{const fallback=document.createElement("div");fallback.className="entry-card-no-photo";fallback.textContent="نمایش عکس ممکن نشد";image.replaceWith(fallback)},{once:true});
     rendered.push(section);
@@ -734,7 +721,21 @@ function renderEntryCards(cards,title){
     page.style.setProperty("--card-count",String(Math.min(pageSize,rendered.length-i)));
     rendered.slice(i,i+pageSize).forEach(card=>page.append(card));grid.append(page);
   }
-  $("scheduleOutput").append(grid);currentSchedule=allExams;
+  $("scheduleOutput").append(grid);currentSchedule=allExams;currentRenderedEntryCards=rendered;
+  const search=$("singleCardSearch"),picker=$("singleCardStudent"),printOne=$("printSingleSelected");
+  $("singleCardTools").hidden=!currentEntryCards.length;
+  function refreshSingleCardChoices(){
+    const query=String(search.value||"").trim().toLocaleLowerCase("fa");
+    const matches=currentEntryCards.map((card,index)=>({card,index})).filter(({card})=>{
+      const pupil=card.student||{};
+      return !query||[pupil.first_name,pupil.last_name,pupil.grade].filter(Boolean).join(" ").toLocaleLowerCase("fa").includes(query);
+    });
+    picker.replaceChildren(new Option(matches.length?"یک دانش‌آموز را انتخاب کنید…":"دانش‌آموزی پیدا نشد",""));
+    matches.forEach(({card,index})=>{const pupil=card.student||{};picker.add(new Option([pupil.first_name,pupil.last_name].filter(Boolean).join(" ")+" · پایه "+(pupil.grade||"—"),String(index)))});
+    picker.disabled=!matches.length;printOne.disabled=true;
+    $("singleCardCount").textContent=fa(matches.length)+" دانش‌آموز مطابق جست‌وجو";
+  }
+  search.value="";refreshSingleCardChoices();
   $("scheduleTitle").textContent="کارت‌های ورود به جلسه"+(title?" · "+title:"");
   $("scheduleMeta").textContent=fa(currentEntryCards.length)+" کارت اختصاصی · "+fa(pageSize)+" کارت در هر برگ A4 · طرح رسمی سرمه‌ای و طلایی";
   $("schedulePanel").hidden=false;
@@ -753,6 +754,19 @@ $("save").onclick=async()=>{try{await saveDraft();status("پیش‌نویس بر
 $("publish").onclick=async()=>{try{$("publish").disabled=true;await publishPlan(false)}catch(e){status(e.message,true)}finally{$("publish").disabled=false}};
 $("savePublish").onclick=async()=>{if(!currentCanPublish)return;if(!confirm("برنامه ذخیره و برای همه دانش‌آموزان پایه‌های انتخاب‌شده منتشر شود و کارت‌ها و شماره صندلی‌ها تولید شوند؟"))return;try{$("savePublish").disabled=true;$("save").disabled=true;await saveDraft();await publishPlan(true)}catch(e){status(e.message,true)}finally{$("savePublish").disabled=false;$("save").disabled=false}};
 $("loadPlan").onclick=async()=>{try{const id=$("savedPlans").value;if(!id)throw new Error("ابتدا یک برنامه انتخاب کنید.");const plans=await loadPlans();const plan=plans.find(p=>p.id===id);if(plan)await fillPlan(plan)}catch(e){status(e.message,true)}};
+$("printSingleSelected").onclick=async()=>{
+ const index=Number($("singleCardStudent").value);
+ if(!Number.isInteger(index)||!currentRenderedEntryCards[index]){status("ابتدا یک دانش‌آموز را انتخاب کنید.",true);return}
+ const targetPage=document.createElement("section");targetPage.className="entry-print-page single-entry-print-target cards-1";
+ targetPage.append(currentRenderedEntryCards[index].cloneNode(true));
+ const grid=document.querySelector(".entry-cards-grid");if(!grid){status("کارت‌ها در دسترس نیستند؛ برنامه را دوباره بارگذاری کنید.",true);return}
+ grid.append(targetPage);await Promise.all([...targetPage.querySelectorAll("img")].map(img=>img.decode().catch(()=>undefined)));
+ document.body.classList.add("print-single-entry-card");
+ const cleanup=()=>{document.body.classList.remove("print-single-entry-card");targetPage.remove();window.removeEventListener("afterprint",cleanup)};
+ window.addEventListener("afterprint",cleanup);window.print();
+};
+$("singleCardSearch").addEventListener("input",()=>{const q=$("singleCardSearch").value.toLocaleLowerCase("fa");const picker=$("singleCardStudent");const matches=currentEntryCards.map((card,index)=>({card,index})).filter(({card})=>{const p=card.student||{};return [p.first_name,p.last_name,p.grade].filter(Boolean).join(" ").toLocaleLowerCase("fa").includes(q)});picker.replaceChildren(new Option(matches.length?"یک دانش‌آموز را انتخاب کنید…":"دانش‌آموزی پیدا نشد",""));matches.forEach(({card,index})=>{const p=card.student||{};picker.add(new Option([p.first_name,p.last_name].filter(Boolean).join(" ")+" · پایه "+(p.grade||"—"),String(index)))});picker.disabled=!matches.length;$("printSingleSelected").disabled=true;$("singleCardCount").textContent=fa(matches.length)+" دانش‌آموز مطابق جست‌وجو";});
+$("singleCardStudent").addEventListener("change",()=>{$("printSingleSelected").disabled=!$("singleCardStudent").value;});
 $("csv").onclick=exportCsv;$("cardsPerPage").addEventListener("change",()=>{if(currentEntryCards.length)renderEntryCards(currentEntryCards,currentEntryTitle)});$("print").onclick=async()=>{const images=[...document.querySelectorAll(".entry-card-photo")];await Promise.all(images.map(img=>img.decode().catch(()=>undefined)));window.print()};$("back").onclick=()=>{location.href="portal.html?step=panel&role="+encodeURIComponent(role)};
 async function fileAsBase64(file){return await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||"").split(",")[1]||"");reader.onerror=()=>reject(new Error("خواندن فایل عکس ناموفق بود."));reader.readAsDataURL(file)})}
 function validatePhotoFile(file){if(!file)throw new Error("ابتدا فایل عکس را انتخاب کنید.");if(!["image/jpeg","image/png","image/webp"].includes(file.type))throw new Error("فقط عکس JPG، PNG یا WEBP پذیرفته می‌شود.");if(file.size>5*1024*1024)throw new Error("حجم هر عکس باید حداکثر ۵ مگابایت باشد.");}
