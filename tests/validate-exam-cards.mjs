@@ -13,6 +13,14 @@ assert.ok(cards.includes('seatAssignments.get(String(c.student_id)+"|"+String(x.
 assert.ok(cards.includes("publishedSchedules.filter(x=>String(x.grade||\"\")===String(c.grade||\"\")"), "Schedules must be filtered to the student's grade");
 assert.ok(cards.includes("data-student") && cardApi.includes('.eq("tenant_school_id", schoolId)') && cardApi.includes("first_name,last_name,father_name,grade,class_name,photo"), "Card generation must use the school's actual student roster and class metadata");
 assert.ok(cards.includes("photo_fallback") && cards.includes("card-photo"), "Student photo or a visible empty photo space must be rendered");
+assert.ok(planner.includes('<option value="1" selected>یک کارت کامل · خوانایی بیشتر</option>'), "Readable one-card-per-A4 layout must be the default");
+assert.ok(planner.includes("grid-template-rows:39mm 39mm minmax(0,1fr) 61mm 15mm") && planner.includes("font-size:22px!important"), "One-up A4 card must use a large, structured print layout");
+assert.ok(planner.includes("entry-print-page.cards-1 .entry-card-table td{font-size:10px!important") && planner.includes("entry-print-page.cards-1 .entry-rules li{font-size:9px!important"), "Main card schedule and rules must use readable print typography");
+assert.ok(planner.includes("entry-print-page.cards-2 .entry-card-table td{font-size:7px!important"), "Optional two-up cards must not fall back to the previous 4-6px typography");
+assert.ok(planner.includes("entry-print-page.cards-1 .entry-card-table th{font-size:10px!important") && planner.includes("entry-print-page.cards-1 .entry-student-meta strong{font-size:14px!important"), "Exam headers and student identity must remain prominent");
+assert.ok(planner.includes("entry-print-page.cards-1 .entry-hero{") && planner.includes("color:#10294c!important") && planner.includes("border:1.5px solid #142b4b!important"), "Card headings must remain dark and bordered if printer omits background graphics");
+assert.ok(planner.includes("@media print{") && planner.includes(".entry-print-page{width:196mm!important;height:283mm!important") && planner.includes("print-color-adjust:exact!important"), "A4 print geometry and print color handling must be explicit");
+
 assert.ok(cardApi.includes('.eq("school_id", schoolId).eq("status", "published")'), "Only published plans from the active school may be included");
 assert.ok(cardApi.includes('.eq("tenant_school_id", schoolId)') && cardApi.includes('.eq("school_id", schoolId)'), "Student, card, and seat queries must be school-scoped");
 assert.ok(cardApi.includes('String(selectedPlan.id) + "|"') && cardApi.includes("seatAssignments"), "Seat numbers must be linked by plan, exam, and student");
