@@ -33,7 +33,7 @@ assert.match(page, /parentImportFingerprint\(rows,schoolId\)/);
 assert.match(page, /crypto\.subtle\.digest\("SHA-256"/);
 assert.match(page, /saved\.fingerprint===fingerprint/);
 assert.match(page, /saveParentImportProgress\(progressKey,\{fingerprint,schoolId,offset,totalParents/);
-assert.match(page, /saveParentImportProgress\\(progressKey,\\{fingerprint,schoolId,offset,totalParents,updatedAt:/, "Only a fingerprint and progress metadata are persisted");
+assert.match(page, /saveParentImportProgress\(progressKey,\{fingerprint,schoolId,offset,totalParents,updatedAt:/, "Only a fingerprint and progress metadata are persisted");
 assert.match(page, /batch_size:PARENT_IMPORT_BATCH_SIZE/);
 assert.match(page, /include_row_errors:offset===0/);
 assert.match(page, /همان فایل را دوباره انتخاب کنید/);
