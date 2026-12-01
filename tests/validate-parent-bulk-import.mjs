@@ -14,6 +14,10 @@ assert.match(importer, /selectedGroups\.flatMap\(g => g\.children\.map\(c => c\.
 assert.match(importer, /for \(const group of selectedGroups\)/);
 assert.match(importer, /next_offset: nextOffset, done: nextOffset >= parentGroups\.length/);
 assert.match(importer, /ignoreDuplicates: true/);
+assert.match(importer, /account_settings INSERT trigger synchronizes school_memberships/);
+assert.match(importer, /account_settings UPDATE trigger reactivates\/synchronizes school_memberships/);
+assert.doesNotMatch(importer, /admin\.from\("school_memberships"\)\.(?:insert|upsert|update)/,
+  "Parent membership must be synchronized only by the account_settings trigger");
 assert.doesNotMatch(importer, /auth\.admin\.updateUserById/, "Existing parent passwords must not be reset by import");
 
 assert.match(page, /while\(true\)[\s\S]*action:"import_parents",rows,offset,batch_size:5/);
