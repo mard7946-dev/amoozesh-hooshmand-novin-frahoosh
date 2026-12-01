@@ -25,7 +25,7 @@ assert.match(page, /PARENT_IMPORT_RETRY_DELAYS=\[1000,2000,4000,8000,15000,20000
 assert.match(page, /attempt>=PARENT_IMPORT_RETRY_DELAYS\.length/);
 assert.match(page, /AbortController/);
 assert.match(page, /setTimeout\(\(\)=>controller\.abort\(\),45000\)/);
-assert.match(page, /Failed to fetch\|NetworkError\|Load failed/);
+assert.match(page, /Failed to fetch|NetworkError|Load failed/);
 assert.match(page, /localStorage\.setItem\(key,JSON\.stringify\(value\)\)/);
 assert.match(page, /localStorage\.getItem\(key\)/);
 assert.match(page, /localStorage\.removeItem\(key\)/);
@@ -33,6 +33,7 @@ assert.match(page, /parentImportFingerprint\(rows,schoolId\)/);
 assert.match(page, /crypto\.subtle\.digest\("SHA-256"/);
 assert.match(page, /saved\.fingerprint===fingerprint/);
 assert.match(page, /saveParentImportProgress\(progressKey,\{fingerprint,schoolId,offset,totalParents/);
+assert.match(page, /saveParentImportProgress\\(progressKey,\\{fingerprint,schoolId,offset,totalParents,updatedAt:/, "Only a fingerprint and progress metadata are persisted");
 assert.match(page, /batch_size:PARENT_IMPORT_BATCH_SIZE/);
 assert.match(page, /include_row_errors:offset===0/);
 assert.match(page, /همان فایل را دوباره انتخاب کنید/);
