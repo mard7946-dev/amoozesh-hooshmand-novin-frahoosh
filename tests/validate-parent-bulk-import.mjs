@@ -21,6 +21,10 @@ assert.doesNotMatch(importer, /admin\.from\("school_memberships"\)\.(?:insert|up
 assert.doesNotMatch(importer, /auth\.admin\.updateUserById/, "Existing parent passwords must not be reset by import");
 
 assert.match(page, /while\(true\)[\s\S]*action:"import_parents",rows,offset,batch_size:5/);
+assert.match(page, /for\(let attempt=0;;attempt\+\+\)/);
+assert.match(page, /attempt>=2/);
+assert.match(page, /Failed to fetch\|NetworkError\|Load failed/);
+assert.match(page, /700\*\(attempt\+1\)/);
 assert.match(page, /include_row_errors:offset===0/);
 assert.match(page, /برای ادامه، همین فایل را دوباره اجرا کنید/);
 const scripts = [...page.matchAll(/<script>([\s\S]*?)<\/script>/g)];
