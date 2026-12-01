@@ -66,7 +66,7 @@ let users=[];
 const roleNames={manager:'مدیر',executive:'معاون اجرایی',educational:'معاون آموزشی',cultural:'معاون پرورشی',advisor:'مشاور',teacher:'دبیر',student:'دانش‌آموز',parent:'ولی دانش‌آموز'};
 const allowedRoles=['teacher','student','parent','executive','educational','cultural','advisor'];
 function status(message,error=false){statusNode.textContent=message;statusNode.className='status '+(error?'error':'ok')}
-async function api(payload){const response=await fetch(SUPABASE_URL+'/functions/v1/admin-manage-users',{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY,'Authorization':'Bearer '+token},body:JSON.stringify({school_id:sessionStorage.getItem('frahoosh_novin_school_id')||'',...payload})});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.message||'درخواست انجام نشد ('+response.status+')');return data}
+async function api(payload,options={}){const response=await fetch(SUPABASE_URL+'/functions/v1/admin-manage-users',{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY,'Authorization':'Bearer '+token},body:JSON.stringify({school_id:sessionStorage.getItem('frahoosh_novin_school_id')||'',...payload}),signal:options.signal});const data=await response.json().catch(()=>({}));if(!response.ok){const error=new Error(data.message||'درخواست انجام نشد ('+response.status+')');error.status=response.status;throw error}return data}
 function el(tag,cls,text){const node=document.createElement(tag);if(cls)node.className=cls;if(text!==undefined)node.textContent=text;return node}
 function render(){const q=document.getElementById('search').value.trim().toLowerCase();const filtered=users.filter(u=>[u.display_name,u.username,u.national_code,u.phone].some(v=>String(v||'').toLowerCase().includes(q)));countNode.textContent=filtered.length+' از '+users.length+' کاربر';rowsNode.replaceChildren();if(!filtered.length){rowsNode.append(el('tr','',undefined)).firstChild.append(el('td','empty','کاربری برای نمایش پیدا نشد.'));return}
 for(const user of filtered){const tr=el('tr');const who=el('td');who.append(el('strong','',user.display_name||'بدون نام'));if(user.national_code)who.append(el('small','', 'کد ملی: '+user.national_code));const username=el('td','',user.username||'—');const roleCell=el('td');const select=el('select');select.setAttribute('aria-label','نقش '+(user.display_name||user.username));for(const r of allowedRoles){const option=el('option','',roleNames[r]);option.value=r;option.selected=user.role===r;select.append(option)}const roleIsManager=user.role==='manager';if(roleIsManager){roleCell.append(el('span','pill','مدیر'));}else{roleCell.append(select)}
@@ -198,10 +198,10 @@ document.getElementById("parentTemplate").addEventListener("click",()=>downloadT
 function renderParentImport(data){
  const status=document.getElementById("parentImportStatus"),wrap=document.getElementById("parentImportResults");
  const succeededRows=(data.results||[]).filter(x=>x.success).reduce((n,x)=>n+((x.rows&&x.rows.length)||1),0);
- const complete=data.complete!==false;
- const failedRows=complete?Math.max(0,Number(data.total||0)-succeededRows):(data.results||[]).filter(x=>!x.success).length;
+ const complete=data.complete!==false,partial=!!data.partial;
+ const failedRows=partial?(data.results||[]).filter(x=>!x.success).reduce((n,x)=>n+((x.rows&&x.rows.length)||1),0):complete?Math.max(0,Number(data.total||0)-succeededRows):(data.results||[]).filter(x=>!x.success).reduce((n,x)=>n+((x.rows&&x.rows.length)||1),0);
  status.className="status "+(failedRows?"error":"ok");
- status.textContent=(complete?"ردیف‌ها: "+data.total+" · ردیف‌های موفق: "+succeededRows+" · ردیف‌های ناموفق: "+failedRows:"نتیجهٔ دسته‌های انجام‌شده · ردیف‌های موفق: "+succeededRows+" · ردیف‌های ناموفق: "+failedRows)+" · حساب‌های ایجادشده: "+(data.results||[]).filter(x=>x.success&&x.created).length;
+ status.textContent=(partial?"نتیجهٔ بسته‌های پردازش‌شده در این اجرای ادامه‌دار · ردیف‌های موفق: "+succeededRows+" · ردیف‌های ناموفق: "+failedRows:complete?"ردیف‌ها: "+data.total+" · ردیف‌های موفق: "+succeededRows+" · ردیف‌های ناموفق: "+failedRows:"نتیجهٔ دسته‌های انجام‌شده · ردیف‌های موفق: "+succeededRows+" · ردیف‌های ناموفق: "+failedRows)+" · حساب‌های ایجادشده در این اجرا: "+(data.results||[]).filter(x=>x.success&&x.created).length;
  wrap.replaceChildren();
  const table=document.createElement("table"),head=document.createElement("thead"),hr=document.createElement("tr");
  ["وضعیت","ردیف‌های اکسل","نام کاربری ولی","رمز اولیه","فرزندان متصل و نسبت / توضیح"].forEach(v=>hr.append(el("th","",v)));
@@ -253,50 +253,84 @@ function normalizeParentRows(sourceRows){
   student_last_name:pick(r,"نام خانوادگی دانش‌آموز","نام خانوادگی دانش آموز","نام خانوادگی فرزند")
  }));
 }
+const PARENT_IMPORT_BATCH_SIZE=3;
+const PARENT_IMPORT_RETRY_DELAYS=[1000,2000,4000,8000,15000,20000];
+function parentImportProgressKey(schoolId){return "frahoosh_parent_import_progress_v1:"+schoolId}
+async function parentImportFingerprint(rows,schoolId){
+ if(!globalThis.crypto?.subtle)throw new Error("مرورگر امکان ساخت شناسهٔ امن فایل را ندارد؛ لطفاً مرورگر را به‌روز کنید.");
+ const source=schoolId+"\n"+JSON.stringify(rows);
+ const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(source));
+ return [...new Uint8Array(digest)].map(x=>x.toString(16).padStart(2,"0")).join("");
+}
+function readParentImportProgress(key){
+ try{const value=JSON.parse(localStorage.getItem(key)||"null");return value&&typeof value==="object"?value:null}catch{return null}
+}
+function saveParentImportProgress(key,value){
+ try{localStorage.setItem(key,JSON.stringify(value));return true}catch{return false}
+}
+function clearParentImportProgress(key){try{localStorage.removeItem(key)}catch{}}
+async function requestParentImportBatch(payload){
+ const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),45000);
+ try{return await api(payload,{signal:controller.signal})}
+ finally{clearTimeout(timeout)}
+}
 document.getElementById("importParents").addEventListener("click",async()=>{
  const button=document.getElementById("importParents");button.disabled=true;
- const accumulatedResults=[];let processedParents=0,totalParents=0;
+ const accumulatedResults=[];let processedParents=0,totalParents=0,partialResults=false,progressKey="",progressSaved=true;
  try{
   const sourceRows=await parseExcel(document.getElementById("parentExcel"));
   if(!sourceRows.length)throw new Error("فایل اکسل ردیف اطلاعات ندارد.");
   const rows=normalizeParentRows(sourceRows);
   const valid=rows.filter(r=>/^\d{10}$/.test(r.parent_national_code||"")&&!!r.parent_name&&/^\d{10}$/.test(r.student_national_code||""));
   if(!valid.length)throw new Error("فایل خوانده شد، اما ستون‌های لازم شناسایی نشدند. عنوان‌های کد ملی ولی، نام ولی و کد ملی دانش‌آموز را بررسی کنید؛ هیچ اطلاعاتی ثبت نشد.");
-  const sample=valid.slice(0,3).map(r=>r.parent_name+" ← "+[r.student_first_name,r.student_last_name].filter(Boolean).join(" ")+" (شناسه ولی: …"+r.parent_national_code.slice(-4)+")").join("\n");
+  const schoolId=sessionStorage.getItem("frahoosh_novin_school_id")||"";
+  progressKey=parentImportProgressKey(schoolId);
+  const fingerprint=await parentImportFingerprint(rows,schoolId);
+  const saved=readParentImportProgress(progressKey);
+  const canResume=!!(saved&&saved.fingerprint===fingerprint&&saved.schoolId===schoolId&&Number.isInteger(saved.offset)&&saved.offset>0&&Number(saved.totalParents)>saved.offset);
   const invalid=rows.length-valid.length;
-  const message="از فایل "+sourceRows.length+" ردیف خوانده شد.\nردیف‌های قابل بررسی: "+valid.length+"\nردیف‌های ناقص: "+invalid+"\n\nنمونه اطلاعات استخراج‌شده:\n"+sample+"\n\nسامانه اطلاعات را در دسته‌های حداکثر ۵ ولی پردازش می‌کند. اگر ارتباط قطع شود، اجرای دوباره همین فایل امن است و حساب تکراری نمی‌سازد. ادامه می‌دهید؟";
+  const sample=valid.slice(0,3).map(r=>r.parent_name+" ← "+[r.student_first_name,r.student_last_name].filter(Boolean).join(" ")+" (شناسه ولی: …"+r.parent_national_code.slice(-4)+")").join("\n");
+  const resumeText=canResume?"\n\nپیشرفت ذخیره‌شده برای همین فایل و همین مدرسه پیدا شد: "+saved.offset+" از "+saved.totalParents+" ولی. ادامه از بستهٔ بعدی انجام می‌شود.":"";
+  const message="از فایل "+sourceRows.length+" ردیف خوانده شد.\nردیف‌های قابل بررسی: "+valid.length+"\nردیف‌های ناقص: "+invalid+"\n\nنمونه اطلاعات استخراج‌شده:\n"+sample+resumeText+"\n\nسامانه در بسته‌های ۳ ولی پردازش می‌کند. در صورت قطع ارتباط، شمارهٔ آخرین بستهٔ تأییدشده ذخیره می‌شود و اجرای دوبارهٔ همین فایل از همان نقطه ادامه می‌یابد. اطلاعات شخصی در حافظهٔ پیشرفت ذخیره نمی‌شود. ادامه می‌دهید؟";
   if(!confirm(message))return;
   const statusBox=document.getElementById("parentImportStatus");
   statusBox.className="status";statusBox.textContent="شروع ورود گروهی؛ در حال آماده‌سازی دستهٔ اول…";
-  let offset=0;
+  let offset=canResume?saved.offset:0;
+  processedParents=offset;
+  partialResults=offset>0;
+  totalParents=canResume?Number(saved.totalParents):0;
+  if(!canResume)clearParentImportProgress(progressKey);
   while(true){
    let result;
    for(let attempt=0;;attempt++){
     try{
-     result=await api({action:"import_parents",rows,offset,batch_size:5,include_row_errors:offset===0});
+     result=await requestParentImportBatch({action:"import_parents",rows,offset,batch_size:PARENT_IMPORT_BATCH_SIZE,include_row_errors:offset===0});
      break;
     }catch(error){
-     const message=String(error&&error.message||"");
-     const transient=error instanceof TypeError||/Failed to fetch|NetworkError|Load failed|درخواست انجام نشد \((502|503|504)\)/i.test(message);
-     if(!transient||attempt>=2)throw error;
-     statusBox.textContent="ارتباط موقت قطع شد؛ همان بستهٔ "+(offset+1)+" تا "+Math.min(offset+5,totalParents||offset+5)+" دوباره ارسال می‌شود ("+(attempt+2)+" از 3)…";
-     await new Promise(resolve=>setTimeout(resolve,700*(attempt+1)));
+     const transient=error instanceof TypeError||error?.name==="AbortError"||[408,425,429,500,502,503,504].includes(Number(error?.status))||/Failed to fetch|NetworkError|Load failed|\((408|425|429|500|502|503|504)\)/i.test(String(error&&error.message||""));
+     if(!transient||attempt>=PARENT_IMPORT_RETRY_DELAYS.length)throw error;
+     const wait=PARENT_IMPORT_RETRY_DELAYS[attempt];
+     statusBox.textContent="ارتباط موقت قطع شد؛ همان بستهٔ "+(offset+1)+" تا "+Math.min(offset+PARENT_IMPORT_BATCH_SIZE,totalParents||offset+PARENT_IMPORT_BATCH_SIZE)+" پس از "+Math.round(wait/1000)+" ثانیه دوباره ارسال می‌شود ("+(attempt+2)+" از 7)…";
+     await new Promise(resolve=>setTimeout(resolve,wait));
     }
    }
    accumulatedResults.push(...(result.results||[]));
    totalParents=Number(result.total_parents||totalParents);
    const nextOffset=Number(result.next_offset);
-   if(!Number.isFinite(nextOffset)||nextOffset<=offset&& !result.done)throw new Error("پاسخ دستهٔ فعلی معتبر نبود؛ برای جلوگیری از ثبت ناقص، عملیات متوقف شد.");
+   if(!Number.isInteger(nextOffset)||nextOffset<offset||nextOffset===offset&&!result.done)throw new Error("پاسخ دستهٔ فعلی معتبر نبود؛ برای جلوگیری از ثبت ناقص، عملیات متوقف شد.");
    processedParents=nextOffset;offset=nextOffset;
-   statusBox.textContent="در حال ساخت و اتصال حساب‌ها… "+processedParents+" از "+totalParents+" ولی پردازش شدند.";
-   if(result.done)break;
+   if(result.done){clearParentImportProgress(progressKey);break;}
+   progressSaved=saveParentImportProgress(progressKey,{fingerprint,schoolId,offset,totalParents,updatedAt:new Date().toISOString()});
+   statusBox.textContent="در حال ساخت و اتصال حساب‌ها… "+processedParents+" از "+totalParents+" ولی پردازش شدند."+(progressSaved?"":" · ذخیرهٔ پیشرفت در این مرورگر ممکن نشد؛ صفحه را نبندید.");
   }
-  renderParentImport({success:true,total:rows.length,results:accumulatedResults,complete:true});
+  renderParentImport({success:true,total:rows.length,results:accumulatedResults,complete:true,partial:partialResults});
+  statusBox.className="status ok";
+  statusBox.textContent="پردازش فایل به پایان رسید. "+processedParents+" از "+totalParents+" ولی بررسی شدند."+(partialResults?" نتایج جدول مربوط به بسته‌های این اجرای ادامه‌دار است.":"");
   await load();await loadProfiles();
  }catch(error){
-  if(accumulatedResults.length)renderParentImport({total:0,results:accumulatedResults,complete:false});
+  if(accumulatedResults.length)renderParentImport({total:0,results:accumulatedResults,complete:false,partial:partialResults});
   const statusBox=document.getElementById("parentImportStatus");statusBox.className="status error";
-  statusBox.textContent=(error.message||"ورود گروهی اولیا متوقف شد.")+(processedParents?"\nتا این مرحله "+processedParents+" از "+(totalParents||"?")+" ولی پردازش شده‌اند. برای ادامه، همین فایل را دوباره اجرا کنید؛ حساب‌های قبلی و اتصال‌های ثبت‌شده تکرار نخواهند شد.":"");
+  statusBox.textContent=(error.message||"ورود گروهی اولیا متوقف شد.")+(processedParents?"\nتا این مرحله "+processedParents+" از "+(totalParents||"?")+" ولی تأیید شده‌اند. "+(progressSaved?"پیشرفت ذخیره شده است؛ همان فایل را دوباره انتخاب کنید تا از بستهٔ بعدی ادامه یابد.":"ذخیرهٔ پیشرفت در این مرورگر ممکن نشد؛ برای جلوگیری از جاافتادن ردیف‌ها، اجرای دوباره از ابتدا انجام می‌شود و ثبت‌های قبلی تکراری نخواهند شد."):"");
  }finally{button.disabled=false}
 });
 document.getElementById("peopleTemplate").addEventListener("click",()=>downloadTemplate([{"گروه":"دانش‌آموز","کد ملی":"0012345678","نام":"نمونه","نام خانوادگی":"دانش‌آموز","کلاس":"۷/۱","پایه":"هفتم","شماره تماس":"09120000000","شماره تماس اولیا":"09121111111","نام پدر":"نام پدر","دین":"اسلام","مذهب":"شیعه"},{"گروه":"دبیر","کد ملی":"0023456789","نام":"نمونه","نام خانوادگی":"دبیر","شماره تماس":"09122222222","نام پدر":"نام پدر","دین":"اسلام","مذهب":"شیعه","درس":"ریاضی"},{"گروه":"معاون اجرایی","کد ملی":"0034567890","نام":"نمونه","نام خانوادگی":"معاون","شماره تماس":"09123333333","نام پدر":"نام پدر","دین":"اسلام","مذهب":"شیعه"}],"frahoosh-profile-template.xlsx"));document.getElementById("scheduleTemplate").addEventListener("click",()=>downloadTemplate([{"کلاس":"۷/۱","روز":"شنبه","زنگ":1,"درس":"ریاضی","نام دبیر":"نام دبیر","پایه":"هفتم","هفته":1},{"کلاس":"۷/۱","روز":"شنبه","زنگ":2,"درس":"فارسی","نام دبیر":"نام دبیر","پایه":"هفتم","هفته":1}],"frahoosh-weekly-schedule-template.xlsx"));
