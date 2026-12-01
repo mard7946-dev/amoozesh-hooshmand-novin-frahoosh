@@ -270,7 +270,19 @@ document.getElementById("importParents").addEventListener("click",async()=>{
   statusBox.className="status";statusBox.textContent="شروع ورود گروهی؛ در حال آماده‌سازی دستهٔ اول…";
   let offset=0;
   while(true){
-   const result=await api({action:"import_parents",rows,offset,batch_size:5,include_row_errors:offset===0});
+   let result;
+   for(let attempt=0;;attempt++){
+    try{
+     result=await api({action:"import_parents",rows,offset,batch_size:5,include_row_errors:offset===0});
+     break;
+    }catch(error){
+     const message=String(error&&error.message||"");
+     const transient=error instanceof TypeError||/Failed to fetch|NetworkError|Load failed|درخواست انجام نشد \((502|503|504)\)/i.test(message);
+     if(!transient||attempt>=2)throw error;
+     statusBox.textContent="ارتباط موقت قطع شد؛ همان بستهٔ "+(offset+1)+" تا "+Math.min(offset+5,totalParents||offset+5)+" دوباره ارسال می‌شود ("+(attempt+2)+" از 3)…";
+     await new Promise(resolve=>setTimeout(resolve,700*(attempt+1)));
+    }
+   }
    accumulatedResults.push(...(result.results||[]));
    totalParents=Number(result.total_parents||totalParents);
    const nextOffset=Number(result.next_offset);
