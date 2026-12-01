@@ -379,25 +379,13 @@ Deno.serve(async (req: Request) => {
             tenant_school_id: schoolId, preferences: "{}"
           });
           if (accountError) throw accountError;
-          const { error: membershipError } = await admin.from("school_memberships").insert({
-            auth_user_id: authUserId, school_id: schoolId, role: "parent", is_active: true
-          });
-          if (membershipError) throw membershipError;
+          // account_settings INSERT trigger synchronizes school_memberships.
         } else {
+          // account_settings UPDATE trigger reactivates/synchronizes school_memberships.
           const { error: updateError } = await admin.from("account_settings").update({
             display_name: group.parentName, phone: group.phone || null, updated_at: new Date().toISOString()
           }).eq("username", group.parentCode).eq("tenant_school_id", schoolId);
           if (updateError) throw updateError;
-          const { data: membership, error: membershipReadError } = await admin.from("school_memberships")
-            .select("id").eq("auth_user_id", authUserId).eq("school_id", schoolId).eq("role", "parent").maybeSingle();
-          if (membershipReadError) throw membershipReadError;
-          if (membership) {
-            const { error } = await admin.from("school_memberships").update({ is_active: true, updated_at: new Date().toISOString() }).eq("id", membership.id);
-            if (error) throw error;
-          } else {
-            const { error } = await admin.from("school_memberships").insert({ auth_user_id: authUserId, school_id: schoolId, role: "parent", is_active: true });
-            if (error) throw error;
-          }
         }
         const links = students.map((student: any, index: number) => ({
           parent_username: group.parentCode, student_id: student.id, tenant_school_id: schoolId,
