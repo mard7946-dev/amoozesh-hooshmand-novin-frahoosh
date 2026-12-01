@@ -20,6 +20,10 @@ assert.doesNotMatch(importer, /admin\.from\("school_memberships"\)\.(?:insert|up
   "Parent membership must be synchronized only by the account_settings trigger");
 assert.doesNotMatch(importer, /auth\.admin\.updateUserById/, "Existing parent passwords must not be reset by import");
 
+assert.match(page, /function appendEmptyUserRow\(target,message\)/);
+assert.match(page, /appendEmptyUserRow\(rowsNode,\x27کاربری برای نمایش پیدا نشد\.\x27\)/);
+assert.match(page, /appendEmptyUserRow\(rowsNode,\x27دریافت اطلاعات ناموفق بود\.\x27\)/);
+assert.doesNotMatch(page, /\.append\(el\(\x27tr\x27,[^\n]*\.firstChild/, "Empty table rows must not read firstChild from Element.append() return value");
 assert.match(page, /PARENT_IMPORT_BATCH_SIZE=3/);
 assert.match(page, /PARENT_IMPORT_RETRY_DELAYS=\[1000,2000,4000,8000,15000,20000\]/);
 assert.match(page, /attempt>=PARENT_IMPORT_RETRY_DELAYS\.length/);
