@@ -296,6 +296,7 @@ document.getElementById("importParents").addEventListener("click",async()=>{
   const statusBox=document.getElementById("parentImportStatus");
   statusBox.className="status";statusBox.textContent="شروع ورود گروهی؛ در حال آماده‌سازی دستهٔ اول…";
   let offset=canResume?saved.offset:0;
+  processedParents=offset;
   partialResults=offset>0;
   totalParents=canResume?Number(saved.totalParents):0;
   if(!canResume)clearParentImportProgress(progressKey);
@@ -329,7 +330,7 @@ document.getElementById("importParents").addEventListener("click",async()=>{
  }catch(error){
   if(accumulatedResults.length)renderParentImport({total:0,results:accumulatedResults,complete:false,partial:partialResults});
   const statusBox=document.getElementById("parentImportStatus");statusBox.className="status error";
-  statusBox.textContent=(error.message||"ورود گروهی اولیا متوقف شد.")+(processedParents?"\nتا این مرحله "+processedParents+" از "+(totalParents||"?")+" ولی تأیید شده‌اند. پیشرفت ذخیره شده است؛ همان فایل را دوباره انتخاب کنید تا از بستهٔ بعدی ادامه یابد.":"");
+  statusBox.textContent=(error.message||"ورود گروهی اولیا متوقف شد.")+(processedParents?"\nتا این مرحله "+processedParents+" از "+(totalParents||"?")+" ولی تأیید شده‌اند. "+(progressSaved?"پیشرفت ذخیره شده است؛ همان فایل را دوباره انتخاب کنید تا از بستهٔ بعدی ادامه یابد.":"ذخیرهٔ پیشرفت در این مرورگر ممکن نشد؛ برای جلوگیری از جاافتادن ردیف‌ها، اجرای دوباره از ابتدا انجام می‌شود و ثبت‌های قبلی تکراری نخواهند شد."):"");
  }finally{button.disabled=false}
 });
 document.getElementById("peopleTemplate").addEventListener("click",()=>downloadTemplate([{"گروه":"دانش‌آموز","کد ملی":"0012345678","نام":"نمونه","نام خانوادگی":"دانش‌آموز","کلاس":"۷/۱","پایه":"هفتم","شماره تماس":"09120000000","شماره تماس اولیا":"09121111111","نام پدر":"نام پدر","دین":"اسلام","مذهب":"شیعه"},{"گروه":"دبیر","کد ملی":"0023456789","نام":"نمونه","نام خانوادگی":"دبیر","شماره تماس":"09122222222","نام پدر":"نام پدر","دین":"اسلام","مذهب":"شیعه","درس":"ریاضی"},{"گروه":"معاون اجرایی","کد ملی":"0034567890","نام":"نمونه","نام خانوادگی":"معاون","شماره تماس":"09123333333","نام پدر":"نام پدر","دین":"اسلام","مذهب":"شیعه"}],"frahoosh-profile-template.xlsx"));document.getElementById("scheduleTemplate").addEventListener("click",()=>downloadTemplate([{"کلاس":"۷/۱","روز":"شنبه","زنگ":1,"درس":"ریاضی","نام دبیر":"نام دبیر","پایه":"هفتم","هفته":1},{"کلاس":"۷/۱","روز":"شنبه","زنگ":2,"درس":"فارسی","نام دبیر":"نام دبیر","پایه":"هفتم","هفته":1}],"frahoosh-weekly-schedule-template.xlsx"));
