@@ -324,7 +324,7 @@ document.getElementById("importParents").addEventListener("click",async()=>{
   }
   renderParentImport({success:true,total:rows.length,results:accumulatedResults,complete:true,partial:partialResults});
   statusBox.className="status ok";
-  statusBox.textContent="ورود گروهی کامل شد. "+processedParents+" از "+totalParents+" ولی پردازش شدند."+(partialResults?" نتایج جدول مربوط به بسته‌های این اجرای ادامه‌دار است.":"");
+  statusBox.textContent="پردازش فایل به پایان رسید. "+processedParents+" از "+totalParents+" ولی بررسی شدند."+(partialResults?" نتایج جدول مربوط به بسته‌های این اجرای ادامه‌دار است.":"");
   await load();await loadProfiles();
  }catch(error){
   if(accumulatedResults.length)renderParentImport({total:0,results:accumulatedResults,complete:false,partial:partialResults});
