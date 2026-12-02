@@ -466,6 +466,62 @@ Deno.serve(async (req: Request) => {
   }
 
 
+
+  if (action === "ensure_student_account") {
+    const digits = (value: unknown) => clean(value)
+      .replace(/[۰-۹]/g, d => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)))
+      .replace(/[٠-٩]/g, d => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)))
+      .replace(/\\D/g, "");
+    const code = digits(body.national_code);
+    if (!/^\\d{10}$/.test(code)) return reply({ message: "کد ملی دانش‌آموز باید ۱۰ رقم باشد." }, 400);
+    const { data: profiles, error: profileError } = await admin.from("students")
+      .select("id,first_name,last_name,national_code").eq("tenant_school_id", schoolId).eq("national_code", code).limit(2);
+    if (profileError) return reply({ message: "بررسی پرونده دانش‌آموز انجام نشد." }, 500);
+    if ((profiles ?? []).length !== 1) return reply({ message: "برای این کد ملی دقیقاً یک پرونده دانش‌آموز در همین مدرسه پیدا نشد." }, 409);
+    const { data: usernameOwners, error: ownerError } = await admin.from("account_settings")
+      .select("username,role,auth_user_id,tenant_school_id,email").eq("username", code).limit(10);
+    if (ownerError) return reply({ message: "بررسی نام کاربری انجام نشد." }, 500);
+    const owners = usernameOwners ?? [];
+    if (owners.some((x: any) => clean(x.tenant_school_id) !== schoolId || clean(x.role) !== "student")) {
+      return reply({ message: "این کد ملی قبلاً به حسابی با نقش یا مدرسه دیگر اختصاص یافته است؛ تغییری انجام نشد." }, 409);
+    }
+    if (owners.length > 1) return reply({ message: "برای این نام کاربری چند حساب پیدا شد؛ بررسی مدیر لازم است." }, 409);
+    const existing = owners[0] as any;
+    if (existing?.auth_user_id) {
+      return reply({ success: true, created: false, username: code,
+        message: "حساب ورود دانش‌آموز از قبل وجود دارد؛ رمز قبلی بدون تغییر حفظ شد." });
+    }
+    const student = profiles[0] as any;
+    const email = clean(existing?.email) || code + "@student.frahoosh.invalid";
+    const displayName = [clean(student.first_name), clean(student.last_name)].filter(Boolean).join(" ");
+    const { data: authCreated, error: authError } = await admin.auth.admin.createUser({
+      email, password: code, email_confirm: true,
+      user_metadata: { username: code, display_name: displayName, role: "student", tenant_school_id: schoolId },
+      app_metadata: { must_change_password: true, password_reset_at: new Date().toISOString() }
+    });
+    if (authError || !authCreated.user) {
+      console.error("admin ensure student account failed", authError?.code ?? "missing user");
+      return reply({ message: "ساخت حساب ورود دانش‌آموز انجام نشد؛ پرونده ثبت شده و حساب ورود ساخته نشد." }, 409);
+    }
+    const authUserId = authCreated.user.id;
+    const write = existing
+      ? await admin.from("account_settings").update({
+          username: code, national_code: code, email, auth_user_id: authUserId, role: "student",
+          display_name: displayName, tenant_school_id: schoolId, updated_at: new Date().toISOString()
+        }).eq("username", code).eq("tenant_school_id", schoolId)
+      : await admin.from("account_settings").insert({
+          username: code, national_code: code, email, auth_user_id: authUserId, role: "student",
+          display_name: displayName, tenant_school_id: schoolId, preferences: "{}"
+        });
+    if (write.error) {
+      await admin.auth.admin.deleteUser(authUserId);
+      console.error("admin ensure student account profile failed", write.error.code);
+      return reply({ message: "پرونده ثبت شده، اما ذخیره حساب ورود دانش‌آموز ناموفق بود." }, 500);
+    }
+    return reply({ success: true, created: true, username: code, temporary_password: code,
+      message: "حساب ورود دانش‌آموز ساخته شد؛ نام کاربری و رمز اولیه برابر کد ملی است و تغییر رمز در نخستین ورود اجباری است." }, 201);
+  }
+
   if (action === "reset_student_accounts") {
     if (body.confirm !== "RESET_ALL_STUDENTS") return reply({ message: "تأیید بازنشانی گروهی معتبر نیست." }, 400);
     const { data: allStudents, error: studentsError } = await admin.from("students")
