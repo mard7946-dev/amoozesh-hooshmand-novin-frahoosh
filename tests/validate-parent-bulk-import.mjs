@@ -49,3 +49,22 @@ assert.ok(scripts.length, "Expected inline page script");
 for (const match of scripts) new Function(match[1]);
 
 console.log("Resumable parent bulk-import validation passed.");
+
+assert.match(page, /id="singleRegistration"/);
+assert.match(page, /id="saveSingleStudent"/);
+assert.match(page, /id="saveSingleParent"/);
+assert.match(page, /action:"create_student_profile"/);
+assert.match(page, /action:"import_parents",rows:\[\{parent_national_code:/);
+assert.match(page, /singleParentStudentCode/);
+
+const adminUsers = readFileSync("supabase/functions/admin-manage-users/index.ts", "utf8");
+assert.match(adminUsers, /if \(action === "ensure_student_account"\)/);
+assert.match(adminUsers, /\.eq\("tenant_school_id", schoolId\)\.eq\("national_code", code\)/);
+assert.match(adminUsers, /حساب ورود دانش‌آموز از قبل وجود دارد؛ رمز قبلی بدون تغییر حفظ شد/);
+assert.match(adminUsers, /must_change_password: true/);
+assert.match(adminUsers, /temporary_password: code/);
+
+assert.match(adminUsers, /if \(action === "create_student_profile"\)/);
+assert.match(adminUsers, /برای این کد ملی از قبل پرونده دانش‌آموز وجود دارد؛ اطلاعات قبلی تغییر نکرد/);
+assert.match(page, /action:"create_student_profile"/);
+assert.match(page, /action:"ensure_student_account"/);
