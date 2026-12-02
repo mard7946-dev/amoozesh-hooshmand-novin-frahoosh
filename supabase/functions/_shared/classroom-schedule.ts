@@ -3,7 +3,18 @@ const digits = (value: string) => value
   .replace(/[۰-۹]/g, d => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)))
   .replace(/[٠-٩]/g, d => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)));
 
-export function getTehranClock(now: Date = new Date()): { weekday: string; time: string } {
+function tehranDateKey(value: Date): string {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Tehran",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(value);
+  const part = (type: string) => parts.find(item => item.type === type)?.value ?? "";
+  return part("year") + "-" + part("month") + "-" + part("day");
+}
+
+export function getTehranClock(now: Date = new Date()): { weekday: string; time: string; date: string } {
   return {
     weekday: clean(new Intl.DateTimeFormat("fa-IR", {
       timeZone: "Asia/Tehran",
@@ -15,7 +26,15 @@ export function getTehranClock(now: Date = new Date()): { weekday: string; time:
       minute: "2-digit",
       hourCycle: "h23",
     }).format(now),
+    date: tehranDateKey(now),
   };
+}
+
+export function isActivatedOnTehranDate(activatedAt: unknown, date: string): boolean {
+  if (typeof activatedAt !== "string" || !activatedAt.trim() || !/^\\d{4}-\\d{2}-\\d{2}$/.test(date)) return false;
+  const timestamp = new Date(activatedAt);
+  if (!Number.isFinite(timestamp.getTime())) return false;
+  return tehranDateKey(timestamp) === date;
 }
 
 function minutes(value: unknown): number | null {
