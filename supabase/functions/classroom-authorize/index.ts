@@ -1,5 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { getTehranClock, isScheduleSlotActive } from "../_shared/classroom-schedule.ts";
+import { getTehranClock, isActivatedOnTehranDate, isScheduleEntryEnabledForDate, isScheduleSlotActive } from "../_shared/classroom-schedule.ts";
 import { canEnterOnlineClass } from "../_shared/classroom-feature.ts";
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -111,7 +111,7 @@ Deno.serve(async (req: Request) => {
     let scheduleRows: any[] = [];
     if (role === "teacher" || role === "student") {
       let scheduleQuery = admin.from("weekly_schedule_entries")
-        .select("id,class_name,weekday,period,subject,teacher_id,teacher_name,teacher_username,online_class_id,start_time,end_time,day_enabled,tenant_school_id");
+        .select("id,class_name,weekday,period,subject,teacher_id,teacher_name,teacher_username,online_class_id,start_time,end_time,day_enabled,activated_at,tenant_school_id");
       scheduleQuery = scheduleQuery.eq("tenant_school_id", profile.tenant_school_id);
       if (role === "student") {
         scheduleQuery = scheduleQuery.eq("class_name", className);
@@ -184,7 +184,7 @@ Deno.serve(async (req: Request) => {
       // Managers and school deputies need weekday-linked schedule data
       // so the classroom entry screen can list each room by day.
       let managerScheduleQuery = admin.from("weekly_schedule_entries")
-        .select("id,class_name,weekday,period,teacher_name,online_class_id,start_time,end_time,day_enabled,tenant_school_id");
+        .select("id,class_name,weekday,period,teacher_name,online_class_id,start_time,end_time,day_enabled,activated_at,tenant_school_id");
       managerScheduleQuery = managerScheduleQuery.eq("tenant_school_id", profile.tenant_school_id);
       const { data: managerSchedule, error: managerScheduleError } = await managerScheduleQuery
         .order("weekday", { ascending: true }).order("period", { ascending: true }).limit(500);
@@ -216,7 +216,9 @@ Deno.serve(async (req: Request) => {
       const endTime = clean(entry.end_time) || clean(room?.end_time);
       const weekday = canonicalWeekday(entry.weekday);
       const period = Number(entry.period);
-      const active = Boolean(onlineServiceEnabled && room && entry.day_enabled === true && !explicitlyDisabled && isScheduleSlotActive(weekday, startTime, endTime, clock));
+      const activatedToday = isActivatedOnTehranDate(entry.activated_at, clock.date);
+      const enabledForDate = isScheduleEntryEnabledForDate(entry.day_enabled, entry.activated_at, clock.date);
+      const active = Boolean(onlineServiceEnabled && room && enabledForDate && !explicitlyDisabled && isScheduleSlotActive(weekday, startTime, endTime, clock));
       return [{
         ...(room ?? {}),
         id: room?.id ?? null,
@@ -232,6 +234,7 @@ Deno.serve(async (req: Request) => {
         period,
         period_label: "زنگ " + period,
         day_enabled: entry.day_enabled === true,
+        activated_today: activatedToday,
         is_active: active,
       }];
     });
