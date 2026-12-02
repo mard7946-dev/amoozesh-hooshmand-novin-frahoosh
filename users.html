@@ -304,11 +304,11 @@ async function requestParentImportBatch(payload){
  finally{clearTimeout(timeout)}
 }
 
-function singleDigits(value){return String(value??"").replace(/[۰-۹]/g,d=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/[٠-٩]/g,d=>String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace(/\\D/g,"")}
+function singleDigits(value){return String(value??"").replace(/[۰-۹]/g,d=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/[٠-٩]/g,d=>String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace(/\D/g,"")}
 document.getElementById("saveSingleStudent").addEventListener("click",async()=>{
  const button=document.getElementById("saveSingleStudent"),box=document.getElementById("singleStudentStatus");
  const first=document.getElementById("singleStudentFirst").value.trim(),last=document.getElementById("singleStudentLast").value.trim(),code=singleDigits(document.getElementById("singleStudentCode").value);
- if(!first||!last||!/^\\d{10}$/.test(code)){box.className="status error";box.textContent="نام، نام خانوادگی و کد ملی ۱۰ رقمی را کامل وارد کنید.";return}
+ if(!first||!last||!/^\d{10}$/.test(code)){box.className="status error";box.textContent="نام، نام خانوادگی و کد ملی ۱۰ رقمی را کامل وارد کنید.";return}
  button.disabled=true;box.className="status";box.textContent="در حال ثبت پرونده دانش‌آموز…";
  try{
   const result=await api({action:"create_student_profile",national_code:code,first_name:first,last_name:last,grade:document.getElementById("singleStudentGrade").value,class_name:document.getElementById("singleStudentClass").value.trim(),phone:document.getElementById("singleStudentPhone").value.trim()});
@@ -327,7 +327,7 @@ document.getElementById("saveSingleStudent").addEventListener("click",async()=>{
 document.getElementById("saveSingleParent").addEventListener("click",async()=>{
  const button=document.getElementById("saveSingleParent"),box=document.getElementById("singleParentStatus");
  const parentCode=singleDigits(document.getElementById("singleParentCode").value),studentCode=singleDigits(document.getElementById("singleParentStudentCode").value),name=document.getElementById("singleParentName").value.trim();
- if(!/^\\d{10}$/.test(parentCode)||!/^\\d{10}$/.test(studentCode)||!name){box.className="status error";box.textContent="کد ملی ۱۰ رقمی ولی، کد ملی ۱۰ رقمی دانش‌آموز و نام ولی الزامی است.";return}
+ if(!/^\d{10}$/.test(parentCode)||!/^\d{10}$/.test(studentCode)||!name){box.className="status error";box.textContent="کد ملی ۱۰ رقمی ولی، کد ملی ۱۰ رقمی دانش‌آموز و نام ولی الزامی است.";return}
  if(!confirm("برای این ولی حساب ورود ساخته یا حساب موجود او به‌روزرسانی می‌شود و به دانش‌آموز انتخاب‌شده متصل خواهد شد. ادامه می‌دهید؟"))return;
  button.disabled=true;box.className="status";box.textContent="در حال ساخت حساب ولی و اتصال فرزند…";
  try{
