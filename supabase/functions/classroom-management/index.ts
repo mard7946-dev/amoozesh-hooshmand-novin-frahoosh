@@ -659,7 +659,7 @@ Deno.serve(async (req: Request) => {
     if (action === "activate_today_schedule") {
       if (!manager) return reply({ message: "فقط مدیریت می‌تواند زنگ‌های امروز را فعال کند." }, 403);
       const clock = getTehranClock();
-      const dayKey = (value: unknown) => norm(value).replace(/\\s+/g, "");
+      const dayKey = (value: unknown) => norm(value).replace(/\s+/g, "");
       const { data: todayRows, error: todayError } = await admin.from("weekly_schedule_entries")
         .select("id,weekday,day_enabled").eq("tenant_school_id", school).limit(2000);
       if (todayError) throw todayError;
