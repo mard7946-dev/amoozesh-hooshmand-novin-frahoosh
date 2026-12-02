@@ -472,16 +472,16 @@ Deno.serve(async (req: Request) => {
     const digits = (value: unknown) => clean(value)
       .replace(/[۰-۹]/g, d => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)))
       .replace(/[٠-٩]/g, d => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)))
-      .replace(/\\D/g, "");
+      .replace(/\D/g, "");
     const nationalCode = digits(body.national_code);
     const firstName = clean(body.first_name), lastName = clean(body.last_name);
     let phone = digits(body.phone);
     if (phone.startsWith("98") && phone.length === 12) phone = "0" + phone.slice(2);
     if (phone.startsWith("9") && phone.length === 10) phone = "0" + phone;
-    if (!/^\\d{10}$/.test(nationalCode) || !firstName || !lastName) {
+    if (!/^\d{10}$/.test(nationalCode) || !firstName || !lastName) {
       return reply({ message: "نام، نام خانوادگی و کد ملی ۱۰ رقمی الزامی است." }, 400);
     }
-    if (phone && !/^09\\d{9}$/.test(phone)) return reply({ message: "شماره همراه باید با قالب 09123456789 وارد شود." }, 400);
+    if (phone && !/^09\d{9}$/.test(phone)) return reply({ message: "شماره همراه باید با قالب 09123456789 وارد شود." }, 400);
     const { data: matches, error: lookupError } = await admin.from("students")
       .select("id").eq("tenant_school_id", schoolId).eq("national_code", nationalCode).limit(2);
     if (lookupError) return reply({ message: "بررسی پرونده‌های تکراری انجام نشد." }, 500);
@@ -503,9 +503,9 @@ Deno.serve(async (req: Request) => {
     const digits = (value: unknown) => clean(value)
       .replace(/[۰-۹]/g, d => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)))
       .replace(/[٠-٩]/g, d => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)))
-      .replace(/\\D/g, "");
+      .replace(/\D/g, "");
     const code = digits(body.national_code);
-    if (!/^\\d{10}$/.test(code)) return reply({ message: "کد ملی دانش‌آموز باید ۱۰ رقم باشد." }, 400);
+    if (!/^\d{10}$/.test(code)) return reply({ message: "کد ملی دانش‌آموز باید ۱۰ رقم باشد." }, 400);
     const { data: profiles, error: profileError } = await admin.from("students")
       .select("id,first_name,last_name,national_code").eq("tenant_school_id", schoolId).eq("national_code", code).limit(2);
     if (profileError) return reply({ message: "بررسی پرونده دانش‌آموز انجام نشد." }, 500);
