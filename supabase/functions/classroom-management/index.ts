@@ -661,10 +661,10 @@ Deno.serve(async (req: Request) => {
       const clock = getTehranClock();
       const dayKey = (value: unknown) => norm(value).replace(/\s+/g, "");
       const { data: todayRows, error: todayError } = await admin.from("weekly_schedule_entries")
-        .select("id,weekday,day_enabled").eq("tenant_school_id", school).limit(2000);
+        .select("id,weekday,online_class_id").eq("tenant_school_id", school).limit(2000);
       if (todayError) throw todayError;
       const eligibleIds = (todayRows ?? [])
-        .filter((row: any) => dayKey(row.weekday) === dayKey(clock.weekday) && row.day_enabled === true)
+        .filter((row: any) => dayKey(row.weekday) === dayKey(clock.weekday) && Number(row.online_class_id) > 0)
         .map((row: any) => Number(row.id))
         .filter((id: number) => Number.isInteger(id) && id > 0);
       if (!eligibleIds.length) return reply({
