@@ -655,10 +655,36 @@ Deno.serve(async (req: Request) => {
       return reply({ok:true,proposal:data,applied:false});
     }
 
+    if (action === "activate_today_schedule") {
+      if (!manager) return reply({ message: "فقط مدیریت می‌تواند زنگ‌های امروز را فعال کند." }, 403);
+      const clock = getTehranClock();
+      const dayKey = (value: unknown) => norm(value).replace(/\\s+/g, "");
+      const { data: todayRows, error: todayError } = await admin.from("weekly_schedule_entries")
+        .select("id,weekday,day_enabled").eq("tenant_school_id", school).limit(2000);
+      if (todayError) throw todayError;
+      const eligibleIds = (todayRows ?? [])
+        .filter((row: any) => dayKey(row.weekday) === dayKey(clock.weekday) && row.day_enabled === true)
+        .map((row: any) => Number(row.id))
+        .filter((id: number) => Number.isInteger(id) && id > 0);
+      if (!eligibleIds.length) return reply({
+        ok: true, date: clock.date, weekday: clock.weekday, activated: 0,
+        message: "برای امروز زنگ فعالِ هفتگی پیدا نشد."
+      });
+      const activatedAt = new Date().toISOString();
+      const { data: updatedRows, error: updateError } = await admin.from("weekly_schedule_entries")
+        .update({ activated_at: activatedAt, activated_by: callerName })
+        .eq("tenant_school_id", school).in("id", eligibleIds).select("id");
+      if (updateError) throw updateError;
+      return reply({
+        ok: true, date: clock.date, weekday: clock.weekday,
+        activated: updatedRows?.length ?? 0, activated_at: activatedAt
+      });
+    }
+
     if (action === "list_weekly_schedule") {
       if (!manager) return reply({ message: "فقط مدیریت می‌تواند وضعیت برنامه هفتگی را مدیریت کند." }, 403);
       const { data, error } = await admin.from("weekly_schedule_entries")
-        .select("id,class_name,weekday,period,subject,teacher_name,teacher_username,online_class_id,start_time,end_time,day_enabled,room,academic_year")
+        .select("id,class_name,weekday,period,subject,teacher_name,teacher_username,online_class_id,start_time,end_time,day_enabled,activated_at,activated_by,room,academic_year")
         .eq("tenant_school_id", school).order("weekday").order("period").limit(2000);
       if (error) throw error;
       return reply({ ok: true, entries: data ?? [] });
