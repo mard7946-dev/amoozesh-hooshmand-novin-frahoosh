@@ -42,6 +42,7 @@ assert.ok(edge.includes('.eq("school_id", schoolId)') && edge.includes('from("sc
 assert.ok(edge.includes('from("students")') && edge.includes('.eq("tenant_school_id", schoolId)'), "Registered student count must be scoped to the manager's school");
 assert.ok(publish.includes("'school-planning.html'") && publish.includes("school-planning.html") && publish.includes("test -s _site/school-planning.html"), "GitHub Pages workflow must package and verify the planning page");
 
+assert.ok(page.includes("async function loadProgress()") && page.includes('api({action:"list",academic_year:academicYear})'), "Planning page must load persisted progress from the school-scoped list API");
 for (const field of ["datetime-local", "start_at", "end_at", "challenge_analysis", "mitigation", "success_metric", "evidence_note", "progress_percent"]) {
   assert.ok(page.includes(field), "Detailed execution report must support " + field);
 }
