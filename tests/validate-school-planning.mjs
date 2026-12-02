@@ -31,7 +31,7 @@ assert.doesNotThrow(() => new Function(script[1]), "Roadmap JavaScript must pars
 
 assert.ok(portal.includes("مرکز برنامه‌ریزی مدرسه"), "Manager portal must expose the planning center");
 assert.ok(portal.includes("selectedRole.id==='manager'&&name==='مرکز برنامه‌ریزی مدرسه'"), "Planning center route must be limited to manager panel");
-assert.ok(portal.includes("portalAuthUserRole!=='manager'") && portal.includes("school-planning.html?v=20261202-planning-print-1"), "Planning center route must validate manager and use the new page cache key");
+assert.ok(portal.includes("portalAuthUserRole!=='manager'") && portal.includes("school-planning.html?v=20261202-detailed-report-1"), "Planning center route must validate manager and use the new page cache key");
 
 assert.ok(migration.includes("create table if not exists public.school_planning_records"), "Planning progress persistence table must exist");
 assert.ok(migration.includes("enable row level security") && migration.includes("revoke all on public.school_planning_records from anon, authenticated"), "Planning records must not be directly accessible to public or authenticated clients");
@@ -41,4 +41,18 @@ assert.ok(edge.includes("managerRoles.has(role)") && edge.includes("managerRoles
 assert.ok(edge.includes('.eq("school_id", schoolId)') && edge.includes('from("school_planning_records")'), "Every planning record operation must be scoped to the authenticated school");
 assert.ok(edge.includes('from("students")') && edge.includes('.eq("tenant_school_id", schoolId)'), "Registered student count must be scoped to the manager's school");
 assert.ok(publish.includes("'school-planning.html'") && publish.includes("school-planning.html") && publish.includes("test -s _site/school-planning.html"), "GitHub Pages workflow must package and verify the planning page");
-console.log("School planning center owners, trips, reports, and print checks passed.");
+
+for (const field of ["datetime-local", "start_at", "end_at", "challenge_analysis", "mitigation", "success_metric", "evidence_note", "progress_percent"]) {
+  assert.ok(page.includes(field), "Detailed execution report must support " + field);
+}
+for (const behavior of ["function detailsEditor(", "async function saveDetails(", "async function persistStep(", "function analysisFor(", "function progressValue(", "startedSteps"]) {
+  assert.ok(page.includes(behavior), "Detailed planning behavior missing: " + behavior);
+}
+assert.ok(page.includes("زمان پایان باید بعد از زمان شروع باشد"), "Execution schedule must validate start/end ordering");
+assert.ok(page.includes("گزارش جامع چالش‌ها و موانع اجرایی") && page.includes("چالش‌ها و موانع قابل بررسی"), "Challenge tab must consolidate risks, mitigations, schedule, and progress for every plan item");
+
+assert.ok(page.includes("میانگین پیشرفت ثبت‌شده") && page.includes("reduce((n,s)=>n+progressValue(s),0)"), "Overall progress must be calculated from recorded per-task progress");
+assert.ok(page.includes('planId("annual"+ai,ii)') && page.includes('planId("balanced",i)') && page.includes('planId("roadmap",i)'), "Annual, balanced-school, and roadmap items must have independent progress records");
+assert.ok(page.includes("school-operating-roadmap-v3"), "Execution details must be versioned while preserving earlier saved metadata");
+
+console.log("School planning center detailed report, execution schedule, challenge analysis, and progress checks passed.");
