@@ -41,4 +41,16 @@ assert.ok(edge.includes("managerRoles.has(role)") && edge.includes("managerRoles
 assert.ok(edge.includes('.eq("school_id", schoolId)') && edge.includes('from("school_planning_records")'), "Every planning record operation must be scoped to the authenticated school");
 assert.ok(edge.includes('from("students")') && edge.includes('.eq("tenant_school_id", schoolId)'), "Registered student count must be scoped to the manager's school");
 assert.ok(publish.includes("'school-planning.html'") && publish.includes("school-planning.html") && publish.includes("test -s _site/school-planning.html"), "GitHub Pages workflow must package and verify the planning page");
-console.log("School planning center owners, trips, reports, and print checks passed.");
+
+for (const field of ["datetime-local", "start_at", "end_at", "challenge_analysis", "mitigation", "success_metric", "evidence_note", "progress_percent"]) {
+  assert.ok(page.includes(field), "Detailed execution report must support " + field);
+}
+for (const behavior of ["function detailsEditor(", "async function saveDetails(", "async function persistStep(", "function analysisFor(", "function progressValue(", "startedSteps"]) {
+  assert.ok(page.includes(behavior), "Detailed planning behavior missing: " + behavior);
+}
+assert.ok(page.includes("زمان پایان باید بعد از زمان شروع باشد"), "Execution schedule must validate start/end ordering");
+assert.ok(page.includes("میانگین پیشرفت ثبت‌شده") && page.includes("reduce((n,s)=>n+progressValue(s),0)"), "Overall progress must be calculated from recorded per-task progress");
+assert.ok(page.includes('planId("annual"+ai,ii)') && page.includes('planId("balanced",i)') && page.includes('planId("roadmap",i)'), "Annual, balanced-school, and roadmap items must have independent progress records");
+assert.ok(page.includes("school-operating-roadmap-v3"), "Execution details must be versioned while preserving earlier saved metadata");
+
+console.log("School planning center detailed report, execution schedule, challenge analysis, and progress checks passed.");
