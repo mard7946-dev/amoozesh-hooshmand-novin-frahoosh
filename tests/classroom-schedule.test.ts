@@ -1,4 +1,4 @@
-import { getTehranClock, isActivatedOnTehranDate, isScheduleSlotActive } from "../supabase/functions/_shared/classroom-schedule.ts";
+import { getTehranClock, isActivatedOnTehranDate, isScheduleEntryEnabledForDate, isScheduleSlotActive } from "../supabase/functions/_shared/classroom-schedule.ts";
 
 Deno.test("schedule slot is active at its start boundary", () => {
   if (!isScheduleSlotActive("چهارشنبه", "08:00", "08:45", { weekday: "چهارشنبه", time: "08:00" })) throw new Error("Start boundary should be active");
@@ -41,5 +41,23 @@ Deno.test("today activation expires automatically on the next Tehran date", () =
 Deno.test("invalid or missing activation timestamps are inactive", () => {
   if (isActivatedOnTehranDate(null, "2026-12-02") || isActivatedOnTehranDate("not-a-date", "2026-12-02")) {
     throw new Error("Invalid activation timestamp must be inactive");
+  }
+});
+
+Deno.test("one-day activation temporarily enables a weekly-disabled slot today", () => {
+  if (!isScheduleEntryEnabledForDate(false, "2026-12-01T21:00:00.000Z", "2026-12-02")) {
+    throw new Error("Today's activation should temporarily enable the slot");
+  }
+});
+
+Deno.test("one-day activation does not enable a weekly-disabled slot tomorrow", () => {
+  if (isScheduleEntryEnabledForDate(false, "2026-12-01T21:00:00.000Z", "2026-12-03")) {
+    throw new Error("Yesterday's one-day override must expire");
+  }
+});
+
+Deno.test("weekly-enabled slots retain normal weekly behavior after daily activation expires", () => {
+  if (!isScheduleEntryEnabledForDate(true, "2026-12-01T21:00:00.000Z", "2026-12-03")) {
+    throw new Error("Weekly-enabled slots must remain enabled on future scheduled days");
   }
 });
