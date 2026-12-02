@@ -461,7 +461,9 @@ async function boot(){
   const requestedScheduleEntryId=Number(query.get("schedule_entry_id")||0);
   const data=await postFunction("classroom-authorize",requestedRoomId?{room_id:requestedRoomId,schedule_entry_id:requestedScheduleEntryId,active_role:activeRole}:{active_role:activeRole});
   profile=data.profile||{};
-  if(data.online_service_enabled!==true){showGate('کلاس آنلاین این مدرسه غیرفعال است','طبق تنظیم مدیر کل، ورود به کلاس آنلاین برای این مدرسه مجاز نیست. برای مشاهده برنامه هفتگی و دفتر دبیران از بخش مدیریت کلاس و دفتر دبیر استفاده کنید.');return;}
+  const onlineServiceEnabled=data.online_service_enabled===true;
+  // Keep the schedule visible even when the platform switch disables live-room entry.
+  // The actual room-token endpoint remains responsible for enforcing entry permissions.
   if(requestedRoomId){
    if(!data.room)throw new Error("سرور مجوز این کلاس را تأیید نکرد؛ زنگ یا برنامه ممکن است غیرفعال شده باشد.");
    offerEntry(data.room,requestedScheduleEntryId);return;
@@ -471,8 +473,8 @@ async function boot(){
   let rooms=[];
   if(staffOrStudent){
    const schedule=Array.isArray(data.schedule)?data.schedule:[];
-   rooms=schedule.filter(entry=>entry.day_enabled===true&&entry.is_active===true&&Number(entry.id)>0&&Number(entry.schedule_entry_id)>0)
-    .map(entry=>({room:{id:entry.id,title:entry.title||entry.subject,subject:entry.subject,class_name:entry.class_name,teacher:entry.teacher,start_time:entry.start_time,end_time:entry.end_time},scheduleEntryId:entry.schedule_entry_id}));
+   rooms=schedule.filter(entry=>Number(entry.id)>0&&Number(entry.schedule_entry_id)>0)
+    .map(entry=>({room:{id:entry.id,title:entry.title||entry.subject,subject:entry.subject,class_name:entry.class_name,teacher:entry.teacher,start_time:entry.start_time,end_time:entry.end_time},scheduleEntryId:entry.schedule_entry_id,entryActive:entry.is_active===true}));
   }else{
    rooms=(Array.isArray(data.rooms)?data.rooms:[]).filter(room=>!["inactive","disabled","cancelled","canceled","غیرفعال","لغو"].includes(String(room.status||"").toLowerCase()))
     .map(room=>({room,scheduleEntryId:0}));
@@ -482,7 +484,13 @@ async function boot(){
   for(const item of rooms){
    const room=item.room,button=document.createElement("button");button.className="room";
    button.textContent=[room.start_time||"",room.title||room.subject,room.class_name,room.teacher].filter(Boolean).join(" · ");
-   button.addEventListener("click",()=>enterRoom(room,item.scheduleEntryId));$("roomList").append(button);
+   if(!onlineServiceEnabled||item.entryActive===false){
+    button.disabled=true;
+    button.title=!onlineServiceEnabled?"برنامه قابل مشاهده است؛ ورود به اتاق آنلاین طبق تنظیم مدیر کل غیرفعال است.":"این زنگ هنوز توسط مدیریت فعال نشده است.";
+   }else{
+    button.addEventListener("click",()=>enterRoom(room,item.scheduleEntryId));
+   }
+   $("roomList").append(button);
   }
   say(rooms.length.toLocaleString("fa-IR")+" کلاس مجاز برای ورود نمایش داده شد.");
  }catch(error){if(error.serviceDisabled){showServiceUnavailable();return;}say(error.message||"بررسی نشست و مجوز کلاس انجام نشد.");}
