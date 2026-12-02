@@ -1,5 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { getTehranClock, isActivatedOnTehranDate, isScheduleSlotActive } from "../_shared/classroom-schedule.ts";
+import { getTehranClock, isActivatedOnTehranDate, isScheduleEntryEnabledForDate, isScheduleSlotActive } from "../_shared/classroom-schedule.ts";
 import { canEnterOnlineClass } from "../_shared/classroom-feature.ts";
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -217,7 +217,8 @@ Deno.serve(async (req: Request) => {
       const weekday = canonicalWeekday(entry.weekday);
       const period = Number(entry.period);
       const activatedToday = isActivatedOnTehranDate(entry.activated_at, clock.date);
-      const active = Boolean(onlineServiceEnabled && room && entry.day_enabled === true && activatedToday && !explicitlyDisabled && isScheduleSlotActive(weekday, startTime, endTime, clock));
+      const enabledForDate = isScheduleEntryEnabledForDate(entry.day_enabled, entry.activated_at, clock.date);
+      const active = Boolean(onlineServiceEnabled && room && enabledForDate && !explicitlyDisabled && isScheduleSlotActive(weekday, startTime, endTime, clock));
       return [{
         ...(room ?? {}),
         id: room?.id ?? null,
