@@ -467,6 +467,38 @@ Deno.serve(async (req: Request) => {
 
 
 
+
+  if (action === "create_student_profile") {
+    const digits = (value: unknown) => clean(value)
+      .replace(/[۰-۹]/g, d => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)))
+      .replace(/[٠-٩]/g, d => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)))
+      .replace(/\\D/g, "");
+    const nationalCode = digits(body.national_code);
+    const firstName = clean(body.first_name), lastName = clean(body.last_name);
+    let phone = digits(body.phone);
+    if (phone.startsWith("98") && phone.length === 12) phone = "0" + phone.slice(2);
+    if (phone.startsWith("9") && phone.length === 10) phone = "0" + phone;
+    if (!/^\\d{10}$/.test(nationalCode) || !firstName || !lastName) {
+      return reply({ message: "نام، نام خانوادگی و کد ملی ۱۰ رقمی الزامی است." }, 400);
+    }
+    if (phone && !/^09\\d{9}$/.test(phone)) return reply({ message: "شماره همراه باید با قالب 09123456789 وارد شود." }, 400);
+    const { data: matches, error: lookupError } = await admin.from("students")
+      .select("id").eq("tenant_school_id", schoolId).eq("national_code", nationalCode).limit(2);
+    if (lookupError) return reply({ message: "بررسی پرونده‌های تکراری انجام نشد." }, 500);
+    if ((matches ?? []).length) return reply({ message: "برای این کد ملی از قبل پرونده دانش‌آموز وجود دارد؛ اطلاعات قبلی تغییر نکرد." }, 409);
+    const { data: inserted, error: insertError } = await admin.from("students").insert({
+      first_name: firstName, last_name: lastName, national_code: nationalCode,
+      grade: clean(body.grade) || null, class_name: clean(body.class_name) || null,
+      phone: phone || null, tenant_school_id: schoolId
+    }).select("id").single();
+    if (insertError || !inserted) {
+      console.error("admin create single student profile failed", insertError?.code ?? "missing row");
+      return reply({ message: "ثبت پرونده دانش‌آموز انجام نشد." }, 500);
+    }
+    return reply({ success: true, student_id: inserted.id, national_code: nationalCode,
+      message: "پرونده دانش‌آموز در همین مدرسه ثبت شد." }, 201);
+  }
+
   if (action === "ensure_student_account") {
     const digits = (value: unknown) => clean(value)
       .replace(/[۰-۹]/g, d => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)))
