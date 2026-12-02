@@ -31,7 +31,7 @@ assert.doesNotThrow(() => new Function(script[1]), "Roadmap JavaScript must pars
 
 assert.ok(portal.includes("مرکز برنامه‌ریزی مدرسه"), "Manager portal must expose the planning center");
 assert.ok(portal.includes("selectedRole.id==='manager'&&name==='مرکز برنامه‌ریزی مدرسه'"), "Planning center route must be limited to manager panel");
-assert.ok(portal.includes("portalAuthUserRole!=='manager'") && portal.includes("school-planning.html?v=20261202-planning-print-1"), "Planning center route must validate manager and use the new page cache key");
+assert.ok(portal.includes("portalAuthUserRole!=='manager'") && portal.includes("school-planning.html?v=20261202-detailed-report-1"), "Planning center route must validate manager and use the new page cache key");
 
 assert.ok(migration.includes("create table if not exists public.school_planning_records"), "Planning progress persistence table must exist");
 assert.ok(migration.includes("enable row level security") && migration.includes("revoke all on public.school_planning_records from anon, authenticated"), "Planning records must not be directly accessible to public or authenticated clients");
