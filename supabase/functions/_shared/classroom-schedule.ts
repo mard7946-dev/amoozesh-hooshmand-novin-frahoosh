@@ -37,6 +37,10 @@ export function isActivatedOnTehranDate(activatedAt: unknown, date: string): boo
   return tehranDateKey(timestamp) === date;
 }
 
+export function isScheduleEntryEnabledForDate(dayEnabled: unknown, activatedAt: unknown, date: string): boolean {
+  return dayEnabled === true || isActivatedOnTehranDate(activatedAt, date);
+}
+
 function minutes(value: unknown): number | null {
   const normalized = digits(clean(value));
   const match = normalized.match(/^(\d{1,2}):(\d{2})(?::\d{2})?$/);
