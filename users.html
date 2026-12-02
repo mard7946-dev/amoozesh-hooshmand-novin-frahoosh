@@ -338,7 +338,8 @@ document.getElementById("saveSingleParent").addEventListener("click",async()=>{
  }catch(error){box.className="status error";box.textContent=error.message||"ثبت حساب ولی انجام نشد."}
  finally{button.disabled=false}
 });
-\ndocument.getElementById("importParents").addEventListener("click",async()=>{
+
+document.getElementById("importParents").addEventListener("click",async()=>{
  const button=document.getElementById("importParents");button.disabled=true;
  const accumulatedResults=[];let processedParents=0,totalParents=0,partialResults=false,progressKey="",progressSaved=true;
  try{
