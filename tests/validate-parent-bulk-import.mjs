@@ -63,3 +63,8 @@ assert.match(adminUsers, /\.eq\("tenant_school_id", schoolId\)\.eq\("national_co
 assert.match(adminUsers, /حساب ورود دانش‌آموز از قبل وجود دارد؛ رمز قبلی بدون تغییر حفظ شد/);
 assert.match(adminUsers, /must_change_password: true/);
 assert.match(adminUsers, /temporary_password: code/);
+
+assert.match(adminUsers, /if \(action === "create_student_profile"\)/);
+assert.match(adminUsers, /برای این کد ملی از قبل پرونده دانش‌آموز وجود دارد؛ اطلاعات قبلی تغییر نکرد/);
+assert.match(page, /action:"create_student_profile"/);
+assert.match(page, /action:"ensure_student_account"/);
