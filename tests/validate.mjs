@@ -101,12 +101,12 @@ assert.ok(apiSource.includes('action === "import_weekly_schedule"'), "Backend mu
 assert.ok(apiSource.includes('action === "list_weekly_schedule"'), "Manager must be able to list all schedule entries for approval");
 assert.ok(apiSource.includes('action === "set_weekly_schedule_enabled"'), "Manager must control individual, class-wide, and school-wide schedule activation");
 assert.ok(apiSource.includes('day_enabled: existing?.day_enabled === true'), "New schedule rows must remain disabled until the manager activates them");
-assert.ok(classroomManagement.includes('id="activation"') && classroomManagement.includes('فعال‌سازی همه کلاس‌ها'), "Manager UI must provide schedule activation controls");
+assert.ok(classroomManagement.includes('id="activation"') && classroomManagement.includes('id="activateToday"') && classroomManagement.includes('فعال‌سازی هفتگی همه کلاس‌ها'), "Manager UI must provide separate daily and weekly schedule activation controls");
 assert.ok(classroomManagement.includes('data-entry-toggle') && classroomManagement.includes('data-class-enable'), "Manager UI must allow per-slot and per-class activation");
 assert.ok(apiSource.includes('from("weekly_schedule_entries")'), "Weekly schedule importer must write the weekly schedule table");
 
 
-assert.ok(classroomAuthorize.includes('entry.day_enabled === true'), "Disabled schedule periods must remain visible but not be enterable");
+assert.ok(classroomAuthorize.includes("isScheduleEntryEnabledForDate") && classroomAuthorize.includes("activated_today: activatedToday"), "Disabled schedule periods must require a same-day override while weekly-enabled periods retain normal access");
 assert.ok(classroomAuthorize.includes("isScheduleSlotActive"), "Server must enforce the active bell time window");
 assert.ok(classroomAuthorize.includes('schedule_entry_id'), "Room entry must be tied to an exact weekly schedule row");
 
