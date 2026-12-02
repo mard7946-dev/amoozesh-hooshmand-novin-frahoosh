@@ -86,13 +86,8 @@ Deno.serve(async (req: Request) => {
     // Timetable and staff-register access remains available while online rooms are disabled.
     const onlineServiceEnabled = classroomFlagResult.data?.enabled === true &&
       schoolClassroomResult.data.online_class_enabled === true;
-    if (!onlineServiceEnabled) {
-      return reply({
-        ok: false,
-        service_disabled: true,
-        message: "این سرویس از دسترس خارج است. با پشتیبان تماس بگیرید.",
-      }, 403);
-    }
+    // Schedule and staff-register data are independent from online-room availability.
+    // Actual room entry is checked below, only when a room_id is requested.
     const platformAdmin = ["super_admin", "platform_admin", "مدیر کل", "مدیرکل"].includes(mainRole);
 
     const name = clean(profile.display_name) || clean(profile.username);
@@ -263,7 +258,7 @@ Deno.serve(async (req: Request) => {
     }
     return reply({ ok: true, profile: {
       username: clean(profile.username), display_name: name, role: clean(profile.role), class_name: className,
-    }, online_service_enabled: onlineServiceEnabled, rooms: (platformAdmin || ["manager", "educational", "executive", "cultural", "advisor", "counselor", "deputy"].includes(role)) ? schedule : rooms, schedule });
+    }, online_service_enabled: onlineServiceEnabled, rooms: (platformAdmin || ["manager", "educational", "executive", "cultural", "advisor", "counselor", "deputy", "teacher", "student"].includes(role)) ? schedule : rooms, schedule });
   } catch (error) {
     console.error("classroom-authorize failed", String(error));
     return reply({ message: "بررسی نشست انجام نشد؛ کمی بعد دوباره تلاش کنید." }, 503);
