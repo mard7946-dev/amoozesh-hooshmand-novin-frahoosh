@@ -243,7 +243,7 @@ function renderTeacherDaily(){
   const active=entry.is_active===true;
   const roomId=Number(entry.id||0),entryId=Number(entry.schedule_entry_id||0);
   const canEnter=active&&roomId>0&&entryId>0;
-  const state=canEnter?'زنگ فعال است؛ امکان ورود به کلاس وجود دارد.':entry.day_enabled!==true?'این زنگ هنوز توسط مدیریت فعال نشده است.':!roomId?'اتاق آنلاین این زنگ هنوز به برنامه متصل نشده است.':'زمان این زنگ هنوز نرسیده یا پایان یافته است.';
+  const state=canEnter?'زنگ فعال است؛ امکان ورود به کلاس وجود دارد.':entry.day_enabled!==true?'این زنگ در برنامه هفتگی غیرفعال است.':entry.activated_today!==true?'این زنگ هنوز برای امروز توسط مدیریت فعال نشده است.':!roomId?'اتاق آنلاین این زنگ هنوز به برنامه متصل نشده است.':'زمان این زنگ هنوز نرسیده یا پایان یافته است.';
   return '<article class="panel" style="margin:10px 0"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><strong>'+esc('زنگ '+normalizeDigits(entry.period||''))+' · '+esc(entry.class_name||'کلاس')+'</strong><span class="small">'+esc(entry.start_time||'—')+' تا '+esc(entry.end_time||'—')+'</span></div><div style="margin-top:9px;line-height:2">درس: <strong>'+esc(entry.subject||entry.title||'—')+'</strong><br>دبیر: '+esc(entry.teacher||entry.teacher_name||'—')+'<br>پایه: '+esc(entry.grade||'—')+'</div><div class="message" style="margin:10px 0">'+esc(state)+'</div><button type="button" class="primary" data-enter-teacher-room="'+roomId+'" data-schedule-entry="'+entryId+'" '+(canEnter?'':'disabled')+'>'+ (canEnter?'ورود به کلاس':'ورود غیرفعال')+'</button></article>';
  }).join('');
  target.querySelectorAll('[data-enter-teacher-room]').forEach(button=>button.addEventListener('click',()=>{
