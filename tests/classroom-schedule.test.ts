@@ -1,4 +1,4 @@
-import { getTehranClock, isScheduleSlotActive } from "../supabase/functions/_shared/classroom-schedule.ts";
+import { getTehranClock, isActivatedOnTehranDate, isScheduleSlotActive } from "../supabase/functions/_shared/classroom-schedule.ts";
 
 Deno.test("schedule slot is active at its start boundary", () => {
   if (!isScheduleSlotActive("چهارشنبه", "08:00", "08:45", { weekday: "چهارشنبه", time: "08:00" })) throw new Error("Start boundary should be active");
@@ -19,4 +19,27 @@ Deno.test("Tehran clock returns a Persian weekday and HH:mm time", () => {
   const clock = getTehranClock(new Date("2026-11-04T04:30:00.000Z"));
   if (!["شنبه", "یکشنبه", "دوشنبه", "سه‌شنبه", "چهارشنبه", "پنجشنبه", "جمعه"].includes(clock.weekday)) throw new Error("Unexpected Tehran weekday");
   if (!/^\d{2}:\d{2}$/.test(clock.time)) throw new Error("Unexpected Tehran time");
+});
+
+Deno.test("Tehran clock includes the local calendar date", () => {
+  const clock = getTehranClock(new Date("2026-12-02T08:00:00.000Z"));
+  if (clock.date !== "2026-12-02") throw new Error("Unexpected Tehran calendar date: " + clock.date);
+});
+
+Deno.test("today activation remains valid through the Tehran calendar day", () => {
+  if (!isActivatedOnTehranDate("2026-12-01T21:00:00.000Z", "2026-12-02")) {
+    throw new Error("UTC timestamp should be interpreted using Tehran's local date");
+  }
+});
+
+Deno.test("today activation expires automatically on the next Tehran date", () => {
+  if (isActivatedOnTehranDate("2026-12-02T08:00:00.000Z", "2026-12-03")) {
+    throw new Error("Yesterday's activation must not remain active");
+  }
+});
+
+Deno.test("invalid or missing activation timestamps are inactive", () => {
+  if (isActivatedOnTehranDate(null, "2026-12-02") || isActivatedOnTehranDate("not-a-date", "2026-12-02")) {
+    throw new Error("Invalid activation timestamp must be inactive");
+  }
 });
