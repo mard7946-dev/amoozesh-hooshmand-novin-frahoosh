@@ -43,12 +43,13 @@ assert.ok(edge.includes('from("students")') && edge.includes('.eq("tenant_school
 assert.ok(publish.includes("'school-planning.html'") && publish.includes("school-planning.html") && publish.includes("test -s _site/school-planning.html"), "GitHub Pages workflow must package and verify the planning page");
 
 assert.ok(page.includes("async function loadProgress()") && page.includes('api({action:"list",academic_year:academicYear})'), "Planning page must load persisted progress from the school-scoped list API");
-for (const field of ["datetime-local", "start_at", "end_at", "challenge_analysis", "mitigation", "success_metric", "evidence_note", "progress_percent"]) {
+for (const field of ["data-date", "data-time", "start_at", "end_at", "challenge_analysis", "mitigation", "success_metric", "evidence_note", "progress_percent", "jalaliToGregorian", "gregorianToJalaliDate", "displayStoredDateTime", "تاریخ شروع (هجری شمسی)", "تاریخ پایان (هجری شمسی)"]) {
   assert.ok(page.includes(field), "Detailed execution report must support " + field);
 }
 for (const behavior of ["function detailsEditor(", "async function saveDetails(", "async function persistStep(", "function analysisFor(", "function progressValue(", "startedSteps"]) {
   assert.ok(page.includes(behavior), "Detailed planning behavior missing: " + behavior);
 }
+assert.ok(!page.includes('type="datetime-local"'), "Date entry must not expose a Gregorian browser date picker");
 assert.ok(page.includes("زمان پایان باید بعد از زمان شروع باشد"), "Execution schedule must validate start/end ordering");
 assert.ok(page.includes("گزارش جامع چالش‌ها و موانع اجرایی") && page.includes("چالش‌ها و موانع قابل بررسی"), "Challenge tab must consolidate risks, mitigations, schedule, and progress for every plan item");
 
