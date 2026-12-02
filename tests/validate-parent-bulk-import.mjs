@@ -49,3 +49,10 @@ assert.ok(scripts.length, "Expected inline page script");
 for (const match of scripts) new Function(match[1]);
 
 console.log("Resumable parent bulk-import validation passed.");
+
+assert.match(page, /id="singleRegistration"/);
+assert.match(page, /id="saveSingleStudent"/);
+assert.match(page, /id="saveSingleParent"/);
+assert.match(page, /action:"import_profiles",rows:\[\{category:"دانش‌آموز"/);
+assert.match(page, /action:"import_parents",rows:\[\{parent_national_code:/);
+assert.match(page, /singleParentStudentCode/);
