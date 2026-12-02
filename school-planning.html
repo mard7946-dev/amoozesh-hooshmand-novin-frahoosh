@@ -55,7 +55,7 @@ const role=sessionStorage.getItem("frahoosh_novin_role")||"";
 const schoolId=sessionStorage.getItem("frahoosh_novin_school_id")||"";
 const academicYear="۱۴۰۵–۱۴۰۶";
 const printHeader={authority:"مدیریت آموزش و پرورش شهرستان قدس",school:"دبیرستان سردارشهیدحاجی زاده ۲",manager:"مدیریت: حسن مردانه جهان تیغ",slogan:"سامانه هوشمند، مدرسه یکپارچه، دانش آموز خلاق",year:"سال تحصیلی ۱۴۰۶-۱۴۰۵"};
-function namedOwners(value){let s=String(value||"");s=s.replace(/مدیر مدرسه|مدیر/g,"حسن مردانه جهان تیغ (مدیر)");s=s.replace(/معاون آموزشی/g,"محمدرضا صفی (معاون آموزشی)");s=s.replace(/معاون اجرایی/g,"امیرحسین زارعی طورانی (معاون اجرایی)");s=s.replace(/معاون پرورشی/g,"عادل کلهر (معاون پرورشی)");return s;}
+function namedOwners(value){let s=String(value||"");s=s.replace(/مدیر مدرسه|مدیر/g,"حسن مردانه جهان تیغ (مدیر)");s=s.replace(/معاون آموزشی/g,"محمدرضا صفی (معاون آموزشی)");s=s.replace(/معاون اجرایی/g,"امیرحسین زارعی طورانی (معاون اجرایی)");s=s.replace(/معاون پرورشی/g,"عادل کلهر (معاون پرورشی)");s=s.replace(/معاونان/g,"محمدرضا صفی (معاون آموزشی)، عادل کلهر (معاون پرورشی) و امیرحسین زارعی طورانی (معاون اجرایی)");return s;}
 const $=id=>document.getElementById(id);
 const fa=v=>String(v??0).replace(/[0-9]/g,d=>"۰۱۲۳۴۵۶۷۸۹"[+d]);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
