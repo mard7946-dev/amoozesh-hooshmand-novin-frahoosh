@@ -31,7 +31,7 @@ export function getTehranClock(now: Date = new Date()): { weekday: string; time:
 }
 
 export function isActivatedOnTehranDate(activatedAt: unknown, date: string): boolean {
-  if (typeof activatedAt !== "string" || !activatedAt.trim() || !/^\\d{4}-\\d{2}-\\d{2}$/.test(date)) return false;
+  if (typeof activatedAt !== "string" || !activatedAt.trim() || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
   const timestamp = new Date(activatedAt);
   if (!Number.isFinite(timestamp.getTime())) return false;
   return tehranDateKey(timestamp) === date;
