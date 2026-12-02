@@ -7,7 +7,7 @@ const migration = readFileSync("supabase/migrations/20261119110000_school_planni
 const edge = readFileSync("supabase/functions/school-planning/index.ts", "utf8");
 const publish = readFileSync(".github/workflows/publish-six-icon-portal.yml", "utf8");
 
-for (const label of ["برنامه روزانه", "تقویم ماهانه", "تقویم سالانه", "چشم‌انداز سه‌ساله", "نیروی انسانی", "هزینه و امکانات", "سنجش نتیجه", "منابع و مبانی"]) {
+for (const label of ["برنامه سالانه", "تقویم اجرایی", "مدرسه تراز", "برنامه عملیاتی", "چالش روزانه", "چشم‌انداز سه‌ساله", "نیروی انسانی", "هزینه و امکانات", "سنجش نتیجه", "منابع و مبانی"]) {
   assert.ok(page.includes(label), "Roadmap must expose " + label);
 }
 for (const evidence of ["دبیرستان سردار شهید حاجی‌زاده ۲", "۲۴۰ دانش‌آموز", "۱۴۰۵–۱۴۰۶", "۱۴۰۶–۱۴۰۷", "۱۴۰۷–۱۴۰۸", "خط پایه", "استعلام قیمت", "تعطیلات و مناسبت‌های رسمی"]) {
@@ -17,6 +17,10 @@ for (const research of ["UNICEF", "World Bank", "آیین‌نامه اجرای�
   assert.ok(page.includes(research), "Roadmap must identify a research or policy basis: " + research);
 }
 assert.ok(page.includes("const daily=[") && page.includes("const months=[") && page.includes("const roadmap=["), "Daily, monthly, and multi-year plans must be pre-populated");
+for (const name of ["حسن مردانه جهان تیغ", "محمدرضا صفی", "عادل کلهر", "امیرحسین زارعی طورانی"]) assert.ok(page.includes(name), "Assigned owner missing: " + name);
+for (const item of ["شرکت میهن", "باغ گیاه‌شناسی", "هفته مشاغل", "پایه نهم", "چاپ گزارش کامل همه بخش‌ها", "مدیریت آموزش و پرورش شهرستان قدس", "دبیرستان سردارشهیدحاجی زاده ۲", "سامانه هوشمند، مدرسه یکپارچه، دانش آموز خلاق", "سال تحصیلی ۱۴۰۶-۱۴۰۵"]) assert.ok(page.includes(item), "Requested planning/print item missing: " + item);
+assert.ok(page.includes("function printCurrent()") && page.includes("function printAll()") && page.includes("@media print"), "Current and full report printing must be supported");
+assert.ok(page.includes("function renderBalanced()") && page.includes("function renderOperational()") && page.includes("function renderChallenge()"), "Five core planning areas must be available");
 assert.ok(page.includes("const roles=[") && page.includes("const budget=[") && page.includes("const indicators=["), "Staffing, budget, and outcome indicators must be pre-populated");
 assert.ok(page.includes("data-progress") && page.includes("saveProgress") && page.includes('record_type:"operational_plan"'), "Manager must be able to persist execution status for predefined actions");
 assert.ok(page.includes('if(!token||role!=="manager"||!schoolId)'), "Roadmap must be restricted to an authenticated manager of a school");
@@ -37,4 +41,4 @@ assert.ok(edge.includes("managerRoles.has(role)") && edge.includes("managerRoles
 assert.ok(edge.includes('.eq("school_id", schoolId)') && edge.includes('from("school_planning_records")'), "Every planning record operation must be scoped to the authenticated school");
 assert.ok(edge.includes('from("students")') && edge.includes('.eq("tenant_school_id", schoolId)'), "Registered student count must be scoped to the manager's school");
 assert.ok(publish.includes("'school-planning.html'") && publish.includes("school-planning.html") && publish.includes("test -s _site/school-planning.html"), "GitHub Pages workflow must package and verify the planning page");
-console.log("School operating roadmap checks passed.");
+console.log("School planning center owners, trips, reports, and print checks passed.");
