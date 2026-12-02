@@ -49,6 +49,8 @@ for (const behavior of ["function detailsEditor(", "async function saveDetails("
   assert.ok(page.includes(behavior), "Detailed planning behavior missing: " + behavior);
 }
 assert.ok(page.includes("زمان پایان باید بعد از زمان شروع باشد"), "Execution schedule must validate start/end ordering");
+assert.ok(page.includes("گزارش جامع چالش‌ها و موانع اجرایی") && page.includes("چالش‌ها و موانع قابل بررسی"), "Challenge tab must consolidate risks, mitigations, schedule, and progress for every plan item");
+
 assert.ok(page.includes("میانگین پیشرفت ثبت‌شده") && page.includes("reduce((n,s)=>n+progressValue(s),0)"), "Overall progress must be calculated from recorded per-task progress");
 assert.ok(page.includes('planId("annual"+ai,ii)') && page.includes('planId("balanced",i)') && page.includes('planId("roadmap",i)'), "Annual, balanced-school, and roadmap items must have independent progress records");
 assert.ok(page.includes("school-operating-roadmap-v3"), "Execution details must be versioned while preserving earlier saved metadata");
