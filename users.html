@@ -311,9 +311,14 @@ document.getElementById("saveSingleStudent").addEventListener("click",async()=>{
  if(!first||!last||!/^\\d{10}$/.test(code)){box.className="status error";box.textContent="نام، نام خانوادگی و کد ملی ۱۰ رقمی را کامل وارد کنید.";return}
  button.disabled=true;box.className="status";box.textContent="در حال ثبت پرونده دانش‌آموز…";
  try{
-  const result=await api({action:"import_profiles",rows:[{category:"دانش‌آموز",national_code:code,first_name:first,last_name:last,grade:document.getElementById("singleStudentGrade").value,class_name:document.getElementById("singleStudentClass").value.trim(),phone:document.getElementById("singleStudentPhone").value.trim()}]});
-  const row=result.results?.[0];if(!row?.success)throw new Error(row?.message||"ثبت پرونده دانش‌آموز انجام نشد.");
-  box.className="status ok";box.textContent="پرونده دانش‌آموز با موفقیت ثبت شد. برای اتصال ولی، کد ملی همین دانش‌آموز را در فرم کناری وارد کنید.";
+  const result=await api({action:"create_student_profile",national_code:code,first_name:first,last_name:last,grade:document.getElementById("singleStudentGrade").value,class_name:document.getElementById("singleStudentClass").value.trim(),phone:document.getElementById("singleStudentPhone").value.trim()});
+  if(!result.success)throw new Error(result.message||"ثبت پرونده دانش‌آموز انجام نشد.");
+  let accountMessage="";
+  try{
+   const account=await api({action:"ensure_student_account",national_code:code});
+   accountMessage=account.created?" حساب ورود هم ساخته شد؛ نام کاربری و رمز اولیه برابر کد ملی است و تغییر رمز در نخستین ورود اجباری است.":" حساب ورود قبلی حفظ شد و رمز آن تغییر نکرد.";
+  }catch(accountError){accountMessage=" پرونده ثبت شد، اما ساخت حساب ورود انجام نشد: "+(accountError.message||"خطای نامشخص");}
+  box.className="status ok";box.textContent="پرونده دانش‌آموز با موفقیت ثبت شد."+accountMessage+" برای اتصال ولی، کد ملی همین دانش‌آموز را در فرم کناری وارد کنید.";
   document.getElementById("singleParentStudentCode").value=code;
   await loadProfiles();
  }catch(error){box.className="status error";box.textContent=error.message||"ثبت دانش‌آموز انجام نشد."}
