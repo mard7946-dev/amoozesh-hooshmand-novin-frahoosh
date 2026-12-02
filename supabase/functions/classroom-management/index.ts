@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { getTehranClock } from "../_shared/classroom-schedule.ts";
 import { buildDisciplineScoreBatches, isSchoolManagerRole } from "./discipline-rules.ts";
 import { activeTeacherAccounts, normalizeTeacherNationalCode as normalizeStaffNationalCode, resolveTeacherAccount } from "./teacher-identity.ts";
 
