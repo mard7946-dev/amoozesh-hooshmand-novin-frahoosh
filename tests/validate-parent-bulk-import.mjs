@@ -56,3 +56,10 @@ assert.match(page, /id="saveSingleParent"/);
 assert.match(page, /action:"import_profiles",rows:\[\{category:"دانش‌آموز"/);
 assert.match(page, /action:"import_parents",rows:\[\{parent_national_code:/);
 assert.match(page, /singleParentStudentCode/);
+
+const adminUsers = readFileSync("supabase/functions/admin-manage-users/index.ts", "utf8");
+assert.match(adminUsers, /if \(action === "ensure_student_account"\)/);
+assert.match(adminUsers, /\.eq\("tenant_school_id", schoolId\)\.eq\("national_code", code\)/);
+assert.match(adminUsers, /حساب ورود دانش‌آموز از قبل وجود دارد؛ رمز قبلی بدون تغییر حفظ شد/);
+assert.match(adminUsers, /must_change_password: true/);
+assert.match(adminUsers, /temporary_password: code/);
