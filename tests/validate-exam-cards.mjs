@@ -29,6 +29,7 @@ assert.ok(planner.includes("@media print{") && planner.includes(".entry-print-pa
 assert.ok(cardApi.includes('.eq("school_id", schoolId).eq("status", "published")'), "Only published plans from the active school may be included");
 assert.ok(plannerApi.includes('if (action === "set_student_card_release")') && plannerApi.includes("if (!manager) return reply") && plannerApi.includes("student_cards_released: body.released"), "Only the school manager can grant or revoke student card visibility");
 assert.ok(plannerApi.includes('.eq("student_cards_released", true)'), "Students must not receive cards until the manager explicitly releases the plan");
+assert.ok(plannerApi.includes('status: "editing", student_cards_released: false'), "Reopening a published plan must revoke student visibility until the manager releases it again");
 assert.ok(plannerApi.includes('.eq("student_id", pupil.id)') && plannerApi.includes("student: pupil"), "Released cards must remain scoped to the authenticated student's own student record");
 assert.ok(planner.includes("studentCardReleaseToggle") && planner.includes("isStudentRole") && planner.includes('$("singleCardTools").hidden=true'), "Student view must hide manager roster tools and use the explicit student-card permission flow");
 assert.ok(planner.includes("فقط کارت ورود به جلسهٔ متعلق به حساب شما بارگذاری شد"), "Student UI must clearly identify that only the student's own card is shown");
