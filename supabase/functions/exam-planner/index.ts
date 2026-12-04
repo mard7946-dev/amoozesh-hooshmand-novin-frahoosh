@@ -262,8 +262,9 @@ Deno.serve(async (req: Request) => {
       let pupil: any;
       try { pupil = await findSchoolStudentByNationalCode(admin, schoolId, profile.national_code); }
       catch { return reply({ message: "پروندهٔ یکتای دانش‌آموز با کد ملی حساب در این مدرسه پیدا نشد." }, 404); }
-      const { data: plans, error } = await admin.from("school_exam_plans").select("id,title,start_date,end_date,schedule,published_at")
-        .eq("school_id", schoolId).eq("status", "published").order("published_at", { ascending: false }).limit(50);
+      const { data: plans, error } = await admin.from("school_exam_plans").select("id,title,start_date,end_date,schedule,published_at,student_cards_released")
+        .eq("school_id", schoolId).eq("status", "published").eq("student_cards_released", true)
+        .order("published_at", { ascending: false }).limit(50);
       if (error) throw error;
       const { data: seats, error: seatError } = await admin.from("exam_seats")
         .select("exam_name,seat_no").eq("tenant_school_id", schoolId).eq("student_id", pupil.id);
@@ -284,7 +285,7 @@ Deno.serve(async (req: Request) => {
       }
       const safePupil = { ...pupil }; delete safePupil.photo;
       cards.forEach((card: any) => { card.student = safePupil; });
-      return reply({ ok: true, cards });
+      return reply({ ok: true, cards, released: (plans ?? []).length > 0 });
     }
 
     if (!manager && !deputy) return reply({ message: "فقط مدیر و معاونت مجاز به مدیریت برنامهٔ امتحانات هستند." }, 403);
@@ -404,10 +405,22 @@ Deno.serve(async (req: Request) => {
     }
     if (action === "list") {
       const { data, error } = await admin.from("school_exam_plans")
-        .select("id,title,start_date,end_date,allowed_weekdays,holidays,grade_plans,schedule,status,published_at,updated_at")
+        .select("id,title,start_date,end_date,allowed_weekdays,holidays,grade_plans,schedule,status,published_at,updated_at,student_cards_released")
         .eq("school_id", schoolId).order("updated_at", { ascending: false }).limit(50);
       if (error) throw error;
       return reply({ ok: true, plans: data ?? [], can_publish: manager });
+    }
+    if (action === "set_student_card_release") {
+      if (!manager) return reply({ message: "صدور مجوز مشاهده کارت دانش‌آموزان فقط با تأیید مدیر مدرسه انجام می‌شود." }, 403);
+      const id = clean(body.id, 64);
+      if (!id || typeof body.released !== "boolean") return reply({ message: "برنامه یا وضعیت مجوز معتبر نیست." }, 400);
+      const { data: updated, error: updateError } = await admin.from("school_exam_plans").update({
+        student_cards_released: body.released, updated_at: new Date().toISOString(),
+      }).eq("id", id).eq("school_id", schoolId).eq("status", "published")
+        .select("id,student_cards_released").maybeSingle();
+      if (updateError) throw updateError;
+      if (!updated) return reply({ message: "فقط برنامهٔ منتشرشدهٔ همین مدرسه قابل تغییر است." }, 409);
+      return reply({ ok: true, student_cards_released: updated.student_cards_released });
     }
     if (action === "reopen") {
       if (!manager) return reply({ message: "بازکردن برنامهٔ منتشرشده برای ویرایش فقط با تأیید مدیر مدرسه انجام می‌شود." }, 403);
