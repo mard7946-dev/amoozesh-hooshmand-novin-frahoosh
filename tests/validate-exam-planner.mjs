@@ -22,7 +22,8 @@ assert.ok(api.includes("crypto.getRandomValues") && api.includes("previousSeatBy
 assert.ok(api.includes('action === "grade_counts"') && api.includes("getStudentsForGrade") && api.includes('.eq("tenant_school_id", schoolId).eq("grade", grade)'), "Student counts and assignments must use the active school's exact grade roster");
 assert.ok(api.includes(".range(from, from + 999)"), "School rosters must be paginated");
 assert.ok(api.includes("seatMap.get(examKey)") && api.includes('.eq("student_id", pupil.id)'), "Student endpoint must retrieve only that student's exam seat assignments");
-assert.ok(page.includes('role==="student"') && page.includes('action:"student_list"'), "Student view must load only published grade schedules");
+assert.ok(page.includes("isStudentRole") && page.includes('action:"student_list"') && page.includes("studentCardReleaseToggle"), "Student view must use the dedicated student-card route and manager release control");
+assert.ok(api.includes('.eq("status", "published").eq("student_cards_released", true)') && api.includes('.eq("student_id", pupil.id)'), "Students must receive cards only from manager-released published plans and only for their own student record");
 assert.ok(api.includes('if (!manager && !deputy)') && api.includes("انتشار نهایی فقط با تأیید مدیر"), "Only managers and deputies may manage; only manager may publish");
 assert.ok(page.includes('id="editPublished"') && page.includes('action:"reopen"') && api.includes('action === "reopen"'), "Managers must be able to reopen a published plan for controlled editing");
 assert.ok(page.includes('id="singleCardSearch"') && page.includes('id="singleCardStudent"') && page.includes('id="printSingleSelected"') && page.includes("currentRenderedEntryCards") && page.includes("single-entry-print-target") && page.includes("print-single-entry-card"), "Published entry cards must provide searchable single-student reissue and print controls");
