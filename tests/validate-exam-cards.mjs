@@ -27,6 +27,11 @@ assert.ok(planner.includes("entry-print-page.cards-1 .entry-hero{") && planner.i
 assert.ok(planner.includes("@media print{") && planner.includes(".entry-print-page{width:196mm!important;height:283mm!important") && planner.includes("print-color-adjust:exact!important"), "A4 print geometry and print color handling must be explicit");
 
 assert.ok(cardApi.includes('.eq("school_id", schoolId).eq("status", "published")'), "Only published plans from the active school may be included");
+assert.ok(plannerApi.includes('if (action === "set_student_card_release")') && plannerApi.includes("if (!manager) return reply") && plannerApi.includes("student_cards_released: body.released"), "Only the school manager can grant or revoke student card visibility");
+assert.ok(plannerApi.includes('.eq("student_cards_released", true)'), "Students must not receive cards until the manager explicitly releases the plan");
+assert.ok(plannerApi.includes('.eq("student_id", pupil.id)') && plannerApi.includes("student: pupil"), "Released cards must remain scoped to the authenticated student's own student record");
+assert.ok(planner.includes("studentCardReleaseToggle") && planner.includes("isStudentRole") && planner.includes('$("singleCardTools").hidden=true'), "Student view must hide manager roster tools and use the explicit student-card permission flow");
+assert.ok(planner.includes("فقط کارت ورود به جلسهٔ متعلق به حساب شما بارگذاری شد"), "Student UI must clearly identify that only the student's own card is shown");
 assert.ok(cardApi.includes('.eq("tenant_school_id", schoolId)') && cardApi.includes('.eq("school_id", schoolId)'), "Student, card, and seat queries must be school-scoped");
 assert.ok(cardApi.includes('String(selectedPlan.id) + "|"') && cardApi.includes("seatAssignments"), "Seat numbers must be linked by plan, exam, and student");
 assert.ok(planner.includes("class=\"row-start\"") && planner.includes("class=\"row-end\"") && planner.includes("durationFor(row)"), "Planner must capture start/end and calculate duration per exam");
