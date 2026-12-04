@@ -433,7 +433,7 @@ Deno.serve(async (req: Request) => {
       if (existing.status === "draft") return reply({ ok: true, status: "draft" });
       if (existing.status === "published") {
         const { data: editing, error: lockError } = await admin.from("school_exam_plans").update({
-          status: "editing", updated_at: new Date().toISOString(),
+          status: "editing", student_cards_released: false, updated_at: new Date().toISOString(),
         }).eq("id", id).eq("school_id", schoolId).eq("status", "published")
           .select("id").maybeSingle();
         if (lockError) throw lockError;
