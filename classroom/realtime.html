@@ -176,8 +176,11 @@ function resizeBoard(){
 function renderBoard(){
  if(!boardCtx)return;
  boardCtx.clearRect(0,0,boardCanvas.width,boardCanvas.height);
+ const activePdf=[...boardItems].reverse().find(item=>item.type==="file"&&item.mime_type==="application/pdf");
+ const activePage=activePdf?Math.max(1,Number(activePdf.page_number)||1):null;
  for(const item of boardItems){
   if(item.type==="file")continue;
+  if(activePdf?(item.page_number!==activePage):(item.page_number!=null))continue;
   if(item.type==="text"){
    boardCtx.globalCompositeOperation="source-over";boardCtx.fillStyle=item.color;
    boardCtx.font=`${item.fontSize||20}px Tahoma, sans-serif`;boardCtx.textAlign="right";
@@ -314,10 +317,12 @@ boardCanvas.addEventListener("pointerdown",event=>{
  const point=boardPoint(event);
  if(boardMode==="text"){
   const value=$("boardTextValue").value.trim();if(!value){say("ابتدا متن را در کادر تخته بنویسید.");return;}
-  const item={type:"text",text:value,x:point.x,y:point.y,color:$("boardColor").value,fontSize:Number($("boardFontSize").value)};
+  const activePdf=[...boardItems].reverse().find(entry=>entry.type==="file"&&entry.mime_type==="application/pdf");
+  const item={type:"text",text:value,x:point.x,y:point.y,color:$("boardColor").value,fontSize:Number($("boardFontSize").value),...(activePdf?{page_number:Number(activePdf.page_number)||1}:{})};
   boardItems.push(item);renderBoard();sendBoardMessage({type:"text",item});return;
  }
- boardDrawing=true;boardCurrent={type:"stroke",mode:boardMode,color:$("boardColor").value,size:Number($("boardSize").value),points:[point]};
+ const activePdf=[...boardItems].reverse().find(entry=>entry.type==="file"&&entry.mime_type==="application/pdf");
+ boardDrawing=true;boardCurrent={type:"stroke",mode:boardMode,color:$("boardColor").value,size:Number($("boardSize").value),...(activePdf?{page_number:Number(activePdf.page_number)||1}:{}),points:[point]};
  boardItems.push(boardCurrent);renderBoard();
 });
 boardCanvas.addEventListener("pointermove",event=>{
