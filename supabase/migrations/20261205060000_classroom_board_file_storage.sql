@@ -4,12 +4,12 @@ values (
   'classroom-board-files',
   'classroom-board-files',
   false,
-  5242880,
+  31457280,
   array['image/jpeg','image/png','image/webp','application/pdf']
 )
 on conflict (id) do update
 set public = false,
-    file_size_limit = 5242880,
+    file_size_limit = 31457280,
     allowed_mime_types = excluded.allowed_mime_types;
 
 -- Storage access is performed only by the authenticated classroom-board-files Edge Function
