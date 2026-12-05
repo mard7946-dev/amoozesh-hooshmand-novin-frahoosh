@@ -41,12 +41,14 @@ main{max-width:1200px;margin:0 auto;padding:22px 14px;display:grid;gap:12px}
 .whiteboard-tools input[type=color]{width:38px;height:34px;margin:0;padding:2px}
 .whiteboard-tools input[type=range]{width:90px;margin:0;padding:0}
 .whiteboard-tools input[type=text]{width:150px;margin:0;padding:8px}
-#whiteboard{display:block;width:100%;height:min(58vh,480px);min-height:260px;background:#fff;border:1px solid #aeb8c4;border-radius:8px;touch-action:none;cursor:crosshair}
+#pdfControls{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;margin:8px 0}
+#pdfControls button{background:#fff;color:#172536;padding:8px 14px}
+#pdfPageStatus{font-size:13px;color:#35465b;min-width:110px;text-align:center}
+#boardStage{position:relative;width:100%;height:min(58vh,480px);min-height:260px;border:1px solid #aeb8c4;border-radius:8px;overflow:hidden;background:#fff}
+#boardStage canvas{position:absolute;inset:0;display:block;width:100%;height:100%}
+#boardDocumentCanvas{z-index:1;background:#fff}
+#whiteboard{z-index:2;background:transparent;touch-action:none;cursor:crosshair}
 .whiteboard-note{font-size:12px;color:#58677a;margin:7px 2px 0}
-#boardFileViewer{margin:8px 0;padding:8px;background:#fff;border:1px solid #aeb8c4;border-radius:8px;color:#172536;text-align:center}
-#boardFileViewer img{display:block;max-width:100%;max-height:460px;margin:auto;object-fit:contain}
-#boardFileViewer iframe{display:block;width:100%;height:460px;border:0;background:#fff}
-#boardFileViewer .board-file-name{font-size:12px;color:#58677a;margin-top:6px;overflow-wrap:anywhere}
 .toolbar{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:12px}
 .toolbar button.active{background:#17463f;border-color:var(--accent)}
 .toolbar button.leave{background:#54232b;border-color:#a94b58}
@@ -54,6 +56,7 @@ main{max-width:1200px;margin:0 auto;padding:22px 14px;display:grid;gap:12px}
 .hidden{display:none!important}
 @media(max-width:640px){main{padding:8px}#meetingMount{min-height:380px;padding:6px}#participants{grid-template-columns:1fr}.participant{min-height:220px}}
 </style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/livekit-client@2.23.0/dist/livekit-client.umd.min.js"></script>
 </head>
 <body>
@@ -112,8 +115,15 @@ main{max-width:1200px;margin:0 auto;padding:22px 14px;display:grid;gap:12px}
     <input id="boardFileInput" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" hidden>
     <button type="button" id="boardClear">پاک‌کردن تخته</button>
    </div>
-   <div id="boardFileViewer" class="hidden" aria-live="polite"></div>
-   <canvas id="whiteboard" aria-label="تخته سفید کلاس"></canvas>
+   <div id="pdfControls" class="hidden" aria-label="کنترل صفحات فایل">
+    <button type="button" id="pdfPrev">صفحه قبل</button>
+    <span id="pdfPageStatus">صفحه ۱ از ۱</span>
+    <button type="button" id="pdfNext">صفحه بعد</button>
+   </div>
+   <div id="boardStage">
+    <canvas id="boardDocumentCanvas" aria-label="صفحه فایل آموزشی روی تخته"></canvas>
+    <canvas id="whiteboard" aria-label="لایه نوشتن روی تخته"></canvas>
+   </div>
    <div class="whiteboard-note" id="boardNote">ابزارهای تخته برای دبیر و مدیر فعال است؛ سایر شرکت‌کنندگان نوشته‌ها را به‌صورت زنده می‌بینند.</div>
   </section>
   <div id="meetingMount"><div id="participants"></div></div>
@@ -155,15 +165,22 @@ function getGuestSessionId(){
 }
 const guestSessionId=guestToken?getGuestSessionId():"";
 const boardCanvas=$("whiteboard"),boardCtx=boardCanvas.getContext("2d");
+const boardDocumentCanvas=$("boardDocumentCanvas"),boardDocumentCtx=boardDocumentCanvas.getContext("2d");
+let boardPdfDocument=null,boardPdfRenderTask=null,boardFileLoadToken=0,boardLoadedImage=null;
+if(window.pdfjsLib)pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
 function resizeBoard(){
- const width=Math.max(280,boardCanvas.clientWidth||640);
- boardCanvas.width=width;boardCanvas.height=480;renderBoard();
+ const width=Math.max(280,boardCanvas.clientWidth||640),height=Math.max(260,Math.round($("boardStage").clientHeight||480));
+ boardCanvas.width=width;boardCanvas.height=height;boardDocumentCanvas.width=width;boardDocumentCanvas.height=height;
+ renderBoard();renderBoardFile();
 }
 function renderBoard(){
  if(!boardCtx)return;
  boardCtx.clearRect(0,0,boardCanvas.width,boardCanvas.height);
+ const activePdf=[...boardItems].reverse().find(item=>item.type==="file"&&item.mime_type==="application/pdf");
+ const activePage=activePdf?Math.max(1,Number(activePdf.page_number)||1):null;
  for(const item of boardItems){
   if(item.type==="file")continue;
+  if(activePdf?(item.page_number!==activePage):(item.page_number!=null))continue;
   if(item.type==="text"){
    boardCtx.globalCompositeOperation="source-over";boardCtx.fillStyle=item.color;
    boardCtx.font=`${item.fontSize||20}px Tahoma, sans-serif`;boardCtx.textAlign="right";
@@ -179,19 +196,79 @@ function renderBoard(){
   boardCtx.stroke();
  }
  boardCtx.globalCompositeOperation="source-over";
- const viewer=$("boardFileViewer"),latestFile=[...boardItems].reverse().find(item=>item.type==="file");
+ const latestFile=[...boardItems].reverse().find(item=>item.type==="file");
  const fileKey=latestFile?(latestFile.path||latestFile.url):"";
- if(viewer.dataset.fileKey!==fileKey){
-  viewer.replaceChildren();viewer.dataset.fileKey=fileKey;viewer.classList.toggle("hidden",!latestFile);
-  if(latestFile){
-   const preview=latestFile.mime_type==="application/pdf"?document.createElement("iframe"):document.createElement("img");
-   preview.src=latestFile.url;preview.title=latestFile.name||"فایل آموزشی";
-   if(preview.tagName==="IMG")preview.alt=latestFile.name||"تصویر آموزشی";
-   viewer.append(preview);
-   const caption=document.createElement("div");caption.className="board-file-name";caption.textContent=latestFile.name||"فایل آموزشی";viewer.append(caption);
-  }
+ if($("boardStage").dataset.fileKey!==fileKey){
+  $("boardStage").dataset.fileKey=fileKey;$("boardStage").dataset.page="";
+  boardPdfDocument=null;boardLoadedImage=null;boardFileLoadToken++;
+  if(boardPdfRenderTask){try{boardPdfRenderTask.cancel();}catch(_){}boardPdfRenderTask=null;}
+  boardDocumentCtx.clearRect(0,0,boardDocumentCanvas.width,boardDocumentCanvas.height);
+  if(latestFile)loadBoardDocument(latestFile,boardFileLoadToken);
+ }
+ $("pdfControls").classList.toggle("hidden",!latestFile||latestFile.mime_type!=="application/pdf");
+ if(latestFile&&latestFile.mime_type==="application/pdf"){
+  const page=Math.max(1,Number(latestFile.page_number)||1),count=Math.max(1,Number(latestFile.page_count)||1);
+  $("pdfPageStatus").textContent="صفحه "+page.toLocaleString("fa-IR")+" از "+count.toLocaleString("fa-IR");
+  $("pdfPrev").disabled=!boardCanEdit||page<=1;$("pdfNext").disabled=!boardCanEdit||page>=count;
+  if($("boardStage").dataset.page!==String(page)){ $("boardStage").dataset.page=String(page);renderBoardFilePage(latestFile,page); }
+ }else{
+  $("pdfPageStatus").textContent="";$("pdfPrev").disabled=true;$("pdfNext").disabled=true;
  }
 }
+async function loadBoardDocument(item,token){
+ try{
+  if(item.mime_type==="application/pdf"){
+   if(!window.pdfjsLib)throw new Error("ابزار نمایش PDF بارگذاری نشد؛ صفحه را تازه‌سازی کنید.");
+   const task=pdfjsLib.getDocument({url:item.url});
+   const document=await task.promise;
+   if(token!==boardFileLoadToken)return;
+   boardPdfDocument=document;item.page_count=document.numPages;item.page_number=Math.min(Math.max(1,Number(item.page_number)||1),document.numPages);
+   renderBoard();renderBoardFilePage(item,item.page_number);
+  }else{
+   const image=new Image();image.crossOrigin="anonymous";
+   image.onload=()=>{if(token!==boardFileLoadToken)return;boardLoadedImage=image;drawBoardImage(image);};
+   image.onerror=()=>{if(token===boardFileLoadToken)say("نمایش تصویر روی تخته انجام نشد.");};
+   image.src=item.url;
+  }
+ }catch(error){if(token===boardFileLoadToken)say(error.message||"بازکردن فایل روی تخته انجام نشد.");}
+}
+function renderBoardFile(){
+ const item=[...boardItems].reverse().find(entry=>entry.type==="file");
+ if(!item)return;
+ if(item.mime_type==="application/pdf"&&boardPdfDocument)renderBoardFilePage(item,Math.max(1,Number(item.page_number)||1));
+ else if(boardLoadedImage)drawBoardImage(boardLoadedImage);
+}
+function drawBoardImage(image){
+ const scale=Math.min(boardDocumentCanvas.width/image.naturalWidth,boardDocumentCanvas.height/image.naturalHeight);
+ const width=image.naturalWidth*scale,height=image.naturalHeight*scale;
+ boardDocumentCtx.fillStyle="#fff";boardDocumentCtx.fillRect(0,0,boardDocumentCanvas.width,boardDocumentCanvas.height);
+ boardDocumentCtx.drawImage(image,(boardDocumentCanvas.width-width)/2,(boardDocumentCanvas.height-height)/2,width,height);
+}
+async function renderBoardFilePage(item,pageNumber){
+ if(!boardPdfDocument||item.mime_type!=="application/pdf")return;
+ if(boardPdfRenderTask){try{boardPdfRenderTask.cancel();}catch(_){}boardPdfRenderTask=null;}
+ try{
+  const page=await boardPdfDocument.getPage(pageNumber);
+  const base=page.getViewport({scale:1});
+  const scale=Math.min(boardDocumentCanvas.width/base.width,boardDocumentCanvas.height/base.height);
+  const viewport=page.getViewport({scale});
+  boardDocumentCtx.fillStyle="#fff";boardDocumentCtx.fillRect(0,0,boardDocumentCanvas.width,boardDocumentCanvas.height);
+  const offsetX=(boardDocumentCanvas.width-viewport.width)/2,offsetY=(boardDocumentCanvas.height-viewport.height)/2;
+  boardPdfRenderTask=page.render({canvasContext:boardDocumentCtx,viewport,transform:[1,0,0,1,offsetX,offsetY]});
+  await boardPdfRenderTask.promise;boardPdfRenderTask=null;
+ }catch(error){if(error?.name!=="RenderingCancelledException")say("نمایش این صفحه از PDF انجام نشد.");}
+}
+function setBoardPdfPage(delta){
+ if(!boardCanEdit)return;
+ const item=[...boardItems].reverse().find(entry=>entry.type==="file"&&entry.mime_type==="application/pdf");
+ if(!item||!boardPdfDocument)return;
+ const next=Math.max(1,Math.min(boardPdfDocument.numPages,(Number(item.page_number)||1)+delta));
+ if(next===Number(item.page_number||1))return;
+ item.page_number=next;item.page_count=boardPdfDocument.numPages;renderBoard();
+ sendBoardMessage({type:"file-page",path:item.path,page_number:next});
+}
+$("pdfPrev").addEventListener("click",()=>setBoardPdfPage(-1));
+$("pdfNext").addEventListener("click",()=>setBoardPdfPage(1));
 function boardPoint(event){
  const rect=boardCanvas.getBoundingClientRect();
  return {x:Math.max(0,Math.min(1,(event.clientX-rect.left)/rect.width)),y:Math.max(0,Math.min(1,(event.clientY-rect.top)/rect.height))};
@@ -226,7 +303,11 @@ function receiveBoardMessage(message){
  if(message.type==="snapshot-part"&&typeof message.snapshotId==="string"&&Array.isArray(message.items)){const part=boardSnapshotParts.get(message.snapshotId)||{total:message.total,parts:[]};part.parts[message.index]=message.items;boardSnapshotParts.set(message.snapshotId,part);if(part.parts.filter(Boolean).length===part.total){boardItems=part.parts.flat();boardSnapshotParts.delete(message.snapshotId);renderBoard();}}
  if(message.type==="stroke"&&message.item){boardItems.push(message.item);renderBoard();}
  if(message.type==="text"&&message.item){boardItems.push(message.item);renderBoard();}
- if(message.type==="file"&&message.item&&typeof message.item.url==="string"&&/^https:\/\//.test(message.item.url)){boardItems.push(message.item);renderBoard();}
+ if(message.type==="file"&&message.item&&typeof message.item.url==="string"&&/^https:\/\//.test(message.item.url)){boardItems.push({...message.item,page_number:1});renderBoard();}
+ if(message.type==="file-page"&&typeof message.path==="string"&&Number.isInteger(message.page_number)){
+  const file=[...boardItems].reverse().find(item=>item.type==="file"&&item.path===message.path);
+  if(file){file.page_number=message.page_number;renderBoard();}
+ }
  if(message.type==="undo"){boardItems.pop();renderBoard();}
  if(message.type==="clear"){boardItems=[];renderBoard();}
 }
@@ -236,10 +317,12 @@ boardCanvas.addEventListener("pointerdown",event=>{
  const point=boardPoint(event);
  if(boardMode==="text"){
   const value=$("boardTextValue").value.trim();if(!value){say("ابتدا متن را در کادر تخته بنویسید.");return;}
-  const item={type:"text",text:value,x:point.x,y:point.y,color:$("boardColor").value,fontSize:Number($("boardFontSize").value)};
+  const activePdf=[...boardItems].reverse().find(entry=>entry.type==="file"&&entry.mime_type==="application/pdf");
+  const item={type:"text",text:value,x:point.x,y:point.y,color:$("boardColor").value,fontSize:Number($("boardFontSize").value),...(activePdf?{page_number:Number(activePdf.page_number)||1}:{})};
   boardItems.push(item);renderBoard();sendBoardMessage({type:"text",item});return;
  }
- boardDrawing=true;boardCurrent={type:"stroke",mode:boardMode,color:$("boardColor").value,size:Number($("boardSize").value),points:[point]};
+ const activePdf=[...boardItems].reverse().find(entry=>entry.type==="file"&&entry.mime_type==="application/pdf");
+ boardDrawing=true;boardCurrent={type:"stroke",mode:boardMode,color:$("boardColor").value,size:Number($("boardSize").value),...(activePdf?{page_number:Number(activePdf.page_number)||1}:{}),points:[point]};
  boardItems.push(boardCurrent);renderBoard();
 });
 boardCanvas.addEventListener("pointermove",event=>{
@@ -271,7 +354,7 @@ async function uploadBoardFile(file){
   const form=new FormData();form.append("file",file);form.append("room_id",String(boardRoomContext.roomId));form.append("schedule_entry_id",String(boardRoomContext.scheduleEntryId));form.append("active_role",activeRole);
   const response=await fetch(SUPABASE_URL+"/functions/v1/classroom-board-files",{method:"POST",headers:{apikey:SUPABASE_KEY,Authorization:"Bearer "+accessToken},body:form});
   const data=await response.json().catch(()=>({}));if(!response.ok||!data.ok||!data.file?.signed_url)throw new Error(data.message||"بارگذاری فایل انجام نشد.");
-  const item={type:"file",name:data.file.name,mime_type:data.file.mime_type,url:data.file.signed_url,path:data.file.path};
+  const item={type:"file",name:data.file.name,mime_type:data.file.mime_type,url:data.file.signed_url,path:data.file.path,page_number:1};
   boardItems.push(item);renderBoard();await sendBoardMessage({type:"file",item});say("فایل روی تخته قرار گرفت و برای شرکت‌کنندگان همین کلاس ارسال شد.");
  }catch(error){say(error.message||"بارگذاری فایل انجام نشد.");}
  finally{button.disabled=false;$("boardFileInput").value="";}
@@ -398,6 +481,7 @@ async function enterRoom(room,scheduleEntryId,adHoc=null){
   $("meetingTitle").textContent=credentials.room?.title||room.title||room.subject||"کلاس آنلاین";
   $("meetingDetail").textContent=adHoc?"جلسه اختصاصی مدیریت · ورود با مجوز مدرسه":[room.class_name,room.teacher].filter(Boolean).join(" · ");
   $("meetingPanel").classList.remove("hidden");$("selector").classList.add("hidden");
+  requestAnimationFrame(resizeBoard);
   $("status").textContent="اتصال امن کلاس برقرار شد · "+(labels[profile?.role]||profile?.role||"شرکت‌کننده");
   $("notice").textContent="به کلاس وارد شدید. میکروفن و دوربین خاموش هستند؛ در صورت نیاز آن‌ها را فعال کنید.";
   $("micToggle").disabled=false;$("cameraToggle").disabled=false;
