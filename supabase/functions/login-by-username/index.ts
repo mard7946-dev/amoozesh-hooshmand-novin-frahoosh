@@ -220,7 +220,7 @@ Deno.serve(async (req: Request) => {
       if (newPassword.length < 10 || newPassword.length > 128 || newPassword === clean(account.data?.username)) return respond({ message: "رمز جدید باید حداقل ۱۰ نویسه داشته باشد و با نام کاربری یکسان نباشد." }, 400);
       const school = await admin.from("schools").select("school_code,status").eq("id", managerSchoolId).maybeSingle();
       if (school.error || !school.data || school.data.status !== "active" || normalizeSchoolCode(school.data.school_code) !== schoolCode) {
-        console.error("manager initial password school validation failed", JSON.stringify({ schoolLookupFailed: Boolean(school.error), schoolFound: Boolean(school.data), schoolActive: school.data?.status === "active", schoolCodeMatches: clean(school.data?.school_code).toUpperCase() === schoolCode }));
+        console.error("manager initial password school validation failed", JSON.stringify({ schoolLookupFailed: Boolean(school.error), schoolFound: Boolean(school.data), schoolActive: school.data?.status === "active", schoolCodeMatches: normalizeSchoolCode(school.data?.school_code) === schoolCode }));
         return respond({ message: "مدرسه انتخاب‌شده معتبر یا فعال نیست؛ کد مدرسه را بررسی کنید." }, 403);
       }
       // Active manager membership is the authorization source. A manager may be
