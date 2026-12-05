@@ -185,7 +185,7 @@ function renderProfileDetail(p){const box=document.getElementById("profileDetail
  actions.append(reset);
  if(p.category==="student"&&!accountId){
   const create=el("button","btn primary","ساخت و اتصال حساب ورود");
-  create.disabled=!/^\\d{10}$/.test(normalizedCode);
+  create.disabled=!/^\d{10}$/.test(normalizedCode);
   create.title=create.disabled?"کد ملی معتبر ۱۰ رقمی برای این پرونده ثبت نشده است.":"فقط برای همین دانش‌آموز حساب ورود ایجاد و به پرونده متصل می‌شود.";
   create.addEventListener("click",async()=>{
    if(create.disabled)return;
