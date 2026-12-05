@@ -216,6 +216,10 @@ Deno.serve(async (req: Request) => {
       .replace(/[۰-۹]/g, d => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)))
       .replace(/[٠-٩]/g, d => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)))
       .replace(/\D/g, "");
+    const normalizeNationalCode = (value: unknown) => {
+      const digits = normalizeDigits(value);
+      return digits.length === 9 ? "0" + digits : digits;
+    };
     const normalizePersonName = (value: unknown) => clean(value).normalize("NFKC")
       .replace(/[\s\u200c\u200f\u202a-\u202e]/g, "")
       .replace(/ي/g, "ی").replace(/ك/g, "ک").toLowerCase();
@@ -235,7 +239,11 @@ Deno.serve(async (req: Request) => {
       }
       return index;
     };
-    const accountByNationalCode = uniqueIndex(accounts, (a: any) => normalizeDigits(a.national_code));
+    // Match the exact school-scoped account by normalized national code.
+    // A 9-digit stored value is equivalent only after restoring its leading zero.
+    const accountByNationalCode = uniqueIndex(accounts, (a: any) =>
+      normalizeNationalCode(a.national_code || a.username)
+    );
     const teacherAccounts = accounts.filter((a: any) => clean(a.role).toLowerCase() === "teacher");
     const accountByPhone = uniqueIndex(teacherAccounts, (a: any) => normalizePhone(a.phone));
     const assignmentsByTeacher = new Map<number, any[]>();
@@ -247,7 +255,7 @@ Deno.serve(async (req: Request) => {
       assignmentsByTeacher.set(teacherId, current);
     }
     const profile = (row: any, category: string) => {
-      const nationalCode = normalizeDigits(row.national_code);
+      const nationalCode = normalizeNationalCode(row.national_code);
       let account: any = nationalCode ? accountByNationalCode.get(nationalCode) : null;
       if (account === null) account = null; // Duplicate identifiers are intentionally treated as ambiguous.
       if (!account && category === "teacher" && !nationalCode) {
@@ -714,6 +722,10 @@ Deno.serve(async (req: Request) => {
     const digits = (value: unknown) => clean(value)
       .replace(/[۰-۹]/g, d => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)))
       .replace(/[٠-٩]/g, d => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)));
+    const normalizedNationalCode = (value: unknown) => {
+      const code = digits(value).replace(/\D/g, "");
+      return code.length === 9 ? "0" + code : code;
+    };
     let temporaryPassword = "";
     if (role === "teacher") {
       let phone = digits(target.phone).replace(/\D/g, "");
@@ -723,7 +735,7 @@ Deno.serve(async (req: Request) => {
       }
       temporaryPassword = phone;
     } else {
-      const nationalCode = digits(target.national_code);
+      const nationalCode = normalizedNationalCode(target.national_code || target.username);
       if (!/^\d{10}$/.test(nationalCode)) {
         return reply({ message: "کد ملی ثبت‌شده برای این حساب معتبر نیست؛ برای جلوگیری از بازنشانی حساب اشتباه، تغییری انجام نشد." }, 409);
       }
@@ -731,8 +743,9 @@ Deno.serve(async (req: Request) => {
         return reply({ message: "نام کاربری و کد ملی ولی یکسان نیست؛ بازنشانی خودکار انجام نشد." }, 409);
       }
       if (role === "student") {
+        const possibleStoredCodes = [...new Set([nationalCode, nationalCode.slice(1)])];
         const { data: matchingProfiles, error: profileError } = await admin.from("students")
-          .select("id").eq("tenant_school_id", schoolId).eq("national_code", nationalCode).limit(2);
+          .select("id").eq("tenant_school_id", schoolId).in("national_code", possibleStoredCodes).limit(2);
         if (profileError) {
           console.error("admin individual account profile lookup failed", profileError.code);
           return reply({ message: "پرونده دانش‌آموز برای تأیید هویت دریافت نشد." }, 500);

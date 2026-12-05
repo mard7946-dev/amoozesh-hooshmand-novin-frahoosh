@@ -49,7 +49,9 @@ assert.ok(usernameLogin.includes('accountRole === "teacher" && requestedRole ===
 assert.ok(!usernameLogin.includes("کد ملی حساب دبیر معتبر نیست"), "Teacher first-login password change must not fail solely because an older teacher account lacks a national code");
 assert.ok(usernameLogin.includes('newPassword === clean(account.data?.username)'), "Teacher first-login password change must still reject reusing the account username");
 assert.ok(usernameLogin.includes('.eq("role", "teacher").eq("is_active", true)'), "Teacher first-login password change must still require an active teacher membership");
-assert.ok(managerUsers.includes("const accountByNationalCode = uniqueIndex(accounts, (a: any) => normalizeDigits(a.national_code))"), "Profile mapping must index only non-empty normalized national codes");
+assert.ok(managerUsers.includes("const accountByNationalCode = uniqueIndex(accounts, (a: any) =>") && managerUsers.includes("normalizeNationalCode(a.national_code || a.username)"), "Profile mapping must use normalized national codes and the account username fallback");
+assert.ok(managerUsers.includes('return digits.length === 9 ? "0" + digits : digits;'), "Profile mapping must restore a missing leading zero for 9-digit national codes");
+assert.ok(managerUsers.includes('.in("national_code", possibleStoredCodes)'), "Individual student reset must validate both 10-digit and legacy 9-digit stored profile codes");
 assert.ok(managerUsers.includes('if (!account && category === "teacher" && !nationalCode)'), "Teacher profile fallback matching must run only when the national code is missing");
 assert.ok(managerUsers.includes("matchedPhoneKeys.length === 1 && phoneMatches.length === 1"), "Teacher profile phone fallback must require a unique account match");
 assert.ok(managerUsers.includes("nameMatches.length === 1 && matchingTeacherCount === 1"), "Teacher profile name fallback must reject ambiguous surname matches");
