@@ -239,11 +239,33 @@ Deno.serve(async (req: Request) => {
       }
       return index;
     };
-    // Match the exact school-scoped account by normalized national code.
-    // A 9-digit stored value is equivalent only after restoring its leading zero.
-    const accountByNationalCode = uniqueIndex(accounts, (a: any) =>
-      normalizeNationalCode(a.national_code || a.username)
-    );
+    // Match accounts using either stored national_code or username. Both identifiers
+    // are normalized independently because older student accounts may have one field
+    // empty or out of sync. Keep only a single unambiguous account for the same role
+    // inside this school; never attach a profile to a different role or duplicate.
+    const accountsByIdentifier = new Map<string, any[]>();
+    for (const account of accounts) {
+      const role = clean(account.role).toLowerCase();
+      if (!["student", "teacher"].includes(role)) continue;
+      const identifiers = new Set([
+        normalizeNationalCode(account.national_code),
+        normalizeNationalCode(account.username),
+      ].filter(Boolean));
+      for (const identifier of identifiers) {
+        const matches = accountsByIdentifier.get(identifier) ?? [];
+        matches.push(account);
+        accountsByIdentifier.set(identifier, matches);
+      }
+    }
+    const accountForProfile = (nationalCode: string, category: string) => {
+      if (!nationalCode || !["student", "teacher"].includes(category)) return null;
+      const matches = accountsByIdentifier.get(nationalCode) ?? [];
+      const roleMatches = matches.filter((account: any) => clean(account.role).toLowerCase() === category);
+      const unique = [...new Map(roleMatches.map((account: any) => [
+        clean(account.auth_user_id) || clean(account.username), account,
+      ])).values()];
+      return unique.length === 1 && clean(unique[0].auth_user_id) ? unique[0] : null;
+    };
     const teacherAccounts = accounts.filter((a: any) => clean(a.role).toLowerCase() === "teacher");
     const accountByPhone = uniqueIndex(teacherAccounts, (a: any) => normalizePhone(a.phone));
     const assignmentsByTeacher = new Map<number, any[]>();
@@ -256,8 +278,7 @@ Deno.serve(async (req: Request) => {
     }
     const profile = (row: any, category: string) => {
       const nationalCode = normalizeNationalCode(row.national_code);
-      let account: any = nationalCode ? accountByNationalCode.get(nationalCode) : null;
-      if (account === null) account = null; // Duplicate identifiers are intentionally treated as ambiguous.
+      let account: any = accountForProfile(nationalCode, category);
       if (!account && category === "teacher" && !nationalCode) {
         const phoneKeys = [...new Set([normalizePhone(row.phone), normalizePhone(row.mobile)].filter(Boolean))];
         const matchedPhoneKeys = phoneKeys.filter(key => accountByPhone.has(key));
