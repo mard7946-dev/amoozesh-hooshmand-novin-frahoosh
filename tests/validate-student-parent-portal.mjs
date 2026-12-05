@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 
 const classroom = readFileSync("supabase/functions/classroom-management/index.ts", "utf8");
 const parentApi = readFileSync("supabase/functions/parent-management/index.ts", "utf8");
+const loginApi = readFileSync("supabase/functions/login-by-username/index.ts", "utf8");
 const studentPage = readFileSync("student-module.html", "utf8");
 const parentPage = readFileSync("parent-management.html", "utf8");
 
@@ -18,6 +19,8 @@ for (const [name, html] of [["student", studentPage], ["parent", parentPage]]) {
 }
 
 assert.ok(classroom.includes("membershipRoles.has(norm(value))"), "student access requires active school membership");
+assert.ok(loginApi.includes('const parentSchoolCode = normalizeSchoolCode(body?.school_code);'), "parent initial password change normalizes school code like initial login");
+assert.ok(loginApi.includes('clean(school.data.school_code).toUpperCase() !== parentSchoolCode'), "parent initial password validates the normalized school code against the account school");
 const studentSummary = classroom.slice(
   classroom.indexOf('if (action === "student_academic_summary") {'),
   classroom.indexOf('if (action === "discipline_review") {')

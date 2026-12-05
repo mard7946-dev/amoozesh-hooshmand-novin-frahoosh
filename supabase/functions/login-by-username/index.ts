@@ -330,7 +330,7 @@ Deno.serve(async (req: Request) => {
     if (newPassword.length < 10 || newPassword.length > 128 || newPassword === nationalCode) {
       return respond({ message: "رمز جدید باید حداقل ۱۰ نویسه داشته باشد و با کد ملی یکسان نباشد." }, 400);
     }
-    const parentSchoolCode = clean(body?.school_code).toUpperCase();
+    const parentSchoolCode = normalizeSchoolCode(body?.school_code);
     if (!/^[A-Z0-9-]{3,40}$/.test(parentSchoolCode)) {
       return respond({ message: "کد مدرسه معتبر نیست." }, 400);
     }
