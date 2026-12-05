@@ -73,3 +73,11 @@ assert.match(livekitHelper, /canPublishSources/);
 assert.match(livekitHelper, /max_participants:\s*1000/);
 
 console.log("LiveKit classroom migration checks passed.");
+
+const boardFilesFunction = readFileSync("supabase/functions/classroom-board-files/index.ts", "utf8");
+const boardFilesMigration = readFileSync("supabase/migrations/20261205060000_classroom_board_file_storage.sql", "utf8");
+assert.match(boardFilesFunction, /classroom-authorize/);
+assert.match(boardFilesFunction, /role !== "teacher"/, "Only authorized teaching staff may upload board files");
+assert.match(boardFilesFunction, /createSignedUrl/);
+assert.match(boardFilesFunction, /MAX_FILE_SIZE = 5 \* 1024 \* 1024/);
+assert.match(boardFilesMigration, /'classroom-board-files',[\s\S]*false/);
