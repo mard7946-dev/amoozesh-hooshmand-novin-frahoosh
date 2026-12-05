@@ -554,6 +554,7 @@ Deno.serve(async (req: Request) => {
     // A previous attempt may have created the Auth user but failed before
     // account_settings was linked. Recover only an exact email + metadata match.
     let authUserId = "";
+    let createdAuthUser = false;
     const { data: authPage, error: authListError } = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });
     if (authListError) {
       console.error("admin ensure student account auth lookup failed", authListError.code ?? "unknown");
@@ -598,6 +599,7 @@ Deno.serve(async (req: Request) => {
         return reply({ message: "ساخت حساب ورود دانش‌آموز انجام نشد؛ پرونده ثبت شده و حساب ورود ساخته نشد." }, 409);
       }
       authUserId = authCreated.user.id;
+      createdAuthUser = true;
     }
     const write = existing
       ? await admin.from("account_settings").update({
@@ -609,7 +611,7 @@ Deno.serve(async (req: Request) => {
           display_name: displayName, tenant_school_id: schoolId, preferences: "{}"
         });
     if (write.error) {
-      await admin.auth.admin.deleteUser(authUserId);
+      if (createdAuthUser) await admin.auth.admin.deleteUser(authUserId);
       console.error("admin ensure student account profile failed", write.error.code);
       return reply({ message: "پرونده ثبت شده، اما ذخیره حساب ورود دانش‌آموز ناموفق بود." }, 500);
     }
