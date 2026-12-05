@@ -551,16 +551,54 @@ Deno.serve(async (req: Request) => {
     const student = profiles[0] as any;
     const email = clean(existing?.email) || code + "@student.frahoosh.invalid";
     const displayName = [clean(student.first_name), clean(student.last_name)].filter(Boolean).join(" ");
-    const { data: authCreated, error: authError } = await admin.auth.admin.createUser({
-      email, password: code, email_confirm: true,
-      user_metadata: { username: code, display_name: displayName, role: "student", tenant_school_id: schoolId },
-      app_metadata: { must_change_password: true, password_reset_at: new Date().toISOString() }
-    });
-    if (authError || !authCreated.user) {
-      console.error("admin ensure student account failed", authError?.code ?? "missing user");
-      return reply({ message: "ساخت حساب ورود دانش‌آموز انجام نشد؛ پرونده ثبت شده و حساب ورود ساخته نشد." }, 409);
+    // A previous attempt may have created the Auth user but failed before
+    // account_settings was linked. Recover only an exact email + metadata match.
+    let authUserId = "";
+    const { data: authPage, error: authListError } = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });
+    if (authListError) {
+      console.error("admin ensure student account auth lookup failed", authListError.code ?? "unknown");
+      return reply({ message: "بررسی حساب ورود قبلی انجام نشد؛ هیچ تغییری اعمال نشد." }, 500);
     }
-    const authUserId = authCreated.user.id;
+    const matchingAuthUsers = (authPage.users ?? []).filter((user: any) =>
+      clean(user.email).toLowerCase() === email.toLowerCase()
+    );
+    if (matchingAuthUsers.length > 1) {
+      return reply({ message: "چند حساب احراز هویت با ایمیل این دانش‌آموز پیدا شد؛ بررسی مدیر لازم است." }, 409);
+    }
+    if (matchingAuthUsers.length === 1) {
+      const recovered = matchingAuthUsers[0] as any;
+      const metadata = recovered.user_metadata ?? {};
+      if (clean(metadata.username) !== code || clean(metadata.role).toLowerCase() !== "student" ||
+          clean(metadata.tenant_school_id) !== schoolId) {
+        return reply({ message: "حسابی با این ایمیل وجود دارد اما هویت یا مدرسه آن با این دانش‌آموز تطبیق ندارد؛ تغییری انجام نشد." }, 409);
+      }
+      const { data: linkedAccounts, error: linkedError } = await admin.from("account_settings")
+        .select("auth_user_id,role,tenant_school_id").eq("auth_user_id", recovered.id).limit(2);
+      if (linkedError) return reply({ message: "بررسی اتصال حساب قبلی انجام نشد." }, 500);
+      if ((linkedAccounts ?? []).length) {
+        return reply({ message: "این حساب ورود قبلاً به یک پرونده متصل شده است؛ بررسی مدیر لازم است." }, 409);
+      }
+      const { data: memberships, error: membershipError } = await admin.from("school_memberships")
+        .select("school_id,role").eq("auth_user_id", recovered.id).limit(20);
+      if (membershipError) return reply({ message: "بررسی عضویت حساب قبلی انجام نشد." }, 500);
+      if ((memberships ?? []).some((membership: any) =>
+        clean(membership.school_id) !== schoolId || clean(membership.role).toLowerCase() !== "student"
+      )) {
+        return reply({ message: "حساب قبلی به مدرسه یا نقش دیگری تعلق دارد؛ تغییری انجام نشد." }, 409);
+      }
+      authUserId = recovered.id;
+    } else {
+      const { data: authCreated, error: authError } = await admin.auth.admin.createUser({
+        email, password: code, email_confirm: true,
+        user_metadata: { username: code, display_name: displayName, role: "student", tenant_school_id: schoolId },
+        app_metadata: { must_change_password: true, password_reset_at: new Date().toISOString() }
+      });
+      if (authError || !authCreated.user) {
+        console.error("admin ensure student account failed", authError?.code ?? "missing user");
+        return reply({ message: "ساخت حساب ورود دانش‌آموز انجام نشد؛ پرونده ثبت شده و حساب ورود ساخته نشد." }, 409);
+      }
+      authUserId = authCreated.user.id;
+    }
     const write = existing
       ? await admin.from("account_settings").update({
           username: code, national_code: code, email, auth_user_id: authUserId, role: "student",
