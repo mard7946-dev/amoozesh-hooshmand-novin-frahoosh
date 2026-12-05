@@ -166,7 +166,7 @@ function getGuestSessionId(){
 const guestSessionId=guestToken?getGuestSessionId():"";
 const boardCanvas=$("whiteboard"),boardCtx=boardCanvas.getContext("2d");
 const boardDocumentCanvas=$("boardDocumentCanvas"),boardDocumentCtx=boardDocumentCanvas.getContext("2d");
-let boardPdfDocument=null,boardPdfRenderTask=null,boardFileLoadToken=0;
+let boardPdfDocument=null,boardPdfRenderTask=null,boardFileLoadToken=0,boardLoadedImage=null;
 if(window.pdfjsLib)pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
 function resizeBoard(){
  const width=Math.max(280,boardCanvas.clientWidth||640),height=Math.max(260,Math.round($("boardStage").clientHeight||480));
@@ -197,7 +197,7 @@ function renderBoard(){
  const fileKey=latestFile?(latestFile.path||latestFile.url):"";
  if($("boardStage").dataset.fileKey!==fileKey){
   $("boardStage").dataset.fileKey=fileKey;$("boardStage").dataset.page="";
-  boardPdfDocument=null;boardFileLoadToken++;
+  boardPdfDocument=null;boardLoadedImage=null;boardFileLoadToken++;
   if(boardPdfRenderTask){try{boardPdfRenderTask.cancel();}catch(_){}boardPdfRenderTask=null;}
   boardDocumentCtx.clearRect(0,0,boardDocumentCanvas.width,boardDocumentCanvas.height);
   if(latestFile)loadBoardDocument(latestFile,boardFileLoadToken);
@@ -223,11 +223,17 @@ async function loadBoardDocument(item,token){
    renderBoard();renderBoardFilePage(item,item.page_number);
   }else{
    const image=new Image();image.crossOrigin="anonymous";
-   image.onload=()=>{if(token!==boardFileLoadToken)return;drawBoardImage(image);};
+   image.onload=()=>{if(token!==boardFileLoadToken)return;boardLoadedImage=image;drawBoardImage(image);};
    image.onerror=()=>{if(token===boardFileLoadToken)say("نمایش تصویر روی تخته انجام نشد.");};
    image.src=item.url;
   }
  }catch(error){if(token===boardFileLoadToken)say(error.message||"بازکردن فایل روی تخته انجام نشد.");}
+}
+function renderBoardFile(){
+ const item=[...boardItems].reverse().find(entry=>entry.type==="file");
+ if(!item)return;
+ if(item.mime_type==="application/pdf"&&boardPdfDocument)renderBoardFilePage(item,Math.max(1,Number(item.page_number)||1));
+ else if(boardLoadedImage)drawBoardImage(boardLoadedImage);
 }
 function drawBoardImage(image){
  const scale=Math.min(boardDocumentCanvas.width/image.naturalWidth,boardDocumentCanvas.height/image.naturalHeight);
