@@ -15,7 +15,7 @@ assert.match(html, /id="boardUploadFile"/, "Authorized teachers must be able to 
 assert.match(html, /id="boardFileInput" type="file" accept="image\/jpeg,image\/png,image\/webp,application\/pdf"/);
 assert.match(html, /classroom-board-files/, "Board files must be uploaded through the authenticated storage function");
 assert.match(html, /message.type==="file"/, "Other participants must receive shared board files");
-assert.match(html, /file\.type==="application\\/pdf"\?30\*1024\*1024:5\*1024\*1024/, "PDF uploads must allow 30 MB while images remain limited to 5 MB");
+assert.ok(html.includes('file.type==="application/pdf"?30*1024*1024:5*1024*1024'), "PDF uploads must allow 30 MB while images remain limited to 5 MB");
 assert.match(html, /پایان کلاس و حذف فایل‌ها/, "Teachers must explicitly end the class and remove its shared files");
 assert.match(html, /action:"cleanup"/, "Ending a class must invoke server-side file cleanup");
 assert.match(html, /DataReceived/, "Participants must receive live whiteboard updates");
