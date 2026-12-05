@@ -9,3 +9,6 @@ verify_jwt = false
 
 [functions.report-cards]
 verify_jwt = false
+
+[functions.classroom-board-files]
+verify_jwt = true
