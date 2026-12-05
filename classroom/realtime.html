@@ -264,7 +264,8 @@ async function uploadBoardFile(file){
  if(!boardCanEdit||!liveRoom||!boardRoomContext){say("ابتدا وارد کلاس مجاز شوید.");return;}
  const allowed=["image/jpeg","image/png","image/webp","application/pdf"];
  if(!allowed.includes(file.type)){say("فقط عکس JPG، PNG، WebP یا فایل PDF قابل بارگذاری است.");return;}
- if(file.size>5*1024*1024){say("حجم فایل نباید بیشتر از ۵ مگابایت باشد.");return;}
+ const maxSize=file.type==="application/pdf"?30*1024*1024:5*1024*1024;
+ if(file.size>maxSize){say(file.type==="application/pdf"?"حجم فایل PDF نباید بیشتر از ۳۰ مگابایت باشد.":"حجم عکس نباید بیشتر از ۵ مگابایت باشد.");return;}
  const button=$("boardUploadFile");button.disabled=true;say("در حال بارگذاری فایل آموزشی برای اشتراک با کلاس…");
  try{
   const form=new FormData();form.append("file",file);form.append("room_id",String(boardRoomContext.roomId));form.append("schedule_entry_id",String(boardRoomContext.scheduleEntryId));form.append("active_role",activeRole);
@@ -393,6 +394,7 @@ async function enterRoom(room,scheduleEntryId,adHoc=null){
   profile=credentials.profile||profile;
   boardRoomContext={roomId:Number(room.id)||0,scheduleEntryId:Number(scheduleEntryId)||0};
   setBoardEditor(Boolean(credentials.can_share_screen));
+  $("leave").textContent=credentials.can_share_screen?"پایان کلاس و حذف فایل‌ها":"خروج از کلاس";
   $("meetingTitle").textContent=credentials.room?.title||room.title||room.subject||"کلاس آنلاین";
   $("meetingDetail").textContent=adHoc?"جلسه اختصاصی مدیریت · ورود با مجوز مدرسه":[room.class_name,room.teacher].filter(Boolean).join(" · ");
   $("meetingPanel").classList.remove("hidden");$("selector").classList.add("hidden");
@@ -424,6 +426,17 @@ $("screenToggle").addEventListener("click",async()=>{
  catch(error){screenOn=false;say("اشتراک‌گذاری صفحه در این مرورگر یا دستگاه در دسترس نیست.");}
 });
 async function leaveRoom(){
+ if(boardCanEdit&&liveRoom&&boardRoomContext){
+  if(!confirm("با پایان کلاس، تمام عکس‌ها و PDFهای بارگذاری‌شده در این اتاق برای همیشه حذف می‌شوند. ادامه می‌دهید؟"))return;
+  const button=$("leave");button.disabled=true;say("در حال حذف فایل‌های کلاس…");
+  try{
+   const response=await fetch(SUPABASE_URL+"/functions/v1/classroom-board-files",{method:"POST",headers:{apikey:SUPABASE_KEY,Authorization:"Bearer "+accessToken,"Content-Type":"application/json"},body:JSON.stringify({action:"cleanup",room_id:boardRoomContext.roomId,schedule_entry_id:boardRoomContext.scheduleEntryId,active_role:activeRole})});
+   const data=await response.json().catch(()=>({}));
+   if(!response.ok||!data.ok)throw new Error(data.message||"حذف فایل‌های کلاس انجام نشد.");
+   await sendBoardMessage({type:"clear"});boardItems=[];renderBoard();
+  }catch(error){button.disabled=false;say(error.message||"فایل‌ها حذف نشدند؛ تا انجام حذف در کلاس بمانید و دوباره تلاش کنید.");return;}
+  button.disabled=false;
+ }
  if(liveRoom){try{await liveRoom.disconnect();}catch(_){}liveRoom=null;}
  $("audioStart").classList.add("hidden");
  $("roomList").querySelectorAll("button").forEach(button=>button.disabled=false);
@@ -432,7 +445,7 @@ async function leaveRoom(){
  boardRoomContext=null;boardItems=[];renderBoard();
  $("micToggle").textContent="فعال‌کردن میکروفن";$("cameraToggle").textContent="فعال‌کردن دوربین";$("screenToggle").textContent="اشتراک‌گذاری صفحه";
  $("micToggle").classList.remove("active");$("cameraToggle").classList.remove("active");$("screenToggle").classList.remove("active");
- $("meetingPanel").classList.add("hidden");$("selector").classList.remove("hidden");
+ $("meetingPanel").classList.add("hidden");$("selector").classList.remove("hidden");$("leave").textContent="خروج از کلاس";
  say("از کلاس خارج شدید.");
 }
 $("leave").addEventListener("click",leaveRoom);
