@@ -555,14 +555,18 @@ Deno.serve(async (req: Request) => {
     // account_settings was linked. Recover only an exact email + metadata match.
     let authUserId = "";
     let createdAuthUser = false;
-    const { data: authPage, error: authListError } = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });
-    if (authListError) {
-      console.error("admin ensure student account auth lookup failed", authListError.code ?? "unknown");
-      return reply({ message: "بررسی حساب ورود قبلی انجام نشد؛ هیچ تغییری اعمال نشد." }, 500);
+    const matchingAuthUsers: any[] = [];
+    for (let page = 1; page <= 100; page++) {
+      const { data: authPage, error: authListError } = await admin.auth.admin.listUsers({ page, perPage: 1000 });
+      if (authListError) {
+        console.error("admin ensure student account auth lookup failed", authListError.code ?? "unknown");
+        return reply({ message: "بررسی حساب ورود قبلی انجام نشد؛ هیچ تغییری اعمال نشد." }, 500);
+      }
+      matchingAuthUsers.push(...(authPage.users ?? []).filter((user: any) =>
+        clean(user.email).toLowerCase() === email.toLowerCase()
+      ));
+      if (matchingAuthUsers.length || (authPage.users ?? []).length < 1000) break;
     }
-    const matchingAuthUsers = (authPage.users ?? []).filter((user: any) =>
-      clean(user.email).toLowerCase() === email.toLowerCase()
-    );
     if (matchingAuthUsers.length > 1) {
       return reply({ message: "چند حساب احراز هویت با ایمیل این دانش‌آموز پیدا شد؛ بررسی مدیر لازم است." }, 409);
     }
