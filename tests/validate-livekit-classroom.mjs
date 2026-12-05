@@ -81,5 +81,9 @@ const boardFilesMigration = readFileSync("supabase/migrations/20261205060000_cla
 assert.match(boardFilesFunction, /classroom-authorize/);
 assert.match(boardFilesFunction, /role !== "teacher"/, "Only authorized teaching staff may upload board files");
 assert.match(boardFilesFunction, /createSignedUrl/);
-assert.match(boardFilesFunction, /MAX_FILE_SIZE = 5 \* 1024 \* 1024/);
+assert.match(boardFilesFunction, /MAX_PDF_SIZE = 30 \\* 1024 \\* 1024/);
+assert.match(boardFilesFunction, /MAX_IMAGE_SIZE = 5 \\* 1024 \\* 1024/);
+assert.match(boardFilesFunction, /action === "cleanup"/);
+assert.match(boardFilesFunction, /storage\\.from\\(BUCKET\\)\\.remove\\(paths\\)/);
+assert.match(boardFilesMigration, /31457280/);
 assert.match(boardFilesMigration, /'classroom-board-files',[\s\S]*false/);
