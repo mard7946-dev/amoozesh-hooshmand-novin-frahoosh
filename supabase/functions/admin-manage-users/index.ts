@@ -250,7 +250,7 @@ Deno.serve(async (req: Request) => {
       const identifiers = [...new Set([
         normalizeNationalCode(account.national_code),
         normalizeNationalCode(account.username),
-      ].filter((value: string) => /^\\d{10}$/.test(value)))];
+      ].filter((value: string) => /^\d{10}$/.test(value)))];
       for (const identifier of identifiers) {
         const key = accountRole + ":" + identifier;
         accountByRoleAndIdentifier.set(key,
