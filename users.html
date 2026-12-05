@@ -108,7 +108,7 @@ function normalizeRecoverySearch(value){
  return String(value||"").normalize("NFKC").replace(/[يى]/g,"ی").replace(/ك/g,"ک").replace(/[۰-۹]/g,x=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(x))).replace(/[٠-٩]/g,x=>String("٠١٢٣٤٥٦٧٨٩".indexOf(x))).toLocaleLowerCase("fa").trim();
 }
 function normalizeRecoveryNationalCode(value){
- const digits=normalizeRecoverySearch(value).replace(/\\D/g,"");
+ const digits=normalizeRecoverySearch(value).replace(/\D/g,"");
  return digits.length===9?"0"+digits:digits;
 }
 function fillRecoveryPicker(selectId, searchId, targetRole){
