@@ -67,7 +67,7 @@ Deno.serve(async (req: Request) => {
       console.error("classroom board upload failed", uploadError.message);
       return reply({ message: "ذخیره فایل آموزشی انجام نشد." }, 500);
     }
-    const { data: signed, error: signError } = await admin.storage.from(BUCKET).createSignedUrl(path, 60 * 60 * 24 * 7);
+    const { data: signed, error: signError } = await admin.storage.from(BUCKET).createSignedUrl(path, 60 * 60 * 12);
     if (signError || !signed?.signedUrl) {
       await admin.storage.from(BUCKET).remove([path]);
       console.error("classroom board signed URL failed", signError?.message);
