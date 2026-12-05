@@ -180,13 +180,16 @@ function renderBoard(){
  }
  boardCtx.globalCompositeOperation="source-over";
  const viewer=$("boardFileViewer"),latestFile=[...boardItems].reverse().find(item=>item.type==="file");
- viewer.replaceChildren();viewer.classList.toggle("hidden",!latestFile);
- if(latestFile){
-  const preview=latestFile.mime_type==="application/pdf"?document.createElement("iframe"):document.createElement("img");
-  preview.src=latestFile.url;preview.title=latestFile.name||"فایل آموزشی";
-  if(preview.tagName==="IMG")preview.alt=latestFile.name||"تصویر آموزشی";
-  viewer.append(preview);
-  const caption=document.createElement("div");caption.className="board-file-name";caption.textContent=latestFile.name||"فایل آموزشی";viewer.append(caption);
+ const fileKey=latestFile?(latestFile.path||latestFile.url):"";
+ if(viewer.dataset.fileKey!==fileKey){
+  viewer.replaceChildren();viewer.dataset.fileKey=fileKey;viewer.classList.toggle("hidden",!latestFile);
+  if(latestFile){
+   const preview=latestFile.mime_type==="application/pdf"?document.createElement("iframe"):document.createElement("img");
+   preview.src=latestFile.url;preview.title=latestFile.name||"فایل آموزشی";
+   if(preview.tagName==="IMG")preview.alt=latestFile.name||"تصویر آموزشی";
+   viewer.append(preview);
+   const caption=document.createElement("div");caption.className="board-file-name";caption.textContent=latestFile.name||"فایل آموزشی";viewer.append(caption);
+  }
  }
 }
 function boardPoint(event){
