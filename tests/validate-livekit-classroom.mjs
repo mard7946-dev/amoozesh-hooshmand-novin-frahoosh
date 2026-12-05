@@ -15,7 +15,13 @@ assert.match(html, /id="boardUploadFile"/, "Authorized teachers must be able to 
 assert.match(html, /id="boardFileInput" type="file" accept="image\/jpeg,image\/png,image\/webp,application\/pdf"/);
 assert.match(html, /classroom-board-files/, "Board files must be uploaded through the authenticated storage function");
 assert.match(html, /message.type==="file"/, "Other participants must receive shared board files");
-assert.match(html, /file.size>5\*1024\*1024/, "Board uploads must enforce a 5 MB size limit");
+assert.match(html, /file.type==="application\\/pdf"\?30\*1024\*1024:5\*1024\*1024/, "PDF uploads must allow 30 MB while images remain limited to 5 MB");
+assert.match(html, /پایان کلاس و حذف فایل‌ها/, "Teachers must explicitly end the class and remove its shared files");
+assert.match(html, /action:"cleanup"/, "Ending a class must invoke server-side file cleanup");
+assert.match(fn, /MAX_PDF_SIZE = 30 \* 1024 \* 1024/);
+assert.match(fn, /action === "cleanup"/);
+assert.match(fn, /storage\.from\(BUCKET\)\.remove\(paths\)/);
+assert.match(migration, /31457280/);
 assert.match(html, /DataReceived/, "Participants must receive live whiteboard updates");
 assert.match(html, /publishData/, "Authorized hosts must publish whiteboard updates");
 assert.match(html, /id="audioStart"/, "The room must offer a user-gesture audio playback fallback");
