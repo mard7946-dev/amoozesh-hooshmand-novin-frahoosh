@@ -43,6 +43,10 @@ main{max-width:1200px;margin:0 auto;padding:22px 14px;display:grid;gap:12px}
 .whiteboard-tools input[type=text]{width:150px;margin:0;padding:8px}
 #whiteboard{display:block;width:100%;height:min(58vh,480px);min-height:260px;background:#fff;border:1px solid #aeb8c4;border-radius:8px;touch-action:none;cursor:crosshair}
 .whiteboard-note{font-size:12px;color:#58677a;margin:7px 2px 0}
+#boardFileViewer{margin:8px 0;padding:8px;background:#fff;border:1px solid #aeb8c4;border-radius:8px;color:#172536;text-align:center}
+#boardFileViewer img{display:block;max-width:100%;max-height:460px;margin:auto;object-fit:contain}
+#boardFileViewer iframe{display:block;width:100%;height:460px;border:0;background:#fff}
+#boardFileViewer .board-file-name{font-size:12px;color:#58677a;margin-top:6px;overflow-wrap:anywhere}
 .toolbar{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:12px}
 .toolbar button.active{background:#17463f;border-color:var(--accent)}
 .toolbar button.leave{background:#54232b;border-color:#a94b58}
@@ -104,8 +108,11 @@ main{max-width:1200px;margin:0 auto;padding:22px 14px;display:grid;gap:12px}
     <label>اندازه متن <input id="boardFontSize" type="range" min="12" max="36" value="20" aria-label="اندازه متن"></label>
     <input id="boardTextValue" type="text" maxlength="120" placeholder="متن برای درج روی تخته" aria-label="متن تخته">
     <button type="button" id="boardUndo">بازگردانی</button>
+    <button type="button" id="boardUploadFile">افزودن عکس یا PDF</button>
+    <input id="boardFileInput" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" hidden>
     <button type="button" id="boardClear">پاک‌کردن تخته</button>
    </div>
+   <div id="boardFileViewer" class="hidden" aria-live="polite"></div>
    <canvas id="whiteboard" aria-label="تخته سفید کلاس"></canvas>
    <div class="whiteboard-note" id="boardNote">ابزارهای تخته برای دبیر و مدیر فعال است؛ سایر شرکت‌کنندگان نوشته‌ها را به‌صورت زنده می‌بینند.</div>
   </section>
@@ -132,7 +139,7 @@ const $=id=>document.getElementById(id);
 let profile=null,liveRoom=null,micOn=false,cameraOn=false,screenOn=false;
 const participantTiles=new Map();
 const BOARD_TOPIC="frahoosh-whiteboard-v1";
-let boardItems=[],boardCanEdit=false,boardMode="pen",boardDrawing=false,boardCurrent=null,boardSnapshotParts=new Map();
+let boardItems=[],boardCanEdit=false,boardMode="pen",boardDrawing=false,boardCurrent=null,boardSnapshotParts=new Map(),boardRoomContext=null;
 const guestSessionStorageKey=guestToken?"frahoosh_guest_session_"+guestToken.slice(0,16):"";
 function getGuestSessionId(){
  if(!guestSessionStorageKey)return "";
@@ -156,6 +163,7 @@ function renderBoard(){
  if(!boardCtx)return;
  boardCtx.clearRect(0,0,boardCanvas.width,boardCanvas.height);
  for(const item of boardItems){
+  if(item.type==="file")continue;
   if(item.type==="text"){
    boardCtx.globalCompositeOperation="source-over";boardCtx.fillStyle=item.color;
    boardCtx.font=`${item.fontSize||20}px Tahoma, sans-serif`;boardCtx.textAlign="right";
@@ -171,6 +179,15 @@ function renderBoard(){
   boardCtx.stroke();
  }
  boardCtx.globalCompositeOperation="source-over";
+ const viewer=$("boardFileViewer"),latestFile=[...boardItems].reverse().find(item=>item.type==="file");
+ viewer.replaceChildren();viewer.classList.toggle("hidden",!latestFile);
+ if(latestFile){
+  const preview=latestFile.mime_type==="application/pdf"?document.createElement("iframe"):document.createElement("img");
+  preview.src=latestFile.url;preview.title=latestFile.name||"فایل آموزشی";
+  if(preview.tagName==="IMG")preview.alt=latestFile.name||"تصویر آموزشی";
+  viewer.append(preview);
+  const caption=document.createElement("div");caption.className="board-file-name";caption.textContent=latestFile.name||"فایل آموزشی";viewer.append(caption);
+ }
 }
 function boardPoint(event){
  const rect=boardCanvas.getBoundingClientRect();
@@ -206,6 +223,7 @@ function receiveBoardMessage(message){
  if(message.type==="snapshot-part"&&typeof message.snapshotId==="string"&&Array.isArray(message.items)){const part=boardSnapshotParts.get(message.snapshotId)||{total:message.total,parts:[]};part.parts[message.index]=message.items;boardSnapshotParts.set(message.snapshotId,part);if(part.parts.filter(Boolean).length===part.total){boardItems=part.parts.flat();boardSnapshotParts.delete(message.snapshotId);renderBoard();}}
  if(message.type==="stroke"&&message.item){boardItems.push(message.item);renderBoard();}
  if(message.type==="text"&&message.item){boardItems.push(message.item);renderBoard();}
+ if(message.type==="file"&&message.item&&typeof message.item.url==="string"&&/^https:\/\//.test(message.item.url)){boardItems.push(message.item);renderBoard();}
  if(message.type==="undo"){boardItems.pop();renderBoard();}
  if(message.type==="clear"){boardItems=[];renderBoard();}
 }
@@ -239,6 +257,23 @@ $("boardPen").addEventListener("click",()=>setBoardMode("pen"));
 $("boardEraser").addEventListener("click",()=>setBoardMode("eraser"));
 $("boardText").addEventListener("click",()=>setBoardMode("text"));
 $("boardUndo").addEventListener("click",()=>{if(!boardCanEdit||!boardItems.length)return;boardItems.pop();renderBoard();sendBoardMessage({type:"undo"});});
+async function uploadBoardFile(file){
+ if(!boardCanEdit||!liveRoom||!boardRoomContext){say("ابتدا وارد کلاس مجاز شوید.");return;}
+ const allowed=["image/jpeg","image/png","image/webp","application/pdf"];
+ if(!allowed.includes(file.type)){say("فقط عکس JPG، PNG، WebP یا فایل PDF قابل بارگذاری است.");return;}
+ if(file.size>5*1024*1024){say("حجم فایل نباید بیشتر از ۵ مگابایت باشد.");return;}
+ const button=$("boardUploadFile");button.disabled=true;say("در حال بارگذاری فایل آموزشی برای اشتراک با کلاس…");
+ try{
+  const form=new FormData();form.append("file",file);form.append("room_id",String(boardRoomContext.roomId));form.append("schedule_entry_id",String(boardRoomContext.scheduleEntryId));form.append("active_role",activeRole);
+  const response=await fetch(SUPABASE_URL+"/functions/v1/classroom-board-files",{method:"POST",headers:{apikey:SUPABASE_KEY,Authorization:"Bearer "+accessToken},body:form});
+  const data=await response.json().catch(()=>({}));if(!response.ok||!data.ok||!data.file?.signed_url)throw new Error(data.message||"بارگذاری فایل انجام نشد.");
+  const item={type:"file",name:data.file.name,mime_type:data.file.mime_type,url:data.file.signed_url,path:data.file.path};
+  boardItems.push(item);renderBoard();await sendBoardMessage({type:"file",item});say("فایل روی تخته قرار گرفت و برای شرکت‌کنندگان همین کلاس ارسال شد.");
+ }catch(error){say(error.message||"بارگذاری فایل انجام نشد.");}
+ finally{button.disabled=false;$("boardFileInput").value="";}
+}
+$("boardUploadFile").addEventListener("click",()=>{if(boardCanEdit)$("boardFileInput").click();});
+$("boardFileInput").addEventListener("change",event=>{const file=event.target.files?.[0];if(file)uploadBoardFile(file);});
 $("boardClear").addEventListener("click",()=>{if(!boardCanEdit||!confirm("تمام نوشته‌ها و نقاشی‌های تخته پاک شود؟"))return;boardItems=[];renderBoard();sendBoardMessage({type:"clear"});});
 window.addEventListener("resize",resizeBoard);resizeBoard();
 function say(text){$("status").textContent=text;$("notice").textContent=text;}
@@ -353,6 +388,7 @@ async function enterRoom(room,scheduleEntryId,adHoc=null){
   }
   for(const publication of liveRoom.localParticipant.trackPublications.values())if(publication.track&&publication.track.kind===sdk.Track.Kind.Video)attachTrack(publication.track,liveRoom.localParticipant);
   profile=credentials.profile||profile;
+  boardRoomContext={roomId:Number(room.id)||0,scheduleEntryId:Number(scheduleEntryId)||0};
   setBoardEditor(Boolean(credentials.can_share_screen));
   $("meetingTitle").textContent=credentials.room?.title||room.title||room.subject||"کلاس آنلاین";
   $("meetingDetail").textContent=adHoc?"جلسه اختصاصی مدیریت · ورود با مجوز مدرسه":[room.class_name,room.teacher].filter(Boolean).join(" · ");
@@ -390,6 +426,7 @@ async function leaveRoom(){
  $("roomList").querySelectorAll("button").forEach(button=>button.disabled=false);
  for(const identity of [...participantTiles.keys()])removeTile(identity);
  micOn=false;cameraOn=false;screenOn=false;renderBoard();setBoardEditor(false);
+ boardRoomContext=null;boardItems=[];renderBoard();
  $("micToggle").textContent="فعال‌کردن میکروفن";$("cameraToggle").textContent="فعال‌کردن دوربین";$("screenToggle").textContent="اشتراک‌گذاری صفحه";
  $("micToggle").classList.remove("active");$("cameraToggle").classList.remove("active");$("screenToggle").classList.remove("active");
  $("meetingPanel").classList.add("hidden");$("selector").classList.remove("hidden");
