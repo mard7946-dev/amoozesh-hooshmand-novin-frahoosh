@@ -239,11 +239,24 @@ Deno.serve(async (req: Request) => {
       }
       return index;
     };
-    // Match the exact school-scoped account by normalized national code.
-    // A 9-digit stored value is equivalent only after restoring its leading zero.
-    const accountByNationalCode = uniqueIndex(accounts, (a: any) =>
-      normalizeNationalCode(a.national_code || a.username)
-    );
+    // Match accounts only within the same school AND role. Either the account's
+    // national_code or username may contain the student's identifier; do not let
+    // a stale/non-empty national_code hide a correct username.
+    // Multiple accounts for one identifier remain ambiguous and are never linked.
+    const accountByRoleAndIdentifier = new Map<string, any | null>();
+    for (const account of accounts) {
+      const accountRole = clean(account.role).toLowerCase();
+      if (!["student", "teacher"].includes(accountRole) || !clean(account.auth_user_id)) continue;
+      const identifiers = [...new Set([
+        normalizeNationalCode(account.national_code),
+        normalizeNationalCode(account.username),
+      ].filter((value: string) => /^\\d{10}$/.test(value)))];
+      for (const identifier of identifiers) {
+        const key = accountRole + ":" + identifier;
+        accountByRoleAndIdentifier.set(key,
+          accountByRoleAndIdentifier.has(key) ? null : account);
+      }
+    }
     const teacherAccounts = accounts.filter((a: any) => clean(a.role).toLowerCase() === "teacher");
     const accountByPhone = uniqueIndex(teacherAccounts, (a: any) => normalizePhone(a.phone));
     const assignmentsByTeacher = new Map<number, any[]>();
@@ -256,8 +269,12 @@ Deno.serve(async (req: Request) => {
     }
     const profile = (row: any, category: string) => {
       const nationalCode = normalizeNationalCode(row.national_code);
-      let account: any = nationalCode ? accountByNationalCode.get(nationalCode) : null;
-      if (account === null) account = null; // Duplicate identifiers are intentionally treated as ambiguous.
+      const role = category === "student" || category === "teacher" ? category : "";
+      let account: any = null;
+      if (nationalCode && role) {
+        account = accountByRoleAndIdentifier.get(role + ":" + nationalCode) ?? null;
+      }
+      // A null index entry means duplicate accounts; never guess between them.
       if (!account && category === "teacher" && !nationalCode) {
         const phoneKeys = [...new Set([normalizePhone(row.phone), normalizePhone(row.mobile)].filter(Boolean))];
         const matchedPhoneKeys = phoneKeys.filter(key => accountByPhone.has(key));
