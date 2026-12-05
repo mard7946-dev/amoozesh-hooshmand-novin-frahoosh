@@ -219,7 +219,7 @@ Deno.serve(async (req: Request) => {
       if (action !== "change_manager_initial_password") return respond({ message: "برای نخستین ورود مدیر، ابتدا باید رمز اولیه تغییر کند.", must_change_password: true }, 428);
       if (newPassword.length < 10 || newPassword.length > 128 || newPassword === clean(account.data?.username)) return respond({ message: "رمز جدید باید حداقل ۱۰ نویسه داشته باشد و با نام کاربری یکسان نباشد." }, 400);
       const school = await admin.from("schools").select("school_code,status").eq("id", managerSchoolId).maybeSingle();
-      if (school.error || !school.data || school.data.status !== "active" || clean(school.data.school_code).toUpperCase() !== schoolCode) {
+      if (school.error || !school.data || school.data.status !== "active" || normalizeSchoolCode(school.data.school_code) !== schoolCode) {
         console.error("manager initial password school validation failed", JSON.stringify({ schoolLookupFailed: Boolean(school.error), schoolFound: Boolean(school.data), schoolActive: school.data?.status === "active", schoolCodeMatches: clean(school.data?.school_code).toUpperCase() === schoolCode }));
         return respond({ message: "مدرسه انتخاب‌شده معتبر یا فعال نیست؛ کد مدرسه را بررسی کنید." }, 403);
       }
@@ -251,7 +251,7 @@ Deno.serve(async (req: Request) => {
       const school = await admin.from("schools").select("school_code,status")
         .eq("id", account.data?.tenant_school_id).maybeSingle();
       if (school.error || !school.data || school.data.status !== "active" ||
-          clean(school.data.school_code).toUpperCase() !== schoolCode) {
+          normalizeSchoolCode(school.data.school_code) !== schoolCode) {
         return respond({ message: "کد مدرسه با حساب دانش‌آموز مطابقت ندارد." }, 403);
       }
       const nextAppMetadata = { ...(data.user.app_metadata ?? {}), must_change_password: false, password_changed_at: new Date().toISOString() };
@@ -268,12 +268,12 @@ Deno.serve(async (req: Request) => {
       if (action !== "change_teacher_initial_password") {
         return respond({ message: "برای نخستین ورود دبیر، ابتدا باید رمز اولیه تغییر کند.", must_change_password: true }, 428);
       }
-      const schoolCode = clean(body?.school_code).toUpperCase();
+      const schoolCode = normalizeSchoolCode(body?.school_code);
       if (!/^[A-Z0-9-]{3,40}$/.test(schoolCode)) return respond({ message: "کد مدرسه معتبر نیست." }, 400);
       const school = await admin.from("schools").select("id,school_code,status")
         .eq("id", account.data?.tenant_school_id).maybeSingle();
       if (school.error || !school.data || school.data.status !== "active" ||
-          clean(school.data.school_code).toUpperCase() !== schoolCode) {
+          normalizeSchoolCode(school.data.school_code) !== schoolCode) {
         return respond({ message: "کد مدرسه با حساب دبیر مطابقت ندارد." }, 403);
       }
       const membership = await admin.from("school_memberships").select("id")
@@ -300,10 +300,10 @@ Deno.serve(async (req: Request) => {
       if (newPassword.length < 10 || newPassword.length > 128 || newPassword === clean(account.data?.username)) {
         return respond({ message: "رمز جدید باید حداقل ۱۰ نویسه داشته باشد و با نام کاربری یکسان نباشد." }, 400);
       }
-      const schoolCode = clean(body?.school_code).toUpperCase();
+      const schoolCode = normalizeSchoolCode(body?.school_code);
       if (!/^[A-Z0-9-]{3,40}$/.test(schoolCode)) return respond({ message: "کد مدرسه معتبر نیست." }, 400);
       const school = await admin.from("schools").select("id,school_code,status").eq("id", account.data?.tenant_school_id).maybeSingle();
-      if (school.error || !school.data || school.data.status !== "active" || clean(school.data.school_code).toUpperCase() !== schoolCode) {
+      if (school.error || !school.data || school.data.status !== "active" || normalizeSchoolCode(school.data.school_code) !== schoolCode) {
         return respond({ message: "کد مدرسه با حساب مشاور مطابقت ندارد." }, 403);
       }
       const membership = await admin.from("school_memberships").select("id")
@@ -337,7 +337,7 @@ Deno.serve(async (req: Request) => {
     const school = await admin.from("schools").select("school_code,status")
       .eq("id", account.data?.tenant_school_id).maybeSingle();
     if (school.error || !school.data || school.data.status !== "active" ||
-        clean(school.data.school_code).toUpperCase() !== parentSchoolCode) {
+        normalizeSchoolCode(school.data.school_code) !== parentSchoolCode) {
       return respond({ message: "کد مدرسه با حساب کاربری مطابقت ندارد." }, 403);
     }
     const nextAppMetadata = {
