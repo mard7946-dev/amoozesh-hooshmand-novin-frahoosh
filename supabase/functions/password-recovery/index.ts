@@ -105,7 +105,9 @@ Deno.serve(async (req: Request) => {
         .select("username,role,auth_user_id,tenant_school_id")
         .in("username", usernameVariants(targetUsername)).eq("tenant_school_id", school.id).limit(10);
       if (targetError) return reply({ message: "بررسی حساب مقصد انجام نشد؛ دوباره تلاش کنید." }, 503);
-      const target = (targets ?? []).find(row => roleValues(targetRole).includes(clean(row.role).toLowerCase()) && row.auth_user_id);
+      const targetMatches = (targets ?? []).filter(row => roleValues(targetRole).includes(clean(row.role).toLowerCase()) && row.auth_user_id);
+      if (targetMatches.length !== 1) return reply({ message: "حساب مقصد یکتا در همین مدرسه پیدا نشد؛ نقش و نام کاربری را بررسی کنید." }, 409);
+      const target = targetMatches[0];
       if (!target?.auth_user_id) return reply({ message: "حساب مقصد در همین مدرسه پیدا نشد." }, 404);
       if (newPassword === targetUsername) return reply({ message: "رمز جدید نباید با نام کاربری حساب مقصد یکسان باشد." }, 400);
       const { data: audit, error: auditError } = await admin.from("password_recovery_manager_audit")
@@ -157,7 +159,9 @@ Deno.serve(async (req: Request) => {
       .select("username,national_code,phone,role,auth_user_id,tenant_school_id")
       .in("username", variants).eq("tenant_school_id", school.id).limit(10);
     if (accountError) return reply({ message: "بررسی حساب انجام نشد؛ دوباره تلاش کنید." }, 503);
-    const account = (accounts ?? []).find(row => roleValues(role).includes(clean(row.role).toLowerCase()) && row.auth_user_id);
+    const accountMatches = (accounts ?? []).filter(row => roleValues(role).includes(clean(row.role).toLowerCase()) && row.auth_user_id);
+    if (accountMatches.length !== 1) return reply({ message: "اطلاعات واردشده با یک حساب یکتای فعال در مدرسه مطابقت ندارد یا بازیابی برای این حساب فعال نیست." }, 400);
+    const account = accountMatches[0];
     if (!account?.auth_user_id) {
       return reply({ message: "اطلاعات واردشده با حساب فعال مدرسه مطابقت ندارد یا بازیابی برای این حساب فعال نیست." }, 400);
     }
@@ -172,8 +176,9 @@ Deno.serve(async (req: Request) => {
     if (role === "student") {
       if (!identityValue) return reply({ message: "کد دانش‌آموزی ثبت‌شده را وارد کنید." }, 400);
       const nationalCode = normalized(account.national_code);
-      const { data: student } = await admin.from("students").select("student_code")
+      const { data: student, error: studentError } = await admin.from("students").select("student_code")
         .eq("tenant_school_id", school.id).eq("national_code", account.national_code).maybeSingle();
+      if (studentError) return reply({ message: "بررسی پرونده دانش‌آموز انجام نشد؛ دوباره تلاش کنید." }, 503);
       identityMatches = Boolean(student?.student_code && normalized(student.student_code) === identityValue &&
         identityValue !== normalized(username));
     } else if (role === "parent") {
@@ -203,7 +208,7 @@ Deno.serve(async (req: Request) => {
       if (!identityValue || !registeredPhone) return reply({ message: "کد ملی و شماره همراه ثبت‌شده را وارد کنید." }, 400);
       identityMatches = normalized(account.national_code) === identityValue &&
         normalized(account.phone) === registeredPhone &&
-        identityValue !== normalized(username) && registeredPhone !== normalized(username);
+        registeredPhone !== normalized(username);
     }
     if (!identityMatches) {
       return reply({ message: "اطلاعات واردشده با حساب فعال مدرسه مطابقت ندارد یا بازیابی برای این حساب فعال نیست." }, 400);
