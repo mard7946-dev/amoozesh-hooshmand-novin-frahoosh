@@ -14,6 +14,17 @@ main{max-width:1200px;margin:22px auto;padding:0 14px;display:grid;gap:14px}
 h1{font-size:21px;margin:0 0 9px}p{line-height:1.9;color:var(--muted);margin:6px 0}
 .controls{display:flex;align-items:end;gap:10px;flex-wrap:wrap;margin-top:14px}
 label{display:grid;gap:6px;font-size:13px;color:#405267}
+.date-picker{position:relative;display:grid;gap:6px;min-width:190px}
+.date-display{background:#fff;color:var(--ink);border:1px solid #aebbc8;text-align:right;min-width:190px}
+.jalali-calendar{position:absolute;z-index:20;top:100%;right:0;width:290px;margin-top:6px;padding:12px;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 30px #152a3a22}
+.jalali-calendar[hidden]{display:none}.calendar-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.calendar-head button{padding:6px 12px;font-size:20px;line-height:1}.calendar-head strong{font-size:14px}
+.calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.calendar-weekdays{margin-bottom:5px;color:var(--muted);text-align:center;font-size:12px}
+.calendar-day{padding:8px 0;background:#f2f6f8;color:var(--ink);border:1px solid transparent;border-radius:7px}
+.calendar-day:hover{background:#dff3ef}.calendar-day.selected{background:var(--accent);color:#fff}
+.calendar-day.today{border-color:var(--accent);font-weight:bold}.calendar-day:disabled{opacity:.25;cursor:default}
+@media(max-width:420px){.jalali-calendar{width:min(290px,calc(100vw - 44px))}}
 input,button{font:inherit;border-radius:9px;padding:11px 13px}
 input{border:1px solid #aebbc8;background:#fff;color:var(--ink)}
 button{border:0;background:var(--accent);color:#fff;cursor:pointer}
@@ -43,7 +54,15 @@ tr.absent td{background:#fff8f5}tr.incomplete td{background:#fffbea}
  <h1>گزارش روزانه حضور و غیاب کلاس‌های آنلاین</h1>
  <p>گزارش یکپارچه همه زنگ‌های آنلاین مدرسه؛ شامل دانش‌آموزان حاضر و غایب، زمان ورود و خروج و مجموع مدت حضور. گزارش فقط بر اساس سوابقی است که سامانه واقعاً ثبت کرده است.</p>
  <div class="controls">
-  <label>تاریخ گزارش <input id="date" type="date"></label>
+  <div class="date-picker">
+   <label>تاریخ گزارش (هجری شمسی)</label>
+   <button id="dateDisplay" type="button" class="date-display" aria-expanded="false" aria-controls="jalaliCalendar">انتخاب تاریخ</button>
+   <div id="jalaliCalendar" class="jalali-calendar" hidden>
+    <div class="calendar-head"><button id="prevMonth" type="button" aria-label="ماه قبل">‹</button><strong id="calendarTitle"></strong><button id="nextMonth" type="button" aria-label="ماه بعد">›</button></div>
+    <div class="calendar-grid calendar-weekdays"><span>ش</span><span>ی</span><span>د</span><span>س</span><span>چ</span><span>پ</span><span>ج</span></div>
+    <div id="calendarDays" class="calendar-grid"></div>
+   </div>
+  </div>
   <button id="load">تهیه گزارش روز</button>
   <button id="csv" class="secondary" disabled>دریافت فایل Excel (CSV)</button>
   <button id="share" class="secondary" disabled>اشتراک‌گذاری برای گروه</button>
@@ -76,10 +95,40 @@ const roomId=Number(query.get("room_id")||0),scheduleEntryId=Number(query.get("s
 const $=id=>document.getElementById(id);
 let reportRows=[],reportDate="",reportSummary="",loaded=false;
 const faNumber=value=>Number(value||0).toLocaleString("fa-IR");
+const jalaliFormatter=new Intl.DateTimeFormat("en-US-u-ca-persian-nu-latn",{timeZone:"Asia/Tehran",year:"numeric",month:"numeric",day:"numeric"});
+const jalaliMonths=["فروردین","اردیبهشت","خرداد","تیر","مرداد","شهریور","مهر","آبان","آذر","دی","بهمن","اسفند"];
+let selectedDateISO="",calendarYear=0,calendarMonth=0;
 function tehranDate(){
  const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Tehran",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
  const value=Object.fromEntries(parts.map(p=>[p.type,p.value]));
  return value.year+"-"+value.month+"-"+value.day;
+}
+function jalaliParts(date){
+ const parts=Object.fromEntries(jalaliFormatter.formatToParts(date).map(p=>[p.type,p.value]));
+ return {year:Number(parts.year),month:Number(parts.month),day:Number(parts.day)};
+}
+function isoDate(date){
+ return date.getUTCFullYear()+"-"+String(date.getUTCMonth()+1).padStart(2,"0")+"-"+String(date.getUTCDate()).padStart(2,"0");
+}
+function gregorianForJalali(year,month,day){
+ const start=Date.UTC(year+621,2,1,12);
+ for(let offset=-20;offset<390;offset++){
+  const candidate=new Date(start+offset*86400000);
+  const parts=jalaliParts(candidate);
+  if(parts.year===year&&parts.month===month&&parts.day===day)return isoDate(candidate);
+ }
+ throw new Error("تبدیل تاریخ شمسی انجام نشد.");
+}
+function jalaliLabel(iso){
+ const parts=jalaliParts(new Date(iso+"T12:00:00Z"));
+ return faNumber(parts.year)+"/"+String(parts.month).replace(/[0-9]/g,d=>"۰۱۲۳۴۵۶۷۸۹"[Number(d)])+"/"+String(parts.day).replace(/[0-9]/g,d=>"۰۱۲۳۴۵۶۷۸۹"[Number(d)]);
+}
+function setSelectedDate(iso){
+ selectedDateISO=iso;
+ const parts=jalaliParts(new Date(iso+"T12:00:00Z"));
+ $("dateDisplay").textContent=jalaliLabel(iso);
+ calendarYear=parts.year;calendarMonth=parts.month;
+ renderCalendar();
 }
 function clock(value){return value?new Intl.DateTimeFormat("fa-IR",{timeZone:"Asia/Tehran",hour:"2-digit",minute:"2-digit"}).format(new Date(value)):"—";}
 function elapsedMinutes(start,end){return Math.max(0,Math.round((new Date(end)-new Date(start))/60000));}
@@ -87,6 +136,29 @@ function durationText(minutes){return Math.floor(minutes/60).toLocaleString("fa-
 function normalizeRole(value){return String(value||"").trim().toLowerCase();}
 function normalizeDay(value){return String(value||"").replace(/[\\u200c\\s]/g,"").replace(/[يى]/g,"ی").replace(/ك/g,"ک");}
 function weekdayForDate(value){return new Intl.DateTimeFormat("fa-IR",{timeZone:"Asia/Tehran",weekday:"long"}).format(new Date(value+"T12:00:00Z"));}
+function renderCalendar(){
+ $("calendarTitle").textContent=jalaliMonths[calendarMonth-1]+" "+faNumber(calendarYear);
+ const firstISO=gregorianForJalali(calendarYear,calendarMonth,1);
+ const first=new Date(firstISO+"T12:00:00Z");
+ const offset=(first.getUTCDay()+1)%7;
+ const nextYear=calendarMonth===12?calendarYear+1:calendarYear;
+ const nextMonth=calendarMonth===12?1:calendarMonth+1;
+ const nextISO=gregorianForJalali(nextYear,nextMonth,1);
+ const days=Math.round((new Date(nextISO+"T12:00:00Z")-first)/86400000);
+ const today=tehranDate(),selected=selectedDateISO;
+ const container=$("calendarDays");container.replaceChildren();
+ for(let i=0;i<offset;i++){const blank=document.createElement("span");container.append(blank);}
+ for(let day=1;day<=days;day++){
+  const iso=gregorianForJalali(calendarYear,calendarMonth,day);
+  const button=document.createElement("button");button.type="button";button.className="calendar-day";
+  button.textContent=faNumber(day);
+  if(iso===selected)button.classList.add("selected");
+  if(iso===today)button.classList.add("today");
+  button.setAttribute("aria-label",jalaliLabel(iso));
+  button.addEventListener("click",()=>{setSelectedDate(iso);$("jalaliCalendar").hidden=true;$("dateDisplay").setAttribute("aria-expanded","false");});
+  container.append(button);
+ }
+}
 async function postFunction(name,payload){
  const response=await fetch(SUPABASE_URL+"/functions/v1/"+name,{method:"POST",headers:{apikey:SUPABASE_KEY,Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify(payload)});
  const data=await response.json().catch(()=>({}));
@@ -124,8 +196,8 @@ async function getEntries(){
  const actualRole=normalizeRole(data.profile?.role);
  if(!["manager","مدیر","مدیریت","deputy","معاون","معاون آموزشی","معاون اجرایی","پرورشی","educational","executive","cultural"].includes(actualRole))
   throw new Error("دسترسی مدیریت برای دریافت گزارش تأیید نشد.");
- const targetDay=normalizeDay(weekdayForDate($("date").value));
- return (data.rooms||[]).filter(entry=>Number(entry.id)>0&&Number(entry.schedule_entry_id)>0&&normalizeDay(entry.weekday||entry.day_of_week)===targetDay&&entry.day_enabled!==false&&(!entry.activated_at||new Date(entry.activated_at)<=new Date($("date").value+"T23:59:59+03:30")));
+ const targetDay=normalizeDay(weekdayForDate(selectedDateISO));
+ return (data.rooms||[]).filter(entry=>Number(entry.id)>0&&Number(entry.schedule_entry_id)>0&&normalizeDay(entry.weekday||entry.day_of_week)===targetDay&&entry.day_enabled!==false&&(!entry.activated_at||new Date(entry.activated_at)<=new Date(selectedDateISO+"T23:59:59+03:30")));
 }
 function render(){
  $("report").replaceChildren();
@@ -155,12 +227,12 @@ function csvText(){
  for(const row of reportRows)rows.push([row.class_name,row.subject,row.teacher,row.period,row.time_label,row.student,row.status==="absent"?"غایب":row.status==="incomplete"?"حاضر - خروج ثبت نشده":"حاضر",clock(row.joined_at),row.status==="incomplete"?"ثبت نشده":clock(row.left_at),durationText(row.minutes),row.sessions]);
  return "\uFEFF"+rows.map(row=>row.map(value=>'"'+String(value??"").replace(/"/g,'""')+'"').join(",")).join("\r\n");
 }
-function fileName(){return "گزارش-حضور-کلاس-آنلاین-"+reportDate+".csv";}
+function fileName(){return "گزارش-حضور-کلاس-آنلاین-"+jalaliLabel(reportDate).replace(/\//g,"-")+".csv";}
 function downloadCsv(){const blob=new Blob([csvText()],{type:"text/csv;charset=utf-8"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=fileName();a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 async function load(){
  if(!token){$("status").textContent="نشست معتبر پیدا نشد؛ ابتدا از پنل مدیریت وارد شوید.";return;}
  $("load").disabled=true;$("csv").disabled=true;$("share").disabled=true;$("print").disabled=true;$("status").textContent="در حال دریافت فهرست کلاس‌ها و سوابق حضور…";
- $("report").replaceChildren();reportRows=[];loaded=false;reportDate=$("date").value;
+ $("report").replaceChildren();reportRows=[];loaded=false;reportDate=selectedDateISO;
  try{
   const entries=await getEntries();
   if(!entries.length)throw new Error("برای این تاریخ، زنگ آنلاین متصل به برنامه هفتگی پیدا نشد.");
@@ -179,7 +251,7 @@ async function load(){
   const incomplete=reportRows.filter(row=>row.status==="incomplete").length;
   $("mClasses").textContent=faNumber(entries.length);$("mStudents").textContent=faNumber(reportRows.length);
   $("mPresent").textContent=faNumber(present);$("mAbsent").textContent=faNumber(absent);$("mIncomplete").textContent=faNumber(incomplete);
-  reportSummary="گزارش حضور کلاس‌های آنلاین در تاریخ "+reportDate+" | زنگ‌ها: "+entries.length+" | دانش‌آموزان: "+reportRows.length+" | حاضر: "+present+" | غایب: "+absent+" | خروج ثبت‌نشده: "+incomplete;
+  reportSummary="گزارش حضور کلاس‌های آنلاین در تاریخ "+jalaliLabel(reportDate)+" | زنگ‌ها: "+entries.length+" | دانش‌آموزان: "+reportRows.length+" | حاضر: "+present+" | غایب: "+absent+" | خروج ثبت‌نشده: "+incomplete;
   $("reportMeta").textContent=reportSummary;
   render();loaded=true;$("csv").disabled=false;$("share").disabled=false;$("print").disabled=false;
   $("status").textContent=failures.length?"گزارش با هشدار آماده شد؛ "+faNumber(failures.length)+" زنگ دریافت نشد. "+failures.slice(0,4).join(" | "):"گزارش کامل "+faNumber(entries.length)+" زنگ با "+faNumber(reportRows.length)+" دانش‌آموز آماده است.";
@@ -187,7 +259,19 @@ async function load(){
  }catch(error){$("status").textContent=error.message||"تهیه گزارش انجام نشد.";}
  finally{$("load").disabled=false;}
 }
-$("date").value=tehranDate();
+setSelectedDate(tehranDate());
+$("dateDisplay").addEventListener("click",()=>{
+ $("jalaliCalendar").hidden=!$("jalaliCalendar").hidden;
+ $("dateDisplay").setAttribute("aria-expanded",String(!$("jalaliCalendar").hidden));
+});
+$("prevMonth").addEventListener("click",()=>{
+ if(calendarMonth===1){calendarMonth=12;calendarYear--;}else calendarMonth--;
+ renderCalendar();
+});
+$("nextMonth").addEventListener("click",()=>{
+ if(calendarMonth===12){calendarMonth=1;calendarYear++;}else calendarMonth++;
+ renderCalendar();
+});
 $("load").addEventListener("click",load);
 $("csv").addEventListener("click",()=>{if(loaded)downloadCsv();});
 $("print").addEventListener("click",()=>{if(loaded)window.print();});
