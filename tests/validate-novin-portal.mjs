@@ -69,6 +69,8 @@ assert.ok(usernameLogin.includes("change_manager_initial_password") && usernameL
 assert.ok(usernameLogin.includes('let selectedSchoolId: string | null = null') && usernameLogin.includes('eq("school_code", schoolCode)') && usernameLogin.includes('eq("tenant_school_id", selectedSchoolId)'), "Every school portal username lookup must be scoped to the selected school before password authentication");
 assert.ok(usernameLogin.includes('eq("id", selectedSchoolId)'), "Initial password changes must validate the exact school selected by school code, never an account's stale tenant id");
 assert.ok(usernameLogin.includes('phoneQuery = phoneQuery.eq("tenant_school_id", selectedSchoolId)') && usernameLogin.includes('mobileQuery = mobileQuery.eq("tenant_school_id", selectedSchoolId)'), "Teacher phone fallback must remain inside the selected school");
+assert.ok(usernameLogin.includes("roleAliasesByPortal") && usernameLogin.includes("requestedRoleAliases") && usernameLogin.includes("initialAccounts.data ?? []"), "Username and initial-password resolution must support role-specific profiles without maybeSingle collisions");
+
 assert.ok(schoolLogin.includes('profiles.find((row: any) => roleAllowed(row.role, expectedRole))') && schoolLogin.includes('.eq("tenant_school_id", school.id)'), "Portal profile resolution must select the matching role profile inside the submitted school");
 assert.ok(schoolLogin.includes('[...membershipRoles].some(role => roleAllowed(role, expectedRole))'), "School membership role aliases must authorize the matching deputy/counselor role");
 assert.ok(schoolLogin.includes("normalizeNationalCode") && schoolLogin.includes("studentMatches.length === 1"), "Student portal lookup must normalize national codes and reject ambiguous dossier matches");
