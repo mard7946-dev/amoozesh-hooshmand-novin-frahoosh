@@ -76,6 +76,8 @@ assert.ok(schoolLogin.includes('"change_student_initial_password"'), "School por
 assert.ok(html.includes("change_student_initial_password") && html.includes("change_manager_initial_password") && html.includes("requestedRole"), "Student and manager portals must show and submit first-login password changes");
 assert.ok(html.includes('selectedRole.id==="manager"?"login-by-username":"school-portal-login"'), "Manager first-password changes must use the same direct authentication endpoint that validates and changes the manager initial password; parent/student flows remain on the school portal wrapper");
 assert.ok(usernameLogin.includes('action !== "change_manager_initial_password"') && usernameLogin.includes('password_changed: true'), "Manager initial-password changes must be completed by the authentication boundary and return an explicit success response");
+assert.ok(usernameLogin.includes('change_deputy_initial_password') && usernameLogin.includes('requestedRole === "deputy"') && usernameLogin.includes('must_change_password: true'), "Deputy first login must be able to complete its forced password change");
+assert.ok(schoolLogin.includes('"change_deputy_initial_password"') && html.includes('change_deputy_initial_password') && html.includes("'deputy'].includes(requestedRole)"), "The portal and school login wrapper must relay deputy first-password changes");
 const usersPage = readFileSync("users.html", "utf8");
 assert.ok(usersPage.includes('id="resetAllStudentAccounts"') && usersPage.includes('action:"reset_student_accounts"'), "Manager user page must expose the confirmed bulk student reset control");
 
