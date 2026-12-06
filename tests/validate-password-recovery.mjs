@@ -9,7 +9,7 @@ const config = readFileSync(new URL("../supabase/config.toml", import.meta.url),
 
 assert.ok(portal.includes('id="openRecovery"'), "Shared portal login must expose password recovery for all roles");
 assert.ok(portal.includes('id="recoveryForm"') && portal.includes('id="recoveryConfirmLayer"'), "Self recovery must have a form and a separate confirmation dialog");
-assert.ok(portal.includes("تأیید و انجام بازیابی") && portal.includes("انصراف"), "The confirmation dialog must have explicit confirm and cancel actions");
+assert.ok(portal.includes("تأیید و ادامه بازیابی") && portal.includes("انصراف"), "The confirmation dialog must have explicit confirm and cancel actions");
 assert.ok(portal.indexOf('id="confirmRecovery"') < portal.indexOf('functions/v1/password-recovery'), "The recovery request must be initiated only by the explicit confirmation handler");
 assert.ok(portal.includes('if(roleId===\'manager\')') && portal.includes("بازنشانی رمز کاربران"), "Only the manager panel should expose the manager reset action");
 assert.ok(portal.includes('id="managerResetConfirmLayer"') && portal.includes("manager_reset"), "Manager resets must have their own confirmation and server action");
