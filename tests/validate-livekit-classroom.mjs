@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 const html = readFileSync("classroom/realtime.html", "utf8");
 const meetingsHtml = readFileSync("classroom/meetings.html", "utf8");
 const hostLoginFunction = readFileSync("supabase/functions/classroom-host-login/index.ts", "utf8");
+const classroomAuthorizeFunction = readFileSync("supabase/functions/classroom-authorize/index.ts", "utf8");
 const supabaseConfig = readFileSync("supabase/config.toml", "utf8");
 assert.match(html, /livekit-client@2\.23\.0/);
 assert.match(html, /id="whiteboard"/, "The classroom must include a shared teaching whiteboard");
@@ -75,6 +76,8 @@ assert.match(attendanceMigration, /enable row level security/i);
 assert.match(attendanceMigration, /from anon, authenticated/i);
 
 assert.match(tokenFunction, /classroom-authorize/);
+assert.match(classroomAuthorizeFunction, /isScheduleSlotActive\(matchingEntry\.weekday, matchingEntry\.start_time, matchingEntry\.end_time, clock\)/, "Student room entry must be restricted to the scheduled Tehran-time window");
+assert.match(classroomAuthorizeFunction, /role === "student" && !isScheduleSlotActive/, "The time-window gate must apply to students without blocking staff entry");
 assert.match(tokenFunction, /if \(!activeRoles\.has\(requestedRole\)\) \{/);
 assert.match(tokenFunction, /claim_classroom_meeting_host_slot/, "Ad-hoc meetings must reserve at most two host seats atomically");
 assert.match(tokenFunction, /requestedRole === "manager" && isMeetingCreator/, "The manager who created the meeting owns host seat one");

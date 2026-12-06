@@ -1,5 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { getTehranClock, isActivatedOnTehranDate, isScheduleEntryEnabledForDate } from "../_shared/classroom-schedule.ts";
+import { getTehranClock, isActivatedOnTehranDate, isScheduleEntryEnabledForDate, isScheduleSlotActive } from "../_shared/classroom-schedule.ts";
 import { canEnterOnlineClass } from "../_shared/classroom-feature.ts";
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -213,8 +213,8 @@ Deno.serve(async (req: Request) => {
       const period = Number(entry.period);
       const activatedToday = isActivatedOnTehranDate(entry.activated_at, clock.date);
       const enabledForDate = isScheduleEntryEnabledForDate(entry.day_enabled, entry.activated_at, clock.date);
-      // Online-room access is available at any time for the teacher/student's own scheduled rooms.
-      // School managers can still disable an individual timetable entry with day_enabled=false.
+      // The timetable controls whether the room is listed as enabled for this date.
+      // Exact start/end-time enforcement is applied to student room-entry requests below.
       const active = Boolean(onlineServiceEnabled && room && enabledForDate && !explicitlyDisabled);
       return [{
         ...(room ?? {}),
@@ -250,6 +250,9 @@ Deno.serve(async (req: Request) => {
         );
         if (!requestedEntryId || !matchingEntry) return reply({ message: "برای ورود، زنگ باید از برنامه روزانه خودتان انتخاب شود." }, 403);
         if (!matchingEntry.is_active) return reply({ message: "این زنگ در برنامه مدرسه غیرفعال است؛ از مدیریت بخواهید آن را فعال کند." }, 403);
+        if (role === "student" && !isScheduleSlotActive(matchingEntry.weekday, matchingEntry.start_time, matchingEntry.end_time, clock)) {
+          return reply({ message: "ورود دانش‌آموز فقط در زمان برگزاری زنگ و از ساعت شروع تا پایان آن مجاز است." }, 403);
+        }
         return reply({ ok: true, profile: {
           username: clean(profile.username), display_name: name, role, main_role: clean(profile.role), class_name: className, active_role: role === "teacher" ? "teacher" : requestedRole || role,
         }, room: { ...room, schedule_entry_id: requestedEntryId } });
