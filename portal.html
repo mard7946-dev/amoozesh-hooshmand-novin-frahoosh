@@ -250,7 +250,8 @@ document.getElementById("confirmRecovery").addEventListener("click",async()=>{
   action:"self_recover",username:usernameInput.value.trim(),role:selectedRole.id,
   school_code:normalizeSchoolCode(schoolCodeInput.value),
   identity_value:document.getElementById("recoveryIdentity").value.trim(),
-  registered_phone:["parent","teacher"].includes(selectedRole.id)?document.getElementById("recoveryPhone").value.trim():"",\n  secondary_identity_value:document.getElementById("recoveryPhone").value.trim(),
+  registered_phone:["parent","teacher"].includes(selectedRole.id)?document.getElementById("recoveryPhone").value.trim():"",
+  secondary_identity_value:document.getElementById("recoveryPhone").value.trim(),
   child_student_code:document.getElementById("recoveryChildCode").value.trim(),
   new_password:document.getElementById("recoveryNewPassword").value
  };
