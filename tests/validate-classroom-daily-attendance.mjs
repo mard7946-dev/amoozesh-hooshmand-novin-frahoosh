@@ -13,6 +13,7 @@ assert.match(liveClassroom, /dailyAttendanceReport/, "Managers must be able to o
 assert.match(page, /classroom-authorize/, "Daily reports must load the school's authorized timetable");
 assert.match(page, /action:"report"/, "Daily reports must use the authenticated attendance endpoint");
 assert.match(page, /غایب/, "The report must include students absent from a scheduled online class");
+assert.match(page, /weekdayForDate/, "Daily report must include only classes scheduled for the selected Tehran weekday");
 assert.match(page, /navigator\.share/, "The report must support sharing the CSV file with a group");
 assert.match(page, /window\.print\(\)/, "The report must support print or save as PDF");
 assert.match(attendanceFunction, /from\("students"\)/, "The report endpoint must load the school-scoped class roster");
