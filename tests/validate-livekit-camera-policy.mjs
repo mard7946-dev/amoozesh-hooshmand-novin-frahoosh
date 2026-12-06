@@ -15,8 +15,8 @@ assert.match(classroom, /<button id="cameraToggle" class="hidden"/, "Camera cont
 assert.match(classroom, /function isTeacherRole\(/, "Teacher roles must be recognized consistently");
 assert.match(classroom, /cameraAllowed=isTeacherRole\(profile\?\.role\|\|activeRole\)/, "Camera control must only be exposed to teachers");
 assert.match(classroom, /if\(!liveRoom\|\|!isTeacherRole\(profile\?\.role\|\|activeRole\)\)return/, "Client-side camera action must reject non-teachers");
-assert.match(classroom, /VideoPresets\?\.h360\?\.resolution/, "Teacher video must use the 360p preset resolution");
-assert.match(classroom, /frameRate:15/, "Teacher video must target 15 FPS");
+assert.match(classroom, /setCameraEnabled\(cameraOn\)/, "Camera must use the SDK default quality settings");
+assert.doesNotMatch(classroom, /VideoPresets\?\.h360\?\.resolution|frameRate:15/, "No forced low-resolution or frame-rate override should remain");
 assert.match(classroom, /new sdk\.Room\(\{adaptiveStream:true,dynacast:true\}\)/, "Existing Adaptive Stream and Dynacast settings must remain enabled");
 assert.match(classroom, /setMicrophoneEnabled\(false\)/, "Existing microphone initialization must remain intact");
 assert.match(classroom, /const BOARD_TOPIC="frahoosh-whiteboard-v1"/, "Existing whiteboard data channel must remain intact");
