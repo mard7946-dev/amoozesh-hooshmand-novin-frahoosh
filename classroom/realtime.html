@@ -536,7 +536,7 @@ async function enterRoom(room,scheduleEntryId,adHoc=null){
   if(!credentials.server_url||!credentials.token)throw new Error("اطلاعات اتصال امن کلاس از سرور دریافت نشد.");
   liveRoom=new sdk.Room({adaptiveStream:true,dynacast:true});
   bindRoomEvents(liveRoom);
-  await liveRoom.connect(credentials.server_url,credentials.token);
+  await liveRoom.connect(credentials.server_url,credentials.token,{websocketTimeout:20_000,maxRetries:2});
   if(!guestMode&&!adHoc&&Number(room.id)>0&&Number(scheduleEntryId)>0){
    attendanceSessionId=crypto.randomUUID();
    attendanceRoomContext={roomId:Number(room.id),scheduleEntryId:Number(scheduleEntryId)};
