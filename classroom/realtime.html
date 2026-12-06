@@ -530,8 +530,7 @@ $("cameraToggle").addEventListener("click",async()=>{
  try{
   cameraOn=!cameraOn;
   const sdk=window.LivekitClient;
-  const cameraOptions={resolution:sdk?.VideoPresets?.h360?.resolution||{width:640,height:360},frameRate:15};
-  await liveRoom.localParticipant.setCameraEnabled(cameraOn,cameraOn?cameraOptions:undefined);
+  await liveRoom.localParticipant.setCameraEnabled(cameraOn);
   $("cameraToggle").textContent=cameraOn?"خاموش‌کردن دوربین":"فعال‌کردن دوربین";
   $("cameraToggle").classList.toggle("active",cameraOn);
  }
