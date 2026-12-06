@@ -21,6 +21,9 @@ const adHocMeetingsApi = readFileSync(new URL("../supabase/functions/classroom-m
 const adHocMeetingTokenApi = readFileSync(new URL("../supabase/functions/classroom-realtime-token/index.ts", import.meta.url), "utf8");
 const adHocMeetingMigration = readFileSync(new URL("../supabase/migrations/20261109000000_classroom_ad_hoc_meetings.sql", import.meta.url), "utf8");
 const realtimeMeetingPage = readFileSync(new URL("../classroom/realtime.html", import.meta.url), "utf8");
+
+assert.ok(realtimeMeetingPage.includes("livekit-client@2.23.0/dist/livekit-client.umd.min.js"), "Browser SDK must remain on the 09:00 known-good baseline");
+assert.ok(!adHocMeetingTokenApi.includes("diagnoseLiveKitServer"), "Participant token issuance must not create diagnostic rooms or gate joining on an unrelated HTTP preflight");
 const livekitHelper = readFileSync(new URL("../supabase/functions/_shared/livekit.ts", import.meta.url), "utf8");
 const classroomHome = readFileSync(new URL("../classroom/index.html", import.meta.url), "utf8");
 
