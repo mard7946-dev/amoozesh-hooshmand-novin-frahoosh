@@ -226,13 +226,34 @@ function configureRecoveryFields(){
  const phoneInput=document.getElementById("recoveryPhone");
  const recoverySubmit=recoveryForm.querySelector("button[type=submit]");
  [label,input,phoneInput,document.getElementById("recoveryNewPassword"),document.getElementById("recoveryNewPasswordConfirm"),document.querySelector("label[for=recoveryNewPassword]"),document.querySelector("label[for=recoveryNewPasswordConfirm]"),recoverySubmit].forEach(node=>{node.hidden=false;node.disabled=false;});
- document.querySelector("#recoveryPhoneRow label").textContent="شماره همراه ثبت‌شده";
- document.getElementById("recoveryPhone").placeholder="شماره همراه ثبت‌شده";
- document.getElementById("recoveryPhone").required=false;document.getElementById("recoveryChildCode").required=false;
- phoneRow.hidden=true;childRow.hidden=true;input.required=true;
- if(role==="student"){label.textContent="کد ملی ثبت‌شده";input.placeholder="کد ملی دانش‌آموز";document.getElementById("recoveryDescription").textContent="کد ملی ثبت‌شده و کد دانش‌آموزی خود را وارد کنید.";childRow.hidden=false;document.getElementById("recoveryChildCode").required=true;}
- else if(role==="parent"){label.textContent="کد ملی ولی";input.placeholder="کد ملی ثبت‌شده ولی";document.getElementById("recoveryDescription").textContent="کد ملی ولی، شماره همراه ثبت‌شده و کد دانش‌آموزی یکی از فرزندان را وارد کنید.";phoneRow.hidden=false;document.getElementById("recoveryPhone").required=true;childRow.hidden=false;document.getElementById("recoveryChildCode").required=true;}
- else if(role==="teacher"){label.textContent="نام و نام خانوادگی ثبت‌شده در پرونده دبیر";input.placeholder="نام و نام خانوادگی کامل دبیر";phoneRow.hidden=false;document.getElementById("recoveryPhone").required=true;document.querySelector("#recoveryPhoneRow label").textContent="شماره همراه ثبت‌شده";document.getElementById("recoveryPhone").placeholder="شماره همراه ثبت‌شده دبیر";document.getElementById("recoveryDescription").textContent="نام و نام خانوادگی کامل و شماره همراه ثبت‌شده در پرونده دبیر را وارد کنید.";} else if(role==="manager"||role==="deputy"){label.textContent="کد ملی ثبت‌شده";input.placeholder="کد ملی ثبت‌شده در پرونده";phoneRow.hidden=false;document.getElementById("recoveryPhone").required=true;document.querySelector("#recoveryPhoneRow label").textContent="کد پرسنلی ثبت‌شده";document.getElementById("recoveryPhone").placeholder="کد پرسنلی ثبت‌شده در پرونده";document.getElementById("recoveryDescription").textContent="کد ملی و کد پرسنلی ثبت‌شده در پرونده مدرسه را وارد کنید.";} else{label.hidden=true;input.hidden=true;input.required=false;input.disabled=true;phoneRow.hidden=true;phoneInput.required=false;phoneInput.disabled=true;document.getElementById("recoveryNewPassword").hidden=true;document.getElementById("recoveryNewPassword").disabled=true;document.getElementById("recoveryNewPasswordConfirm").hidden=true;document.getElementById("recoveryNewPasswordConfirm").disabled=true;document.querySelector("label[for=recoveryNewPassword]").hidden=true;document.querySelector("label[for=recoveryNewPasswordConfirm]").hidden=true;recoverySubmit.hidden=true;document.getElementById("recoveryDescription").textContent="در پرونده فعلی حساب مشاور، کد ملی و شماره همراه مستقلی برای احراز هویت ثبت نشده است؛ برای جلوگیری از تغییر رمز توسط فرد غیرمجاز، بازیابی شخصی فعال نیست. مدیر مجاز مدرسه می‌تواند از پنل مدیریت رمز این حساب را بازنشانی کند.";}
+ phoneRow.hidden=true;childRow.hidden=true;phoneInput.required=false;phoneInput.disabled=true;
+ document.getElementById("recoveryChildCode").required=false;
+ input.required=true;input.disabled=false;
+ document.getElementById("recoveryNewPassword").hidden=false;document.getElementById("recoveryNewPassword").disabled=false;
+ document.getElementById("recoveryNewPasswordConfirm").hidden=false;document.getElementById("recoveryNewPasswordConfirm").disabled=false;
+ document.querySelector("label[for=recoveryNewPassword]").hidden=false;
+ document.querySelector("label[for=recoveryNewPasswordConfirm]").hidden=false;
+ recoverySubmit.hidden=false;
+ if(role==="student"){
+  label.textContent="کد ملی دانش‌آموز";input.placeholder="کد ملی ثبت‌شده خودتان";
+  document.getElementById("recoveryDescription").textContent="فقط کد ملی ثبت‌شده خود دانش‌آموز را وارد کنید.";
+ }else if(role==="parent"){
+  label.textContent="کد ملی ولی";input.placeholder="کد ملی ثبت‌شده خود ولی";
+  document.getElementById("recoveryDescription").textContent="کد ملی خودتان و کد ملی یکی از فرزندانی را وارد کنید که در پرونده مدرسه به شما متصل است.";
+  childRow.hidden=false;document.getElementById("recoveryChildCode").required=true;
+  document.querySelector("#recoveryChildCodeRow label").textContent="کد ملی فرزند";
+  document.getElementById("recoveryChildCode").placeholder="کد ملی ثبت‌شده فرزند";
+ }else if(["teacher","manager","deputy"].includes(role)){
+  label.textContent="شماره موبایل ثبت‌شده";input.placeholder="شماره موبایل ثبت‌شده در پرونده همکار";
+  document.getElementById("recoveryDescription").textContent="شماره موبایلی را وارد کنید که قبلاً در پرونده همکار و حساب کاربری مدرسه ثبت شده است.";
+ }else{
+  label.hidden=true;input.hidden=true;input.required=false;input.disabled=true;
+  document.getElementById("recoveryNewPassword").hidden=true;document.getElementById("recoveryNewPassword").disabled=true;
+  document.getElementById("recoveryNewPasswordConfirm").hidden=true;document.getElementById("recoveryNewPasswordConfirm").disabled=true;
+  document.querySelector("label[for=recoveryNewPassword]").hidden=true;
+  document.querySelector("label[for=recoveryNewPasswordConfirm]").hidden=true;recoverySubmit.hidden=true;
+  document.getElementById("recoveryDescription").textContent="برای این نقش، اطلاعات مستقل کافی برای بازیابی شخصی ثبت نشده است؛ مدیر مجاز مدرسه می‌تواند رمز را بازنشانی کند.";
+ }
 }
 document.getElementById("openRecovery").addEventListener("click",()=>{document.getElementById("demoLogin").hidden=true;document.getElementById("firstPasswordForm").hidden=true;recoveryForm.hidden=false;recoveryStatus.textContent="";["recoveryIdentity","recoveryPhone","recoveryChildCode","recoveryNewPassword","recoveryNewPasswordConfirm"].forEach(id=>document.getElementById(id).value="");configureRecoveryFields();});
 document.getElementById("cancelRecovery").addEventListener("click",()=>{recoveryForm.hidden=true;document.getElementById("demoLogin").hidden=false;recoveryLayer.hidden=true;});
@@ -255,8 +276,8 @@ document.getElementById("confirmRecovery").addEventListener("click",async()=>{
   action:"self_recover",username:usernameInput.value.trim(),role:selectedRole.id,
   school_code:normalizeSchoolCode(schoolCodeInput.value),
   identity_value:document.getElementById("recoveryIdentity").value.trim(),
-  registered_phone:["parent","teacher"].includes(selectedRole.id)?document.getElementById("recoveryPhone").value.trim():"",
-  secondary_identity_value:document.getElementById("recoveryPhone").value.trim(),
+  registered_phone:["teacher","manager","deputy"].includes(selectedRole.id)?document.getElementById("recoveryIdentity").value.trim():"",
+  secondary_identity_value:["teacher","manager","deputy"].includes(selectedRole.id)?document.getElementById("recoveryIdentity").value.trim():"",
   child_student_code:document.getElementById("recoveryChildCode").value.trim(),
   new_password:document.getElementById("recoveryNewPassword").value
  };
