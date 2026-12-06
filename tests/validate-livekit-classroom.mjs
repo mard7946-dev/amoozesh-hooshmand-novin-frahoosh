@@ -8,6 +8,18 @@ assert.match(html, /#meetingMount\{grid-area:people/ , "The participant video ar
 assert.match(html, /#participants\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/, "Desktop participant videos must use a multi-column gallery");
 assert.match(html, /@media\(max-width:900px\)\{[\s\S]*?grid-template-areas:"title" "people" "board" "controls"/, "The classroom layout must stack videos and whiteboard on smaller screens");
 const meetingsHtml = readFileSync("classroom/meetings.html", "utf8");
+
+const entryHtml = readFileSync("classroom/index.html", "utf8");
+assert.match(entryHtml, /FRAHOOSH_ALOCOM_ENTRY_LAYOUT_V2/, "The active classroom landing page must use the Alocom-inspired presentation layer");
+assert.match(entryHtml, /grid-template-areas:"side stage chat"/, "The active classroom landing page must retain participants, board, and chat in a desktop workspace");
+assert.match(entryHtml, /20261206-alocom-2/, "The active classroom page must point to the cache-busted realtime room");
+const scheduleHtml = readFileSync("classroom/schedule.html", "utf8");
+const livekitCheckHtml = readFileSync("classroom/livekit-check.html", "utf8");
+assert.match(scheduleHtml, /realtime\.html\?v=20261206-alocom-2/, "Teacher/student schedule entry must open the current realtime page");
+assert.match(meetingsHtml, /searchParams\.set\("v","20261206-alocom-2"\)/, "Meeting host links must open the current realtime page");
+assert.match(meetingsHtml, /guestUrl\.searchParams\.set\("v","20261206-alocom-2"\)/, "Guest links must open the current realtime page");
+assert.match(livekitCheckHtml, /realtime\.html\?v=20261206-alocom-2/, "The diagnostic return link must open the current realtime page");
+
 const hostLoginFunction = readFileSync("supabase/functions/classroom-host-login/index.ts", "utf8");
 const classroomAuthorizeFunction = readFileSync("supabase/functions/classroom-authorize/index.ts", "utf8");
 const supabaseConfig = readFileSync("supabase/config.toml", "utf8");
