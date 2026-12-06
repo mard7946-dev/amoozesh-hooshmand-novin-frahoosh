@@ -262,8 +262,11 @@ Deno.serve(async (req: Request) => {
       identityMatches = true;
     }
     if (!identityMatches) return genericFailure();
-    if (newPassword === identityValue || (registeredPhone && newPassword === registeredPhone) ||
-        (secondaryIdentity && newPassword === secondaryIdentity) || newPassword === childStudentCode) {
+    const normalizedNewPassword = normalized(newPassword);
+    if (normalizedNewPassword === identityValue ||
+        (registeredPhone && normalizePhone(newPassword) === registeredPhone) ||
+        (secondaryIdentity && normalizedNewPassword === secondaryIdentity) ||
+        (childStudentCode && normalizedNewPassword === childStudentCode)) {
       return reply({ message: "رمز جدید نباید با اطلاعات هویتی واردشده یکسان باشد." }, 400);
     }
 
