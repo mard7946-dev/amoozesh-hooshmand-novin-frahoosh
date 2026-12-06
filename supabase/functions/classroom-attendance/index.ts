@@ -10,6 +10,7 @@ const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body)
 const clean = (v: unknown) => String(v ?? "").trim();
 const norm = (v: unknown) => clean(v).toLocaleLowerCase("fa")
   .replace(/[يى]/g, "ی").replace(/ك/g, "ک");
+const PUBLISHABLE_KEY = "sb_publishable_esNNTGYl6aXb6FlINJxPKA_Dl6KuInP";
 function adminClient() {
   const url = clean(Deno.env.get("SUPABASE_URL"));
   let key = clean(Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"));
@@ -58,7 +59,7 @@ Deno.serve(async (req: Request) => {
     }
     const authorization = await fetch(url + "/functions/v1/classroom-authorize", {
       method: "POST",
-      headers: { "Content-Type": "application/json", "apikey": clean(Deno.env.get("SUPABASE_ANON_KEY")), "Authorization": "Bearer " + bearer },
+      headers: { "Content-Type": "application/json", "apikey": PUBLISHABLE_KEY, "Authorization": "Bearer " + bearer },
       body: JSON.stringify({ room_id: roomId, schedule_entry_id: scheduleEntryId, active_role: clean(body.active_role) }),
     });
     const allowed = await authorization.json().catch(() => ({}));
