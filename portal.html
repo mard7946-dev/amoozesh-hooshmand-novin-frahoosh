@@ -64,6 +64,26 @@
   <div class="recovery-actions"><button class="primary" type="button" id="confirmRecovery">تأیید و انجام بازیابی</button><button type="button" id="dismissRecovery">انصراف</button></div>
  </section>
 </div>
+<div class="recovery-layer" id="managerResetLayer" hidden>
+ <section class="recovery-dialog" role="dialog" aria-modal="true" aria-labelledby="managerResetTitle">
+  <h2 id="managerResetTitle">بازنشانی رمز کاربران مدرسه</h2>
+  <p>این امکان فقط برای مدیر دارای عضویت فعال همین مدرسه است. حساب مقصد باید متعلق به همین مدرسه باشد و عملیات در سابقه امنیتی ثبت می‌شود.</p>
+  <label for="managerTargetRole">نقش حساب مقصد</label>
+  <select id="managerTargetRole"><option value="student">دانش‌آموز</option><option value="parent">ولی</option><option value="teacher">دبیر</option><option value="deputy">معاون</option><option value="counselor">مشاور</option><option value="manager">مدیر</option></select>
+  <label for="managerTargetUsername">نام کاربری حساب مقصد</label><input id="managerTargetUsername" autocomplete="off" required>
+  <label for="managerNewPassword">رمز جدید</label><input id="managerNewPassword" type="password" minlength="10" maxlength="128" autocomplete="new-password" required>
+  <label for="managerNewPasswordConfirm">تکرار رمز جدید</label><input id="managerNewPasswordConfirm" type="password" minlength="10" maxlength="128" autocomplete="new-password" required>
+  <p class="recovery-status" id="managerResetStatus" role="status" aria-live="polite"></p>
+  <div class="recovery-actions"><button class="primary" type="button" id="managerResetContinue">ادامه و تأیید</button><button type="button" id="managerResetCancel">انصراف</button></div>
+ </section>
+</div>
+<div class="recovery-layer" id="managerResetConfirmLayer" hidden>
+ <section class="recovery-dialog" role="dialog" aria-modal="true" aria-labelledby="managerResetConfirmTitle">
+  <h2 id="managerResetConfirmTitle">تأیید بازنشانی مدیریتی</h2>
+  <p>با تأیید، رمز حساب انتخاب‌شده بلافاصله تغییر می‌کند. این اقدام در گزارش امنیتی مدرسه ثبت می‌شود. در صورت اشتباه بودن نام کاربری یا نقش، انصراف را بزنید.</p>
+  <div class="recovery-actions"><button class="primary" type="button" id="managerResetConfirm">تأیید و بازنشانی رمز</button><button type="button" id="managerResetDismiss">انصراف</button></div>
+ </section>
+</div>
 <script>
 const roles=[
 {id:'manager',title:'مدیریت',icon:'🛡️',desc:'نمای کلی مدرسه، مدیریت دسترسی‌ها و پیگیری امور اجرایی و آموزشی.',items:[['🧠','دستیار هوشمند مدیر','نمای روزانه، موارد نیازمند بررسی و خلاصه وضعیت مدرسه'],['🧭','مرکز برنامه‌ریزی مدرسه','برنامه سالانه، تقویم اجرایی، مدرسه تراز، برنامه عملیاتی و چالش روزانه'],['📄','تولید برگه اختصاصی امتحان','صدور نسخه اختصاصی سؤال‌ها با عکس و شماره صندلی هر دانش‌آموز'],['👥','کاربران و نقش‌ها','مدیریت حساب‌ها و سطح دسترسی؛ در این پیش‌نمایش غیرفعال'],['🏫','کلاس‌ها و برنامه هفتگی','مرور کلاس‌ها، زنگ‌ها و برنامه آموزشی'],['🧠','تدوین هوشمند برنامه هفتگی','ساخت و بازبینی برنامه پیشنهادی با محدودیت‌های مدیر'],['🎥','کلاس آنلاین','ورود امن به کلاس‌های مجاز مدیریت'],['📊','گزارش‌های مدرسه','گزارش‌های آموزشی، حضور و غیاب و عملکرد'],['📈','تولید نمودار آموزشی','تحلیل دروس کلاس، مقایسه کلاس‌ها و پایه‌ها و بررسی عملکرد دبیر'],['📜','کارنامه میان‌ترم','ثبت دستی نمرات، محاسبه رتبه و چاپ کارنامه'],['🧑‍🏫','دبیران و کارکنان','فهرست و وضعیت همکاران'],['🎓','دانش‌آموزان','پرونده‌ها و اطلاعات کلاسی'],['👨‍👩‍👧','پنل اولیا','پرونده فرزندان، وضعیت درسی و انضباطی و درخواست‌های خانواده'],['📨','تأیید دعوت‌نامه‌های اولیا','بررسی و تأیید دعوت‌نامه‌های ثبت‌شده توسط دبیران و معاونان'],['🗂️','بررسی اطلاعات آموزشی','تأیید و انتشار نمره، حضور و غیاب، انضباط و تشویق'],['💳','امور مالی','نمای کلی امور مالی'],['💬','پل ارتباطی','ارسال، دریافت و تأیید نهایی پیام‌های مدرسه'],['👨‍👩‍👧','مرکز ارتباط مدرسه و خانواده','نمای یکپارچه پیام‌ها، ملاقات‌ها و اطلاعیه‌های خانواده'],['🧠','مشاوره','پرونده‌های مشاوره، نوبت‌دهی و پیگیری تخصصی'],['⚖️','انضباط','ثبت و پیگیری مستقل موارد انضباطی'],['🗓️','برنامه امتحانات','تولید، بازبینی و انتشار برنامه امتحانات پایه‌ها'],['📢','تابلوی اطلاع‌رسانی','اطلاعیه‌های مدرسه'],['⚙️','تنظیمات سامانه','تنظیمات عمومی و دسترسی‌ها'],['ℹ️','درباره برنامه','سازنده، سال تولید، نسخه و اطلاعات انتشار فراهوش'],['🗓️','تأیید ملاقات اولیا','بررسی درخواست‌های تأییدشده توسط معاون و ارسال به دبیر']]},
@@ -190,7 +210,7 @@ for(const r of roles){const b=document.createElement('button');b.className='role
 const savedUsernameKey='frahoosh-demo-username:'+ (new URLSearchParams(location.search).get('role')||'');const usernameInput=document.getElementById('demoUsername');const rememberInput=document.getElementById('rememberPassword');const schoolCodeInput=document.getElementById('schoolCode');const rememberSchoolCodeInput=document.getElementById('rememberSchoolCode');function normalizeSchoolCode(value){return String(value??'').normalize('NFKC').replace(/[۰-۹]/g,d=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace(/[٠-٩]/g,d=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/[‐‑‒–—−]/g,'-').replace(/[\s\u200b-\u200f\u202a-\u202e\u2060\ufeff]/g,'').toUpperCase();}const savedSchoolCodeKey='frahoosh-novin-school-code';try{const savedSchoolCode=localStorage.getItem(savedSchoolCodeKey)||'';const normalizedSchoolCode=normalizeSchoolCode(savedSchoolCode);if(/^[A-Z0-9-]{3,40}$/.test(normalizedSchoolCode)){schoolCodeInput.value=normalizedSchoolCode;rememberSchoolCodeInput.checked=true;if(normalizedSchoolCode!==savedSchoolCode)localStorage.setItem(savedSchoolCodeKey,normalizedSchoolCode);}else if(savedSchoolCode)localStorage.removeItem(savedSchoolCodeKey);}catch(error){console.warn('School-code memory is unavailable in this browser.',error);}rememberSchoolCodeInput.addEventListener('change',()=>{try{if(rememberSchoolCodeInput.checked){const value=normalizeSchoolCode(schoolCodeInput.value);schoolCodeInput.value=value;if(value)localStorage.setItem(savedSchoolCodeKey,value);}else localStorage.removeItem(savedSchoolCodeKey);}catch(error){console.warn('Could not update saved school code.',error);}});schoolCodeInput.addEventListener('input',()=>{if(!rememberSchoolCodeInput.checked)return;try{const value=normalizeSchoolCode(schoolCodeInput.value);schoolCodeInput.value=value;if(value)localStorage.setItem(savedSchoolCodeKey,value);else localStorage.removeItem(savedSchoolCodeKey);}catch(error){console.warn('Could not save school code.',error);}});if(savedUsernameKey){usernameInput.value=localStorage.getItem(savedUsernameKey)||'';}const supabaseUrl='https://gtmmllcxhdejwjjnyzrh.supabase.co';const supabaseAnonKey='sb_publishable_esNNTGYl6aXb6FlINJxPKA_Dl6KuInP';
 function updateLoginFields(){for(const id of ['studentFirstRow','studentFamilyRow','studentGradeRow'])document.getElementById(id).hidden=true;document.getElementById('schoolCodeRow').hidden=false;for(const id of ['staffUsernameRow','staffPasswordRow'])document.getElementById(id).hidden=false;usernameInput.required=true;document.getElementById('demoPassword').required=true;for(const id of ['studentFirstName','studentFamilyName','studentGradeClass'])document.getElementById(id).required=false;document.getElementById('loginNotice').textContent=selectedRole.id==='student'?'با نام کاربری و رمز عبور حساب دانش‌آموزی وارد شوید.':selectedRole.id==='manager'?'برای بازیابی رمز، اطلاعات ثبت‌شده حساب را وارد کنید.':'ورود از طریق حساب Supabase فراهوش نوین انجام می‌شود.';}
 function normalizeSchoolDisplayName(value){const raw=String(value||'').trim();const compact=raw.normalize('NFKC').replace(/[\s\u200c\u200f\u202a-\u202e]/g,'').replace(/ي/g,'ی').replace(/ك/g,'ک');if(compact.includes('حاجیزاده'))return 'دبیرستان سردار شهید حاجی‌زاده ۲';return raw||'مدرسه شما';}
-function openAuthenticatedPanel(roleId,effectiveRole,schoolName,schoolId,profileRole){portalAuthUserRole=effectiveRole;portalAuthProfileRole=profileRole||portalAuthProfileRole||effectiveRole;sessionStorage.setItem('frahoosh_novin_role',effectiveRole);sessionStorage.setItem('frahoosh_novin_profile_role',portalAuthProfileRole);if(schoolId)sessionStorage.setItem('frahoosh_novin_school_id',schoolId);if(schoolName)sessionStorage.setItem('frahoosh_novin_school_name',schoolName);const panelUrl=new URL(location.href);panelUrl.searchParams.set('step','panel');panelUrl.searchParams.set('role',roleId);history.replaceState(null,'',panelUrl.toString());render(roleId);showStep('panel');document.getElementById('panelTitle').textContent='پنل '+selectedRole.title;document.getElementById('home').textContent='خروج از پنل';document.getElementById('home').onclick=()=>{portalAuthToken='';portalAuthUserRole='';sessionStorage.removeItem('frahoosh_novin_access_token');sessionStorage.removeItem('frahoosh_novin_role');sessionStorage.removeItem('frahoosh_novin_profile_role');portalAuthProfileRole='';sessionStorage.removeItem('frahoosh_novin_school_id');sessionStorage.removeItem('frahoosh_novin_school_name');go('home');};document.getElementById('panelDescription').textContent='ورود موفق به مدرسه «'+normalizeSchoolDisplayName(schoolName)+'» تأیید شد. دسترسی پنل از حساب و عضویت ثبت‌شده بررسی می‌شود.';}
+function openAuthenticatedPanel(roleId,effectiveRole,schoolName,schoolId,profileRole){portalAuthUserRole=effectiveRole;portalAuthProfileRole=profileRole||portalAuthProfileRole||effectiveRole;sessionStorage.setItem('frahoosh_novin_role',effectiveRole);sessionStorage.setItem('frahoosh_novin_profile_role',portalAuthProfileRole);if(schoolId)sessionStorage.setItem('frahoosh_novin_school_id',schoolId);if(schoolName)sessionStorage.setItem('frahoosh_novin_school_name',schoolName);const panelUrl=new URL(location.href);panelUrl.searchParams.set('step','panel');panelUrl.searchParams.set('role',roleId);history.replaceState(null,'',panelUrl.toString());render(roleId);showStep('panel');document.getElementById('panelTitle').textContent='پنل '+selectedRole.title;document.getElementById('home').textContent='خروج از پنل';document.getElementById('home').onclick=()=>{portalAuthToken='';portalAuthUserRole='';sessionStorage.removeItem('frahoosh_novin_access_token');sessionStorage.removeItem('frahoosh_novin_role');sessionStorage.removeItem('frahoosh_novin_profile_role');portalAuthProfileRole='';sessionStorage.removeItem('frahoosh_novin_school_id');sessionStorage.removeItem('frahoosh_novin_school_name');go('home');};document.getElementById('panelDescription').textContent='ورود موفق به مدرسه «'+normalizeSchoolDisplayName(schoolName)+'» تأیید شد. دسترسی پنل از حساب و عضویت ثبت‌شده بررسی می‌شود.';if(roleId==='manager'){const resetTile=document.createElement('button');resetTile.type='button';resetTile.className='tile';const resetIcon=document.createElement('span');resetIcon.textContent='🔐';const resetTitle=document.createElement('strong');resetTitle.textContent='بازنشانی رمز کاربران';const resetHint=document.createElement('small');resetHint.textContent='ویژه مدیر مجاز مدرسه؛ همراه با ثبت سابقه امنیتی';resetTile.append(resetIcon,resetTitle,resetHint);resetTile.addEventListener('click',()=>{document.getElementById('managerResetLayer').hidden=false;document.getElementById('managerResetStatus').textContent='';});modules.append(resetTile);}}
 document.getElementById('chooseDeputy').addEventListener('click',()=>openAuthenticatedPanel('deputy','deputy'));
 document.getElementById('chooseTeacher').addEventListener('click',()=>openAuthenticatedPanel('teacher','teacher'));
 
@@ -203,6 +223,7 @@ function configureRecoveryFields(){
  const input=document.getElementById("recoveryIdentity");
  const phoneRow=document.getElementById("recoveryPhoneRow");
  const childRow=document.getElementById("recoveryChildCodeRow");
+ document.getElementById("recoveryPhone").required=false;document.getElementById("recoveryChildCode").required=false;
  phoneRow.hidden=true;childRow.hidden=true;input.required=true;
  if(role==="student"){label.textContent="کد دانش‌آموزی ثبت‌شده";input.placeholder="کد دانش‌آموزی";document.getElementById("recoveryDescription").textContent="کد دانش‌آموزی ثبت‌شده در پرونده مدرسه را وارد کنید.";}
  else if(role==="parent"){label.textContent="شماره همراه ثبت‌شده";input.placeholder="شماره همراه ولی";document.getElementById("recoveryDescription").textContent="شماره همراه ثبت‌شده و کد دانش‌آموزی یکی از فرزندان را وارد کنید.";childRow.hidden=false;document.getElementById("recoveryChildCode").required=true;}
@@ -245,6 +266,42 @@ document.getElementById("confirmRecovery").addEventListener("click",async()=>{
   recoveryStatus.textContent="";
   document.getElementById("loginNotice").textContent="رمز عبور با موفقیت بازیابی شد. اکنون با رمز جدید وارد شوید.";
  }catch(error){recoveryLayer.hidden=true;recoveryStatus.textContent=error.message||"بازیابی رمز انجام نشد.";}
+ finally{button.disabled=false;}
+});
+
+
+document.getElementById("managerResetCancel").addEventListener("click",()=>{document.getElementById("managerResetLayer").hidden=true;});
+document.getElementById("managerResetDismiss").addEventListener("click",()=>{document.getElementById("managerResetConfirmLayer").hidden=true;});
+document.getElementById("managerResetContinue").addEventListener("click",()=>{
+ const username=document.getElementById("managerTargetUsername").value.trim();
+ const pass=document.getElementById("managerNewPassword").value;
+ const confirm=document.getElementById("managerNewPasswordConfirm").value;
+ const status=document.getElementById("managerResetStatus");
+ if(!username||pass.length<10||pass.length>128){status.textContent="نام کاربری را وارد کنید و رمز جدید را بین ۱۰ تا ۱۲۸ نویسه انتخاب کنید.";return;}
+ if(pass!==confirm){status.textContent="تکرار رمز جدید یکسان نیست.";return;}
+ if(pass===username){status.textContent="رمز جدید نباید با نام کاربری یکسان باشد.";return;}
+ document.getElementById("managerResetConfirmLayer").hidden=false;
+});
+document.getElementById("managerResetConfirm").addEventListener("click",async()=>{
+ const button=document.getElementById("managerResetConfirm");button.disabled=true;
+ document.getElementById("managerResetStatus").textContent="در حال بررسی مجوز مدیر و بازنشانی رمز…";
+ try{
+  const response=await fetch(supabaseUrl+"/functions/v1/password-recovery",{method:"POST",headers:{"Content-Type":"application/json","apikey":supabaseAnonKey,"Authorization":"Bearer "+portalAuthToken},body:JSON.stringify({
+   action:"manager_reset",school_id:sessionStorage.getItem("frahoosh_novin_school_id"),
+   target_username:document.getElementById("managerTargetUsername").value.trim(),
+   target_role:document.getElementById("managerTargetRole").value,
+   new_password:document.getElementById("managerNewPassword").value
+  })});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok||!data.password_changed)throw new Error(data.message||"بازنشانی رمز انجام نشد.");
+  document.getElementById("managerResetConfirmLayer").hidden=true;
+  document.getElementById("managerResetLayer").hidden=true;
+  document.getElementById("managerResetStatus").textContent=data.message;
+  document.getElementById("managerTargetUsername").value="";
+  document.getElementById("managerNewPassword").value="";
+  document.getElementById("managerNewPasswordConfirm").value="";
+  document.getElementById("moduleNotice").hidden=false;document.getElementById("moduleNotice").textContent=data.message;
+ }catch(error){document.getElementById("managerResetConfirmLayer").hidden=true;document.getElementById("managerResetStatus").textContent=error.message||"بازنشانی رمز ناموفق بود.";}
  finally{button.disabled=false;}
 });
 
