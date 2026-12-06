@@ -75,7 +75,7 @@ Deno.serve(async (req: Request) => {
       const { data: rows, error: reportError } = await admin.from("classroom_attendance")
         .select("participant_name,participant_role,class_name,joined_at,left_at")
         .eq("tenant_school_id", account.tenant_school_id).eq("room_id", roomId)
-        .eq("schedule_entry_id", scheduleEntryId).gte("joined_at", start.toISOString())
+        .eq("schedule_entry_id", scheduleEntryId).eq("participant_role", "student").gte("joined_at", start.toISOString())
         .lt("joined_at", end.toISOString()).order("joined_at", { ascending: true }).limit(1000);
       if (reportError) throw reportError;
       return reply({ ok: true, date: day, rows: rows ?? [] });
