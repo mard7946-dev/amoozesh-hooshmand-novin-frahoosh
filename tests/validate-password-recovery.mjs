@@ -24,6 +24,8 @@ assert.ok(edge.includes('role === "teacher"') && edge.includes("normalizePhone(a
 assert.ok(portal.includes('phoneRow.hidden=false') && portal.includes('phoneInput.required=true'), "Manager and deputy self-recovery must request the separately registered phone number");
 assert.ok(portal.includes('registered_phone:staffPhone') && portal.includes('recoveryRole==="teacher"'), "Recovery must send the teacher phone or separate manager/deputy phone rather than duplicating one field");
 assert.ok(edge.includes("normalizeNationalCode") && edge.includes('normalizeNationalCode(row.national_code) === accountNationalCode'), "Student recovery must compare normalized national codes within the selected school");
+assert.ok(edge.includes('const nationalCodeValue = normalizeNationalCode(identityValue)') && edge.includes('normalizePhone(registeredPhone)'), "Manager and deputy recovery must verify national code and the separately submitted registered phone");
+
 assert.ok(edge.includes('role === "manager" || role === "deputy"') && edge.includes('from("staff")') && edge.includes('.select("role,national_code,phone")') && edge.includes("normalizeNationalCode(account.national_code)") && portal.includes("شماره موبایل ثبت‌شده"), "Manager and deputy recovery must match the registered staff identity and phone");
 assert.ok(portal.includes("برای این نقش، اطلاعات مستقل کافی برای بازیابی شخصی ثبت نشده است") && portal.includes("مدیر مجاز مدرسه می‌تواند رمز را بازنشانی کند"), "Roles without independent recovery data must be directed to an authorized manager");
 assert.ok(!edge.includes('password_reset_email') && !edge.includes('recoverEmail'), "Recovery must not send email to placeholder addresses");
