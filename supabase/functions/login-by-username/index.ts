@@ -77,24 +77,24 @@ Deno.serve(async (req: Request) => {
   const action = clean(body?.action);
   const newPassword = String(body?.new_password ?? "");
   const schoolCode = normalizeSchoolCode(body?.school_code);
-  let managerSchoolId: string | null = null;
+  let selectedSchoolId: string | null = null;
 
-  // Manager credentials are tenant-scoped before password authentication.
-  // Never resolve a manager username against another school's account row.
-  if (requestedRole === "manager") {
+  // Resolve the selected school before looking up any school user's username.
+  // This prevents cross-school username collisions and keeps phone fallbacks tenant-scoped.
+  if (requestedRole) {
     if (!/^[A-Z0-9-]{3,40}$/.test(schoolCode)) {
       return respond({ message: "کد مدرسه معتبر نیست." }, 400);
     }
     const { data: selectedSchool, error: selectedSchoolError } = await admin
       .from("schools").select("id").eq("school_code", schoolCode).eq("status", "active").maybeSingle();
     if (selectedSchoolError) {
-      console.error("manager school-code lookup failed", selectedSchoolError.code);
+      console.error("school-code lookup failed", selectedSchoolError.code);
       return respond({ message: "بررسی مدرسه انجام نشد؛ دوباره تلاش کنید." }, 503);
     }
     if (!selectedSchool) {
-      return respond({ message: "نام کاربری یا رمز عبور صحیح نیست؛ شماره را همان‌طور که مدیر ثبت کرده وارد کنید." }, 401);
+      return respond({ message: "نام کاربری یا رمز عبور صحیح نیست؛ کد مدرسه را بررسی کنید." }, 401);
     }
-    managerSchoolId = selectedSchool.id;
+    selectedSchoolId = selectedSchool.id;
   }
 
   const emails = new Set<string>();
@@ -107,9 +107,9 @@ Deno.serve(async (req: Request) => {
 
   try {
     // Resolve account usernames on the server; never expose account emails to the client.
-    const byUsername = managerSchoolId
+    const byUsername = selectedSchoolId
       ? await admin.from("account_settings").select("email").in("username", variants)
-        .eq("role", "manager").eq("tenant_school_id", managerSchoolId).limit(10)
+        .eq("tenant_school_id", selectedSchoolId).limit(10)
       : await admin.from("account_settings").select("email").in("username", variants).limit(10);
     if (byUsername.error) throw byUsername.error;
     addEmails(byUsername.data);
@@ -117,9 +117,15 @@ Deno.serve(async (req: Request) => {
     // If the username is a mobile number, support teachers whose account username
     // is still their national code and whose phone is stored in the teachers table.
     if (!emails.size && /^\d{10,14}$/.test(normalizeDigits(username).replace(/\D/g, ""))) {
+      let phoneQuery = admin.from("teachers").select("national_code").in("phone", variants);
+      let mobileQuery = admin.from("teachers").select("national_code").in("mobile", variants);
+      if (selectedSchoolId) {
+        phoneQuery = phoneQuery.eq("tenant_school_id", selectedSchoolId);
+        mobileQuery = mobileQuery.eq("tenant_school_id", selectedSchoolId);
+      }
       const [byPhone, byMobile] = await Promise.all([
-        admin.from("teachers").select("national_code").in("phone", variants).limit(10),
-        admin.from("teachers").select("national_code").in("mobile", variants).limit(10),
+        phoneQuery.limit(10),
+        mobileQuery.limit(10),
       ]);
       // phone/mobile are legacy aliases. If one query fails because a deployment
       // has only one of those columns, retain the successful lookup instead of
@@ -130,12 +136,16 @@ Deno.serve(async (req: Request) => {
       const codes = [...new Set([...(byPhone.error ? [] : byPhone.data ?? []), ...(byMobile.error ? [] : byMobile.data ?? [])]
         .map((row: { national_code?: string | null }) => clean(row.national_code)).filter(Boolean))];
       if (codes.length) {
-        const byCode = await admin.from("account_settings").select("email").in("national_code", codes).limit(10);
+        let byCodeQuery = admin.from("account_settings").select("email").in("national_code", codes);
+        if (selectedSchoolId) byCodeQuery = byCodeQuery.eq("tenant_school_id", selectedSchoolId);
+        const byCode = await byCodeQuery.limit(10);
         if (byCode.error) throw byCode.error;
         addEmails(byCode.data);
       }
       if (!emails.size) {
-        const byCode = await admin.from("account_settings").select("email").in("national_code", variants).limit(10);
+        let byCodeQuery = admin.from("account_settings").select("email").in("national_code", variants);
+        if (selectedSchoolId) byCodeQuery = byCodeQuery.eq("tenant_school_id", selectedSchoolId);
+        const byCode = await byCodeQuery.limit(10);
         if (byCode.error) throw byCode.error;
         addEmails(byCode.data);
       }
@@ -176,7 +186,7 @@ Deno.serve(async (req: Request) => {
     let accountRowsQuery = admin.from("account_settings")
       .select("role, tenant_school_id, national_code, username")
       .eq("email", email).eq("auth_user_id", data.user.id);
-    if (managerSchoolId) accountRowsQuery = accountRowsQuery.eq("tenant_school_id", managerSchoolId);
+    if (selectedSchoolId) accountRowsQuery = accountRowsQuery.eq("tenant_school_id", selectedSchoolId);
     const { data: accountRows, error: accountError } = await accountRowsQuery.limit(10);
     if (accountError) {
       console.error("login-by-username role lookup failed", JSON.stringify({ code: accountError.code ?? null }));
@@ -184,10 +194,10 @@ Deno.serve(async (req: Request) => {
     }
     const eligible = (accountRows ?? []).filter((account: { role?: string | null; tenant_school_id?: string | null }) =>
       expected.includes(clean(account.role)) && Boolean(account.tenant_school_id) &&
-      (!managerSchoolId || account.tenant_school_id === managerSchoolId));
+      (!selectedSchoolId || account.tenant_school_id === selectedSchoolId));
     if (!eligible.length) return respond({ message: "این حساب اجازه ورود به پنل انتخاب‌شده را ندارد." }, 403);
-    const schoolIds = managerSchoolId
-      ? [managerSchoolId]
+    const schoolIds = selectedSchoolId
+      ? [selectedSchoolId]
       : [...new Set(eligible.map((account: { tenant_school_id?: string | null }) => account.tenant_school_id as string))];
     const { data: memberships, error: membershipError } = await admin
       .from("school_memberships").select("role, school_id")
@@ -206,7 +216,7 @@ Deno.serve(async (req: Request) => {
   let initialAccountQuery = admin.from("account_settings")
     .select("role, tenant_school_id, national_code, username")
     .eq("email", email).eq("auth_user_id", data.user.id);
-  if (managerSchoolId) initialAccountQuery = initialAccountQuery.eq("tenant_school_id", managerSchoolId);
+  if (selectedSchoolId) initialAccountQuery = initialAccountQuery.eq("tenant_school_id", selectedSchoolId);
   const account = await initialAccountQuery.maybeSingle();
   if (account.error) {
     console.error("login-by-username initial-password lookup failed", account.error.code);
@@ -218,14 +228,14 @@ Deno.serve(async (req: Request) => {
     if (accountRole === "manager" && requestedRole === "manager") {
       if (action !== "change_manager_initial_password") return respond({ message: "برای نخستین ورود مدیر، ابتدا باید رمز اولیه تغییر کند.", must_change_password: true }, 428);
       if (newPassword.length < 10 || newPassword.length > 128 || newPassword === clean(account.data?.username)) return respond({ message: "رمز جدید باید حداقل ۱۰ نویسه داشته باشد و با نام کاربری یکسان نباشد." }, 400);
-      const school = await admin.from("schools").select("school_code,status").eq("id", managerSchoolId).maybeSingle();
+      const school = await admin.from("schools").select("school_code,status").eq("id", selectedSchoolId).maybeSingle();
       if (school.error || !school.data || school.data.status !== "active" || normalizeSchoolCode(school.data.school_code) !== schoolCode) {
         console.error("manager initial password school validation failed", JSON.stringify({ schoolLookupFailed: Boolean(school.error), schoolFound: Boolean(school.data), schoolActive: school.data?.status === "active", schoolCodeMatches: normalizeSchoolCode(school.data?.school_code) === schoolCode }));
         return respond({ message: "مدرسه انتخاب‌شده معتبر یا فعال نیست؛ کد مدرسه را بررسی کنید." }, 403);
       }
       // Active manager membership is the authorization source. A manager may be
       // granted access without being the school's original owner account.
-      const membership = await admin.from("school_memberships").select("id").eq("school_id", managerSchoolId).eq("auth_user_id", data.user.id).eq("role", "manager").eq("is_active", true).maybeSingle();
+      const membership = await admin.from("school_memberships").select("id").eq("school_id", selectedSchoolId).eq("auth_user_id", data.user.id).eq("role", "manager").eq("is_active", true).maybeSingle();
       if (membership.error || !membership.data) return respond({ message: "عضویت فعال مدیر در این مدرسه تأیید نشد." }, 403);
       const nextAppMetadata = { ...(data.user.app_metadata ?? {}), must_change_password: false, password_changed_at: new Date().toISOString() };
       const { error: updateError } = await admin.auth.admin.updateUserById(data.user.id, { password: newPassword, app_metadata: nextAppMetadata });
