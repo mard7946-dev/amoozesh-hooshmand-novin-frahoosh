@@ -74,10 +74,11 @@ Deno.serve(async (req: Request) => {
       const end = new Date(start.getTime() + 24 * 60 * 60 * 1000);
       if (!Number.isFinite(start.getTime())) return reply({ message: "تاریخ گزارش معتبر نیست." }, 400);
       const { data: scheduleEntry, error: scheduleError } = await admin.from("weekly_schedule_entries")
-        .select("class_name,subject,teacher_name,start_time,end_time")
+        .select("class_name,subject,teacher_name,start_time,end_time,online_class_id")
         .eq("id", scheduleEntryId).eq("tenant_school_id", account.tenant_school_id).maybeSingle();
       if (scheduleError) throw scheduleError;
       if (!scheduleEntry) return reply({ message: "زنگ انتخاب‌شده در برنامه مدرسه پیدا نشد." }, 404);
+      if (Number(scheduleEntry.online_class_id) !== roomId) return reply({ message: "کلاس و زنگ انتخاب‌شده با هم تطابق ندارند." }, 403);
       const className = clean(scheduleEntry.class_name) || clean(allowed.room?.class_name);
       if (!className) return reply({ message: "نام کلاس در برنامه مدرسه ثبت نشده است." }, 404);
       const { data: rows, error: reportError } = await admin.from("classroom_attendance")
