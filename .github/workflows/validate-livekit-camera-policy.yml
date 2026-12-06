@@ -1,0 +1,31 @@
+name: Validate LiveKit classroom camera policy
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'classroom/realtime.html'
+      - 'supabase/functions/_shared/livekit.ts'
+      - 'supabase/functions/classroom-realtime-token/index.ts'
+      - 'tests/validate-livekit-camera-policy.mjs'
+      - '.github/workflows/validate-livekit-camera-policy.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+      - name: Validate camera permissions and classroom script
+        run: node tests/validate-livekit-camera-policy.mjs
+      - name: Type-check LiveKit token and shared helper
+        run: deno check supabase/functions/classroom-realtime-token/index.ts
