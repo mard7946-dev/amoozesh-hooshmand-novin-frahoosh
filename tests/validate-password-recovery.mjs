@@ -1,0 +1,31 @@
+import { readFileSync } from "node:fs";
+import assert from "node:assert/strict";
+
+const root = new URL("../", import.meta.url);
+const portal = readFileSync(new URL("../portal.html", import.meta.url), "utf8");
+const edge = readFileSync(new URL("../supabase/functions/password-recovery/index.ts", import.meta.url), "utf8");
+const migration = readFileSync(new URL("../supabase/migrations/20261206022432_password_recovery_one_time_registry.sql", import.meta.url), "utf8");
+const config = readFileSync(new URL("../supabase/config.toml", import.meta.url), "utf8");
+
+assert.ok(portal.includes('id="openRecovery"'), "Shared portal login must expose password recovery for all roles");
+assert.ok(portal.includes('id="recoveryForm"') && portal.includes('id="recoveryConfirmLayer"'), "Self recovery must have a form and a separate confirmation dialog");
+assert.ok(portal.includes("تأیید و انجام بازیابی") && portal.includes("انصراف"), "The confirmation dialog must have explicit confirm and cancel actions");
+assert.ok(portal.indexOf('id="confirmRecovery"') < portal.indexOf('functions/v1/password-recovery'), "The recovery request must be initiated only by the explicit confirmation handler");
+assert.ok(portal.includes('if(roleId===\'manager\')') && portal.includes("بازنشانی رمز کاربران"), "Only the manager panel should expose the manager reset action");
+assert.ok(portal.includes('id="managerResetConfirmLayer"') && portal.includes("manager_reset"), "Manager resets must have their own confirmation and server action");
+
+assert.ok(edge.includes('action !== "self_recover" && action !== "manager_reset"'), "The Edge Function must explicitly gate supported actions");
+assert.ok(edge.includes('school_memberships') && edge.includes('tenant_school_id'), "Recovery must be tenant- and membership-scoped");
+assert.ok(edge.includes('password_recovery_attempts') && edge.includes('lookup_hash') && edge.includes('ip_hash'), "Recovery attempts must be rate-limited without storing raw identifiers");
+assert.ok(edge.includes('reserve_password_recovery') && edge.includes('complete_password_recovery') && edge.includes('release_password_recovery'), "The one-time quota must use atomic reservation, completion, and release");
+assert.ok(edge.includes('authClient.auth.getUser(accessToken)') && edge.includes('password_recovery_manager_audit'), "Manager resets must verify the live manager session and write an audit record");
+assert.ok(edge.includes('parent_children') && edge.includes('student_code') && edge.includes('account.phone'), "Self recovery must verify role-specific stored identity data");
+assert.ok(!edge.includes('password_reset_email') && !edge.includes('recoverEmail'), "Recovery must not send email to placeholder addresses");
+
+assert.ok(migration.includes("enable row level security"), "Recovery tables must have RLS enabled");
+assert.ok(migration.includes("security definer") && migration.includes("set search_path = ''"), "Privileged quota RPCs must pin an empty search path");
+assert.ok(migration.includes("revoke all on function public.reserve_password_recovery") && migration.includes("to service_role"), "Quota RPCs must be callable only by the service role");
+assert.ok(migration.includes("password_recovery_manager_audit"), "Manager password changes must be audited");
+assert.match(config, /\[functions\.password-recovery\]\s*verify_jwt = false/, "Unauthenticated self-recovery must be handled by its own server-side checks");
+
+console.log("Password recovery static validation passed.");
