@@ -49,7 +49,7 @@ async function sha256(value: string) {
 }
 const roles: Record<string, string[]> = {
   manager: ["manager"],
-  deputy: ["executive", "educational", "cultural", "deputy", "executive_deputy", "educational_deputy"],
+  deputy: ["executive", "educational", "cultural", "deputy", "executive_deputy", "educational_deputy", "pastoral_deputy"],
   teacher: ["teacher"],
   student: ["student"],
   parent: ["parent"],
