@@ -131,6 +131,7 @@ main{max-width:1200px;margin:0 auto;padding:22px 14px;display:grid;gap:12px}
    <button id="micToggle" type="button">فعال‌کردن میکروفن</button>
    <button id="cameraToggle" type="button">فعال‌کردن دوربین</button>
    <button id="screenToggle" type="button">اشتراک‌گذاری صفحه</button>
+   <button id="attendanceReport" type="button" class="hidden">گزارش حضور دانش‌آموزان</button>
    <button id="audioStart" type="button" class="hidden">فعال‌کردن پخش صدای کلاس</button>
    <button id="leave" class="leave" type="button">خروج از کلاس</button>
   </div>
@@ -486,6 +487,7 @@ async function enterRoom(room,scheduleEntryId,adHoc=null){
   for(const publication of liveRoom.localParticipant.trackPublications.values())if(publication.track&&publication.track.kind===sdk.Track.Kind.Video)attachTrack(publication.track,liveRoom.localParticipant);
   profile=credentials.profile||profile;
   boardRoomContext={roomId:Number(room.id)||0,scheduleEntryId:Number(scheduleEntryId)||0};
+  $("attendanceReport").classList.toggle("hidden",!(Number(room.id)>0&&Number(scheduleEntryId)>0&&!guestMode));
   setBoardEditor(Boolean(credentials.can_share_screen));
   $("leave").textContent=credentials.can_share_screen?"پایان کلاس و حذف فایل‌ها":"خروج از کلاس";
   $("meetingTitle").textContent=credentials.room?.title||room.title||room.subject||"کلاس آنلاین";
@@ -520,6 +522,7 @@ $("screenToggle").addEventListener("click",async()=>{
  catch(error){screenOn=false;say("اشتراک‌گذاری صفحه در این مرورگر یا دستگاه در دسترس نیست.");}
 });
 async function leaveRoom(){
+ $("attendanceReport").classList.add("hidden");
  if(attendanceSessionId&&attendanceRoomContext&&accessToken){
   try{await fetch(SUPABASE_URL+"/functions/v1/classroom-attendance",{method:"POST",headers:{apikey:SUPABASE_KEY,Authorization:"Bearer "+accessToken,"Content-Type":"application/json"},body:JSON.stringify({action:"leave",session_id:attendanceSessionId})});}catch(_){}
   attendanceSessionId="";attendanceRoomContext=null;
@@ -547,6 +550,7 @@ async function leaveRoom(){
  say("از کلاس خارج شدید.");
 }
 $("leave").addEventListener("click",leaveRoom);
+$("attendanceReport").addEventListener("click",()=>{if(boardRoomContext)window.open("attendance.html?room_id="+encodeURIComponent(boardRoomContext.roomId)+"&schedule_entry_id="+encodeURIComponent(boardRoomContext.scheduleEntryId),"_blank","noopener");});
 $("audioStart").addEventListener("click",async()=>{
  if(!liveRoom)return;
  try{await liveRoom.startAudio();$("audioStart").classList.add("hidden");say("پخش صدای کلاس فعال شد.");}
