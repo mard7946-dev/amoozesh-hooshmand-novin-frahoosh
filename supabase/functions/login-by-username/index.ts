@@ -178,8 +178,9 @@ Deno.serve(async (req: Request) => {
   // Validate requested portal role against the user's school account and active membership.
   if (requestedRole) {
     const allowedRoles: Record<string, string[]> = {
-      manager: ["manager"], deputy: ["executive", "educational", "cultural"],
-      teacher: ["teacher"], parent: ["parent"], student: ["student"], counselor: ["advisor"],
+      manager: ["manager"],
+      deputy: ["executive", "educational", "cultural", "deputy", "executive_deputy", "educational_deputy"],
+      teacher: ["teacher"], parent: ["parent"], student: ["student"], counselor: ["advisor", "counselor"],
     };
     const expected = allowedRoles[requestedRole];
     if (!expected) return respond({ message: "نقش ورود معتبر نیست." }, 400);
@@ -302,6 +303,32 @@ Deno.serve(async (req: Request) => {
         return respond({ message: "ثبت رمز جدید انجام نشد؛ دوباره تلاش کنید." }, 500);
       }
       return respond({ password_changed: true, message: "رمز عبور دبیر تغییر کرد. اکنون با رمز جدید وارد شوید." });
+    }
+    if (["executive", "educational", "cultural", "deputy", "executive_deputy", "educational_deputy"].includes(accountRole) && requestedRole === "deputy") {
+      if (action !== "change_deputy_initial_password") {
+        return respond({ message: "برای نخستین ورود معاونت، ابتدا باید رمز عبور اولیه را تغییر دهید.", must_change_password: true }, 428);
+      }
+      if (!selectedSchoolId) return respond({ message: "مدرسه انتخاب‌شده برای تغییر رمز مشخص نیست." }, 400);
+      if (newPassword.length < 10 || newPassword.length > 128 ||
+          newPassword === clean(account.data?.username)) {
+        return respond({ message: "رمز جدید باید حداقل ۱۰ نویسه داشته باشد و با نام کاربری یکسان نباشد." }, 400);
+      }
+      const deputyRoles = ["executive", "educational", "cultural", "deputy", "executive_deputy", "educational_deputy"];
+      const membership = await admin.from("school_memberships").select("id")
+        .eq("school_id", selectedSchoolId).eq("auth_user_id", data.user.id)
+        .in("role", deputyRoles).eq("is_active", true).limit(1).maybeSingle();
+      if (membership.error || !membership.data) {
+        return respond({ message: "عضویت فعال معاونت در این مدرسه تأیید نشد." }, 403);
+      }
+      const nextAppMetadata = { ...(data.user.app_metadata ?? {}), must_change_password: false, password_changed_at: new Date().toISOString() };
+      const { error: updateError } = await admin.auth.admin.updateUserById(data.user.id, {
+        password: newPassword, app_metadata: nextAppMetadata,
+      });
+      if (updateError) {
+        console.error("deputy initial password update failed", updateError.message);
+        return respond({ message: "ثبت رمز جدید انجام نشد؛ دوباره تلاش کنید." }, 500);
+      }
+      return respond({ password_changed: true, message: "رمز اولیه معاونت تغییر کرد. اکنون با رمز جدید وارد شوید." });
     }
     if (accountRole === "advisor" && requestedRole === "counselor") {
       if (action !== "change_counselor_initial_password") {
