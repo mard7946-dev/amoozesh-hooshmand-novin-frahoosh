@@ -57,7 +57,7 @@ main{max-width:1200px;margin:0 auto;padding:22px 14px;display:grid;gap:12px}
 @media(max-width:640px){main{padding:8px}#meetingMount{min-height:380px;padding:6px}#participants{grid-template-columns:1fr}.participant{min-height:220px}}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/livekit-client@2.26.2/dist/livekit-client.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/livekit-client@2.23.0/dist/livekit-client.umd.min.js"></script>
 </head>
 <body>
 <header>
@@ -129,7 +129,7 @@ main{max-width:1200px;margin:0 auto;padding:22px 14px;display:grid;gap:12px}
   <div id="meetingMount"><div id="participants"></div></div>
   <div class="toolbar">
    <button id="micToggle" type="button">فعال‌کردن میکروفن</button>
-   <button id="cameraToggle" class="hidden" type="button">فعال‌کردن دوربین</button>
+   <button id="cameraToggle" type="button">فعال‌کردن دوربین</button>
    <button id="screenToggle" type="button">اشتراک‌گذاری صفحه</button>
    <button id="attendanceReport" type="button" class="hidden">گزارش حضور دانش‌آموزان</button>
    <button id="dailyAttendanceReport" type="button" class="hidden">گزارش روزانه همه کلاس‌ها</button>
@@ -397,10 +397,6 @@ function offerEntry(room,scheduleEntryId,adHoc=null){
  $("selector").classList.remove("hidden");
  say("برای ورود به جلسه، دکمهٔ زیر را بزنید.");
 }
-function isTeacherRole(value){
- const role=String(value||"").trim().toLocaleLowerCase("fa").replace(/[يى]/g,"ی").replace(/ك/g,"ک");
- return ["teacher","دبیر","معلم"].includes(role);
-}
 function participantName(participant){return participant.name||("کاربر "+String(participant.identity||"").slice(-5));}
 function getTile(participant){
  const identity=participant.identity;
@@ -491,10 +487,6 @@ async function enterRoom(room,scheduleEntryId,adHoc=null){
   }
   for(const publication of liveRoom.localParticipant.trackPublications.values())if(publication.track&&publication.track.kind===sdk.Track.Kind.Video)attachTrack(publication.track,liveRoom.localParticipant);
   profile=credentials.profile||profile;
-  const cameraAllowed=isTeacherRole(profile?.role||activeRole);
-  $("cameraToggle").classList.toggle("hidden",!cameraAllowed);
-  $("cameraToggle").disabled=!cameraAllowed;
-  cameraOn=false;
   boardRoomContext={roomId:Number(room.id)||0,scheduleEntryId:Number(scheduleEntryId)||0};
   $("attendanceReport").classList.toggle("hidden",!(Number(room.id)>0&&Number(scheduleEntryId)>0&&!guestMode&&["teacher","manager","deputy"].includes(String(activeRole||profile?.role||"").toLowerCase())));
    $("dailyAttendanceReport").classList.toggle("hidden",!(Number(room.id)>0&&!guestMode&&String(activeRole||profile?.role||"").toLowerCase()==="manager"));
@@ -526,14 +518,8 @@ $("micToggle").addEventListener("click",async()=>{
  catch(error){micOn=false;say("فعال‌سازی میکروفن انجام نشد؛ اجازهٔ مرورگر را بررسی کنید.");}
 });
 $("cameraToggle").addEventListener("click",async()=>{
- if(!liveRoom||!isTeacherRole(profile?.role||activeRole))return;
- try{
-  cameraOn=!cameraOn;
-  const sdk=window.LivekitClient;
-  await liveRoom.localParticipant.setCameraEnabled(cameraOn);
-  $("cameraToggle").textContent=cameraOn?"خاموش‌کردن دوربین":"فعال‌کردن دوربین";
-  $("cameraToggle").classList.toggle("active",cameraOn);
- }
+ if(!liveRoom)return;
+ try{cameraOn=!cameraOn;await liveRoom.localParticipant.setCameraEnabled(cameraOn);$("cameraToggle").textContent=cameraOn?"خاموش‌کردن دوربین":"فعال‌کردن دوربین";$("cameraToggle").classList.toggle("active",cameraOn);}
  catch(error){cameraOn=false;say("فعال‌سازی دوربین انجام نشد؛ اجازهٔ مرورگر را بررسی کنید.");}
 });
 $("screenToggle").addEventListener("click",async()=>{
