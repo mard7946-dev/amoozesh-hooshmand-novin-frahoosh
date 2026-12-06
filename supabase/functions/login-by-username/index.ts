@@ -77,6 +77,13 @@ Deno.serve(async (req: Request) => {
   const action = clean(body?.action);
   const newPassword = String(body?.new_password ?? "");
   const schoolCode = normalizeSchoolCode(body?.school_code);
+  const roleAliasesByPortal: Record<string, string[]> = {
+    manager: ["manager"],
+    deputy: ["executive", "educational", "cultural", "deputy", "executive_deputy", "educational_deputy"],
+    teacher: ["teacher"], parent: ["parent"], student: ["student"],
+    counselor: ["advisor", "counselor", "cultural"],
+  };
+  const requestedRoleAliases = roleAliasesByPortal[requestedRole] ?? [];
   let selectedSchoolId: string | null = null;
 
   // Resolve the selected school before looking up any school user's username.
@@ -107,10 +114,10 @@ Deno.serve(async (req: Request) => {
 
   try {
     // Resolve account usernames on the server; never expose account emails to the client.
-    const byUsername = selectedSchoolId
-      ? await admin.from("account_settings").select("email").in("username", variants)
-        .eq("tenant_school_id", selectedSchoolId).limit(10)
-      : await admin.from("account_settings").select("email").in("username", variants).limit(10);
+    let byUsernameQuery = admin.from("account_settings").select("email").in("username", variants);
+    if (selectedSchoolId) byUsernameQuery = byUsernameQuery.eq("tenant_school_id", selectedSchoolId);
+    if (requestedRoleAliases.length) byUsernameQuery = byUsernameQuery.in("role", requestedRoleAliases);
+    const byUsername = await byUsernameQuery.limit(10);
     if (byUsername.error) throw byUsername.error;
     addEmails(byUsername.data);
 
@@ -138,6 +145,7 @@ Deno.serve(async (req: Request) => {
       if (codes.length) {
         let byCodeQuery = admin.from("account_settings").select("email").in("national_code", codes);
         if (selectedSchoolId) byCodeQuery = byCodeQuery.eq("tenant_school_id", selectedSchoolId);
+        if (requestedRoleAliases.length) byCodeQuery = byCodeQuery.in("role", requestedRoleAliases);
         const byCode = await byCodeQuery.limit(10);
         if (byCode.error) throw byCode.error;
         addEmails(byCode.data);
@@ -145,6 +153,7 @@ Deno.serve(async (req: Request) => {
       if (!emails.size) {
         let byCodeQuery = admin.from("account_settings").select("email").in("national_code", variants);
         if (selectedSchoolId) byCodeQuery = byCodeQuery.eq("tenant_school_id", selectedSchoolId);
+        if (requestedRoleAliases.length) byCodeQuery = byCodeQuery.in("role", requestedRoleAliases);
         const byCode = await byCodeQuery.limit(10);
         if (byCode.error) throw byCode.error;
         addEmails(byCode.data);
@@ -177,13 +186,8 @@ Deno.serve(async (req: Request) => {
 
   // Validate requested portal role against the user's school account and active membership.
   if (requestedRole) {
-    const allowedRoles: Record<string, string[]> = {
-      manager: ["manager"],
-      deputy: ["executive", "educational", "cultural", "deputy", "executive_deputy", "educational_deputy"],
-      teacher: ["teacher"], parent: ["parent"], student: ["student"], counselor: ["advisor", "counselor"],
-    };
-    const expected = allowedRoles[requestedRole];
-    if (!expected) return respond({ message: "نقش ورود معتبر نیست." }, 400);
+    const expected = requestedRoleAliases;
+    if (!expected.length) return respond({ message: "نقش ورود معتبر نیست." }, 400);
     let accountRowsQuery = admin.from("account_settings")
       .select("role, tenant_school_id, national_code, username")
       .eq("email", email).eq("auth_user_id", data.user.id);
@@ -218,11 +222,14 @@ Deno.serve(async (req: Request) => {
     .select("role, tenant_school_id, national_code, username")
     .eq("email", email).eq("auth_user_id", data.user.id);
   if (selectedSchoolId) initialAccountQuery = initialAccountQuery.eq("tenant_school_id", selectedSchoolId);
-  const account = await initialAccountQuery.maybeSingle();
-  if (account.error) {
-    console.error("login-by-username initial-password lookup failed", account.error.code);
+  const initialAccounts = await initialAccountQuery.limit(20);
+  if (initialAccounts.error) {
+    console.error("login-by-username initial-password lookup failed", initialAccounts.error.code);
     return respond({ message: "بررسی وضعیت امنیتی حساب انجام نشد؛ دوباره تلاش کنید." }, 503);
   }
+  const initialAccount = (initialAccounts.data ?? []).find((row: { role?: string | null }) =>
+    requestedRoleAliases.includes(clean(row.role))) ?? initialAccounts.data?.[0] ?? null;
+  const account = { data: initialAccount };
   const mustChange = data.user.app_metadata?.must_change_password === true;
   if (mustChange) {
     const accountRole = clean(account.data?.role).toLowerCase();
