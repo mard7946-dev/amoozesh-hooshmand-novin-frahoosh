@@ -8,6 +8,10 @@ const classroomAuthorizeFunction = readFileSync("supabase/functions/classroom-au
 const supabaseConfig = readFileSync("supabase/config.toml", "utf8");
 assert.match(html, /liveRoom\.connect\(credentials\.server_url,credentials\.token,\{websocketTimeout:20_000,maxRetries:2\}\)/, "Initial LiveKit signaling must allow a 20-second WebSocket handshake and two retries");
 assert.match(html, /livekit-client@2.23.0/, "The classroom must use the 09:00 known-good LiveKit browser SDK baseline");
+assert.match(html, /new sdk\\.ConnectionCheck\\(credentials\\.server_url,credentials\\.token\\)/, "Manager diagnostics must run the SDK browser-side WebSocket connection check with the just-issued room credentials");
+assert.match(html, /checker\\.checkWebsocket\\(\\)/, "Browser diagnostics must execute the LiveKit WebSocket check and regional fallback");
+assert.match(html, /lastConnectionCredentials=null/, "Temporary LiveKit credentials must be cleared after successful connection or before diagnostics");
+assert.match(html, /آزمون WebSocket مرورگر/, "The diagnostic result must distinguish browser WebSocket connectivity from server API authentication");
 assert.match(html, /id="whiteboard"/, "The classroom must include a shared teaching whiteboard");
 assert.match(html, /id="boardPen"/, "Teachers must have a pen tool");
 assert.match(html, /id="boardEraser"/, "Teachers must have an eraser tool");
