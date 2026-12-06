@@ -13,7 +13,7 @@ assert.match(helper, /options\.screenShare\s*\?\s*\[TrackSource\.CAMERA,\s*Track
 assert.match(tokenFunction, /host: isTeacher \|\| isManager, screenShare: isTeacher \|\| isManager, role, ttlSeconds: 3600/, "Scheduled classrooms must retain their original host and screen-share grants");
 assert.doesNotMatch(tokenFunction, /camera:\s*isTeacher/, "Scheduled classrooms must not restrict camera publishing to teachers");
 
-assert.match(classroom, /<script src="https:\/\/cdn\.jsdelivr\.net\/npm\/livekit-client@2\.26\.2\/dist\/livekit-client\.umd\.min\.js"><\/script>/, "The browser SDK must return to the 09:00 version");
+assert.match(classroom, /<script src="https:\/\/cdn\.jsdelivr\.net\/npm\/livekit-client@2\.23\.0\/dist\/livekit-client\.umd\.min\.js"><\/script>/, "The browser SDK must remain pinned to the verified 2.23.0 version");
 assert.match(classroom, /<button id="cameraToggle" type="button">/, "The camera control must remain available to every participant");
 assert.doesNotMatch(classroom, /function isTeacherRole\(|cameraAllowed=|VideoPresets\?\.h360|frameRate:15/, "Teacher-only and forced low-bandwidth camera overrides must be absent");
 assert.match(classroom, /setCameraEnabled\(cameraOn\)/, "Camera must use the original SDK default quality settings");
