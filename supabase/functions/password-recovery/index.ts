@@ -65,6 +65,7 @@ Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return reply({ message: "درخواست نامعتبر است." }, 405);
   const body = await req.json().catch(() => ({}));
   const action = clean(body?.action);
+  if (action !== "self_recover" && action !== "manager_reset") return reply({ message: "درخواست بازیابی معتبر نیست." }, 400);
   const url = (Deno.env.get("SUPABASE_URL") ?? "").trim();
   const anonKey = (Deno.env.get("SUPABASE_ANON_KEY") ?? req.headers.get("apikey") ?? "").trim();
   const key = serviceKey();
