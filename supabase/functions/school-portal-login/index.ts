@@ -21,7 +21,7 @@ const normalize = (value: unknown) => clean(value)
   .replace(/ي/g, "ی")
   .replace(/ك/g, "ک")
   .toLowerCase();
-const normalizeNationalCode = (value: unknown) => normalize(value).replace(/\\D/g, "");
+const normalizeNationalCode = (value: unknown) => normalize(value).replace(/\D/g, "");
 
 function roleAllowed(actual: string, expected: string) {
   const a = normalize(actual), e = normalize(expected);
