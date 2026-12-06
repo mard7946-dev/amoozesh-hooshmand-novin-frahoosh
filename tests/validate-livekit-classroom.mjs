@@ -6,6 +6,7 @@ const meetingsHtml = readFileSync("classroom/meetings.html", "utf8");
 const hostLoginFunction = readFileSync("supabase/functions/classroom-host-login/index.ts", "utf8");
 const classroomAuthorizeFunction = readFileSync("supabase/functions/classroom-authorize/index.ts", "utf8");
 const supabaseConfig = readFileSync("supabase/config.toml", "utf8");
+assert.match(html, /liveRoom\.connect\(credentials\.server_url,credentials\.token,\{websocketTimeout:20_000,maxRetries:2\}\)/, "Initial LiveKit signaling must allow a 20-second WebSocket handshake and two retries");
 assert.match(html, /livekit-client@2.23.0/, "The classroom must use the 09:00 known-good LiveKit browser SDK baseline");
 assert.match(html, /id="whiteboard"/, "The classroom must include a shared teaching whiteboard");
 assert.match(html, /id="boardPen"/, "Teachers must have a pen tool");
