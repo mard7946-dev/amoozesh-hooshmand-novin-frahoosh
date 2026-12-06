@@ -85,7 +85,9 @@ for (const [name, html] of [["index.html", landing], ["classroom.html", classroo
   for (const source of scripts) assert.doesNotThrow(() => new Function(source), name + " has invalid JS syntax");
 }
 
-assert.ok(rootPortal.includes("classroom/schedule.html"), "The deployed portal should route teachers and students through the weekly schedule before the room");
+assert.ok(rootPortal.includes("if(isClass){location.href='classroom/?role='+encodeURIComponent(classroomRole);return;}"), "All school roles must enter through the same manager-tested classroom landing page");
+assert.ok(!rootPortal.includes("classroom/schedule.html?role="), "Teacher and student entry must not diverge to the legacy schedule-only route");
+assert.ok(classroomHome.includes("const rooms=Array.isArray(data.rooms)?data.rooms:[]") && classroomHome.includes("day_of_week"), "The shared classroom landing page must render the server-authorized daily schedule for teacher and student accounts");
 assert.ok(classroomSchedule.includes("Asia/Tehran"), "Weekly schedule must use Iran local time");
 assert.ok(classroomSchedule.includes("data.schedule"), "Weekly schedule must render server-authorized schedule entries");
 assert.ok(classroomSchedule.includes("!lesson.id"), "Unlinked schedule slots must not expose a room-entry action");
