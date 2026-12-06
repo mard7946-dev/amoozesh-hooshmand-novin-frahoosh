@@ -115,7 +115,7 @@ export async function createLiveKitParticipantToken(
   roomName: string,
   identity: string,
   displayName: string,
-  options: { host?: boolean; screenShare?: boolean; ttlSeconds?: number; role?: string } = {},
+  options: { host?: boolean; screenShare?: boolean; camera?: boolean; ttlSeconds?: number; role?: string } = {},
 ): Promise<{ token: string; server_url: string; expires_at: string; can_share_screen: boolean }> {
   if (!roomName || !identity) throw new Error("اطلاعات ورود به اتاق کامل نیست.");
   const apiKey = clean(Deno.env.get("LIVEKIT_API_KEY"));
@@ -132,9 +132,11 @@ export async function createLiveKitParticipantToken(
     metadata: JSON.stringify({ role: clean(options.role).slice(0, 40) }),
     ttl: `${ttl}s`,
   });
-  const publishSources = options.screenShare
-    ? [TrackSource.CAMERA, TrackSource.MICROPHONE, TrackSource.SCREEN_SHARE]
-    : [TrackSource.CAMERA, TrackSource.MICROPHONE];
+  // Microphone publishing remains available to every participant.
+  // Camera publishing can be denied independently without changing audio or screen sharing.
+  const publishSources = [TrackSource.MICROPHONE];
+  if (options.camera !== false) publishSources.push(TrackSource.CAMERA);
+  if (options.screenShare) publishSources.push(TrackSource.SCREEN_SHARE);
   tokenBuilder.addGrant({
     roomJoin: true,
     room: roomName,
