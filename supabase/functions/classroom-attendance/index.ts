@@ -36,7 +36,7 @@ Deno.serve(async (req: Request) => {
     const body = await req.json().catch(() => ({}));
     const action = clean(body.action);
     const sessionId = clean(body.session_id);
-    if (!["join", "leave"].includes(action) || !/^[0-9a-f-]{36}$/i.test(sessionId)) {
+    if (!["join", "leave", "report"].includes(action) || (action !== "report" && !/^[0-9a-f-]{36}$/i.test(sessionId))) {
       return reply({ message: "اطلاعات ثبت حضور معتبر نیست." }, 400);
     }
     const { data: account, error: accountError } = await admin.from("account_settings")
@@ -64,6 +64,22 @@ Deno.serve(async (req: Request) => {
     const allowed = await authorization.json().catch(() => ({}));
     if (!authorization.ok || !allowed.ok || !allowed.room) return reply({ message: allowed.message || "مجوز ثبت حضور تأیید نشد." }, authorization.status || 403);
     const role = norm(allowed.profile?.role || account.role);
+    if (action === "report") {
+      const isStaff = ["teacher", "دبیر", "معلم", "manager", "مدیر", "مدیریت", "deputy", "معاون", "educational", "executive", "cultural"].includes(role);
+      if (!isStaff) return reply({ message: "دسترسی به گزارش حضور فقط برای دبیر و مدیریت مجاز است." }, 403);
+      const day = clean(body.date);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return reply({ message: "تاریخ گزارش معتبر نیست." }, 400);
+      const start = new Date(day + "T00:00:00+03:30");
+      const end = new Date(start.getTime() + 24 * 60 * 60 * 1000);
+      if (!Number.isFinite(start.getTime())) return reply({ message: "تاریخ گزارش معتبر نیست." }, 400);
+      const { data: rows, error: reportError } = await admin.from("classroom_attendance")
+        .select("participant_name,participant_role,class_name,joined_at,left_at")
+        .eq("tenant_school_id", account.tenant_school_id).eq("room_id", roomId)
+        .eq("schedule_entry_id", scheduleEntryId).gte("joined_at", start.toISOString())
+        .lt("joined_at", end.toISOString()).order("joined_at", { ascending: true }).limit(1000);
+      if (reportError) throw reportError;
+      return reply({ ok: true, date: day, rows: rows ?? [] });
+    }
     if (!["student", "teacher", "دبیر", "معلم"].includes(role)) return reply({ message: "ثبت حضور برای این نقش مجاز نیست." }, 403);
     let name = clean(allowed.profile?.display_name) || clean(account.display_name);
     let className = clean(allowed.profile?.class_name);
