@@ -2,6 +2,15 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const html = readFileSync("classroom/realtime.html", "utf8");
+
+const classroomIndexHtml = readFileSync("classroom/index.html", "utf8");
+assert.match(classroomIndexHtml, /FRAHOOSH_ALOCOM_ENTRY_LAYOUT_V1/, "The actual classroom landing page must use the Alocom-inspired visual system");
+assert.match(classroomIndexHtml, /grid-template-areas:"stage people chat"/, "The landing page must use a structured classroom workspace");
+assert.match(classroomIndexHtml, /grid-template-areas:"stage" "people" "chat"/, "The landing page must stack workspace panels on mobile");
+assert.match(classroomIndexHtml, /20261206-alocom-2/, "The classroom entry must request the cache-busted live room version");
+assert.match(html, /FRAHOOSH_ALOCOM_ENTRY_LAYOUT_V3/, "The LiveKit lobby and failure states must use the Alocom-inspired visual system");
+assert.match(html, /#selector\{width:min\(100%,820px\)/, "The room selector must use the refreshed lobby layout");
+
 assert.match(html, /FRAHOOSH_ALOCOM_LAYOUT_V2/, "The classroom must use the Alocom-inspired layout layer");
 assert.match(html, /grid-template-areas:"title title" "board people" "controls controls"/, "The classroom must place the video participant area as the main workspace and the whiteboard in the RTL side column");
 assert.match(html, /#meetingMount\{grid-area:people/ , "The participant video area must occupy the main workspace");
