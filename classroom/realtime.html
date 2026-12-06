@@ -115,7 +115,7 @@ main{width:min(100%,1680px);max-width:1680px;padding:clamp(10px,1.7vw,24px);gap:
 <body>
 <header>
  <div><h1>فراهوش نوین · کلاس صوتی و تصویری</h1><small id="status">در حال بررسی نشست ورود…</small></div>
- <div style="display:flex;gap:8px;flex-wrap:wrap"><button id="back">بازگشت به پنل</button></div>
+ <div style="display:flex;gap:8px;flex-wrap:wrap"><button id="livekitDiagnostic" type="button" class="hidden">آزمایش اتصال LiveKit</button><button id="back">بازگشت به پنل</button></div>
 </header>
 <main>
  <section class="panel hidden" id="entryChooser">
@@ -430,6 +430,20 @@ function showServiceUnavailable(){
  $("status").textContent="این سرویس از دسترس خارج است. با پشتیبان تماس بگیرید.";
  $("notice").textContent="این سرویس از دسترس خارج است. با پشتیبان تماس بگیرید.";
 }
+function canRunLiveKitDiagnostic(){const role=String(profile?.role||activeRole||"").toLocaleLowerCase("fa").replace(/[يى]/g,"ی").replace(/ك/g,"ک");return role==="manager"||role==="مدیر"||role==="مدیریت"||role.includes("مدیر");}
+async function runLiveKitDiagnostic(){
+ const button=$("livekitDiagnostic");if(!button||!accessToken||!canRunLiveKitDiagnostic())return;
+ button.disabled=true;button.textContent="در حال آزمایش…";say("در حال بررسی امن تنظیمات API و ارتباط سرور با LiveKit…");
+ try{
+  const response=await fetch(SUPABASE_URL+"/functions/v1/classroom-livekit-diagnostic",{method:"POST",headers:{"Content-Type":"application/json","apikey":SUPABASE_KEY,"Authorization":"Bearer "+accessToken},body:"{}"});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok||!data.ok)throw new Error(data.message||"آزمایش LiveKit ناموفق بود.");
+  say("تأیید شد: تنظیمات LiveKit معتبر است؛ امضای توکن و احراز هویت API موفق بود. تعداد اتاق‌های فعال: "+String(data.active_room_count??0));
+  button.textContent="آزمایش موفق شد";
+ }catch(error){say(error.message||"آزمایش اتصال LiveKit ناموفق بود.");button.textContent="تلاش دوباره برای LiveKit";}
+ finally{button.disabled=false;}
+}
+$("livekitDiagnostic").addEventListener("click",runLiveKitDiagnostic);
 async function postFunction(name,body){
  const response=await fetch(SUPABASE_URL+"/functions/v1/"+name,{method:"POST",headers:{"Content-Type":"application/json","apikey":SUPABASE_KEY,"Authorization":"Bearer "+accessToken},body:JSON.stringify(body)});
  const data=await response.json().catch(()=>({}));
@@ -676,6 +690,7 @@ async function boot(){
   const requestedScheduleEntryId=Number(query.get("schedule_entry_id")||0);
   const data=await postFunction("classroom-authorize",requestedRoomId?{room_id:requestedRoomId,schedule_entry_id:requestedScheduleEntryId,active_role:activeRole}:{active_role:activeRole});
   profile=data.profile||{};
+  $("livekitDiagnostic").classList.toggle("hidden",!canRunLiveKitDiagnostic());
   const onlineServiceEnabled=data.online_service_enabled===true;
   // Keep the schedule visible even when the platform switch disables live-room entry.
   // The actual room-token endpoint remains responsible for enforcing entry permissions.
