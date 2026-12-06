@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
+import { Script } from "node:vm";
 
 const html = readFileSync("portal.html", "utf8");
 assert.ok(html.includes("تدوین هوشمند برنامه هفتگی") && html.includes("classroom/weekly-timetable-builder.html?v=20261118-manager-menu-1"), "Manager portal must expose and route the weekly timetable builder");
@@ -110,8 +111,9 @@ assert.ok(classroomManagementPage.includes("active_role:role"), "Classroom manag
 const scripts = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)]
   .map(match => match[1]).filter(source => source.trim());
 assert.ok(scripts.length > 0, "Portal must contain its interactive script");
-for (const source of scripts) {
-  assert.doesNotThrow(() => new Function(source), "Portal script must have valid JavaScript syntax");
+for (const [index, source] of scripts.entries()) {
+  try { new Script(source, { filename: `portal-inline-${index + 1}.js` }); }
+  catch (error) { console.error("Portal inline script syntax failure:", error); throw error; }
 }
 for (const role of ["manager", "deputy", "teacher", "parent", "student", "counselor"]) {
   assert.ok(html.includes("id:'" + role + "'"), "Missing portal role: " + role);
