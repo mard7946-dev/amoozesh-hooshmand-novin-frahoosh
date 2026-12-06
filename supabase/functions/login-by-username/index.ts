@@ -79,7 +79,7 @@ Deno.serve(async (req: Request) => {
   const schoolCode = normalizeSchoolCode(body?.school_code);
   const roleAliasesByPortal: Record<string, string[]> = {
     manager: ["manager"],
-    deputy: ["executive", "educational", "cultural", "deputy", "executive_deputy", "educational_deputy"],
+    deputy: ["executive", "educational", "cultural", "deputy", "executive_deputy", "educational_deputy", "pastoral_deputy"],
     teacher: ["teacher"], parent: ["parent"], student: ["student"],
     counselor: ["advisor", "counselor", "cultural"],
   };
@@ -320,7 +320,7 @@ Deno.serve(async (req: Request) => {
           newPassword === clean(account.data?.username)) {
         return respond({ message: "رمز جدید باید حداقل ۱۰ نویسه داشته باشد و با نام کاربری یکسان نباشد." }, 400);
       }
-      const deputyRoles = ["executive", "educational", "cultural", "deputy", "executive_deputy", "educational_deputy"];
+      const deputyRoles = ["executive", "educational", "cultural", "deputy", "executive_deputy", "educational_deputy", "pastoral_deputy"];
       const membership = await admin.from("school_memberships").select("id")
         .eq("school_id", selectedSchoolId).eq("auth_user_id", data.user.id)
         .in("role", deputyRoles).eq("is_active", true).limit(1).maybeSingle();
