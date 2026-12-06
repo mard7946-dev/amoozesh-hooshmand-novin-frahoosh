@@ -8,6 +8,8 @@ const workflow = readFileSync(".github/workflows/publish-six-icon-portal.yml", "
 
 assert.match(classroom, /managerAttendanceLink/, "Managers need a daily attendance link inside the online-class entry page");
 assert.match(classroom, /normalizedProfileRole/, "The daily report link must be restricted to manager role");
+const liveClassroom = readFileSync("classroom/realtime.html", "utf8");
+assert.match(liveClassroom, /dailyAttendanceReport/, "Managers must be able to open the full daily report from inside a live classroom");
 assert.match(page, /classroom-authorize/, "Daily reports must load the school's authorized timetable");
 assert.match(page, /action:"report"/, "Daily reports must use the authenticated attendance endpoint");
 assert.match(page, /غایب/, "The report must include students absent from a scheduled online class");
