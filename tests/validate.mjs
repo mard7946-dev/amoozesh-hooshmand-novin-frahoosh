@@ -131,4 +131,9 @@ assert.ok(realtimeMeetingPage.includes('query.get("meeting_id")') && realtimeMee
 assert.ok(adHocMeetingsPage.includes("ساخت جلسه و دریافت لینک") && adHocMeetingsPage.includes("کپی لینک دعوت") && adHocMeetingsPage.includes("تمام حساب‌های فعال مدرسه"), "Manager page must create and share meeting links with audience controls");
 assert.ok(adHocMeetingsPage.includes("ورود میزبان / عضو مدرسه") && adHocMeetingsPage.includes("roleNames"), "Manager must be able to enter an active meeting through the school host link and see Persian audience labels");
 assert.ok(classroomHome.includes('id="managerMeetingsLink"') && classroomHome.includes("meetings.html"), "Online classroom home must expose ad-hoc meeting creation to managers");
+assert.ok(classroomHome.includes("function setChatEnabled(enabled)"), "Live chat controls must be enabled only after a successful realtime connection");
+assert.ok(classroomHome.includes("setChatEnabled(true)") && classroomHome.includes("setChatEnabled(false)"), "Live chat must enable after joining and disable when leaving");
+assert.ok(classroomHome.includes("event:'chat'") && classroomHome.includes("channel.send({type:'broadcast',event:'chat'"), "Live chat messages must use the authenticated classroom broadcast channel");
+assert.ok(classroomHome.includes("input.disabled=!enabled") && classroomHome.includes("submit.disabled=!enabled"), "Chat input and submit must remain disabled until the classroom channel is ready");
+assert.ok(classroomHome.includes('id="realtimeLink"') && classroomHome.includes("target.searchParams.set('room_id',String(selectedRoom.id))"), "Audio/video entry must carry the selected classroom ID into the LiveKit room");
 console.log("Static checks passed: classroom controls, portal workflows, bulk parent Excel import, school-scoped links, and page script syntax.");
