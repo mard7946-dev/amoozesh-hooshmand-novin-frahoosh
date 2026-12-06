@@ -147,6 +147,7 @@ let activeRole=sessionStorage.getItem("frahoosh_novin_role")||new URLSearchParam
 const labels={manager:"مدیر",deputy:"معاون",teacher:"دبیر",student:"دانش‌آموز"};
 const $=id=>document.getElementById(id);
 let profile=null,liveRoom=null,micOn=false,cameraOn=false,screenOn=false;
+let attendanceSessionId="",attendanceRoomContext=null;
 const participantTiles=new Map();
 const BOARD_TOPIC="frahoosh-whiteboard-v1";
 let boardItems=[],boardCanEdit=false,boardMode="pen",boardDrawing=false,boardCurrent=null,boardSnapshotParts=new Map(),boardRoomContext=null;
@@ -467,6 +468,15 @@ async function enterRoom(room,scheduleEntryId,adHoc=null){
   liveRoom=new sdk.Room({adaptiveStream:true,dynacast:true});
   bindRoomEvents(liveRoom);
   await liveRoom.connect(credentials.server_url,credentials.token);
+  if(!guestMode&&!adHoc&&Number(room.id)>0&&Number(scheduleEntryId)>0){
+   attendanceSessionId=crypto.randomUUID();
+   attendanceRoomContext={roomId:Number(room.id),scheduleEntryId:Number(scheduleEntryId)};
+   try{
+    const attendance=await fetch(SUPABASE_URL+"/functions/v1/classroom-attendance",{method:"POST",headers:{apikey:SUPABASE_KEY,Authorization:"Bearer "+accessToken,"Content-Type":"application/json"},body:JSON.stringify({action:"join",session_id:attendanceSessionId,room_id:attendanceRoomContext.roomId,schedule_entry_id:attendanceRoomContext.scheduleEntryId,active_role:activeRole})});
+    const attendanceData=await attendance.json().catch(()=>({}));
+    if(!attendance.ok||!attendanceData.ok){attendanceSessionId="";attendanceRoomContext=null;say("کلاس برقرار شد، اما ثبت حضور در گزارش انجام نشد.");}
+   }catch(_){attendanceSessionId="";attendanceRoomContext=null;say("کلاس برقرار شد، اما ثبت حضور در گزارش انجام نشد.");}
+  }
   await liveRoom.localParticipant.setMicrophoneEnabled(false);
   await liveRoom.localParticipant.setCameraEnabled(false);
   for(const participant of liveRoom.remoteParticipants.values()){
@@ -510,6 +520,10 @@ $("screenToggle").addEventListener("click",async()=>{
  catch(error){screenOn=false;say("اشتراک‌گذاری صفحه در این مرورگر یا دستگاه در دسترس نیست.");}
 });
 async function leaveRoom(){
+ if(attendanceSessionId&&attendanceRoomContext&&accessToken){
+  try{await fetch(SUPABASE_URL+"/functions/v1/classroom-attendance",{method:"POST",headers:{apikey:SUPABASE_KEY,Authorization:"Bearer "+accessToken,"Content-Type":"application/json"},body:JSON.stringify({action:"leave",session_id:attendanceSessionId})});}catch(_){}
+  attendanceSessionId="";attendanceRoomContext=null;
+ }
  if(boardCanEdit&&liveRoom&&boardRoomContext){
   if(!confirm("با پایان کلاس، تمام عکس‌ها و PDFهای بارگذاری‌شده در این اتاق برای همیشه حذف می‌شوند. ادامه می‌دهید؟"))return;
   const button=$("leave");button.disabled=true;say("در حال حذف فایل‌های کلاس…");
@@ -632,7 +646,12 @@ async function boot(){
   say(rooms.length.toLocaleString("fa-IR")+" کلاس مجاز برای ورود نمایش داده شد.");
  }catch(error){if(error.serviceDisabled){showServiceUnavailable();return;}say(error.message||"بررسی نشست و مجوز کلاس انجام نشد.");}
 }
-window.addEventListener("beforeunload",()=>{try{liveRoom?.disconnect?.();}catch(_){}});
+window.addEventListener("beforeunload",()=>{
+ if(attendanceSessionId&&attendanceRoomContext&&accessToken){
+  try{fetch(SUPABASE_URL+"/functions/v1/classroom-attendance",{method:"POST",keepalive:true,headers:{apikey:SUPABASE_KEY,Authorization:"Bearer "+accessToken,"Content-Type":"application/json"},body:JSON.stringify({action:"leave",session_id:attendanceSessionId})});}catch(_){}
+ }
+ try{liveRoom?.disconnect?.();}catch(_){}
+});
 boot();
 </script>
 <script src="../panel-return.js?v=20261106-return"></script>
