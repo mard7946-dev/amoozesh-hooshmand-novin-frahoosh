@@ -241,13 +241,15 @@ Deno.serve(async (req: Request) => {
       const phoneValue = normalizePhone(identityValue);
       if (!phoneValue || normalizePhone(account.phone) !== phoneValue) return genericFailure();
       const { data: staffRows, error: staffError } = await admin.from("staff")
-        .select("role,phone").eq("tenant_school_id", school.id).limit(500);
+        .select("role,national_code,phone").eq("tenant_school_id", school.id).limit(500);
       if (staffError) return reply({ message: "بررسی پرونده مدیریتی انجام نشد؛ دوباره تلاش کنید." }, 503);
       const acceptedStaffRoles = role === "manager"
         ? ["مدیر", "مدیر مدرسه"]
         : ["معاون آموزشی", "معاون اجرایی", "معاون پرورشی", "معاونت"];
-      const matchingStaff = (staffRows ?? []).filter((row: { role: string | null; phone: string | null }) =>
-        acceptedStaffRoles.includes(clean(row.role)) && normalizePhone(row.phone) === phoneValue);
+      const matchingStaff = (staffRows ?? []).filter((row: { role: string | null; national_code: string | null; phone: string | null }) =>
+        acceptedStaffRoles.includes(clean(row.role)) &&
+        normalized(row.national_code) === normalized(account.national_code) &&
+        (!normalizePhone(row.phone) || normalizePhone(row.phone) === phoneValue));
       identityMatches = matchingStaff.length === 1;
     } else {
       if (!identityValue || !registeredPhone ||
