@@ -205,17 +205,15 @@ Deno.serve(async (req: Request) => {
 
     let identityMatches = false;
     if (role === "student") {
-      if (!identityValue || !childStudentCode ||
-          normalized(account.national_code) !== identityValue) return genericFailure();
+      if (!identityValue || normalized(account.national_code) !== identityValue) return genericFailure();
       const { data: student, error: studentError } = await admin.from("students")
-        .select("student_code").eq("tenant_school_id", school.id)
+        .select("id").eq("tenant_school_id", school.id)
         .eq("national_code", account.national_code).maybeSingle();
       if (studentError) return reply({ message: "بررسی پرونده دانش‌آموز انجام نشد؛ دوباره تلاش کنید." }, 503);
-      identityMatches = Boolean(student?.student_code && normalized(student.student_code) === childStudentCode);
+      identityMatches = Boolean(student?.id);
     } else if (role === "parent") {
-      if (!identityValue || !registeredPhone || !childStudentCode ||
-          normalized(account.national_code) !== identityValue ||
-          normalizePhone(account.phone) !== registeredPhone) return genericFailure();
+      if (!identityValue || !childStudentCode ||
+          normalized(account.national_code) !== identityValue) return genericFailure();
       const { data: links, error: linksError } = await admin.from("parent_children")
         .select("student_id").eq("parent_username", account.username)
         .eq("tenant_school_id", school.id).limit(50);
@@ -223,37 +221,33 @@ Deno.serve(async (req: Request) => {
       const ids = [...new Set((links ?? []).map((row: { student_id: number }) => row.student_id))];
       if (ids.length) {
         const { data: children, error: childrenError } = await admin.from("students")
-          .select("student_code").eq("tenant_school_id", school.id).in("id", ids).limit(50);
+          .select("national_code").eq("tenant_school_id", school.id).in("id", ids).limit(50);
         if (childrenError) return reply({ message: "بررسی پرونده فرزند انجام نشد؛ دوباره تلاش کنید." }, 503);
-        identityMatches = (children ?? []).some((row: { student_code: string | null }) =>
-          normalized(row.student_code) === childStudentCode);
+        identityMatches = (children ?? []).some((row: { national_code: string | null }) =>
+          normalized(row.national_code) === childStudentCode);
       }
     } else if (role === "teacher") {
-      if (!identityValue || !registeredPhone ||
-          normalizePhone(account.phone) !== registeredPhone) return genericFailure();
+      if (!identityValue) return genericFailure();
+      const phoneValue = normalizePhone(identityValue);
+      if (!phoneValue || normalizePhone(account.phone) !== phoneValue) return genericFailure();
       const { data: teachers, error: teacherError } = await admin.from("teachers")
-        .select("first_name,last_name,phone,mobile").eq("tenant_school_id", school.id).limit(500);
+        .select("phone,mobile").eq("tenant_school_id", school.id).limit(500);
       if (teacherError) return reply({ message: "بررسی پرونده دبیر انجام نشد؛ دوباره تلاش کنید." }, 503);
-      const matchingTeachers = (teachers ?? []).filter((teacher: { first_name: string | null; last_name: string | null; phone: string | null; mobile: string | null }) => {
-        const fullName = normalized(String(teacher.first_name ?? "") + " " + String(teacher.last_name ?? ""));
-        const phoneMatches = normalizePhone(teacher.phone) === registeredPhone ||
-          normalizePhone(teacher.mobile) === registeredPhone;
-        return fullName === identityValue && phoneMatches;
-      });
+      const matchingTeachers = (teachers ?? []).filter((teacher: { phone: string | null; mobile: string | null }) =>
+        normalizePhone(teacher.phone) === phoneValue || normalizePhone(teacher.mobile) === phoneValue);
       identityMatches = matchingTeachers.length === 1;
     } else if (role === "manager" || role === "deputy") {
-      if (!identityValue || !secondaryIdentity ||
-          normalized(account.national_code) !== identityValue) return genericFailure();
+      if (!identityValue) return genericFailure();
+      const phoneValue = normalizePhone(identityValue);
+      if (!phoneValue || normalizePhone(account.phone) !== phoneValue) return genericFailure();
       const { data: staffRows, error: staffError } = await admin.from("staff")
-        .select("role,national_code,employee_code").eq("tenant_school_id", school.id).limit(500);
+        .select("role,phone").eq("tenant_school_id", school.id).limit(500);
       if (staffError) return reply({ message: "بررسی پرونده مدیریتی انجام نشد؛ دوباره تلاش کنید." }, 503);
       const acceptedStaffRoles = role === "manager"
         ? ["مدیر", "مدیر مدرسه"]
         : ["معاون آموزشی", "معاون اجرایی", "معاون پرورشی", "معاونت"];
-      const matchingStaff = (staffRows ?? []).filter((row: { role: string | null; national_code: string | null; employee_code: string | null }) =>
-        acceptedStaffRoles.includes(clean(row.role)) &&
-        normalized(row.national_code) === identityValue &&
-        normalized(row.employee_code) === secondaryIdentity);
+      const matchingStaff = (staffRows ?? []).filter((row: { role: string | null; phone: string | null }) =>
+        acceptedStaffRoles.includes(clean(row.role)) && normalizePhone(row.phone) === phoneValue);
       identityMatches = matchingStaff.length === 1;
     } else {
       if (!identityValue || !registeredPhone ||
