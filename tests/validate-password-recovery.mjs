@@ -9,7 +9,7 @@ const config = readFileSync(new URL("../supabase/config.toml", import.meta.url),
 
 assert.ok(portal.includes('id="openRecovery"'), "Shared portal login must expose password recovery for all roles");
 assert.ok(portal.includes('id="recoveryForm"') && portal.includes('id="recoveryConfirmLayer"'), "Self recovery must have a form and a separate confirmation dialog");
-assert.ok(portal.includes("تأیید و ادامه بازیابی") && portal.includes("انصراف"), "The confirmation dialog must have explicit confirm and cancel actions");
+assert.ok(portal.includes('id="confirmRecovery"') && portal.includes('id="dismissRecovery"') && portal.includes("تأیید و ادامه بازنشانی") && portal.includes("انصراف"), "The confirmation dialog must expose explicit confirm and cancel buttons");
 assert.ok(portal.indexOf('id="confirmRecovery"') < portal.indexOf('functions/v1/password-recovery'), "The recovery request must be initiated only by the explicit confirmation handler");
 assert.ok(portal.includes('if(roleId===\'manager\')') && portal.includes("بازنشانی رمز کاربران"), "Only the manager panel should expose the manager reset action");
 assert.ok(portal.includes('id="managerResetConfirmLayer"') && portal.includes("manager_reset"), "Manager resets must have their own confirmation and server action");
@@ -20,9 +20,9 @@ assert.ok(edge.includes('password_recovery_attempts') && edge.includes('lookup_h
 assert.ok(edge.includes('reserve_password_recovery') && edge.includes('complete_password_recovery') && edge.includes('release_password_recovery'), "The one-time quota must use atomic reservation, completion, and release");
 assert.ok(edge.includes('authClient.auth.getUser(accessToken)') && edge.includes('password_recovery_manager_audit') && edge.includes("targetMembership"), "Manager resets must verify the live manager session, active target membership, and write an audit record");
 assert.ok(edge.includes('parent_children') && edge.includes('student_code') && edge.includes('account.phone') && edge.includes('account.national_code'), "Self recovery must verify role-specific stored identity data");
-assert.ok(edge.includes('role === "teacher"') && edge.includes('first_name,last_name,phone,mobile'), "Teacher recovery must verify registered name and phone");
-assert.ok(edge.includes('role === "manager" || role === "deputy"') && edge.includes('from("staff")') && portal.includes("کد پرسنلی ثبت‌شده"), "Manager and deputy recovery must verify the stored employee code");
-assert.ok(portal.includes("در پرونده فعلی حساب مشاور"), "Counselor recovery must explain when independent identity data is missing");
+assert.ok(edge.includes('role === "teacher"') && edge.includes("normalizePhone(account.phone)") && edge.includes('.select("phone,mobile")') && edge.includes("matchingTeachers.length === 1"), "Teacher recovery must match the account phone to exactly one registered teacher record");
+assert.ok(edge.includes('role === "manager" || role === "deputy"') && edge.includes('from("staff")') && edge.includes('.select("role,national_code,phone")') && edge.includes("normalized(account.national_code)") && portal.includes("شماره موبایل ثبت‌شده"), "Manager and deputy recovery must match the registered staff identity and phone");
+assert.ok(portal.includes("برای این نقش، اطلاعات مستقل کافی برای بازیابی شخصی ثبت نشده است") && portal.includes("مدیر مجاز مدرسه می‌تواند رمز را بازنشانی کند"), "Roles without independent recovery data must be directed to an authorized manager");
 assert.ok(!edge.includes('password_reset_email') && !edge.includes('recoverEmail'), "Recovery must not send email to placeholder addresses");
 
 assert.ok(migration.includes("enable row level security"), "Recovery tables must have RLS enabled");
