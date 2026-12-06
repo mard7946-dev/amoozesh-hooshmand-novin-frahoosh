@@ -56,55 +56,59 @@ main{max-width:1200px;margin:0 auto;padding:22px 14px;display:grid;gap:12px}
 .hidden{display:none!important}
 @media(max-width:640px){main{padding:8px}#meetingMount{min-height:380px;padding:6px}#participants{grid-template-columns:1fr}.participant{min-height:220px}}
 
-/* FRAHOOSH_ALOCOM_INSPIRED_UI_V1 — presentation-only layer; classroom logic is unchanged */
-body{background:radial-gradient(ellipse at 50% 0%,#243c57 0%,#101b2b 58%,#0a1422 100%)}
-header{position:sticky;top:0;z-index:20;min-height:66px;padding:12px clamp(14px,2.4vw,32px);background:#0b1626eF;border-bottom:1px solid #8ba5c329;backdrop-filter:blur(16px)}
-header h1{font-size:clamp(15px,1.6vw,19px);letter-spacing:-.2px}
-header small{display:inline-block;margin-top:5px;color:#a9bdd2}
-header button{background:#1b3048;color:#e9f2fc;border-color:#39516c}
-main{width:min(100%,1680px);max-width:1680px;padding:clamp(10px,1.7vw,24px);gap:14px}
-#meetingPanel{display:grid;grid-template-columns:minmax(0,1fr) 310px;grid-template-areas:"title title" "board people" "controls controls";gap:14px;padding:clamp(12px,1.6vw,22px);background:linear-gradient(145deg,#14243a,#0f1c2e 72%);border:1px solid #7189a333;border-radius:20px;box-shadow:0 24px 70px #02091488;color:#edf5ff}
-#meetingPanel>div:first-child{grid-area:title;min-width:0;padding:2px 2px 12px;border-bottom:1px solid #ffffff17}
-#meetingTitle{font-size:clamp(17px,1.8vw,22px);font-weight:800;color:#f4f8ff}
-#meetingDetail{color:#9fb4ca;line-height:1.8}
-#meetingPanel .whiteboard-panel{grid-area:board;min-width:0;margin:0;padding:14px;background:#f4f7fb;border:1px solid #d5dfeb;border-radius:16px;box-shadow:0 12px 30px #02091435}
-.whiteboard-heading{padding-bottom:10px;border-bottom:1px solid #dce4ed}
-.whiteboard-heading strong{font-size:15px;color:#172b40}
-#boardPermission{color:#64778d}
-.whiteboard-tools{gap:8px;padding:10px 0 12px}
-.whiteboard-tools button{border:1px solid #d5dfeb;border-radius:9px;background:#fff;color:#263b52;box-shadow:0 2px 5px #142b4010}
+/* FRAHOOSH_ALOCOM_LAYOUT_V2 — Alocom-inspired classroom layout; presentation only */
+body{background:#e9eef5;color:#182b42}
+header{position:sticky;top:0;z-index:20;min-height:66px;padding:11px clamp(14px,2.4vw,32px);background:#101b35;border-bottom:1px solid #314467;box-shadow:0 5px 18px #0c183022}
+header h1{font-size:clamp(15px,1.6vw,19px);letter-spacing:-.2px;color:#f5f8ff}
+header small{display:inline-block;margin-top:5px;color:#b6c5dc}
+header button{background:#23385d;color:#f5f8ff;border-color:#40577d;border-radius:9px}
+header button:hover{background:#2e4b78;border-color:#56b8c4}
+main{width:min(100%,1720px);max-width:1720px;padding:clamp(10px,1.7vw,24px);gap:14px}
+#meetingPanel{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,360px);grid-template-areas:"title title" "board people" "controls controls";gap:14px;padding:clamp(12px,1.6vw,22px);background:#f7f9fc;border:1px solid #d7e0eb;border-radius:18px;box-shadow:0 18px 55px #1b30431c;color:#172b43}
+#meetingPanel>div:first-child{grid-area:title;min-width:0;margin:0;padding:2px 2px 12px;border-bottom:1px solid #dce4ed}
+#meetingTitle{font-size:clamp(17px,1.8vw,22px);font-weight:800;color:#172b43}
+#meetingDetail{color:#6c7c91;line-height:1.8}
+#meetingMount{grid-area:people;min-width:0;min-height:440px;height:100%;padding:12px;border:1px solid #d5dfeb;border-radius:15px;background:#eaf0f7;box-shadow:inset 0 1px 4px #142b4010}
+#participants{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;gap:10px}
+.participant{position:relative;min-width:0;min-height:170px;aspect-ratio:16/9;border:1px solid #354b68;border-radius:12px;background:linear-gradient(145deg,#263c5b,#101c32);overflow:hidden;display:flex;align-items:center;justify-content:center;box-shadow:0 5px 14px #15294420}
+.participant video{width:100%;height:100%;min-height:0;max-height:360px;object-fit:contain;background:#0b1423}
+.participant .name{right:9px;bottom:9px;padding:6px 10px;border:1px solid #ffffff2a;border-radius:8px;background:#0c1830e8;color:#fff;font-size:12px;z-index:2}
+.participant .avatar{font-size:14px;color:#d2deed;padding:18px;text-align:center}
+#meetingPanel .whiteboard-panel{grid-area:board;min-width:0;min-height:0;margin:0;padding:13px;background:#fff;border:1px solid #d5dfeb;border-radius:15px;box-shadow:0 8px 24px #1b304310;color:#172b43}
+.whiteboard-heading{padding-bottom:10px;border-bottom:1px solid #e3e9f0}
+.whiteboard-heading strong{font-size:15px;color:#172b43}
+#boardPermission{color:#718198}
+.whiteboard-tools{gap:7px;padding:10px 0 12px}
+.whiteboard-tools button{padding:8px 10px;border:1px solid #d5dfeb;border-radius:8px;background:#f8fafc;color:#263b52;box-shadow:0 2px 5px #142b400b}
 .whiteboard-tools button.active{background:#d9f5f4;border-color:#25a8ae;color:#075a62}
 .whiteboard-tools button:hover,#pdfControls button:hover{border-color:#1ca7b0}
-#boardStage{height:clamp(340px,58vh,720px);min-height:300px;border:1px solid #d5deea;border-radius:12px;box-shadow:inset 0 1px 5px #15283b12}
-#meetingMount{grid-area:people;min-width:0;min-height:420px;height:100%;padding:10px;border:1px solid #40536b;border-radius:16px;background:linear-gradient(180deg,#0b1727,#101f32);box-shadow:inset 0 1px 0 #ffffff0b}
-#participants{grid-template-columns:minmax(0,1fr);align-content:start;gap:10px}
-.participant{min-width:0;min-height:190px;border:1px solid #40536b;border-radius:13px;background:linear-gradient(145deg,#1b2d43,#0b1422)}
-.participant video{min-height:190px;max-height:360px;object-fit:contain}
-.participant .name{right:10px;bottom:10px;padding:7px 10px;border:1px solid #ffffff24;border-radius:9px;background:#07111ddd;font-size:12px}
-.participant .avatar{color:#b7c8da}
-#meetingPanel .toolbar{grid-area:controls;position:sticky;bottom:10px;z-index:10;justify-content:center;gap:9px;margin:0;padding:12px;background:#0a1728eF;border:1px solid #7087a333;border-radius:16px;box-shadow:0 12px 35px #02091488;backdrop-filter:blur(14px)}
-#meetingPanel .toolbar button{min-height:44px;padding:10px 16px;border:1px solid #3b526d;border-radius:11px;background:#1a2c43;color:#edf5ff;font-size:13px;font-weight:700;transition:background .16s ease,border-color .16s ease,transform .16s ease}
-#meetingPanel .toolbar button:hover:not(:disabled){transform:translateY(-1px);border-color:#32bdc4;background:#23405a}
-#meetingPanel .toolbar button.active{background:#124c4b;border-color:#28b9b2;color:#d9fffa}
-#meetingPanel .toolbar button.leave{background:#592b37;border-color:#a34e60;color:#fff0f2}
+.whiteboard-tools label{color:#43566e}
+#boardStage{height:clamp(280px,48vh,620px);min-height:260px;border:1px solid #d5deea;border-radius:10px;box-shadow:inset 0 1px 5px #15283b12}
+#pdfControls button{background:#f7f9fc;color:#263b52;border-color:#d5dfeb}
+#meetingPanel .toolbar{grid-area:controls;position:sticky;bottom:8px;z-index:10;justify-content:center;gap:9px;margin:0;padding:11px;background:#101b35;border:1px solid #344a70;border-radius:14px;box-shadow:0 10px 28px #0c183033}
+#meetingPanel .toolbar button{min-height:44px;padding:10px 16px;border:1px solid #40577d;border-radius:10px;background:#23385d;color:#f5f8ff;font-size:13px;font-weight:700;transition:background .16s ease,border-color .16s ease,transform .16s ease}
+#meetingPanel .toolbar button:hover:not(:disabled){transform:translateY(-1px);border-color:#31b7c1;background:#2b4b75}
+#meetingPanel .toolbar button.active{background:#12545a;border-color:#27b9bd;color:#e1ffff}
+#meetingPanel .toolbar button.leave{background:#a73345;border-color:#c85a69;color:#fff}
 #meetingPanel .toolbar button:disabled{opacity:.45}
-.notice{border-color:#8c7138;background:#302719;color:#ffe8b4;border-radius:13px}
+.notice{border:1px solid #e3c980;background:#fff8e7;color:#74551c;border-radius:12px;box-shadow:0 4px 14px #1b304310}
 @media(max-width:900px){
- #meetingPanel{grid-template-columns:minmax(0,1fr);grid-template-areas:"title" "board" "people" "controls"}
- #meetingMount{min-height:250px;height:auto}
- #participants{grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
- #boardStage{height:clamp(300px,52vh,560px)}
+ #meetingPanel{grid-template-columns:minmax(0,1fr);grid-template-areas:"title" "people" "board" "controls"}
+ #meetingMount{min-height:260px;height:auto}
+ #participants{grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))}
+ #boardStage{height:clamp(300px,48vh,560px)}
 }
 @media(max-width:640px){
  header{padding:10px 12px}
  main{padding:9px;gap:10px}
- #meetingPanel{gap:10px;padding:10px;border-radius:15px}
+ #meetingPanel{gap:10px;padding:10px;border-radius:14px}
  #meetingPanel .whiteboard-panel{padding:10px;border-radius:12px}
- #meetingMount{min-height:230px;padding:7px}
- #meetingPanel .toolbar{position:sticky;bottom:6px;gap:6px;padding:8px;border-radius:13px}
+ #meetingMount{min-height:220px;padding:7px}
+ #participants{grid-template-columns:minmax(0,1fr)}
+ .participant{min-height:190px}
+ #meetingPanel .toolbar{position:sticky;bottom:5px;gap:6px;padding:8px;border-radius:12px}
  #meetingPanel .toolbar button{flex:1 1 calc(50% - 6px);min-height:42px;padding:9px 8px;font-size:12px}
- #boardStage{height:48vh;min-height:270px}
- .participant{min-height:180px}
+ #boardStage{height:46vh;min-height:260px}
 }
 @media(prefers-reduced-motion:reduce){#meetingPanel .toolbar button{transition:none}}
 
