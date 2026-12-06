@@ -6,7 +6,7 @@ const meetingsHtml = readFileSync("classroom/meetings.html", "utf8");
 const hostLoginFunction = readFileSync("supabase/functions/classroom-host-login/index.ts", "utf8");
 const classroomAuthorizeFunction = readFileSync("supabase/functions/classroom-authorize/index.ts", "utf8");
 const supabaseConfig = readFileSync("supabase/config.toml", "utf8");
-assert.match(html, /livekit-client@2.23.0/, "The classroom must use the patched LiveKit browser SDK version");
+assert.match(html, /livekit-client@2.26.2/, "The classroom must use the patched LiveKit browser SDK version");
 assert.match(html, /id="whiteboard"/, "The classroom must include a shared teaching whiteboard");
 assert.match(html, /id="boardPen"/, "Teachers must have a pen tool");
 assert.match(html, /id="boardEraser"/, "Teachers must have an eraser tool");
