@@ -333,15 +333,7 @@ Deno.serve(async (req: Request) => {
       liveKitRoomName,
       authData.user.id,
       displayName,
-      {
-        host: isTeacher || isManager,
-        screenShare: isTeacher || isManager,
-        // In scheduled classrooms, only the assigned teacher may publish camera video.
-        // Microphone and the existing manager/teacher screen-share permissions are preserved.
-        camera: isTeacher,
-        role,
-        ttlSeconds: 3600,
-      },
+      { host: isTeacher || isManager, screenShare: isTeacher || isManager, role, ttlSeconds: 3600 },
     );
 
     return reply({
