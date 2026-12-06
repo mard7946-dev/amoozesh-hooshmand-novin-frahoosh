@@ -10,7 +10,7 @@ const reply = (body: unknown, status = 200) =>
 const clean = (v: unknown) => String(v ?? "").normalize("NFKC").replace(/[\u200c\u200f\u202a-\u202e]/g, "").trim();
 const digits = (v: unknown) => clean(v).replace(/[۰-۹]/g, d => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/[٠-٩]/g, d => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)));
 const normalized = (v: unknown) => digits(v).replace(/[\s\u200b-\u200f\u202a-\u202e\u2060\ufeff]/g, "").replace(/ي/g, "ی").replace(/ك/g, "ک").toLowerCase();
-const normalizeNationalCode = (v: unknown) => digits(v).replace(/\\D/g, "");
+const normalizeNationalCode = (v: unknown) => digits(v).replace(/\D/g, "");
 const normalizeSchoolCode = (v: unknown) => digits(v).replace(/[‐‑‒–—−]/g, "-").replace(/[\s\u200b-\u200f\u202a-\u202e\u2060\ufeff]/g, "").toUpperCase();
 const normalizePhone = (v: unknown) => {
   let n = digits(v).replace(/\D/g, "");
@@ -240,10 +240,10 @@ Deno.serve(async (req: Request) => {
         normalizePhone(teacher.phone) === phoneValue || normalizePhone(teacher.mobile) === phoneValue);
       identityMatches = matchingTeachers.length === 1;
     } else if (role === "manager" || role === "deputy") {
-      if (!identityValue) return genericFailure();
-      const phoneValue = normalizePhone(identityValue);
-      if (!phoneValue || normalizePhone(account.phone) !== phoneValue ||
-          !normalizeNationalCode(account.national_code) || !normalizeNationalCode(identityValue)) return genericFailure();
+      const nationalCodeValue = normalizeNationalCode(identityValue);
+      const phoneValue = normalizePhone(registeredPhone);
+      if (!nationalCodeValue || nationalCodeValue !== normalizeNationalCode(account.national_code) ||
+          !phoneValue || normalizePhone(account.phone) !== phoneValue) return genericFailure();
       const { data: staffRows, error: staffError } = await admin.from("staff")
         .select("role,national_code,phone").eq("tenant_school_id", school.id).limit(500);
       if (staffError) return reply({ message: "بررسی پرونده مدیریتی انجام نشد؛ دوباره تلاش کنید." }, 503);
