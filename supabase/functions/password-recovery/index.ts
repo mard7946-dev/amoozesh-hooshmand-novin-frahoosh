@@ -154,7 +154,8 @@ Deno.serve(async (req: Request) => {
     const role = clean(body?.role);
     const schoolCode = normalizeSchoolCode(body?.school_code);
     const identityValue = normalized(body?.identity_value);
-    const registeredPhone = normalizePhone(body?.registered_phone);\n    const secondaryIdentity = normalized(body?.secondary_identity_value ?? body?.registered_phone);
+    const registeredPhone = normalizePhone(body?.registered_phone);
+    const secondaryIdentity = normalized(body?.secondary_identity_value ?? body?.registered_phone);
     const childStudentCode = normalized(body?.child_student_code);
     const newPassword = String(body?.new_password ?? "");
     const allowedRoles = roles[role];
@@ -259,7 +260,8 @@ Deno.serve(async (req: Request) => {
       identityMatches = true;
     }
     if (!identityMatches) return genericFailure();
-    if (newPassword === identityValue || (registeredPhone && newPassword === registeredPhone) ||\n        (secondaryIdentity && newPassword === secondaryIdentity) || newPassword === childStudentCode) {
+    if (newPassword === identityValue || (registeredPhone && newPassword === registeredPhone) ||
+        (secondaryIdentity && newPassword === secondaryIdentity) || newPassword === childStudentCode) {
       return reply({ message: "رمز جدید نباید با اطلاعات هویتی واردشده یکسان باشد." }, 400);
     }
 
