@@ -114,3 +114,18 @@ revoke all on function public.release_password_recovery(uuid, uuid) from public,
 grant execute on function public.reserve_password_recovery(uuid, uuid, uuid) to service_role;
 grant execute on function public.complete_password_recovery(uuid, uuid) to service_role;
 grant execute on function public.release_password_recovery(uuid, uuid) to service_role;
+
+create table if not exists public.password_recovery_manager_audit (
+  id bigint generated always as identity primary key,
+  tenant_school_id uuid not null references public.schools(id) on delete restrict,
+  actor_auth_user_id uuid not null references auth.users(id) on delete restrict,
+  target_auth_user_id uuid not null references auth.users(id) on delete restrict,
+  target_role text not null,
+  outcome text not null default 'started' check (outcome in ('started','succeeded','failed')),
+  created_at timestamptz not null default now(),
+  completed_at timestamptz
+);
+alter table public.password_recovery_manager_audit enable row level security;
+revoke all on public.password_recovery_manager_audit from public, anon, authenticated;
+grant all on public.password_recovery_manager_audit to service_role;
+grant usage, select on sequence public.password_recovery_manager_audit_id_seq to service_role;
