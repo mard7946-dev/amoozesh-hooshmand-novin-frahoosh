@@ -10,6 +10,7 @@ const reply = (body: unknown, status = 200) =>
 const clean = (v: unknown) => String(v ?? "").normalize("NFKC").replace(/[\u200c\u200f\u202a-\u202e]/g, "").trim();
 const digits = (v: unknown) => clean(v).replace(/[۰-۹]/g, d => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/[٠-٩]/g, d => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)));
 const normalized = (v: unknown) => digits(v).replace(/[\s\u200b-\u200f\u202a-\u202e\u2060\ufeff]/g, "").replace(/ي/g, "ی").replace(/ك/g, "ک").toLowerCase();
+const normalizeNationalCode = (v: unknown) => digits(v).replace(/\D/g, "");
 const normalizeSchoolCode = (v: unknown) => digits(v).replace(/[‐‑‒–—−]/g, "-").replace(/[\s\u200b-\u200f\u202a-\u202e\u2060\ufeff]/g, "").toUpperCase();
 const normalizePhone = (v: unknown) => {
   let n = digits(v).replace(/\D/g, "");
@@ -48,7 +49,7 @@ async function sha256(value: string) {
 }
 const roles: Record<string, string[]> = {
   manager: ["manager"],
-  deputy: ["executive", "educational", "cultural", "deputy", "executive_deputy", "educational_deputy"],
+  deputy: ["executive", "educational", "cultural", "deputy", "executive_deputy", "educational_deputy", "pastoral_deputy"],
   teacher: ["teacher"],
   student: ["student"],
   parent: ["parent"],
@@ -205,15 +206,17 @@ Deno.serve(async (req: Request) => {
 
     let identityMatches = false;
     if (role === "student") {
-      if (!identityValue || normalized(account.national_code) !== identityValue) return genericFailure();
-      const { data: student, error: studentError } = await admin.from("students")
-        .select("id").eq("tenant_school_id", school.id)
-        .eq("national_code", account.national_code).maybeSingle();
+      const enteredNationalCode = normalizeNationalCode(identityValue);
+      const accountNationalCode = normalizeNationalCode(account.national_code);
+      if (!enteredNationalCode || accountNationalCode !== enteredNationalCode) return genericFailure();
+      const { data: students, error: studentError } = await admin.from("students")
+        .select("id,national_code").eq("tenant_school_id", school.id).limit(5000);
       if (studentError) return reply({ message: "بررسی پرونده دانش‌آموز انجام نشد؛ دوباره تلاش کنید." }, 503);
-      identityMatches = Boolean(student?.id);
+      identityMatches = (students ?? []).filter((row: { national_code: string | null }) =>
+        normalizeNationalCode(row.national_code) === accountNationalCode).length === 1;
     } else if (role === "parent") {
       if (!identityValue || !childStudentCode ||
-          normalized(account.national_code) !== identityValue) return genericFailure();
+          normalizeNationalCode(account.national_code) !== normalizeNationalCode(identityValue)) return genericFailure();
       const { data: links, error: linksError } = await admin.from("parent_children")
         .select("student_id").eq("parent_username", account.username)
         .eq("tenant_school_id", school.id).limit(50);
@@ -237,9 +240,10 @@ Deno.serve(async (req: Request) => {
         normalizePhone(teacher.phone) === phoneValue || normalizePhone(teacher.mobile) === phoneValue);
       identityMatches = matchingTeachers.length === 1;
     } else if (role === "manager" || role === "deputy") {
-      if (!identityValue) return genericFailure();
-      const phoneValue = normalizePhone(identityValue);
-      if (!phoneValue || normalizePhone(account.phone) !== phoneValue) return genericFailure();
+      const nationalCodeValue = normalizeNationalCode(identityValue);
+      const phoneValue = normalizePhone(registeredPhone);
+      if (!nationalCodeValue || nationalCodeValue !== normalizeNationalCode(account.national_code) ||
+          !phoneValue || normalizePhone(account.phone) !== phoneValue) return genericFailure();
       const { data: staffRows, error: staffError } = await admin.from("staff")
         .select("role,national_code,phone").eq("tenant_school_id", school.id).limit(500);
       if (staffError) return reply({ message: "بررسی پرونده مدیریتی انجام نشد؛ دوباره تلاش کنید." }, 503);
@@ -248,7 +252,7 @@ Deno.serve(async (req: Request) => {
         : ["معاون آموزشی", "معاون اجرایی", "معاون پرورشی", "معاونت"];
       const matchingStaff = (staffRows ?? []).filter((row: { role: string | null; national_code: string | null; phone: string | null }) =>
         acceptedStaffRoles.includes(clean(row.role)) &&
-        normalized(row.national_code) === normalized(account.national_code) &&
+        normalizeNationalCode(row.national_code) === normalizeNationalCode(account.national_code) &&
         (!normalizePhone(row.phone) || normalizePhone(row.phone) === phoneValue));
       identityMatches = matchingStaff.length === 1;
     } else {
@@ -258,8 +262,11 @@ Deno.serve(async (req: Request) => {
       identityMatches = true;
     }
     if (!identityMatches) return genericFailure();
-    if (newPassword === identityValue || (registeredPhone && newPassword === registeredPhone) ||
-        (secondaryIdentity && newPassword === secondaryIdentity) || newPassword === childStudentCode) {
+    const normalizedNewPassword = normalized(newPassword);
+    if (normalizedNewPassword === identityValue ||
+        (registeredPhone && normalizePhone(newPassword) === registeredPhone) ||
+        (secondaryIdentity && normalizedNewPassword === secondaryIdentity) ||
+        (childStudentCode && normalizedNewPassword === childStudentCode)) {
       return reply({ message: "رمز جدید نباید با اطلاعات هویتی واردشده یکسان باشد." }, 400);
     }
 

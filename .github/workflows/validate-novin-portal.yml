@@ -43,6 +43,8 @@ on:
       - 'supabase/functions/school-portal-login/index.ts'
       - 'supabase/functions/request-manager-password-recovery/index.ts'
       - 'supabase/functions/login-by-username/index.ts'
+      - 'supabase/functions/password-recovery/index.ts'
+      - 'tests/validate-password-recovery.mjs'
       - 'supabase/functions/admin-manage-users/index.ts'
       - 'parent-management.html'
       - 'student-module.html'
@@ -122,6 +124,8 @@ on:
       - 'supabase/functions/platform-management/index.ts'
       - 'supabase/functions/school-portal-login/index.ts'
       - 'supabase/functions/login-by-username/index.ts'
+      - 'supabase/functions/password-recovery/index.ts'
+      - 'tests/validate-password-recovery.mjs'
       - 'supabase/functions/request-manager-password-recovery/index.ts'
       - '.github/workflows/validate-novin-portal.yml'
       - 'supabase/functions/assessment-center/index.ts'
@@ -168,6 +172,8 @@ jobs:
           node-version: '22'
       - name: Validate portal, parent panel, settings, reports access, and JavaScript
         run: node tests/validate-novin-portal.mjs
+      - name: Validate one-time password recovery and role-specific identity checks
+        run: node tests/validate-password-recovery.mjs
       - name: Validate multi-child parent linking and identity matching
         run: node tests/validate-parent-child-linking.mjs
       - name: Validate student and parent midterm report card visibility

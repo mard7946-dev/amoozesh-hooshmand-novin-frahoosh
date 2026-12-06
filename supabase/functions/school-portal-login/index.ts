@@ -21,6 +21,7 @@ const normalize = (value: unknown) => clean(value)
   .replace(/ي/g, "ی")
   .replace(/ك/g, "ک")
   .toLowerCase();
+const normalizeNationalCode = (value: unknown) => normalize(value).replace(/\D/g, "");
 
 function roleAllowed(actual: string, expected: string) {
   const a = normalize(actual), e = normalize(expected);
@@ -29,7 +30,7 @@ function roleAllowed(actual: string, expected: string) {
   const student = ["student", "دانش آموز", "دانش‌آموز"];
   const parent = ["parent", "guardian", "ولی", "والد", "والدین", "سرپرست"];
   const counselor = ["counselor", "advisor", "cultural", "مشاور", "مشاوره", "پرورشی"];
-  const deputy = ["executive", "educational", "deputy", "executive_deputy", "educational_deputy", "cultural", "معاون اجرایی", "معاون آموزشی", "معاونت"];
+  const deputy = ["executive", "educational", "deputy", "executive_deputy", "educational_deputy", "pastoral_deputy", "cultural", "معاون اجرایی", "معاون آموزشی", "معاون پرورشی", "معاونت"];
   if (e === "manager") return manager.includes(a);
   if (e === "deputy") return deputy.includes(a);
   if (e === "teacher") return teacher.includes(a);
@@ -91,7 +92,7 @@ Deno.serve(async (req: Request) => {
     if (loginResponse.status === 428 && login.must_change_password) {
       return reply({ must_change_password: true, message: login.message || "برای نخستین ورود، ابتدا باید رمز عبور اولیه را تغییر دهید." }, 428);
     }
-    if (loginResponse.ok && login.password_changed === true && ["change_parent_initial_password", "change_student_initial_password", "change_manager_initial_password", "change_counselor_initial_password", "change_teacher_initial_password"].includes(action)) {
+    if (loginResponse.ok && login.password_changed === true && ["change_parent_initial_password", "change_student_initial_password", "change_manager_initial_password", "change_counselor_initial_password", "change_teacher_initial_password", "change_deputy_initial_password"].includes(action)) {
       return reply({ password_changed: true, message: login.message || "رمز عبور با موفقیت تغییر کرد." });
     }
     if (!loginResponse.ok || !login.session?.access_token || !login.user?.id) {
@@ -101,27 +102,29 @@ Deno.serve(async (req: Request) => {
     const admin = createClient(url, serviceKey, {
       auth: { persistSession: false, autoRefreshToken: false },
     });
-    const { data: profile, error: profileError } = await admin.from("account_settings")
-      .select("username,national_code,display_name,role,auth_user_id,tenant_school_id")
-      .eq("auth_user_id", login.user.id)
-      .maybeSingle();
-
-    if (profileError || !profile) {
-      console.error("school portal profile lookup failed", JSON.stringify({
-        code: profileError?.code ?? null,
-        message: profileError?.message ?? null,
-      }));
-      return reply({ message: "حساب کاربری به مدرسه مشخصی متصل نیست؛ با مدیر سامانه تماس بگیرید." }, 403);
-    }
     const { data: school, error: schoolError } = await admin.from("schools")
       .select("id,name,school_code,status")
       .eq("school_code", schoolCode).maybeSingle();
     if (schoolError || !school || school.status !== "active") {
       return reply({ message: "مدرسه انتخاب‌شده فعال نیست یا کد مدرسه معتبر نیست." }, 403);
     }
-    if (profile.tenant_school_id !== school.id) {
-      return reply({ message: "کد مدرسه با حساب کاربری واردشده مطابقت ندارد." }, 403);
+
+    // An auth user may have more than one profile (or school membership).
+    // Resolve the profile inside the school selected on this login attempt.
+    const { data: profiles, error: profileError } = await admin.from("account_settings")
+      .select("username,national_code,display_name,role,auth_user_id,tenant_school_id")
+      .eq("auth_user_id", login.user.id)
+      .eq("tenant_school_id", school.id)
+      .limit(20);
+
+    if (profileError || !profiles?.length) {
+      console.error("school portal profile lookup failed", JSON.stringify({
+        code: profileError?.code ?? null,
+        message: profileError?.message ?? null,
+      }));
+      return reply({ message: "کد مدرسه با پرونده حساب کاربری مطابقت ندارد یا حساب در این مدرسه ثبت نشده است." }, 403);
     }
+    const profile = profiles.find((row: any) => roleAllowed(row.role, expectedRole)) ?? profiles[0];
     const { data: memberships, error: membershipError } = await admin.from("school_memberships")
       .select("role").eq("school_id", school.id).eq("auth_user_id", login.user.id).eq("is_active", true);
     if (membershipError) {
@@ -132,12 +135,15 @@ Deno.serve(async (req: Request) => {
       return reply({ message: "عضویت فعال این حساب در مدرسه تأیید نشد." }, 403);
     }
     const membershipRoles = new Set((memberships ?? []).map((item: any) => normalize(item.role)));
-    if (!roleAllowed(profile.role, expectedRole) && !membershipRoles.has(normalize(expectedRole))) {
+    if (!roleAllowed(profile.role, expectedRole) &&
+        ![...membershipRoles].some(role => roleAllowed(role, expectedRole))) {
       return reply({ message: "این حساب مجوز ورود به بخش انتخاب‌شده را ندارد." }, 403);
     }
     const availableRoles: string[] = [];
-    if (roleAllowed(profile.role, "deputy")) availableRoles.push("deputy");
-    if (roleAllowed(profile.role, "teacher") || membershipRoles.has("teacher")) availableRoles.push("teacher");
+    if (roleAllowed(profile.role, "deputy") ||
+        [...membershipRoles].some(role => roleAllowed(role, "deputy"))) availableRoles.push("deputy");
+    if (roleAllowed(profile.role, "teacher") ||
+        [...membershipRoles].some(role => roleAllowed(role, "teacher"))) availableRoles.push("teacher");
 
 
 
@@ -206,17 +212,38 @@ Deno.serve(async (req: Request) => {
 
     let className = "";
     if (expectedRole === "student") {
-      const { data: student, error: studentError } = await admin.from("students")
-        .select("class_name")
-        .eq("national_code", profile.national_code)
+      const { data: exactStudents, error: exactStudentError } = await admin.from("students")
+        .select("class_name,national_code")
         .eq("tenant_school_id", school.id)
-        .maybeSingle();
-      if (studentError || !student?.class_name) {
+        .eq("national_code", profile.national_code)
+        .limit(2);
+      if (exactStudentError) {
         console.error("school portal student lookup failed", JSON.stringify({
-          code: studentError?.code ?? null,
-          message: studentError?.message ?? null,
+          code: exactStudentError.code ?? null, message: exactStudentError.message ?? null,
         }));
-        return reply({ message: "کلاس ثبت‌شده برای این دانش‌آموز در مدرسه انتخاب‌شده پیدا نشد." }, 403);
+        return reply({ message: "بررسی پرونده دانش‌آموز انجام نشد؛ دوباره تلاش کنید." }, 503);
+      }
+      let studentMatches = exactStudents ?? [];
+      if (!studentMatches.length && normalizeNationalCode(profile.national_code)) {
+        const { data: schoolStudents, error: schoolStudentsError } = await admin.from("students")
+          .select("class_name,national_code")
+          .eq("tenant_school_id", school.id)
+          .limit(5000);
+        if (schoolStudentsError) {
+          console.error("school portal normalized student lookup failed", JSON.stringify({
+            code: schoolStudentsError.code ?? null, message: schoolStudentsError.message ?? null,
+          }));
+          return reply({ message: "بررسی پرونده دانش‌آموز انجام نشد؛ دوباره تلاش کنید." }, 503);
+        }
+        studentMatches = (schoolStudents ?? []).filter((row: any) =>
+          normalizeNationalCode(row.national_code) === normalizeNationalCode(profile.national_code));
+      }
+      const student = studentMatches.length === 1 ? studentMatches[0] : null;
+      if (!student?.class_name) {
+        console.error("school portal student lookup did not resolve one class record", JSON.stringify({
+          matchCount: studentMatches.length, hasNationalCode: Boolean(normalizeNationalCode(profile.national_code)),
+        }));
+        return reply({ message: "پرونده یا کلاس ثبت‌شده برای این دانش‌آموز در مدرسه انتخاب‌شده پیدا نشد؛ اطلاعات پرونده را با مدرسه بررسی کنید." }, 403);
       }
       className = clean(student.class_name);
     }
