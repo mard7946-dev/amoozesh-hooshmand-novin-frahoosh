@@ -109,6 +109,10 @@ Deno.serve(async (req: Request) => {
       if (targetMatches.length !== 1) return reply({ message: "حساب مقصد یکتا در همین مدرسه پیدا نشد؛ نقش و نام کاربری را بررسی کنید." }, 409);
       const target = targetMatches[0];
       if (!target?.auth_user_id) return reply({ message: "حساب مقصد در همین مدرسه پیدا نشد." }, 404);
+      const { data: targetMembership, error: targetMembershipError } = await admin.from("school_memberships")
+        .select("id").eq("auth_user_id", target.auth_user_id).eq("school_id", school.id)
+        .eq("is_active", true).in("role", roleValues(targetRole)).limit(1).maybeSingle();
+      if (targetMembershipError || !targetMembership) return reply({ message: "عضویت فعال حساب مقصد در همین مدرسه تأیید نشد." }, 403);
       if (newPassword === targetUsername) return reply({ message: "رمز جدید نباید با نام کاربری حساب مقصد یکسان باشد." }, 400);
       const { data: audit, error: auditError } = await admin.from("password_recovery_manager_audit")
         .insert({ tenant_school_id: school.id, actor_auth_user_id: authData.user.id,
