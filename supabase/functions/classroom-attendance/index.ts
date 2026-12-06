@@ -73,13 +73,60 @@ Deno.serve(async (req: Request) => {
       const start = new Date(day + "T00:00:00+03:30");
       const end = new Date(start.getTime() + 24 * 60 * 60 * 1000);
       if (!Number.isFinite(start.getTime())) return reply({ message: "تاریخ گزارش معتبر نیست." }, 400);
+      const { data: scheduleEntry, error: scheduleError } = await admin.from("weekly_schedule_entries")
+        .select("class_name,subject,teacher_name,start_time,end_time")
+        .eq("id", scheduleEntryId).eq("tenant_school_id", account.tenant_school_id).maybeSingle();
+      if (scheduleError) throw scheduleError;
+      if (!scheduleEntry) return reply({ message: "زنگ انتخاب‌شده در برنامه مدرسه پیدا نشد." }, 404);
+      const className = clean(scheduleEntry.class_name) || clean(allowed.room?.class_name);
+      if (!className) return reply({ message: "نام کلاس در برنامه مدرسه ثبت نشده است." }, 404);
       const { data: rows, error: reportError } = await admin.from("classroom_attendance")
-        .select("participant_name,participant_role,class_name,joined_at,left_at")
+        .select("auth_user_id,participant_name,participant_role,class_name,joined_at,left_at")
         .eq("tenant_school_id", account.tenant_school_id).eq("room_id", roomId)
         .eq("schedule_entry_id", scheduleEntryId).eq("participant_role", "student").gte("joined_at", start.toISOString())
-        .lt("joined_at", end.toISOString()).order("joined_at", { ascending: true }).limit(1000);
+        .lt("joined_at", end.toISOString()).order("joined_at", { ascending: true }).limit(2000);
       if (reportError) throw reportError;
-      return reply({ ok: true, date: day, rows: rows ?? [] });
+      const { data: roster, error: rosterError } = await admin.from("students")
+        .select("first_name,last_name,national_code,class_name")
+        .eq("tenant_school_id", account.tenant_school_id).eq("class_name", className)
+        .order("last_name", { ascending: true }).order("first_name", { ascending: true }).limit(1000);
+      if (rosterError) throw rosterError;
+      const codes = [...new Set((roster ?? []).map((student: any) => clean(student.national_code)).filter(Boolean))];
+      let linkedAccounts: any[] = [];
+      if (codes.length) {
+        const { data, error } = await admin.from("account_settings")
+          .select("auth_user_id,national_code").eq("tenant_school_id", account.tenant_school_id)
+          .in("national_code", codes).limit(1000);
+        if (error) throw error;
+        linkedAccounts = data ?? [];
+      }
+      const authByCode = new Map(linkedAccounts.map((item: any) => [clean(item.national_code), clean(item.auth_user_id)]));
+      const sessionsByUser = new Map<string, any[]>();
+      const sessionsByName = new Map<string, any[]>();
+      for (const row of rows ?? []) {
+        const userId = clean(row.auth_user_id);
+        const nameKey = norm(row.participant_name);
+        if (userId) sessionsByUser.set(userId, [...(sessionsByUser.get(userId) ?? []), row]);
+        if (nameKey) sessionsByName.set(nameKey, [...(sessionsByName.get(nameKey) ?? []), row]);
+      }
+      const students = (roster ?? []).map((student: any) => {
+        const name = [clean(student.first_name), clean(student.last_name)].filter(Boolean).join(" ");
+        const authId = authByCode.get(clean(student.national_code)) ?? "";
+        const sessions = (authId ? sessionsByUser.get(authId) : null) ?? sessionsByName.get(norm(name)) ?? [];
+        return {
+          participant_name: name, class_name: className,
+          status: sessions.length ? "present" : "absent",
+          sessions: sessions.map((session: any) => ({ joined_at: session.joined_at, left_at: session.left_at })),
+        };
+      });
+      return reply({
+        ok: true, date: day, rows: rows ?? [], students,
+        class_info: {
+          class_name: className, subject: clean(scheduleEntry.subject),
+          teacher: clean(scheduleEntry.teacher_name),
+          start_time: clean(scheduleEntry.start_time), end_time: clean(scheduleEntry.end_time),
+        },
+      });
     }
     if (!["student", "teacher", "دبیر", "معلم"].includes(role)) return reply({ message: "ثبت حضور برای این نقش مجاز نیست." }, 403);
     let name = clean(allowed.profile?.display_name) || clean(account.display_name);
