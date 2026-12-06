@@ -19,6 +19,13 @@ function normalizeDigits(value: string) {
     .replace(/[۰-۹]/g, d => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)))
     .replace(/[٠-٩]/g, d => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)));
 }
+function normalizePhone(value: unknown) {
+  let number = normalizeDigits(clean(value)).replace(/\D/g, "");
+  if (number.startsWith("0098")) number = number.slice(4);
+  else if (number.startsWith("98") && number.length === 12) number = number.slice(2);
+  if (number.length === 11 && number.startsWith("0")) number = number.slice(1);
+  return number;
+}
 function usernameVariants(raw: string) {
   const value = normalizeDigits(clean(raw));
   const digits = value.replace(/\D/g, "");
@@ -124,6 +131,17 @@ Deno.serve(async (req: Request) => {
     // If the username is a mobile number, support teachers whose account username
     // is still their national code and whose phone is stored in the teachers table.
     if (!emails.size && /^\d{10,14}$/.test(normalizeDigits(username).replace(/\D/g, ""))) {
+      // Newer teacher accounts may have a registered phone but no national code
+      // on account_settings. Match that phone directly, within the selected school.
+      if (requestedRole === "teacher" && selectedSchoolId) {
+        const enteredPhone = normalizePhone(username);
+        const accountSettingsByPhone = await admin.from("account_settings")
+          .select("email,phone").eq("tenant_school_id", selectedSchoolId)
+          .in("role", requestedRoleAliases).limit(500);
+        if (accountSettingsByPhone.error) throw accountSettingsByPhone.error;
+        addEmails((accountSettingsByPhone.data ?? []).filter((row: { phone?: string | null }) =>
+          normalizePhone(row.phone) === enteredPhone));
+      }
       let phoneQuery = admin.from("teachers").select("national_code").in("phone", variants);
       let mobileQuery = admin.from("teachers").select("national_code").in("mobile", variants);
       if (selectedSchoolId) {
