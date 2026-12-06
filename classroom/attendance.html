@@ -85,6 +85,8 @@ function clock(value){return value?new Intl.DateTimeFormat("fa-IR",{timeZone:"As
 function elapsedMinutes(start,end){return Math.max(0,Math.round((new Date(end)-new Date(start))/60000));}
 function durationText(minutes){return Math.floor(minutes/60).toLocaleString("fa-IR")+" ساعت و "+(minutes%60).toLocaleString("fa-IR")+" دقیقه";}
 function normalizeRole(value){return String(value||"").trim().toLowerCase();}
+function normalizeDay(value){return String(value||"").replace(/[\\u200c\\s]/g,"").replace(/[يى]/g,"ی").replace(/ك/g,"ک");}
+function weekdayForDate(value){return new Intl.DateTimeFormat("fa-IR",{timeZone:"Asia/Tehran",weekday:"long"}).format(new Date(value+"T12:00:00Z"));}
 async function postFunction(name,payload){
  const response=await fetch(SUPABASE_URL+"/functions/v1/"+name,{method:"POST",headers:{apikey:SUPABASE_KEY,Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify(payload)});
  const data=await response.json().catch(()=>({}));
@@ -102,11 +104,11 @@ function makeStudentRows(entry,data){
   const allClosed=sessions.length>0&&sessions.every(s=>s.left_at);
   const left=sessions.map(s=>s.left_at).filter(Boolean).sort((a,b)=>new Date(b)-new Date(a))[0]||null;
   const minutes=sessions.reduce((sum,s)=>sum+elapsedMinutes(s.joined_at,s.left_at||new Date()),0);
-  return {class_name:classInfo.class_name||entry.class_name||"—",subject:classInfo.subject||entry.subject||entry.title||"—",teacher:classInfo.teacher||entry.teacher||"—",student:student.participant_name||"بدون نام",status:sessions.length?(allClosed?"present":"incomplete"):"absent",joined_at:joined[0]||null,left_at:allClosed?left:null,minutes,sessions:sessions.length};
+  return {class_name:classInfo.class_name||entry.class_name||"—",subject:classInfo.subject||entry.subject||entry.title||"—",teacher:classInfo.teacher||entry.teacher||"—",period:entry.period||"",time_label:[entry.start_time,entry.end_time].filter(Boolean).join(" تا "),student:student.participant_name||"بدون نام",status:sessions.length?(allClosed?"present":"incomplete"):"absent",joined_at:joined[0]||null,left_at:allClosed?left:null,minutes,sessions:sessions.length};
  });
  for(const row of raw){
   const name=String(row.participant_name||"").trim();
-  if(name&&!byName.has(name))output.push({class_name:row.class_name||entry.class_name||"—",subject:classInfo.subject||entry.subject||entry.title||"—",teacher:classInfo.teacher||entry.teacher||"—",student:name,status:row.left_at?"present":"incomplete",joined_at:row.joined_at,left_at:row.left_at,minutes:elapsedMinutes(row.joined_at,row.left_at||new Date()),sessions:1});
+  if(name&&!byName.has(name))output.push({class_name:row.class_name||entry.class_name||"—",subject:classInfo.subject||entry.subject||entry.title||"—",teacher:classInfo.teacher||entry.teacher||"—",period:entry.period||"",time_label:[entry.start_time,entry.end_time].filter(Boolean).join(" تا "),student:name,status:row.left_at?"present":"incomplete",joined_at:row.joined_at,left_at:row.left_at,minutes:elapsedMinutes(row.joined_at,row.left_at||new Date()),sessions:1});
  }
  return output;
 }
@@ -122,15 +124,16 @@ async function getEntries(){
  const actualRole=normalizeRole(data.profile?.role);
  if(!["manager","مدیر","مدیریت","deputy","معاون","معاون آموزشی","معاون اجرایی","پرورشی","educational","executive","cultural"].includes(actualRole))
   throw new Error("دسترسی مدیریت برای دریافت گزارش تأیید نشد.");
- return (data.rooms||[]).filter(entry=>Number(entry.id)>0&&Number(entry.schedule_entry_id)>0);
+ const targetDay=normalizeDay(weekdayForDate($("date").value));
+ return (data.rooms||[]).filter(entry=>Number(entry.id)>0&&Number(entry.schedule_entry_id)>0&&normalizeDay(entry.weekday||entry.day_of_week)===targetDay&&entry.day_enabled!==false&&(!entry.activated_at||new Date(entry.activated_at)<=new Date($("date").value+"T23:59:59+03:30")));
 }
 function render(){
  $("report").replaceChildren();
  const groups=new Map();
- for(const row of reportRows){const key=[row.class_name,row.subject,row.teacher].join("|");if(!groups.has(key))groups.set(key,[]);groups.get(key).push(row);}
+ for(const row of reportRows){const key=[row.class_name,row.subject,row.teacher,row.period,row.time_label].join("|");if(!groups.has(key))groups.set(key,[]);groups.get(key).push(row);}
  for(const [key,rows] of groups){
-  const [className,subject,teacher]=key.split("|");
-  const heading=document.createElement("h2");heading.className="class-heading";heading.textContent=[className,subject,teacher].filter(Boolean).join(" | ");$("report").append(heading);
+  const [className,subject,teacher,period,timeLabel]=key.split("|");
+  const heading=document.createElement("h2");heading.className="class-heading";heading.textContent=[className,subject,teacher,period?"زنگ "+period:"",timeLabel].filter(Boolean).join(" | ");$("report").append(heading);
   const wrap=document.createElement("div");wrap.className="table-wrap";
   const table=document.createElement("table");
   const thead=document.createElement("thead"),headRow=document.createElement("tr");
@@ -148,8 +151,8 @@ function render(){
  }
 }
 function csvText(){
- const rows=[["کلاس","درس","دبیر","نام دانش‌آموز","وضعیت","اولین ورود","آخرین خروج","مجموع مدت حضور","تعداد ورود"]];
- for(const row of reportRows)rows.push([row.class_name,row.subject,row.teacher,row.student,row.status==="absent"?"غایب":row.status==="incomplete"?"حاضر - خروج ثبت نشده":"حاضر",clock(row.joined_at),row.status==="incomplete"?"ثبت نشده":clock(row.left_at),durationText(row.minutes),row.sessions]);
+ const rows=[["کلاس","درس","دبیر","زنگ","زمان برنامه","نام دانش‌آموز","وضعیت","اولین ورود","آخرین خروج","مجموع مدت حضور","تعداد ورود"]];
+ for(const row of reportRows)rows.push([row.class_name,row.subject,row.teacher,row.period,row.time_label,row.student,row.status==="absent"?"غایب":row.status==="incomplete"?"حاضر - خروج ثبت نشده":"حاضر",clock(row.joined_at),row.status==="incomplete"?"ثبت نشده":clock(row.left_at),durationText(row.minutes),row.sessions]);
  return "\uFEFF"+rows.map(row=>row.map(value=>'"'+String(value??"").replace(/"/g,'""')+'"').join(",")).join("\r\n");
 }
 function fileName(){return "گزارش-حضور-کلاس-آنلاین-"+reportDate+".csv";}
