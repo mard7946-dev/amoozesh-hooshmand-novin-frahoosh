@@ -22,7 +22,8 @@ create table if not exists public.password_recovery_audit (
   action text not null check (action in ('self_recovery','manager_reset')),
   actor_role text not null,
   target_role text not null,
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default now(),
+  outcome text not null default 'initiated' check (outcome in ('initiated','succeeded','failed'))
 );
 alter table public.password_recovery_audit enable row level security;
 revoke all on public.password_recovery_audit from public, anon, authenticated;
