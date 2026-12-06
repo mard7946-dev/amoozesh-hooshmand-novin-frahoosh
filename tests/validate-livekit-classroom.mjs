@@ -62,6 +62,18 @@ assert.match(legacyClassroomRpcMigration, /REVOKE EXECUTE ON FUNCTION public\.re
 
 
 assert.match(tokenFunction, /createLiveKitParticipantToken/);
+assert.match(tokenFunction, /select\("first_name,last_name"\)/, "Student display names must come from the school-scoped student record");
+assert.doesNotMatch(tokenFunction, /دانش‌آموز-\$\{authData\.user\.id\.slice/, "Student names must not be replaced with masked account IDs");
+assert.match(html, /classroom-attendance/, "Scheduled classroom joins and leaves must be recorded");
+assert.match(html, /attendanceReport/, "Authorized staff must be able to open the attendance report");
+const attendanceFunction = readFileSync("supabase/functions/classroom-attendance/index.ts", "utf8");
+const attendanceMigration = readFileSync("supabase/migrations/20261206070000_classroom_attendance.sql", "utf8");
+assert.match(attendanceFunction, /classroom-authorize/, "Attendance writes and reports must reuse school and timetable authorization");
+assert.match(attendanceFunction, /action === "report"/, "The attendance endpoint must support authorized report retrieval");
+assert.match(attendanceFunction, /tenant_school_id/, "Attendance queries must be school-scoped");
+assert.match(attendanceMigration, /enable row level security/i);
+assert.match(attendanceMigration, /from anon, authenticated/i);
+
 assert.match(tokenFunction, /classroom-authorize/);
 assert.match(tokenFunction, /if \(!activeRoles\.has\(requestedRole\)\) \{/);
 assert.match(tokenFunction, /claim_classroom_meeting_host_slot/, "Ad-hoc meetings must reserve at most two host seats atomically");

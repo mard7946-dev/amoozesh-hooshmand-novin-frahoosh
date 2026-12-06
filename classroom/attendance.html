@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101827"><title>گزارش حضور کلاس | فراهوش نوین</title>
+<style>
+body{margin:0;padding:16px;background:#172b3d;color:#eef4ff;font-family:Tahoma,"Segoe UI",sans-serif}
+main{max-width:900px;margin:20px auto;background:#f2f3f5;color:#172536;border-radius:14px;padding:18px}
+h1{font-size:20px}p{line-height:1.9;color:#58677a}
+.controls{display:flex;gap:10px;align-items:end;flex-wrap:wrap}
+label{display:grid;gap:6px;color:#35465b;font-size:13px}
+input,button{font:inherit;padding:10px;border:1px solid #aeb8c4;border-radius:8px}
+button{background:#159eaa;color:white;border:0;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin-top:18px;background:white}
+th,td{padding:10px;border:1px solid #d5dce4;text-align:right;font-size:13px}
+th{background:#e8edf2}
+#status{margin-top:12px;color:#7a4d10}
+@media(max-width:600px){main{margin:0;padding:12px;overflow-x:auto}table{min-width:650px}}
+</style></head>
+<body><main>
+<h1>گزارش ورود و خروج دانش‌آموزان</h1>
+<p>این گزارش فقط بر اساس حضورهایی است که پس از فعال‌شدن ثبت حضور در کلاس ذخیره شده‌اند. ورودهای قدیمی که قبلاً ثبت نشده‌اند قابل بازسازی نیستند.</p>
+<div class="controls">
+<label>تاریخ گزارش <input id="date" type="date"></label>
+<button id="load">نمایش گزارش</button>
+<button id="csv">دریافت Excel-compatible CSV</button>
+</div>
+<div id="status">در حال آماده‌سازی…</div>
+<table><thead><tr><th>ردیف</th><th>نام دانش‌آموز</th><th>کلاس</th><th>ساعت ورود</th><th>ساعت خروج</th><th>مدت حضور</th></tr></thead><tbody id="rows"></tbody></table>
+</main>
+<script>
+const SUPABASE_URL="https://gtmmllcxhdejwjjnyzrh.supabase.co";
+const SUPABASE_KEY="sb_publishable_esNNTGYl6aXb6FlINJxPKA_Dl6KuInP";
+const token=sessionStorage.getItem("frahoosh_novin_access_token")||"";
+const role=sessionStorage.getItem("frahoosh_novin_role")||"";
+const query=new URLSearchParams(location.search);
+const roomId=Number(query.get("room_id")||0),scheduleEntryId=Number(query.get("schedule_entry_id")||0);
+const $=id=>document.getElementById(id);
+let reportRows=[];
+function tehranDate(){
+ const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Tehran",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
+ const value=Object.fromEntries(parts.map(p=>[p.type,p.value]));
+ return value.year+"-"+value.month+"-"+value.day;
+}
+function clock(value){return value?new Intl.DateTimeFormat("fa-IR",{timeZone:"Asia/Tehran",hour:"2-digit",minute:"2-digit"}).format(new Date(value)):"—";}
+function duration(row){
+ const end=row.left_at?new Date(row.left_at):new Date();
+ const minutes=Math.max(0,Math.round((end-new Date(row.joined_at))/60000));
+ return Math.floor(minutes/60).toLocaleString("fa-IR")+" ساعت و "+(minutes%60).toLocaleString("fa-IR")+" دقیقه";
+}
+async function load(){
+ if(!token||!roomId||!scheduleEntryId){$("status").textContent="نشست یا شناسه کلاس معتبر نیست؛ از داخل کلاس دوباره وارد گزارش شوید.";return;}
+ $("load").disabled=true;$("status").textContent="در حال دریافت گزارش…";
+ try{
+  const response=await fetch(SUPABASE_URL+"/functions/v1/classroom-attendance",{method:"POST",headers:{apikey:SUPABASE_KEY,Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({action:"report",room_id:roomId,schedule_entry_id:scheduleEntryId,active_role:role,date:$("date").value})});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok||!data.ok)throw new Error(data.message||"دریافت گزارش انجام نشد.");
+  reportRows=data.rows||[];$("rows").replaceChildren();
+  reportRows.forEach((row,index)=>{
+   const tr=document.createElement("tr");
+   [String(index+1),row.participant_name,row.class_name||"—",clock(row.joined_at),clock(row.left_at),duration(row)].forEach(value=>{const td=document.createElement("td");td.textContent=value;tr.append(td);});
+   $("rows").append(tr);
+  });
+  $("status").textContent=reportRows.length?reportRows.length.toLocaleString("fa-IR")+" ورود ثبت‌شده":"برای این تاریخ سابقهٔ ثبت‌شده‌ای وجود ندارد.";
+ }catch(error){$("status").textContent=error.message||"خطا در دریافت گزارش.";}
+ finally{$("load").disabled=false;}
+}
+$("date").value=tehranDate();
+$("load").addEventListener("click",load);
+$("csv").addEventListener("click",()=>{
+ const lines=[["نام دانش‌آموز","کلاس","ساعت ورود","ساعت خروج","مدت حضور"],...reportRows.map(r=>[r.participant_name,r.class_name,clock(r.joined_at),clock(r.left_at),duration(r)])];
+ const csv="\uFEFF"+lines.map(row=>row.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\r\n");
+ const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
+ const a=document.createElement("a");a.href=url;a.download="classroom-attendance.csv";a.click();URL.revokeObjectURL(url);
+});
+load();
+</script></body></html>
