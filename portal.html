@@ -250,9 +250,15 @@ function configureRecoveryFields(){
   childRow.hidden=false;document.getElementById("recoveryChildCode").required=true;
   document.querySelector("#recoveryChildCodeRow label").textContent="کد ملی فرزند";
   document.getElementById("recoveryChildCode").placeholder="کد ملی ثبت‌شده فرزند";
- }else if(["teacher","manager","deputy"].includes(role)){
-  label.textContent="شماره موبایل ثبت‌شده";input.placeholder="شماره موبایل ثبت‌شده در پرونده همکار";
-  document.getElementById("recoveryDescription").textContent="شماره موبایلی را وارد کنید که قبلاً در پرونده همکار و حساب کاربری مدرسه ثبت شده است.";
+ }else if(role==="teacher"){
+  label.textContent="شماره موبایل ثبت‌شده";input.placeholder="شماره موبایل ثبت‌شده در پرونده دبیر";
+  document.getElementById("recoveryDescription").textContent="شماره موبایلی را وارد کنید که در پرونده دبیر و حساب کاربری مدرسه ثبت شده است.";
+ }else if(["manager","deputy"].includes(role)){
+  label.textContent="کد ملی ثبت‌شده";input.placeholder="کد ملی ثبت‌شده در پرونده همکار";
+  phoneRow.hidden=false;phoneInput.disabled=false;phoneInput.required=true;
+  phoneInput.placeholder="شماره موبایل ثبت‌شده در پرونده همکار";
+  document.querySelector("#recoveryPhoneRow label").textContent="شماره موبایل ثبت‌شده";
+  document.getElementById("recoveryDescription").textContent="برای تطبیق امن، کد ملی و شماره موبایلی را وارد کنید که هر دو در پرونده همکار ثبت شده‌اند.";
  }else{
   label.hidden=true;input.hidden=true;input.required=false;input.disabled=true;
   document.getElementById("recoveryNewPassword").hidden=true;document.getElementById("recoveryNewPassword").disabled=true;
@@ -280,12 +286,18 @@ document.getElementById("confirmRecovery").addEventListener("click",async()=>{
  if(!recoveryWarningAccepted){recoveryWarningAccepted=true;recoveryLayer.hidden=true;recoveryForm.hidden=false;document.getElementById("recoveryIdentity").focus();return;}
  const button=document.getElementById("confirmRecovery");
  button.disabled=true;recoveryStatus.textContent="در حال بررسی اطلاعات و ثبت رمز جدید…";
+ const recoveryRole=selectedRole.id;
+ const staffPhone=recoveryRole==="teacher"
+  ? document.getElementById("recoveryIdentity").value.trim()
+  : ["manager","deputy"].includes(recoveryRole)
+   ? document.getElementById("recoveryPhone").value.trim()
+   : "";
  const payload={
-  action:"self_recover",username:usernameInput.value.trim(),role:selectedRole.id,
+  action:"self_recover",username:usernameInput.value.trim(),role:recoveryRole,
   school_code:normalizeSchoolCode(schoolCodeInput.value),
   identity_value:document.getElementById("recoveryIdentity").value.trim(),
-  registered_phone:["teacher","manager","deputy"].includes(selectedRole.id)?document.getElementById("recoveryIdentity").value.trim():"",
-  secondary_identity_value:["teacher","manager","deputy"].includes(selectedRole.id)?document.getElementById("recoveryIdentity").value.trim():"",
+  registered_phone:staffPhone,
+  secondary_identity_value:staffPhone,
   child_student_code:document.getElementById("recoveryChildCode").value.trim(),
   new_password:document.getElementById("recoveryNewPassword").value
  };
