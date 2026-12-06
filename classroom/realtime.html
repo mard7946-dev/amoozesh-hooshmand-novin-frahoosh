@@ -526,7 +526,6 @@ $("screenToggle").addEventListener("click",async()=>{
  catch(error){screenOn=false;say("اشتراک‌گذاری صفحه در این مرورگر یا دستگاه در دسترس نیست.");}
 });
 async function leaveRoom(){
- $("attendanceReport").classList.add("hidden");
  if(boardCanEdit&&liveRoom&&boardRoomContext){
   if(!confirm("با پایان کلاس، تمام عکس‌ها و PDFهای بارگذاری‌شده در این اتاق برای همیشه حذف می‌شوند. ادامه می‌دهید؟"))return;
   const button=$("leave");button.disabled=true;say("در حال حذف فایل‌های کلاس…");
@@ -537,6 +536,11 @@ async function leaveRoom(){
    await sendBoardMessage({type:"clear"});boardItems=[];renderBoard();
   }catch(error){button.disabled=false;say(error.message||"فایل‌ها حذف نشدند؛ تا انجام حذف در کلاس بمانید و دوباره تلاش کنید.");return;}
   button.disabled=false;
+ }
+ $("attendanceReport").classList.add("hidden");
+ if(attendanceSessionId&&attendanceRoomContext&&accessToken){
+  try{await fetch(SUPABASE_URL+"/functions/v1/classroom-attendance",{method:"POST",headers:{apikey:SUPABASE_KEY,Authorization:"Bearer "+accessToken,"Content-Type":"application/json"},body:JSON.stringify({action:"leave",session_id:attendanceSessionId})});}catch(_){}
+  attendanceSessionId="";attendanceRoomContext=null;
  }
  if(liveRoom){try{await liveRoom.disconnect();}catch(_){}liveRoom=null;}
  $("audioStart").classList.add("hidden");
