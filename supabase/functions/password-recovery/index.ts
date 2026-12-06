@@ -132,8 +132,8 @@ Deno.serve(async (req: Request) => {
       return reply({ password_changed: true, message: "رمز حساب با موفقیت توسط مدیر مجاز مدرسه بازنشانی شد." });
     }
     const ip = req.headers.get("cf-connecting-ip") ?? req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
-    const lookupHash = await sha256([schoolCode, role, normalized(username)].join("|"));
-    const ipHash = await sha256(ip);
+    const lookupHash = await sha256(serviceKey() + "|" + [schoolCode, role, normalized(username)].join("|"));
+    const ipHash = await sha256(serviceKey() + "|" + ip);
     const since = new Date(Date.now() - 15 * 60 * 1000).toISOString();
     const [lookupCount, ipCount] = await Promise.all([
       admin.from("password_recovery_attempts").select("id", { count: "exact", head: true })
