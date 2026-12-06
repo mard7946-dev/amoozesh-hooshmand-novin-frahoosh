@@ -73,6 +73,7 @@ assert.ok(usernameLogin.includes("roleAliasesByPortal") && usernameLogin.include
 
 assert.ok(schoolLogin.includes('profiles.find((row: any) => roleAllowed(row.role, expectedRole))') && schoolLogin.includes('.eq("tenant_school_id", school.id)'), "Portal profile resolution must select the matching role profile inside the submitted school");
 assert.ok(schoolLogin.includes('[...membershipRoles].some(role => roleAllowed(role, expectedRole))'), "School membership role aliases must authorize the matching deputy/counselor role");
+assert.ok(usernameLogin.includes('"pastoral_deputy"') && schoolLogin.includes('"معاون پرورشی"'), "Pastoral deputy role aliases must be accepted by login and role checks");
 assert.ok(schoolLogin.includes("normalizeNationalCode") && schoolLogin.includes("studentMatches.length === 1"), "Student portal lookup must normalize national codes and reject ambiguous dossier matches");
 assert.ok(schoolLogin.includes('"change_student_initial_password"'), "School portal login must relay the student password-change completion response");
 assert.ok(html.includes("change_student_initial_password") && html.includes("change_manager_initial_password") && html.includes("requestedRole"), "Student and manager portals must show and submit first-login password changes");
