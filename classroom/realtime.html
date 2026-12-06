@@ -487,7 +487,7 @@ async function enterRoom(room,scheduleEntryId,adHoc=null){
   for(const publication of liveRoom.localParticipant.trackPublications.values())if(publication.track&&publication.track.kind===sdk.Track.Kind.Video)attachTrack(publication.track,liveRoom.localParticipant);
   profile=credentials.profile||profile;
   boardRoomContext={roomId:Number(room.id)||0,scheduleEntryId:Number(scheduleEntryId)||0};
-  $("attendanceReport").classList.toggle("hidden",!(Number(room.id)>0&&Number(scheduleEntryId)>0&&!guestMode));
+  $("attendanceReport").classList.toggle("hidden",!(Number(room.id)>0&&Number(scheduleEntryId)>0&&!guestMode&&["teacher","manager","deputy"].includes(String(activeRole||profile?.role||"").toLowerCase())));
   setBoardEditor(Boolean(credentials.can_share_screen));
   $("leave").textContent=credentials.can_share_screen?"پایان کلاس و حذف فایل‌ها":"خروج از کلاس";
   $("meetingTitle").textContent=credentials.room?.title||room.title||room.subject||"کلاس آنلاین";
@@ -503,7 +503,11 @@ async function enterRoom(room,scheduleEntryId,adHoc=null){
   if(error.serviceDisabled){showServiceUnavailable();return;}
   say(error.message||"اتصال به کلاس انجام نشد.");
   buttons.forEach(button=>button.disabled=false);
-  if(liveRoom){try{await liveRoom.disconnect();}catch(_){}liveRoom=null;}
+  if(attendanceSessionId&&attendanceRoomContext&&accessToken){
+  try{await fetch(SUPABASE_URL+"/functions/v1/classroom-attendance",{method:"POST",headers:{apikey:SUPABASE_KEY,Authorization:"Bearer "+accessToken,"Content-Type":"application/json"},body:JSON.stringify({action:"leave",session_id:attendanceSessionId})});}catch(_){}
+  attendanceSessionId="";attendanceRoomContext=null;
+ }
+ if(liveRoom){try{await liveRoom.disconnect();}catch(_){}liveRoom=null;}
  }
 }
 $("micToggle").addEventListener("click",async()=>{
@@ -523,10 +527,6 @@ $("screenToggle").addEventListener("click",async()=>{
 });
 async function leaveRoom(){
  $("attendanceReport").classList.add("hidden");
- if(attendanceSessionId&&attendanceRoomContext&&accessToken){
-  try{await fetch(SUPABASE_URL+"/functions/v1/classroom-attendance",{method:"POST",headers:{apikey:SUPABASE_KEY,Authorization:"Bearer "+accessToken,"Content-Type":"application/json"},body:JSON.stringify({action:"leave",session_id:attendanceSessionId})});}catch(_){}
-  attendanceSessionId="";attendanceRoomContext=null;
- }
  if(boardCanEdit&&liveRoom&&boardRoomContext){
   if(!confirm("با پایان کلاس، تمام عکس‌ها و PDFهای بارگذاری‌شده در این اتاق برای همیشه حذف می‌شوند. ادامه می‌دهید؟"))return;
   const button=$("leave");button.disabled=true;say("در حال حذف فایل‌های کلاس…");
