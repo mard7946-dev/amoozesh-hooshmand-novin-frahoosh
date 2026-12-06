@@ -443,7 +443,7 @@ async function runLiveKitDiagnostic(){
    const credentials=lastConnectionCredentials;lastConnectionCredentials=null;
    const checker=new sdk.ConnectionCheck(credentials.server_url,credentials.token);
    const result=await checker.checkWebsocket();
-   const messages=(result.logs||[]).map(entry=>String(entry.message||"").replace(/[\\r\\n]+/g," ").slice(0,240)).slice(0,5);
+   const messages=(result.logs||[]).map(entry=>String(entry.message||"").replace(/[\r\n]+/g," ").slice(0,240)).slice(0,5);
    const success=result.status===(sdk.CheckStatus?.SUCCESS??3);
    say("آزمون API موفق بود؛ اتاق‌های فعال: "+String(data.active_room_count??0)+" · آزمون WebSocket مرورگر: "+(success?"موفق":"ناموفق")+" · "+messages.join(" | "));
    button.textContent=success?"آزمون مرورگر موفق شد":"گزارش WebSocket آماده شد";
@@ -543,10 +543,10 @@ async function enterRoom(room,scheduleEntryId,adHoc=null){
   const credentials=guestMode
    ? await postFunction("classroom-realtime-token",{guest_token:guestToken,guest_name:guestFullName,guest_session_id:guestSessionId})
    : await postFunction("classroom-realtime-token",adHoc?{meeting_id:adHoc.id,join_code:adHoc.code,active_role:activeRole}:{room_id:Number(room.id),schedule_entry_id:Number(scheduleEntryId||0),active_role:activeRole});
-  lastConnectionCredentials={server_url:credentials.server_url,token:credentials.token};
   const sdk=window.LivekitClient;
   if(!sdk||!sdk.Room)throw new Error("کتابخانهٔ کلاس زنده بارگذاری نشد؛ صفحه را دوباره باز کنید.");
   if(!credentials.server_url||!credentials.token)throw new Error("اطلاعات اتصال امن کلاس از سرور دریافت نشد.");
+  lastConnectionCredentials={server_url:credentials.server_url,token:credentials.token};
   liveRoom=new sdk.Room({adaptiveStream:true,dynacast:true});
   bindRoomEvents(liveRoom);
   await liveRoom.connect(credentials.server_url,credentials.token,{websocketTimeout:20_000,maxRetries:2});
