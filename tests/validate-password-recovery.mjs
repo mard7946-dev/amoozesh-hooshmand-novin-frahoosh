@@ -19,7 +19,7 @@ assert.ok(edge.includes('school_memberships') && edge.includes('tenant_school_id
 assert.ok(edge.includes('password_recovery_attempts') && edge.includes('lookup_hash') && edge.includes('ip_hash'), "Recovery attempts must be rate-limited without storing raw identifiers");
 assert.ok(edge.includes('reserve_password_recovery') && edge.includes('complete_password_recovery') && edge.includes('release_password_recovery'), "The one-time quota must use atomic reservation, completion, and release");
 assert.ok(edge.includes('authClient.auth.getUser(accessToken)') && edge.includes('password_recovery_manager_audit') && edge.includes("targetMembership"), "Manager resets must verify the live manager session, active target membership, and write an audit record");
-assert.ok(edge.includes('parent_children') && edge.includes('student_code') && edge.includes('account.phone'), "Self recovery must verify role-specific stored identity data");
+assert.ok(edge.includes('parent_children') && edge.includes('student_code') && edge.includes('account.phone') && edge.includes('account.national_code'), "Self recovery must verify role-specific stored identity data");
 assert.ok(!edge.includes('password_reset_email') && !edge.includes('recoverEmail'), "Recovery must not send email to placeholder addresses");
 
 assert.ok(migration.includes("enable row level security"), "Recovery tables must have RLS enabled");
