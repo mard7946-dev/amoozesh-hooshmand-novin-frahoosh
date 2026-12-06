@@ -118,8 +118,8 @@ grant execute on function public.release_password_recovery(uuid, uuid) to servic
 create table if not exists public.password_recovery_manager_audit (
   id bigint generated always as identity primary key,
   tenant_school_id uuid not null references public.schools(id) on delete restrict,
-  actor_auth_user_id uuid not null references auth.users(id) on delete restrict,
-  target_auth_user_id uuid not null references auth.users(id) on delete restrict,
+  actor_auth_user_id uuid not null,
+  target_auth_user_id uuid not null,
   target_role text not null,
   outcome text not null default 'started' check (outcome in ('started','succeeded','failed')),
   created_at timestamptz not null default now(),
