@@ -132,6 +132,7 @@ main{max-width:1200px;margin:0 auto;padding:22px 14px;display:grid;gap:12px}
    <button id="cameraToggle" type="button">فعال‌کردن دوربین</button>
    <button id="screenToggle" type="button">اشتراک‌گذاری صفحه</button>
    <button id="attendanceReport" type="button" class="hidden">گزارش حضور دانش‌آموزان</button>
+   <button id="dailyAttendanceReport" type="button" class="hidden">گزارش روزانه همه کلاس‌ها</button>
    <button id="audioStart" type="button" class="hidden">فعال‌کردن پخش صدای کلاس</button>
    <button id="leave" class="leave" type="button">خروج از کلاس</button>
   </div>
@@ -488,6 +489,7 @@ async function enterRoom(room,scheduleEntryId,adHoc=null){
   profile=credentials.profile||profile;
   boardRoomContext={roomId:Number(room.id)||0,scheduleEntryId:Number(scheduleEntryId)||0};
   $("attendanceReport").classList.toggle("hidden",!(Number(room.id)>0&&Number(scheduleEntryId)>0&&!guestMode&&["teacher","manager","deputy"].includes(String(activeRole||profile?.role||"").toLowerCase())));
+   $("dailyAttendanceReport").classList.toggle("hidden",!(Number(room.id)>0&&!guestMode&&String(activeRole||profile?.role||"").toLowerCase()==="manager"));
   setBoardEditor(Boolean(credentials.can_share_screen));
   $("leave").textContent=credentials.can_share_screen?"پایان کلاس و حذف فایل‌ها":"خروج از کلاس";
   $("meetingTitle").textContent=credentials.room?.title||room.title||room.subject||"کلاس آنلاین";
@@ -555,6 +557,7 @@ async function leaveRoom(){
 }
 $("leave").addEventListener("click",leaveRoom);
 $("attendanceReport").addEventListener("click",()=>{if(boardRoomContext)window.open("attendance.html?v=20261206-daily-1&room_id="+encodeURIComponent(boardRoomContext.roomId)+"&schedule_entry_id="+encodeURIComponent(boardRoomContext.scheduleEntryId),"_blank","noopener");});
+$("dailyAttendanceReport").addEventListener("click",()=>{if(!guestMode&&String(activeRole||profile?.role||"").toLowerCase()==="manager")window.open("attendance.html?v=20261206-daily-1","_blank","noopener");});
 $("audioStart").addEventListener("click",async()=>{
  if(!liveRoom)return;
  try{await liveRoom.startAudio();$("audioStart").classList.add("hidden");say("پخش صدای کلاس فعال شد.");}
