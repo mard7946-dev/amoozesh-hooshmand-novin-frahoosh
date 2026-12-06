@@ -71,8 +71,8 @@ const attendanceMigration = readFileSync("supabase/migrations/20261206070000_cla
 assert.match(attendanceFunction, /classroom-authorize/, "Attendance writes and reports must reuse school and timetable authorization");
 assert.match(attendanceFunction, /action === "report"/, "The attendance endpoint must support authorized report retrieval");
 assert.match(attendanceFunction, /tenant_school_id/, "Attendance queries must be school-scoped");
-assert.match(attendanceMigration, /ENABLE ROW LEVEL SECURITY/);
-assert.match(attendanceMigration, /FROM anon, authenticated/);
+assert.match(attendanceMigration, /enable row level security/i);
+assert.match(attendanceMigration, /from anon, authenticated/i);
 
 assert.match(tokenFunction, /classroom-authorize/);
 assert.match(tokenFunction, /if \(!activeRoles\.has\(requestedRole\)\) \{/);
