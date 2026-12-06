@@ -178,16 +178,15 @@ Deno.serve(async (req: Request) => {
 
     let identityMatches = false;
     if (role === "student") {
-      if (!identityValue) return reply({ message: "کد دانش‌آموزی ثبت‌شده را وارد کنید." }, 400);
-      const nationalCode = normalized(account.national_code);
+      if (!identityValue || !childStudentCode) return reply({ message: "کد ملی و کد دانش‌آموزی ثبت‌شده را وارد کنید." }, 400);
       const { data: student, error: studentError } = await admin.from("students").select("student_code")
         .eq("tenant_school_id", school.id).eq("national_code", account.national_code).maybeSingle();
       if (studentError) return reply({ message: "بررسی پرونده دانش‌آموز انجام نشد؛ دوباره تلاش کنید." }, 503);
-      identityMatches = Boolean(student?.student_code && normalized(student.student_code) === identityValue &&
-        identityValue !== normalized(username));
+      identityMatches = Boolean(normalized(account.national_code) === identityValue && student?.student_code &&
+        normalized(student.student_code) === childStudentCode);
     } else if (role === "parent") {
-      if (!registeredPhone || !childStudentCode) return reply({ message: "شماره همراه ثبت‌شده و کد دانش‌آموزی یکی از فرزندان را وارد کنید." }, 400);
-      const phoneMatches = normalized(account.phone) === registeredPhone && registeredPhone !== normalized(username);
+      if (!identityValue || !registeredPhone || !childStudentCode) return reply({ message: "کد ملی ولی، شماره همراه ثبت‌شده و کد دانش‌آموزی یکی از فرزندان را وارد کنید." }, 400);
+      const phoneMatches = normalized(account.national_code) === identityValue && normalized(account.phone) === registeredPhone;
       const { data: links, error: linksError } = await admin.from("parent_children")
         .select("student_id").eq("parent_username", account.username).eq("tenant_school_id", school.id).limit(20);
       if (linksError) return reply({ message: "بررسی اطلاعات فرزند انجام نشد؛ دوباره تلاش کنید." }, 503);
