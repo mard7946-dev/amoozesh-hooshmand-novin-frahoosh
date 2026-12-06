@@ -1,5 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { createLiveKitParticipantToken, diagnoseLiveKitServer } from "../_shared/livekit.ts";
+import { createLiveKitParticipantToken, diagnoseLiveKitServer, inspectLiveKitParticipantToken } from "../_shared/livekit.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -338,7 +338,17 @@ Deno.serve(async (req: Request) => {
     // Temporary one-request diagnostic: verify the same server URL and API credentials
     // against LiveKit's authenticated HTTP API before the browser opens its WebSocket.
     const liveKitDiagnostic = await diagnoseLiveKitServer();
-    console.info("LiveKit server diagnostic passed", liveKitDiagnostic);
+    const tokenDiagnostic = inspectLiveKitParticipantToken(credentials.token, liveKitRoomName);
+    console.info("LiveKit connection preflight", {
+      ...liveKitDiagnostic,
+      ...tokenDiagnostic,
+      server_url_secure: credentials.server_url.startsWith("wss://"),
+    });
+    if (!tokenDiagnostic.issuer_present || !tokenDiagnostic.room_join ||
+        !tokenDiagnostic.room_matches || !tokenDiagnostic.can_subscribe ||
+        tokenDiagnostic.expires_in_seconds < 60) {
+      throw new Error("LiveKit participant token preflight failed.");
+    }
 
     return reply({
       ok: true,
