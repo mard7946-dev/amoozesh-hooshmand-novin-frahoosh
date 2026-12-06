@@ -127,6 +127,26 @@ export async function deleteLiveKitRoom(roomName: string): Promise<void> {
   }
 }
 
+export function inspectLiveKitParticipantToken(token: string, expectedRoom: string): {
+  issuer_present: boolean;
+  room_join: boolean;
+  room_matches: boolean;
+  can_subscribe: boolean;
+  expires_in_seconds: number;
+} {
+  const part = token.split(".")[1] || "";
+  const normalized = part.replace(/-/g, "+").replace(/_/g, "/");
+  const payload = JSON.parse(atob(normalized.padEnd(Math.ceil(normalized.length / 4) * 4, "=")));
+  const video = payload.video && typeof payload.video === "object" ? payload.video : {};
+  return {
+    issuer_present: Boolean(payload.iss),
+    room_join: video.roomJoin === true,
+    room_matches: video.room === expectedRoom,
+    can_subscribe: video.canSubscribe === true,
+    expires_in_seconds: Math.max(0, Number(payload.exp || 0) - Math.floor(Date.now() / 1000)),
+  };
+}
+
 export async function createLiveKitParticipantToken(
   roomName: string,
   identity: string,
