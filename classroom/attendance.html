@@ -2,31 +2,69 @@
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#101827"><title>گزارش حضور کلاس | فراهوش نوین</title>
+<meta name="theme-color" content="#101827">
+<title>گزارش روزانه حضور کلاس آنلاین | فراهوش نوین</title>
 <style>
-body{margin:0;padding:16px;background:#172b3d;color:#eef4ff;font-family:Tahoma,"Segoe UI",sans-serif}
-main{max-width:900px;margin:20px auto;background:#f2f3f5;color:#172536;border-radius:14px;padding:18px}
-h1{font-size:20px}p{line-height:1.9;color:#58677a}
-.controls{display:flex;gap:10px;align-items:end;flex-wrap:wrap}
-label{display:grid;gap:6px;color:#35465b;font-size:13px}
-input,button{font:inherit;padding:10px;border:1px solid #aeb8c4;border-radius:8px}
-button{background:#159eaa;color:white;border:0;cursor:pointer}
-table{width:100%;border-collapse:collapse;margin-top:18px;background:white}
-th,td{padding:10px;border:1px solid #d5dce4;text-align:right;font-size:13px}
-th{background:#e8edf2}
-#status{margin-top:12px;color:#7a4d10}
-@media(max-width:600px){main{margin:0;padding:12px;overflow-x:auto}table{min-width:650px}}
-</style></head>
-<body><main>
-<h1>گزارش ورود و خروج دانش‌آموزان</h1>
-<p>این گزارش فقط بر اساس حضورهایی است که پس از فعال‌شدن ثبت حضور در کلاس ذخیره شده‌اند. ورودهای قدیمی که قبلاً ثبت نشده‌اند قابل بازسازی نیستند.</p>
-<div class="controls">
-<label>تاریخ گزارش <input id="date" type="date"></label>
-<button id="load">نمایش گزارش</button>
-<button id="csv">دریافت Excel-compatible CSV</button>
-</div>
-<div id="status">در حال آماده‌سازی…</div>
-<table><thead><tr><th>ردیف</th><th>نام دانش‌آموز</th><th>کلاس</th><th>ساعت ورود</th><th>ساعت خروج</th><th>مدت حضور</th></tr></thead><tbody id="rows"></tbody></table>
+:root{color-scheme:light;--ink:#172536;--muted:#657386;--line:#d5dce4;--panel:#fff;--accent:#128b83}
+*{box-sizing:border-box}body{margin:0;background:#edf2f6;color:var(--ink);font-family:Tahoma,"Segoe UI",sans-serif}
+header{background:#101a2a;color:#eef4ff;padding:14px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header a{color:#fff;text-decoration:none;border:1px solid #547083;border-radius:9px;padding:9px 12px;font-size:13px}
+main{max-width:1200px;margin:22px auto;padding:0 14px;display:grid;gap:14px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;box-shadow:0 5px 18px #152a3a0a}
+h1{font-size:21px;margin:0 0 9px}p{line-height:1.9;color:var(--muted);margin:6px 0}
+.controls{display:flex;align-items:end;gap:10px;flex-wrap:wrap;margin-top:14px}
+label{display:grid;gap:6px;font-size:13px;color:#405267}
+input,button{font:inherit;border-radius:9px;padding:11px 13px}
+input{border:1px solid #aebbc8;background:#fff;color:var(--ink)}
+button{border:0;background:var(--accent);color:#fff;cursor:pointer}
+button.secondary{background:#243b53}button:disabled{opacity:.5;cursor:wait}
+#status{font-size:13px;line-height:1.9;margin-top:12px;color:#765018}
+#summary{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px}
+.metric{background:#f5f8fa;border:1px solid var(--line);border-radius:10px;padding:12px}
+.metric strong{display:block;font-size:22px;margin-bottom:5px}.metric span{font-size:12px;color:var(--muted)}
+.table-wrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:900px;background:white}
+th,td{padding:10px;border:1px solid var(--line);text-align:right;font-size:12px;white-space:nowrap}
+th{background:#eaf0f4;color:#26384a}
+tr.absent td{background:#fff8f5}tr.incomplete td{background:#fffbea}
+.class-heading{margin:18px 0 8px;font-size:15px;color:#193b50}
+.notice{background:#fff8e7;border:1px solid #e9d59a;border-radius:10px;padding:11px;color:#70551c;font-size:12px;line-height:1.9}
+@media(max-width:760px){#summary{grid-template-columns:repeat(2,minmax(0,1fr))}main{margin:12px auto}.panel{padding:13px}}
+@media print{
+ body{background:#fff}header,.controls,.no-print{display:none!important}main{max-width:none;margin:0;padding:0;gap:8px}
+ .panel{box-shadow:none;border:0;padding:6px}.table-wrap{overflow:visible}table{min-width:0;font-size:9px}
+ th,td{font-size:9px;padding:5px;white-space:normal}.metric{padding:7px}h1{font-size:17px}
+}
+</style>
+</head>
+<body>
+<header><strong>فراهوش نوین | گزارش حضور کلاس آنلاین</strong><a href="index.html">بازگشت به کلاس آنلاین</a></header>
+<main>
+<section class="panel">
+ <h1>گزارش روزانه حضور و غیاب کلاس‌های آنلاین</h1>
+ <p>گزارش یکپارچه همه زنگ‌های آنلاین مدرسه؛ شامل دانش‌آموزان حاضر و غایب، زمان ورود و خروج و مجموع مدت حضور. گزارش فقط بر اساس سوابقی است که سامانه واقعاً ثبت کرده است.</p>
+ <div class="controls">
+  <label>تاریخ گزارش <input id="date" type="date"></label>
+  <button id="load">تهیه گزارش روز</button>
+  <button id="csv" class="secondary" disabled>دریافت فایل Excel (CSV)</button>
+  <button id="share" class="secondary" disabled>اشتراک‌گذاری برای گروه</button>
+  <button id="print" class="secondary" disabled>چاپ / ذخیره PDF</button>
+ </div>
+ <div id="status">در حال آماده‌سازی گزارش…</div>
+</section>
+<section class="panel">
+ <div id="summary">
+  <div class="metric"><strong id="mClasses">۰</strong><span>زنگ‌های برنامه‌ریزی‌شده</span></div>
+  <div class="metric"><strong id="mStudents">۰</strong><span>کل دانش‌آموزان</span></div>
+  <div class="metric"><strong id="mPresent">۰</strong><span>حاضر</span></div>
+  <div class="metric"><strong id="mAbsent">۰</strong><span>غایب</span></div>
+  <div class="metric"><strong id="mIncomplete">۰</strong><span>خروج ثبت‌نشده</span></div>
+ </div>
+</section>
+<section class="panel">
+ <div id="reportMeta" class="no-print"></div>
+ <div id="report"></div>
+</section>
+<section class="notice no-print">برای ارسال در گروه، ابتدا «اشتراک‌گذاری برای گروه» را بزنید و فایل گزارش را در پیام‌رسان انتخاب کنید. در صورت پشتیبانی‌نکردن مرورگر از اشتراک فایل، CSV دانلود می‌شود. برای نسخه PDF از «چاپ / ذخیره PDF» استفاده کنید.</section>
 </main>
 <script>
 const SUPABASE_URL="https://gtmmllcxhdejwjjnyzrh.supabase.co";
@@ -36,42 +74,129 @@ const role=sessionStorage.getItem("frahoosh_novin_role")||"";
 const query=new URLSearchParams(location.search);
 const roomId=Number(query.get("room_id")||0),scheduleEntryId=Number(query.get("schedule_entry_id")||0);
 const $=id=>document.getElementById(id);
-let reportRows=[];
+let reportRows=[],reportDate="",reportSummary="",loaded=false;
+const faNumber=value=>Number(value||0).toLocaleString("fa-IR");
 function tehranDate(){
  const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Tehran",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
  const value=Object.fromEntries(parts.map(p=>[p.type,p.value]));
  return value.year+"-"+value.month+"-"+value.day;
 }
 function clock(value){return value?new Intl.DateTimeFormat("fa-IR",{timeZone:"Asia/Tehran",hour:"2-digit",minute:"2-digit"}).format(new Date(value)):"—";}
-function duration(row){
- const end=row.left_at?new Date(row.left_at):new Date();
- const minutes=Math.max(0,Math.round((end-new Date(row.joined_at))/60000));
- return Math.floor(minutes/60).toLocaleString("fa-IR")+" ساعت و "+(minutes%60).toLocaleString("fa-IR")+" دقیقه";
+function elapsedMinutes(start,end){return Math.max(0,Math.round((new Date(end)-new Date(start))/60000));}
+function durationText(minutes){return Math.floor(minutes/60).toLocaleString("fa-IR")+" ساعت و "+(minutes%60).toLocaleString("fa-IR")+" دقیقه";}
+function normalizeRole(value){return String(value||"").trim().toLowerCase();}
+async function postFunction(name,payload){
+ const response=await fetch(SUPABASE_URL+"/functions/v1/"+name,{method:"POST",headers:{apikey:SUPABASE_KEY,Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify(payload)});
+ const data=await response.json().catch(()=>({}));
+ if(!response.ok||!data.ok)throw new Error(data.message||"ارتباط با سرویس گزارش انجام نشد.");
+ return data;
 }
-async function load(){
- if(!token||!roomId||!scheduleEntryId){$("status").textContent="نشست یا شناسه کلاس معتبر نیست؛ از داخل کلاس دوباره وارد گزارش شوید.";return;}
- $("load").disabled=true;$("status").textContent="در حال دریافت گزارش…";
- try{
-  const response=await fetch(SUPABASE_URL+"/functions/v1/classroom-attendance",{method:"POST",headers:{apikey:SUPABASE_KEY,Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({action:"report",room_id:roomId,schedule_entry_id:scheduleEntryId,active_role:role,date:$("date").value})});
-  const data=await response.json().catch(()=>({}));
-  if(!response.ok||!data.ok)throw new Error(data.message||"دریافت گزارش انجام نشد.");
-  reportRows=data.rows||[];$("rows").replaceChildren();
-  reportRows.forEach((row,index)=>{
-   const tr=document.createElement("tr");
-   [String(index+1),row.participant_name,row.class_name||"—",clock(row.joined_at),clock(row.left_at),duration(row)].forEach(value=>{const td=document.createElement("td");td.textContent=value;tr.append(td);});
-   $("rows").append(tr);
+function makeStudentRows(entry,data){
+ const classInfo=data.class_info||{};
+ const students=Array.isArray(data.students)?data.students:[];
+ const raw=Array.isArray(data.rows)?data.rows:[];
+ const byName=new Set(students.map(s=>String(s.participant_name||"").trim()));
+ const output=students.map(student=>{
+  const sessions=Array.isArray(student.sessions)?student.sessions:[];
+  const joined=sessions.map(s=>s.joined_at).filter(Boolean).sort((a,b)=>new Date(a)-new Date(b));
+  const allClosed=sessions.length>0&&sessions.every(s=>s.left_at);
+  const left=sessions.map(s=>s.left_at).filter(Boolean).sort((a,b)=>new Date(b)-new Date(a))[0]||null;
+  const minutes=sessions.reduce((sum,s)=>sum+elapsedMinutes(s.joined_at,s.left_at||new Date()),0);
+  return {class_name:classInfo.class_name||entry.class_name||"—",subject:classInfo.subject||entry.subject||entry.title||"—",teacher:classInfo.teacher||entry.teacher||"—",student:student.participant_name||"بدون نام",status:sessions.length?(allClosed?"present":"incomplete"):"absent",joined_at:joined[0]||null,left_at:allClosed?left:null,minutes,sessions:sessions.length};
+ });
+ for(const row of raw){
+  const name=String(row.participant_name||"").trim();
+  if(name&&!byName.has(name))output.push({class_name:row.class_name||entry.class_name||"—",subject:classInfo.subject||entry.subject||entry.title||"—",teacher:classInfo.teacher||entry.teacher||"—",student:name,status:row.left_at?"present":"incomplete",joined_at:row.joined_at,left_at:row.left_at,minutes:elapsedMinutes(row.joined_at,row.left_at||new Date()),sessions:1});
+ }
+ return output;
+}
+async function reportForEntry(entry,date){
+ return await postFunction("classroom-attendance",{action:"report",room_id:Number(entry.id),schedule_entry_id:Number(entry.schedule_entry_id),active_role:role,date});
+}
+async function getEntries(){
+ if(roomId&&scheduleEntryId)return [{id:roomId,schedule_entry_id:scheduleEntryId,title:"گزارش یک کلاس",class_name:""}];
+ const active=normalizeRole(role);
+ if(!["manager","مدیر","مدیریت","deputy","معاون","معاون آموزشی","معاون اجرایی","پرورشی","educational","executive","cultural"].includes(active))
+  throw new Error("گزارش روزانه همه کلاس‌ها فقط از حساب مدیریت مدرسه قابل دریافت است.");
+ const data=await postFunction("classroom-authorize",{active_role:role});
+ const actualRole=normalizeRole(data.profile?.role);
+ if(!["manager","مدیر","مدیریت","deputy","معاون","معاون آموزشی","معاون اجرایی","پرورشی","educational","executive","cultural"].includes(actualRole))
+  throw new Error("دسترسی مدیریت برای دریافت گزارش تأیید نشد.");
+ return (data.rooms||[]).filter(entry=>Number(entry.id)>0&&Number(entry.schedule_entry_id)>0);
+}
+function render(){
+ $("report").replaceChildren();
+ const groups=new Map();
+ for(const row of reportRows){const key=[row.class_name,row.subject,row.teacher].join("|");if(!groups.has(key))groups.set(key,[]);groups.get(key).push(row);}
+ for(const [key,rows] of groups){
+  const [className,subject,teacher]=key.split("|");
+  const heading=document.createElement("h2");heading.className="class-heading";heading.textContent=[className,subject,teacher].filter(Boolean).join(" | ");$("report").append(heading);
+  const wrap=document.createElement("div");wrap.className="table-wrap";
+  const table=document.createElement("table");
+  const thead=document.createElement("thead"),headRow=document.createElement("tr");
+  ["ردیف","نام دانش‌آموز","وضعیت","اولین ورود","آخرین خروج","مجموع مدت حضور","تعداد ورود"].forEach(label=>{const th=document.createElement("th");th.textContent=label;headRow.append(th);});
+  thead.append(headRow);table.append(thead);
+  const tbody=document.createElement("tbody");
+  rows.sort((a,b)=>a.student.localeCompare(b.student,"fa"));
+  rows.forEach((row,index)=>{
+   const tr=document.createElement("tr");if(row.status==="absent")tr.className="absent";if(row.status==="incomplete")tr.className="incomplete";
+   const status=row.status==="absent"?"غایب":row.status==="incomplete"?"حاضر؛ خروج ثبت نشده":"حاضر";
+   [faNumber(index+1),row.student,status,clock(row.joined_at),row.status==="incomplete"?"ثبت نشده":clock(row.left_at),durationText(row.minutes),faNumber(row.sessions)].forEach(value=>{const td=document.createElement("td");td.textContent=value;tr.append(td);});
+   tbody.append(tr);
   });
-  $("status").textContent=reportRows.length?reportRows.length.toLocaleString("fa-IR")+" ورود ثبت‌شده":"برای این تاریخ سابقهٔ ثبت‌شده‌ای وجود ندارد.";
- }catch(error){$("status").textContent=error.message||"خطا در دریافت گزارش.";}
+  table.append(tbody);wrap.append(table);$("report").append(wrap);
+ }
+}
+function csvText(){
+ const rows=[["کلاس","درس","دبیر","نام دانش‌آموز","وضعیت","اولین ورود","آخرین خروج","مجموع مدت حضور","تعداد ورود"]];
+ for(const row of reportRows)rows.push([row.class_name,row.subject,row.teacher,row.student,row.status==="absent"?"غایب":row.status==="incomplete"?"حاضر - خروج ثبت نشده":"حاضر",clock(row.joined_at),row.status==="incomplete"?"ثبت نشده":clock(row.left_at),durationText(row.minutes),row.sessions]);
+ return "\uFEFF"+rows.map(row=>row.map(value=>'"'+String(value??"").replace(/"/g,'""')+'"').join(",")).join("\r\n");
+}
+function fileName(){return "گزارش-حضور-کلاس-آنلاین-"+reportDate+".csv";}
+function downloadCsv(){const blob=new Blob([csvText()],{type:"text/csv;charset=utf-8"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=fileName();a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+async function load(){
+ if(!token){$("status").textContent="نشست معتبر پیدا نشد؛ ابتدا از پنل مدیریت وارد شوید.";return;}
+ $("load").disabled=true;$("csv").disabled=true;$("share").disabled=true;$("print").disabled=true;$("status").textContent="در حال دریافت فهرست کلاس‌ها و سوابق حضور…";
+ $("report").replaceChildren();reportRows=[];loaded=false;reportDate=$("date").value;
+ try{
+  const entries=await getEntries();
+  if(!entries.length)throw new Error("برای این تاریخ، زنگ آنلاین متصل به برنامه هفتگی پیدا نشد.");
+  const failures=[];
+  for(let i=0;i<entries.length;i+=6){
+   const batch=entries.slice(i,i+6);
+   const results=await Promise.all(batch.map(async entry=>{
+    try{const data=await reportForEntry(entry,reportDate);return makeStudentRows(entry,data);}
+    catch(error){failures.push((entry.class_name||entry.title||"کلاس")+": "+(error.message||"خطا"));return [];}
+   }));
+   results.forEach(rows=>reportRows.push(...rows));
+   $("status").textContent="دریافت گزارش "+faNumber(Math.min(i+batch.length,entries.length))+" از "+faNumber(entries.length)+" زنگ…";
+  }
+  const present=reportRows.filter(row=>row.status!=="absent").length;
+  const absent=reportRows.filter(row=>row.status==="absent").length;
+  const incomplete=reportRows.filter(row=>row.status==="incomplete").length;
+  $("mClasses").textContent=faNumber(entries.length);$("mStudents").textContent=faNumber(reportRows.length);
+  $("mPresent").textContent=faNumber(present);$("mAbsent").textContent=faNumber(absent);$("mIncomplete").textContent=faNumber(incomplete);
+  reportSummary="گزارش حضور کلاس‌های آنلاین در تاریخ "+reportDate+" | زنگ‌ها: "+entries.length+" | دانش‌آموزان: "+reportRows.length+" | حاضر: "+present+" | غایب: "+absent+" | خروج ثبت‌نشده: "+incomplete;
+  $("reportMeta").textContent=reportSummary;
+  render();loaded=true;$("csv").disabled=false;$("share").disabled=false;$("print").disabled=false;
+  $("status").textContent=failures.length?"گزارش با هشدار آماده شد؛ "+faNumber(failures.length)+" زنگ دریافت نشد. "+failures.slice(0,4).join(" | "):"گزارش کامل "+faNumber(entries.length)+" زنگ با "+faNumber(reportRows.length)+" دانش‌آموز آماده است.";
+  if(!reportRows.length)$("status").textContent+=" فهرست دانش‌آموزی برای کلاس‌ها پیدا نشد یا هنوز در این روز سابقه‌ای ثبت نشده است.";
+ }catch(error){$("status").textContent=error.message||"تهیه گزارش انجام نشد.";}
  finally{$("load").disabled=false;}
 }
 $("date").value=tehranDate();
 $("load").addEventListener("click",load);
-$("csv").addEventListener("click",()=>{
- const lines=[["نام دانش‌آموز","کلاس","ساعت ورود","ساعت خروج","مدت حضور"],...reportRows.map(r=>[r.participant_name,r.class_name,clock(r.joined_at),clock(r.left_at),duration(r)])];
- const csv="\uFEFF"+lines.map(row=>row.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\r\n");
- const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
- const a=document.createElement("a");a.href=url;a.download="classroom-attendance.csv";a.click();URL.revokeObjectURL(url);
+$("csv").addEventListener("click",()=>{if(loaded)downloadCsv();});
+$("print").addEventListener("click",()=>{if(loaded)window.print();});
+$("share").addEventListener("click",async()=>{
+ if(!loaded)return;
+ const file=new File([csvText()],fileName(),{type:"text/csv;charset=utf-8"});
+ try{
+  if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]}))await navigator.share({title:"گزارش حضور کلاس آنلاین",text:reportSummary,files:[file]});
+  else{downloadCsv();$("status").textContent="مرورگر امکان ارسال مستقیم فایل را ندارد؛ فایل گزارش دانلود شد و می‌توانید آن را در گروه ارسال کنید.";}
+ }catch(error){if(error.name!=="AbortError")$("status").textContent="اشتراک‌گذاری انجام نشد؛ فایل CSV را دریافت و در گروه ارسال کنید.";}
 });
 load();
-</script></body></html>
+</script>
+</body>
+</html>
