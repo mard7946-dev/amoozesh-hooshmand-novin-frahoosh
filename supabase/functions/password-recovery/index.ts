@@ -230,12 +230,15 @@ Deno.serve(async (req: Request) => {
       if (!identityValue || !registeredPhone ||
           normalizePhone(account.phone) !== registeredPhone) return genericFailure();
       const { data: teachers, error: teacherError } = await admin.from("teachers")
-        .select("national_code,phone,mobile").eq("tenant_school_id", school.id)
-        .eq("national_code", digits(body?.identity_value).replace(/\D/g, "")).limit(3);
+        .select("first_name,last_name,phone,mobile").eq("tenant_school_id", school.id).limit(500);
       if (teacherError) return reply({ message: "بررسی پرونده دبیر انجام نشد؛ دوباره تلاش کنید." }, 503);
-      identityMatches = (teachers ?? []).length === 1 &&
-        (normalizePhone(teachers[0].phone) === registeredPhone ||
-         normalizePhone(teachers[0].mobile) === registeredPhone);
+      const matchingTeachers = (teachers ?? []).filter((teacher: { first_name: string | null; last_name: string | null; phone: string | null; mobile: string | null }) => {
+        const fullName = normalized(String(teacher.first_name ?? "") + " " + String(teacher.last_name ?? ""));
+        const phoneMatches = normalizePhone(teacher.phone) === registeredPhone ||
+          normalizePhone(teacher.mobile) === registeredPhone;
+        return fullName === identityValue && phoneMatches;
+      });
+      identityMatches = matchingTeachers.length === 1;
     } else {
       if (!identityValue || !registeredPhone ||
           normalized(account.national_code) !== identityValue ||
