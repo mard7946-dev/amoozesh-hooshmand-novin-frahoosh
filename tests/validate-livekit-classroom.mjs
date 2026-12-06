@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 
 const html = readFileSync("classroom/realtime.html", "utf8");
 assert.match(html, /FRAHOOSH_ALOCOM_LAYOUT_V2/, "The classroom must use the Alocom-inspired layout layer");
-assert.match(html, /grid-template-areas:"board people" "controls controls"/, "The classroom must place the video participant area as the main workspace and the whiteboard in the RTL side column");
+assert.match(html, /grid-template-areas:"title title" "board people" "controls controls"/, "The classroom must place the video participant area as the main workspace and the whiteboard in the RTL side column");
 assert.match(html, /#meetingMount\{grid-area:people/ , "The participant video area must occupy the main workspace");
 assert.match(html, /#participants\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/, "Desktop participant videos must use a multi-column gallery");
 assert.match(html, /@media\(max-width:900px\)\{[\s\S]*?grid-template-areas:"title" "people" "board" "controls"/, "The classroom layout must stack videos and whiteboard on smaller screens");
