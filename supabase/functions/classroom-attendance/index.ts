@@ -119,8 +119,12 @@ Deno.serve(async (req: Request) => {
           sessions: sessions.map((session: any) => ({ joined_at: session.joined_at, left_at: session.left_at })),
         };
       });
+      const safeRows = (rows ?? []).map((row: any) => ({
+        participant_name: row.participant_name, participant_role: row.participant_role,
+        class_name: row.class_name, joined_at: row.joined_at, left_at: row.left_at,
+      }));
       return reply({
-        ok: true, date: day, rows: rows ?? [], students,
+        ok: true, date: day, rows: safeRows, students,
         class_info: {
           class_name: className, subject: clean(scheduleEntry.subject),
           teacher: clean(scheduleEntry.teacher_name),
