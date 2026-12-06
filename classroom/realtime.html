@@ -554,7 +554,7 @@ async function leaveRoom(){
  say("از کلاس خارج شدید.");
 }
 $("leave").addEventListener("click",leaveRoom);
-$("attendanceReport").addEventListener("click",()=>{if(boardRoomContext)window.open("attendance.html?room_id="+encodeURIComponent(boardRoomContext.roomId)+"&schedule_entry_id="+encodeURIComponent(boardRoomContext.scheduleEntryId),"_blank","noopener");});
+$("attendanceReport").addEventListener("click",()=>{if(boardRoomContext)window.open("attendance.html?v=20261206-daily-1&room_id="+encodeURIComponent(boardRoomContext.roomId)+"&schedule_entry_id="+encodeURIComponent(boardRoomContext.scheduleEntryId),"_blank","noopener");});
 $("audioStart").addEventListener("click",async()=>{
  if(!liveRoom)return;
  try{await liveRoom.startAudio();$("audioStart").classList.add("hidden");say("پخش صدای کلاس فعال شد.");}
