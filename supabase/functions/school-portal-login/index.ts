@@ -30,7 +30,7 @@ function roleAllowed(actual: string, expected: string) {
   const student = ["student", "دانش آموز", "دانش‌آموز"];
   const parent = ["parent", "guardian", "ولی", "والد", "والدین", "سرپرست"];
   const counselor = ["counselor", "advisor", "cultural", "مشاور", "مشاوره", "پرورشی"];
-  const deputy = ["executive", "educational", "deputy", "executive_deputy", "educational_deputy", "cultural", "معاون اجرایی", "معاون آموزشی", "معاونت"];
+  const deputy = ["executive", "educational", "deputy", "executive_deputy", "educational_deputy", "pastoral_deputy", "cultural", "معاون اجرایی", "معاون آموزشی", "معاون پرورشی", "معاونت"];
   if (e === "manager") return manager.includes(a);
   if (e === "deputy") return deputy.includes(a);
   if (e === "teacher") return teacher.includes(a);
