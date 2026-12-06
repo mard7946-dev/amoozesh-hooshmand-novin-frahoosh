@@ -135,4 +135,5 @@ assert.ok(classroomHome.includes("function setChatEnabled(enabled)"), "Live chat
 assert.ok(classroomHome.includes("setChatEnabled(true)") && classroomHome.includes("setChatEnabled(false)"), "Live chat must enable after joining and disable when leaving");
 assert.ok(classroomHome.includes("event:'chat'") && classroomHome.includes("channel.send({type:'broadcast',event:'chat'"), "Live chat messages must use the authenticated classroom broadcast channel");
 assert.ok(classroomHome.includes("input.disabled=!enabled") && classroomHome.includes("submit.disabled=!enabled"), "Chat input and submit must remain disabled until the classroom channel is ready");
+assert.ok(classroomHome.includes('id="realtimeLink"') && classroomHome.includes("target.searchParams.set('room_id',String(selectedRoom.id))"), "Audio/video entry must carry the selected classroom ID into the LiveKit room");
 console.log("Static checks passed: classroom controls, portal workflows, bulk parent Excel import, school-scoped links, and page script syntax.");
