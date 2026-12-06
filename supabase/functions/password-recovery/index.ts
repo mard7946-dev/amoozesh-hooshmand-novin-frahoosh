@@ -211,7 +211,7 @@ Deno.serve(async (req: Request) => {
       if (!identityValue || !registeredPhone) return reply({ message: "کد ملی و شماره همراه ثبت‌شده را وارد کنید." }, 400);
       identityMatches = normalized(account.national_code) === identityValue &&
         normalized(account.phone) === registeredPhone &&
-        registeredPhone !== normalized(username);
+        (identityValue !== normalized(username) || registeredPhone !== normalized(username));
     }
     if (!identityMatches) {
       return reply({ message: "اطلاعات واردشده با حساب فعال مدرسه مطابقت ندارد یا بازیابی برای این حساب فعال نیست." }, 400);
