@@ -24,7 +24,7 @@ assert.ok(platformManagement.includes("must_change_password: true") && platformM
 assert.ok(html.includes('id="schoolCodeRow"') && html.includes('id="schoolCode"'), "Portal must collect a school code for every role");
 assert.ok(html.includes("school_code:document.getElementById('schoolCode').value.trim()"), "Portal must submit the selected school code");
 const schoolLogin = readFileSync("supabase/functions/school-portal-login/index.ts", "utf8");
-assert.ok(schoolLogin.includes("body?.school_code") && schoolLogin.includes("profile.tenant_school_id"), "School login must resolve the authenticated account's school");
+assert.ok(schoolLogin.includes("body?.school_code") && schoolLogin.includes('.eq("tenant_school_id", school.id)') && schoolLogin.includes("profiles?.length"), "School login must resolve the authenticated account profile inside the selected school");
 assert.ok(schoolLogin.includes('.eq("school_code", schoolCode)') && schoolLogin.includes('school.status !== "active"'), "School login must resolve the submitted school code and reject missing or inactive schools");
 assert.ok(schoolLogin.includes('.eq("tenant_school_id", school.id)'), "Student lookup must be restricted to the selected school");
 assert.ok(schoolLogin.includes("hasActiveSubscription"), "School login must require an active school subscription");
