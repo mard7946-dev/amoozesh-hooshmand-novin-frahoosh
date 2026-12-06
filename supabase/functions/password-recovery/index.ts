@@ -50,7 +50,7 @@ function roleValues(role: string) {
     teacher: ["teacher"],
     student: ["student"],
     parent: ["parent"],
-    counselor: ["advisor", "counselor"],
+    counselor: ["advisor", "counselor", "cultural"],
   };
   return values[role] ?? [];
 }
