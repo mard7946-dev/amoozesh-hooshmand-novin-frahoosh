@@ -17,7 +17,7 @@ assert.match(page, /weekdayForDate/, "Daily report must include only classes sch
 assert.match(page, /u-ca-persian/, "The report date picker must use the Persian calendar");
 assert.match(page, /jalaliCalendar/, "The report must provide an interactive Jalali calendar");
 assert.match(page, /selectedDateISO/, "The selected Jalali date must be converted to a Gregorian API date");
-assert.match(page, /jalaliLabel\\(reportDate\\)/, "Report metadata must display the selected date in Jalali format");
+assert.match(page, /jalaliLabel\(reportDate\)/, "Report metadata must display the selected date in Jalali format");
 assert.doesNotMatch(page, /id="date" type="date"/, "The Gregorian native date picker must be removed");
 assert.match(page, /navigator\.share/, "The report must support sharing the CSV file with a group");
 assert.match(page, /window\.print\(\)/, "The report must support print or save as PDF");
