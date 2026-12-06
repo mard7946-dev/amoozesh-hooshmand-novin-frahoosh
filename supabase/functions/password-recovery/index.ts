@@ -79,7 +79,7 @@ Deno.serve(async (req: Request) => {
   try {
     if (action === "manager_reset") {
       const authorization = req.headers.get("authorization") ?? "";
-      const accessToken = authorization.replace(/^Bearer\\s+/i, "").trim();
+      const accessToken = authorization.replace(/^Bearer\s+/i, "").trim();
       const authClient = createClient(url, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
       const { data: authData, error: authError } = await authClient.auth.getUser(accessToken);
       if (authError || !authData.user) return reply({ message: "برای بازنشانی مدیریتی، ابتدا با حساب مدیر مدرسه وارد شوید." }, 401);
