@@ -262,9 +262,10 @@ function configureRecoveryFields(){
   document.getElementById("recoveryDescription").textContent="برای این نقش، اطلاعات مستقل کافی برای بازیابی شخصی ثبت نشده است؛ مدیر مجاز مدرسه می‌تواند رمز را بازنشانی کند.";
  }
 }
-document.getElementById("openRecovery").addEventListener("click",()=>{document.getElementById("demoLogin").hidden=true;document.getElementById("firstPasswordForm").hidden=true;recoveryForm.hidden=false;recoveryStatus.textContent="";["recoveryIdentity","recoveryPhone","recoveryChildCode","recoveryNewPassword","recoveryNewPasswordConfirm"].forEach(id=>document.getElementById(id).value="");configureRecoveryFields();});
-document.getElementById("cancelRecovery").addEventListener("click",()=>{recoveryForm.hidden=true;document.getElementById("demoLogin").hidden=false;recoveryLayer.hidden=true;});
-document.getElementById("dismissRecovery").addEventListener("click",()=>{recoveryLayer.hidden=true;document.getElementById("confirmRecovery").disabled=false;});
+let recoveryWarningAccepted=false;
+document.getElementById("openRecovery").addEventListener("click",()=>{document.getElementById("demoLogin").hidden=true;document.getElementById("firstPasswordForm").hidden=true;recoveryForm.hidden=true;recoveryStatus.textContent="";["recoveryIdentity","recoveryPhone","recoveryChildCode","recoveryNewPassword","recoveryNewPasswordConfirm"].forEach(id=>document.getElementById(id).value="");configureRecoveryFields();recoveryWarningAccepted=false;recoveryLayer.hidden=false;document.getElementById("confirmRecovery").focus();});
+document.getElementById("cancelRecovery").addEventListener("click",()=>{recoveryForm.hidden=true;document.getElementById("demoLogin").hidden=false;recoveryLayer.hidden=true;recoveryWarningAccepted=false;});
+document.getElementById("dismissRecovery").addEventListener("click",()=>{recoveryLayer.hidden=true;recoveryForm.hidden=true;document.getElementById("demoLogin").hidden=false;document.getElementById("confirmRecovery").disabled=false;recoveryWarningAccepted=false;});
 document.getElementById("recoveryIdentity").addEventListener("input",()=>{});
 recoveryForm.addEventListener("submit",event=>{
  event.preventDefault();
@@ -273,10 +274,10 @@ recoveryForm.addEventListener("submit",event=>{
  if(pass.length<10||pass.length>128){recoveryStatus.textContent="رمز جدید باید بین ۱۰ تا ۱۲۸ نویسه باشد.";return;}
  if(pass!==confirm){recoveryStatus.textContent="تکرار رمز عبور یکسان نیست.";return;}
  if(pass===usernameInput.value.trim()){recoveryStatus.textContent="رمز جدید نباید با نام کاربری یکسان باشد.";return;}
- recoveryLayer.hidden=false;
- document.getElementById("confirmRecovery").focus();
+ document.getElementById("confirmRecovery").click();
 });
 document.getElementById("confirmRecovery").addEventListener("click",async()=>{
+ if(!recoveryWarningAccepted){recoveryWarningAccepted=true;recoveryLayer.hidden=true;recoveryForm.hidden=false;document.getElementById("recoveryIdentity").focus();return;}
  const button=document.getElementById("confirmRecovery");
  button.disabled=true;recoveryStatus.textContent="در حال بررسی اطلاعات و ثبت رمز جدید…";
  const payload={
