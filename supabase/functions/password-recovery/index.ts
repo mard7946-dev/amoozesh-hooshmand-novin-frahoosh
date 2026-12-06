@@ -244,14 +244,15 @@ Deno.serve(async (req: Request) => {
       if (!identityValue || !secondaryIdentity ||
           normalized(account.national_code) !== identityValue) return genericFailure();
       const { data: staffRows, error: staffError } = await admin.from("staff")
-        .select("role,national_code,employee_code").eq("tenant_school_id", school.id)
-        .eq("national_code", digits(body?.identity_value).replace(/\\D/g, "")).limit(10);
+        .select("role,national_code,employee_code").eq("tenant_school_id", school.id).limit(500);
       if (staffError) return reply({ message: "بررسی پرونده مدیریتی انجام نشد؛ دوباره تلاش کنید." }, 503);
       const acceptedStaffRoles = role === "manager"
         ? ["مدیر", "مدیر مدرسه"]
         : ["معاون آموزشی", "معاون اجرایی", "معاون پرورشی", "معاونت"];
-      const matchingStaff = (staffRows ?? []).filter((row: { role: string | null; employee_code: string | null }) =>
-        acceptedStaffRoles.includes(clean(row.role)) && normalized(row.employee_code) === secondaryIdentity);
+      const matchingStaff = (staffRows ?? []).filter((row: { role: string | null; national_code: string | null; employee_code: string | null }) =>
+        acceptedStaffRoles.includes(clean(row.role)) &&
+        normalized(row.national_code) === identityValue &&
+        normalized(row.employee_code) === secondaryIdentity);
       identityMatches = matchingStaff.length === 1;
     } else {
       if (!identityValue || !registeredPhone ||
