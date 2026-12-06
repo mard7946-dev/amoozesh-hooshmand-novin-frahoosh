@@ -142,6 +142,7 @@ Deno.serve(async (req: Request) => {
         addEmails((accountSettingsByPhone.data ?? []).filter((row: { phone?: string | null }) =>
           normalizePhone(row.phone) === enteredPhone));
       }
+      if (!emails.size) {
       let phoneQuery = admin.from("teachers").select("national_code").in("phone", variants);
       let mobileQuery = admin.from("teachers").select("national_code").in("mobile", variants);
       if (selectedSchoolId) {
@@ -167,6 +168,7 @@ Deno.serve(async (req: Request) => {
         const byCode = await byCodeQuery.limit(10);
         if (byCode.error) throw byCode.error;
         addEmails(byCode.data);
+      }
       }
       if (!emails.size) {
         let byCodeQuery = admin.from("account_settings").select("email").in("national_code", variants);
