@@ -58,10 +58,17 @@
 </main>
 <div class="recovery-layer" id="recoveryConfirmLayer" hidden>
  <section class="recovery-dialog" role="dialog" aria-modal="true" aria-labelledby="recoveryConfirmTitle" aria-describedby="recoveryConfirmText">
-  <h2 id="recoveryConfirmTitle">تأیید نهایی بازنشانی رمز</h2>
-  <p id="recoveryConfirmText">توجه: هر حساب فقط یک‌بار در تمام مدت استفاده از سامانه امکان بازیابی شخصی رمز را دارد. با تأیید شما، رمز حساب تغییر می‌کند و سهمیه یک‌باره مصرف خواهد شد. در دفعات بعد، بازنشانی فقط توسط مدیر مجاز مدرسه انجام می‌شود.</p>
-  <p>اگر اطلاعات را اشتباه وارد کرده‌اید یا مطمئن نیستید، گزینه انصراف را انتخاب کنید. تا پیش از تأیید، هیچ تغییری در حساب ایجاد نمی‌شود.</p>
-  <div class="recovery-actions"><button class="primary" type="button" id="confirmRecovery">تأیید و ادامه بازیابی</button><button type="button" id="dismissRecovery">انصراف</button></div>
+  <h2 id="recoveryConfirmTitle">هشدار امنیتی؛ بازنشانی رمز عبور</h2>
+  <div id="recoveryConfirmText">
+   <p>کاربر گرامی، پیش از ادامه، به نکات زیر توجه کنید:</p>
+   <p>۱. هر حساب کاربری فقط <strong>یک‌بار در تمام مدت استفاده از سامانه</strong> مجاز به بازنشانی شخصی رمز عبور است.</p>
+   <p>۲. با تأیید و تکمیل موفقیت‌آمیز عملیات، این فرصت برای همیشه مصرف خواهد شد.</p>
+   <p>۳. در دفعات بعدی، بازنشانی رمز عبور فقط از طریق مدیر مجاز مدرسه امکان‌پذیر خواهد بود.</p>
+   <p>۴. پس از تأیید، رمز عبور جدیدی که خودتان انتخاب کرده‌اید، جایگزین رمز قبلی می‌شود.</p>
+   <p><strong>توجه:</strong> اگر از صحت اطلاعات واردشده اطمینان ندارید، گزینه انصراف را انتخاب کنید.</p>
+   <p style="text-align:center;color:var(--mint);font-weight:bold">آیا از ادامه عملیات بازنشانی رمز عبور اطمینان دارید؟</p>
+  </div>
+  <div class="recovery-actions"><button class="primary" type="button" id="confirmRecovery">تأیید و ادامه بازنشانی</button><button type="button" id="dismissRecovery">انصراف</button></div>
  </section>
 </div>
 <div class="recovery-layer" id="managerResetLayer" hidden>
