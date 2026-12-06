@@ -1,5 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { createLiveKitParticipantToken, diagnoseLiveKitServer } from "../_shared/livekit.ts";
+import { createLiveKitParticipantToken } from "../_shared/livekit.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -335,11 +335,6 @@ Deno.serve(async (req: Request) => {
       displayName,
       { host: isTeacher || isManager, screenShare: isTeacher || isManager, role, ttlSeconds: 3600 },
     );
-    // Temporary one-request diagnostic: verify the same server URL and API credentials
-    // against LiveKit's authenticated HTTP API before the browser opens its WebSocket.
-    const liveKitDiagnostic = await diagnoseLiveKitServer();
-    console.info("LiveKit server diagnostic passed", liveKitDiagnostic);
-
     return reply({
       ok: true,
       ...credentials,
