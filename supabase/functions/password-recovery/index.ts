@@ -65,8 +65,10 @@ Deno.serve(async (req: Request) => {
   const registeredPhone = normalized(body?.registered_phone);
   const childStudentCode = normalized(body?.child_student_code);
   const newPassword = String(body?.new_password ?? "");
-  if (!username || username.length > 160 || !roleValues(role).length ||
-      !/^[A-Z0-9-]{3,40}$/.test(schoolCode) || newPassword.length < 10 || newPassword.length > 128) {
+  const action = clean(body?.action);
+  if (action !== "self_recover" && action !== "manager_reset") return reply({ message: "درخواست بازیابی معتبر نیست." }, 400);
+  if (action === "self_recover" && (!username || username.length > 160 || !roleValues(role).length ||
+      !/^[A-Z0-9-]{3,40}$/.test(schoolCode) || newPassword.length < 10 || newPassword.length > 128)) {
     return reply({ message: "اطلاعات بازیابی کامل یا معتبر نیست." }, 400);
   }
   const url = (Deno.env.get("SUPABASE_URL") ?? "").trim();
@@ -75,6 +77,58 @@ Deno.serve(async (req: Request) => {
   if (!url || !anonKey || !key) return reply({ message: "سرویس بازیابی موقتاً در دسترس نیست." }, 503);
   const admin = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
   try {
+    if (action === "manager_reset") {
+      const authorization = req.headers.get("authorization") ?? "";
+      const accessToken = authorization.replace(/^Bearer\\s+/i, "").trim();
+      const authClient = createClient(url, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
+      const { data: authData, error: authError } = await authClient.auth.getUser(accessToken);
+      if (authError || !authData.user) return reply({ message: "برای بازنشانی مدیریتی، ابتدا با حساب مدیر مدرسه وارد شوید." }, 401);
+      const schoolId = clean(body?.school_id);
+      const targetUsername = clean(body?.target_username);
+      const targetRole = clean(body?.target_role);
+      if (!schoolId || !targetUsername || !roleValues(targetRole).length ||
+          newPassword.length < 10 || newPassword.length > 128) {
+        return reply({ message: "اطلاعات بازنشانی مدیریتی کامل یا معتبر نیست." }, 400);
+      }
+      const { data: school, error: schoolError } = await admin.from("schools")
+        .select("id,status").eq("id", schoolId).maybeSingle();
+      if (schoolError || !school || school.status !== "active") return reply({ message: "مدرسه فعال و معتبر نیست." }, 403);
+      const { data: managerProfile, error: managerError } = await admin.from("account_settings")
+        .select("auth_user_id,tenant_school_id,role").eq("auth_user_id", authData.user.id)
+        .eq("tenant_school_id", school.id).eq("role", "manager").maybeSingle();
+      if (managerError || !managerProfile) return reply({ message: "این حساب مدیر مجاز همین مدرسه نیست." }, 403);
+      const { data: managerMembership, error: managerMembershipError } = await admin.from("school_memberships")
+        .select("id").eq("auth_user_id", authData.user.id).eq("school_id", school.id)
+        .eq("role", "manager").eq("is_active", true).maybeSingle();
+      if (managerMembershipError || !managerMembership) return reply({ message: "عضویت فعال مدیر در این مدرسه تأیید نشد." }, 403);
+      const { data: targets, error: targetError } = await admin.from("account_settings")
+        .select("username,role,auth_user_id,tenant_school_id")
+        .in("username", usernameVariants(targetUsername)).eq("tenant_school_id", school.id).limit(10);
+      if (targetError) return reply({ message: "بررسی حساب مقصد انجام نشد؛ دوباره تلاش کنید." }, 503);
+      const target = (targets ?? []).find(row => roleValues(targetRole).includes(clean(row.role).toLowerCase()) && row.auth_user_id);
+      if (!target?.auth_user_id) return reply({ message: "حساب مقصد در همین مدرسه پیدا نشد." }, 404);
+      if (newPassword === targetUsername) return reply({ message: "رمز جدید نباید با نام کاربری حساب مقصد یکسان باشد." }, 400);
+      const { data: audit, error: auditError } = await admin.from("password_recovery_manager_audit")
+        .insert({ tenant_school_id: school.id, actor_auth_user_id: authData.user.id,
+          target_auth_user_id: target.auth_user_id, target_role: targetRole, outcome: "started" })
+        .select("id").single();
+      if (auditError || !audit) return reply({ message: "ثبت رویداد امنیتی انجام نشد؛ بازنشانی متوقف شد." }, 503);
+      const { data: targetAuth, error: targetAuthError } = await admin.auth.admin.getUserById(target.auth_user_id);
+      if (targetAuthError || !targetAuth.user) {
+        await admin.from("password_recovery_manager_audit").update({ outcome: "failed", completed_at: new Date().toISOString() }).eq("id", audit.id);
+        return reply({ message: "حساب مقصد در سرویس احراز هویت پیدا نشد." }, 404);
+      }
+      const nextMetadata = { ...(targetAuth.user.app_metadata ?? {}), must_change_password: false,
+        password_reset_by_manager_at: new Date().toISOString(), password_changed_at: new Date().toISOString() };
+      const { error: resetError } = await admin.auth.admin.updateUserById(target.auth_user_id,
+        { password: newPassword, app_metadata: nextMetadata });
+      if (resetError) {
+        await admin.from("password_recovery_manager_audit").update({ outcome: "failed", completed_at: new Date().toISOString() }).eq("id", audit.id);
+        return reply({ message: "بازنشانی رمز انجام نشد؛ دوباره تلاش کنید." }, 500);
+      }
+      await admin.from("password_recovery_manager_audit").update({ outcome: "succeeded", completed_at: new Date().toISOString() }).eq("id", audit.id);
+      return reply({ password_changed: true, message: "رمز حساب با موفقیت توسط مدیر مجاز مدرسه بازنشانی شد." });
+    }
     const ip = req.headers.get("cf-connecting-ip") ?? req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
     const lookupHash = await sha256([schoolCode, role, normalized(username)].join("|"));
     const ipHash = await sha256(ip);
@@ -89,7 +143,9 @@ Deno.serve(async (req: Request) => {
     if ((lookupCount.count ?? 0) >= 5 || (ipCount.count ?? 0) >= 20) {
       return reply({ message: "تعداد تلاش‌های بازیابی زیاد است؛ ۱۵ دقیقه دیگر دوباره تلاش کنید." }, 429);
     }
-    await admin.from("password_recovery_attempts").insert({ lookup_hash: lookupHash, ip_hash: ipHash, succeeded: false });
+    const { data: attempt, error: attemptError } = await admin.from("password_recovery_attempts")
+      .insert({ lookup_hash: lookupHash, ip_hash: ipHash, succeeded: false }).select("id").single();
+    if (attemptError || !attempt) return reply({ message: "ثبت تلاش امنیتی انجام نشد؛ بعداً دوباره تلاش کنید." }, 503);
 
     const { data: school, error: schoolError } = await admin.from("schools")
       .select("id,status").eq("school_code", schoolCode).maybeSingle();
@@ -117,7 +173,7 @@ Deno.serve(async (req: Request) => {
       if (!identityValue) return reply({ message: "کد دانش‌آموزی ثبت‌شده را وارد کنید." }, 400);
       const nationalCode = normalized(account.national_code);
       const { data: student } = await admin.from("students").select("student_code")
-        .eq("tenant_school_id", school.id).eq("national_code", nationalCode).maybeSingle();
+        .eq("tenant_school_id", school.id).eq("national_code", account.national_code).maybeSingle();
       identityMatches = Boolean(student?.student_code && normalized(student.student_code) === identityValue &&
         identityValue !== normalized(username));
     } else if (role === "parent") {
@@ -197,8 +253,7 @@ Deno.serve(async (req: Request) => {
       console.error("password recovery completion failed", JSON.stringify({ code: completeError?.code ?? null }));
       return reply({ message: "رمز تغییر کرد، اما ثبت نهایی سهمیه انجام نشد. برای جلوگیری از بازیابی دوباره، با مدیر مدرسه تماس بگیرید." }, 503);
     }
-    await admin.from("password_recovery_attempts").update({ succeeded: true })
-      .eq("lookup_hash", lookupHash).eq("ip_hash", ipHash).eq("succeeded", false);
+    await admin.from("password_recovery_attempts").update({ succeeded: true }).eq("id", attempt.id);
     return reply({ password_changed: true, message: "رمز عبور با موفقیت تغییر کرد. سهمیه بازیابی شخصی این حساب مصرف شد." });
   } catch (error) {
     console.error("password-recovery failed", String(error));
