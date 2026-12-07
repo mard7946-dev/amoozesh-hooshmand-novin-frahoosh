@@ -10,6 +10,7 @@ export class FrahooshRealtimeClassClient {
     this.producer=null;
     this.consumer=null;
     this.localStream=null;
+    this.screenStream=null;
     this.localStreams=new Set();
     this.subscribed=new Set();
     this.closed=false;
@@ -54,9 +55,27 @@ export class FrahooshRealtimeClassClient {
     this.#assertJoined();
     if(this.joinInfo.role!=="teacher") throw new Error("فقط دبیر می‌تواند صفحه را منتشر کند.");
     const stream=await navigator.mediaDevices.getDisplayMedia({video:true,audio:false});
+    this.screenStream=stream;
     this.localStreams.add(stream);
     await this.#publish(stream.getVideoTracks().map(track=>({track,name:"teacher-screen"})));
+    stream.getVideoTracks()[0]?.addEventListener("ended",()=>this.stopScreenShare().catch(()=>{}),{once:true});
     return stream;
+  }
+
+  async stopScreenShare() {
+    const stream=this.screenStream;
+    if(!stream) return;
+    this.screenStream=null;
+    const track=stream.getVideoTracks()[0];
+    try {
+      const transceiver=this.producer?.getTransceivers().find(item=>item.sender.track===track);
+      if(transceiver?.mid && this.joinInfo && !this.closed) {
+        await this.#request("/api/tracks/close",{...this.#sessionBody("producer"),mids:[transceiver.mid]});
+      }
+    } finally {
+      for(const item of stream.getTracks()) item.stop();
+      this.localStreams.delete(stream);
+    }
   }
 
   async refreshSubscriptions() {
