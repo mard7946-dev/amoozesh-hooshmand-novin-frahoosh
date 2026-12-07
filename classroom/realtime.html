@@ -315,20 +315,23 @@ async function importBoardPdf(file){
  if(pdf.numPages<1||pdf.numPages>15)throw new Error("هر PDF می‌تواند حداکثر ۱۵ صفحه داشته باشد.");
  const target=boardPages.length===1&&boardPages[0].length===0?0:boardPages.length;
  if(target+pdf.numPages>15)throw new Error("تخته حداکثر ۱۵ صفحه دارد؛ برای این PDF صفحه کافی نیست.");
- const nextPages=boardPages.map(page=>page.slice());
- while(nextPages.length<target+pdf.numPages)nextPages.push([]);
  for(let number=1;number<=pdf.numPages;number++){
-  const page=await pdf.getPage(number),viewport=page.getViewport({scale:1.45});
+  const page=await pdf.getPage(number),viewport=page.getViewport({scale:1.45);
   const canvas=document.createElement("canvas");canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
   await page.render({canvasContext:canvas.getContext("2d"),viewport}).promise;
   const compact=canvasToCompactImage(canvas);
-  nextPages[target+number-1]=[{type:"image",...compact,x:0.04,y:0.04,w:0.92,h:0.92}];
+  const index=target+number-1;
+  if(index>=boardPages.length){
+   if(!boardCollab.send({type:"board.page.add",opId:crypto.randomUUID()}))throw new Error("افزودن صفحهٔ جدید به تخته انجام نشد.");
+   boardPages.push([]);
+  }
+  const item={type:"image",...compact,x:0.04,y:0.04,w:0.92,h:0.92};
+  if(!boardCollab.send({type:"board.item.add",pageIndex:index,item,opId:crypto.randomUUID()}))throw new Error("ارسال یکی از صفحه‌های PDF به تخته ناموفق بود.");
+  boardPages[index]=[item];
   canvas.width=1;canvas.height=1;
  }
- const state={pages:nextPages.map(page=>({items:page.map(toWorkerBoardItem).filter(Boolean)})),pageIndex:target+pdf.numPages-1};
- if(new TextEncoder().encode(JSON.stringify(state)).byteLength>4_700_000)throw new Error("حجم PDF برای سقف ذخیره تخته زیاد است؛ فایل کم‌حجم‌تری انتخاب کنید.");
- boardPages=nextPages;boardPageIndex=state.pageIndex;boardItems=boardPages[boardPageIndex];
- if(!boardCollab.send({type:"board.state.replace",state,opId:crypto.randomUUID()}))throw new Error("اتصال تخته قطع شده است؛ PDF همگام نشد.");
+ boardPageIndex=target+pdf.numPages-1;boardItems=boardPages[boardPageIndex];
+ if(!boardCollab.send({type:"board.page.select",pageIndex:boardPageIndex,opId:crypto.randomUUID()}))throw new Error("انتخاب صفحهٔ پایانی PDF انجام نشد.");
  updateBoardPageControls();renderBoard();
 }
 async function importBoardFile(file){
@@ -439,7 +442,22 @@ $("boardImportInput").addEventListener("change",async event=>{const file=event.t
 $("boardPrevPage").addEventListener("click",()=>selectBoardPage(boardPageIndex-1));
 $("boardNextPage").addEventListener("click",()=>selectBoardPage(boardPageIndex+1));
 $("boardAddPage").addEventListener("click",addBoardPage);
-$("boardUndo").addEventListener("click",()=>{if(!boardCanEdit||!boardItems.length)return;boardItems.pop();boardPages[boardPageIndex]=boardItems;renderBoard();sendBoardMessage({type:"replace"});});
+$("boardUndo").addEventListener("click",()=>{
+ if(!boardCanEdit||!boardItems.length||!boardCollab)return;
+ const remaining=boardItems.slice(0,-1);
+ const state={pages:boardPages.map((page,index)=>({items:(index===boardPageIndex?remaining:page).map(toWorkerBoardItem).filter(Boolean)})),pageIndex:boardPageIndex};
+ const payload=JSON.stringify(state);
+ if(new TextEncoder().encode(payload).byteLength<=900000){
+  boardItems=remaining;boardPages[boardPageIndex]=boardItems;renderBoard();
+  boardCollab.send({type:"board.state.replace",state,opId:crypto.randomUUID()});return;
+ }
+ if(remaining.length>70){say("برای حفظ همگام‌سازی، بازگردانی این صفحه با بیش از ۷۰ عنصر پس از بارگذاری فایل بزرگ در دسترس نیست؛ از پاک‌کردن صفحه استفاده کنید.");return;}
+ if(!boardCollab.send({type:"board.page.clear",pageIndex:boardPageIndex,opId:crypto.randomUUID()}))return;
+ boardItems=remaining;boardPages[boardPageIndex]=boardItems;renderBoard();
+ for(const item of remaining){
+  if(!boardCollab.send({type:"board.item.add",pageIndex:boardPageIndex,item:toWorkerBoardItem(item),opId:crypto.randomUUID()})){say("بازگردانی صفحه نیمه‌کاره ماند؛ اتصال تخته را بررسی کنید.");return;}
+ }
+});
 $("boardClear").addEventListener("click",()=>{if(!boardCanEdit||!confirm("تمام نوشته‌ها و نقاشی‌های این صفحه پاک شود؟"))return;boardItems=[];boardPages[boardPageIndex]=boardItems;renderBoard();sendBoardMessage({type:"clear"});});
 $("chatForm").addEventListener("submit",event=>{event.preventDefault();const value=$("chatInput").value.trim();if(!value||!boardCollab)return;if(boardCollab.send({type:"chat.send",text:value,opId:crypto.randomUUID()}))$("chatInput").value="";});
 window.addEventListener("resize",resizeBoard);resizeBoard();
