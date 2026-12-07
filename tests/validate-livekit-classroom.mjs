@@ -23,7 +23,8 @@ assert.match(livekitCheckHtml, /realtime\.html\?v=20261206-alocom-2/, "The diagn
 const hostLoginFunction = readFileSync("supabase/functions/classroom-host-login/index.ts", "utf8");
 const classroomAuthorizeFunction = readFileSync("supabase/functions/classroom-authorize/index.ts", "utf8");
 const supabaseConfig = readFileSync("supabase/config.toml", "utf8");
-assert.match(html, /liveRoom\.connect\(credentials\.server_url,credentials\.token,\{websocketTimeout:20_000,maxRetries:2\}\)/, "Initial LiveKit signaling must allow a 20-second WebSocket handshake and two retries");
+assert.match(html, /liveRoom\.connect\(credentials\.server_url,credentials\.token\)/, "LiveKit signaling must use the stable 2026-12-05 classroom connection defaults");
+assert.doesNotMatch(html, /liveRoom\.connect\([^;]*websocketTimeout|liveRoom\.connect\([^;]*maxRetries/, "Do not override the stable LiveKit SDK WebSocket timeout or retry defaults");
 assert.match(html, /livekit-client@2.23.0/, "The classroom must use the 09:00 known-good LiveKit browser SDK baseline");
 assert.ok(html.includes("new sdk.ConnectionCheck(credentials.server_url,credentials.token)"), "Manager diagnostics must run the SDK browser-side WebSocket connection check with the just-issued room credentials");
 assert.ok(html.includes("checker.checkWebsocket()"), "Browser diagnostics must execute the LiveKit WebSocket check and regional fallback");
