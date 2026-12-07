@@ -41,7 +41,7 @@ assert.ok(html.includes('id="classFilesPanel"') && html.includes('id="classFileU
 assert.ok(html.includes('/functions/v1/classroom-files') && html.includes('classFilesRequest("upload",file)') && html.includes('classFilesRequest("list")'), "file upload and listing must use the authenticated server endpoint");
 assert.ok(classroomFiles.includes("classroom-authorize") && classroomFiles.includes("tenant_school_id") && classroomFiles.includes("schedule_entry_id"), "file access must re-check school, room and exact weekly schedule authorization on the server");
 assert.ok(classroomFiles.includes("createSignedUrl") && classroomFiles.includes("classroom-board-files") && classroomFiles.includes("15 * 1024 * 1024"), "class files must stay private, use expiring download URLs and enforce a size limit");
-assert.ok(html.includes("#meetingMount.camera-active") && html.includes('classList.toggle("camera-active",cameraOn)'), "the single Jitsi media dock must expand only while the teacher camera is active");
+assert.ok(html.includes("#meetingMount.camera-active") && html.includes("cameraOn||remoteParticipantCount>0"), "the single Jitsi media area must expand for the teacher camera or a remote participant and never reserve separate video cards");
 assert.ok(html.includes("const schedule=Array.isArray(data.schedule)?data.schedule:[]"), "active classroom page must list weekly timetable entries");
 assert.ok(html.includes("room.weekday") && html.includes("room.period_label"), "weekly timetable day and period must be visible");
 assert.ok(html.includes("enterRoom(room,item.scheduleEntryId)"), "selected timetable entry id must be passed into classroom entry");
