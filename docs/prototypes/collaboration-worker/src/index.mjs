@@ -273,7 +273,7 @@ export class BoardRoom {
   async createTicket(request) {
     let claims;
     try {
-      claims = JSON.parse(request.headers.get("X-Board-Verified-Claims") || "null");
+      claims = await request.json();
     } catch {
       return jsonResponse({ error: "Invalid verified claims" }, 400);
     }
@@ -619,7 +619,8 @@ export default {
         const room = env.BOARD_ROOMS.getByName(roomId);
         const internalRequest = new Request("https://board-room.internal/ticket", {
           method: "POST",
-          headers: { "X-Board-Verified-Claims": JSON.stringify(claims) },
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(claims),
         });
         const ticketResponse = await room.fetch(internalRequest);
         const ticketPayload = await ticketResponse.json().catch(() => ({}));
