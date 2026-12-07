@@ -6,6 +6,7 @@ import {
   validateBoardItem,
   validateBoardState,
   verifyRoomToken,
+  default as worker,
 } from "../src/index.mjs";
 
 const secret = "local-test-secret-at-least-thirty-two-bytes";
@@ -93,6 +94,47 @@ test("only teachers can perform destructive board and permission actions", () =>
     assert.equal(canPerformMutation(teacher, action), true);
     assert.equal(canPerformMutation(student, action), false);
   }
+});
+
+
+test("ticket endpoint verifies the token before routing to its isolated room", async () => {
+  const token = await makeToken();
+  let selectedRoom = null;
+  const envWithRoom = {
+    ...env,
+    ALLOWED_ORIGINS: "https://prototype.example",
+    BOARD_ROOMS: {
+      getByName(roomId) {
+        selectedRoom = roomId;
+        return {
+          async fetch(request) {
+            const claims = JSON.parse(request.headers.get("X-Board-Verified-Claims"));
+            assert.equal(claims.userId, "teacher-001");
+            assert.equal(claims.role, "teacher");
+            return Response.json({ ticket: "one-time-ticket", roomId });
+          },
+        };
+      },
+    },
+  };
+  const response = await worker.fetch(new Request("https://collab.example/api/tickets", {
+    method: "POST",
+    headers: {
+      Authorization: "Bearer " + token,
+      Origin: "https://prototype.example",
+    },
+  }), envWithRoom);
+  assert.equal(response.status, 200);
+  assert.equal(selectedRoom, room);
+  assert.equal((await response.json()).ticket, "one-time-ticket");
+});
+
+test("ticket endpoint rejects origins outside the explicit allowlist", async () => {
+  const response = await worker.fetch(new Request("https://collab.example/api/tickets", {
+    method: "POST",
+    headers: { Origin: "https://untrusted.example" },
+  }), { ...env, ALLOWED_ORIGINS: "https://prototype.example" });
+  assert.equal(response.status, 403);
 });
 
 test("validates room identifiers", () => {
