@@ -4,6 +4,8 @@ import assert from "node:assert/strict";
 const html = fs.readFileSync(new URL("../realtime.html", import.meta.url), "utf8");
 const realtimeTokenFunction = fs.readFileSync(new URL("../../supabase/functions/classroom-realtime-token/index.ts", import.meta.url), "utf8");
 const classroomAuthorize = fs.readFileSync(new URL("../../supabase/functions/classroom-authorize/index.ts", import.meta.url), "utf8");
+const classroomFiles = fs.readFileSync(new URL("../../supabase/functions/classroom-files/index.ts", import.meta.url), "utf8");
+const classroomFileStorageMigration = fs.readFileSync(new URL("../../supabase/migrations/20261207170000_classroom_file_sharing.sql", import.meta.url), "utf8");
 let inlineScripts = 0;
 for (const match of html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)) {
   if (!match[1].trim()) continue;
@@ -13,8 +15,8 @@ for (const match of html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi))
 assert.ok(inlineScripts > 0, "active classroom page must contain executable JavaScript");
 assert.ok(html.includes("https://meet.jit.si/external_api.js"), "Jitsi IFrame API must be loaded");
 assert.match(html, /startWithVideoMuted\s*:\s*true/, "student and all other participants must enter Jitsi with camera off by default");
-assert.ok(html.includes('const canUseCamera=normalizedRole==="teacher"') && html.includes('$("cameraToggle").disabled=!canUseCamera'), "only authenticated teachers may use the camera toggle; students keep camera disabled");
-assert.ok(html.includes("cameraAllowed=false") && html.includes("if(jitsiApi&&cameraAllowed)jitsiApi.executeCommand(\"toggleVideo\")") && html.includes('if(!cameraAllowed&&!event.muted){try{jitsiApi.executeCommand("toggleVideo");}'), "camera toggle must be guarded by teacher role and unauthorized unmute events must be reverted");
+assert.ok(html.includes('const canUseCamera=normalizedRole==="teacher"') && html.includes('$("studentCameraPermission").classList.toggle("hidden",normalizedRole!=="teacher")'), "only the authenticated teacher sees the class-wide camera permission control; student camera starts locked");
+assert.ok(html.includes("moderationStatusChanged") && html.includes("participantRoleChanged") && html.includes("getRoomsInfo()") && html.includes('jitsiApi.executeCommand("toggleModeration",true,"video")') && html.includes('jitsiApi.executeCommand("toggleModeration",false,"video")') && html.includes('jitsiApi.executeCommand("muteEveryone","video")') && html.includes("cameraAllowed=!studentVideoModerationEnabled"), "teacher-controlled Jitsi video moderation must detect the local moderator, unlock student cameras only after explicit permission and mute them when permission is revoked");
 assert.ok(html.includes('toolbarButtons:["microphone","desktop","fullscreen","fodeviceselection","hangup","profile","chat","raisehand","videoquality","tileview","settings","shortcuts","help"]'), "Jitsi built-in camera control must be hidden so students cannot bypass the role-specific camera button");
 assert.ok(html.includes('credentials.room?.cloudflare_meeting_id') && html.includes('شناسهٔ امن اتاق از سرور دریافت نشد'), "Jitsi must use a server-issued opaque room identifier rather than a client-computed public room name");
 assert.doesNotMatch(html, /roomScope|const digest=await crypto\.subtle\.digest/, "Jitsi room names must not be derived from predictable school, class and schedule identifiers");
@@ -33,7 +35,15 @@ assert.ok(html.includes("function bindHostLogin") && html.includes("clearGuestTo
 assert.ok(html.includes('if(accessToken){history.replaceState(null,"",clearGuestTokenFromUrl());location.reload();return;}'), "an already-authenticated host opening a guest invite must continue without re-entering credentials");
 assert.ok(html.includes("frahoosh-board-lab.mhmardaneh43.workers.dev"), "shared-board Worker endpoint must be configured");
 assert.ok(html.includes("./collaboration-worker/src/client.mjs"), "shared-board client module must be loaded");
-assert.ok(html.includes('normalizedRole==="student"?"دانش‌آموز-"'), "student names must be pseudonymized in public Jitsi rooms");
+assert.ok(html.includes('normalizedRole==="student"?String(profile?.display_name||"").trim()') && !html.includes('normalizedRole==="student"?"دانش‌آموز-"'), "student display names must use the server-returned official roster name");
+assert.ok(classroomAuthorize.includes("studentDisplayName = rosterName") && classroomAuthorize.includes("profile.national_code") && classroomAuthorize.includes("student.class_name"), "student identity and class membership must resolve from the authenticated national-code roster record");
+assert.ok(classroomAuthorize.includes("اطلاعات ثبت‌شده در فهرست کلاس همخوانی ندارد"), "missing or incomplete roster identity must be denied with a clear mismatch message");
+assert.ok(html.includes('id="classFilesPanel"') && html.includes('id="classFileUploadForm"') && html.includes('id="classFilesList"'), "class members must have a file upload and shared file list");
+assert.ok(html.includes('/functions/v1/classroom-files') && html.includes('classFilesRequest("upload",file)') && html.includes('classFilesRequest("list")'), "file upload and listing must use the authenticated server endpoint");
+assert.ok(classroomFiles.includes("classroom-authorize") && classroomFiles.includes("tenant_school_id") && classroomFiles.includes("schedule_entry_id"), "file access must re-check school, room and exact weekly schedule authorization on the server");
+assert.ok(classroomFiles.includes("createSignedUrl") && classroomFiles.includes("classroom-board-files") && classroomFiles.includes("15 * 1024 * 1024"), "class files must stay private, use expiring download URLs and enforce a size limit");
+assert.ok(classroomFileStorageMigration.includes("15728640") && !classroomFileStorageMigration.includes("31457280"), "Storage bucket limit must match the 15 MiB enforced by the upload endpoint and UI");
+assert.ok(html.includes("#meetingMount.camera-active") && html.includes("cameraOn||remoteParticipantCount>0"), "the single Jitsi media area must expand for the teacher camera or a remote participant and never reserve separate video cards");
 assert.ok(html.includes("const schedule=Array.isArray(data.schedule)?data.schedule:[]"), "active classroom page must list weekly timetable entries");
 assert.ok(html.includes("room.weekday") && html.includes("room.period_label"), "weekly timetable day and period must be visible");
 assert.ok(html.includes("enterRoom(room,item.scheduleEntryId)"), "selected timetable entry id must be passed into classroom entry");
@@ -42,3 +52,12 @@ assert.ok(classroomAuthorize.includes("Number(entry.schedule_entry_id) === reque
 assert.ok(!/livekit-client|LivekitClient|liveRoom/i.test(html), "active classroom page must not load or call LiveKit");
 assert.ok(!/createLiveKitParticipantToken|livekit/i.test(realtimeTokenFunction), "Jitsi authorization function must not depend on LiveKit");
 console.log("Validated " + inlineScripts + " inline script(s) in active classroom page.");
+
+assert.ok(html.includes('id="participantsPanel"') && html.includes('id="participantsList"') && html.includes('فعال') && html.includes('غیرفعال'), "all class participants must appear in one roster with active/inactive status");
+assert.ok(html.includes("function renderBoardParticipants") && html.includes("classRoster") && html.includes('message.type==="participant.left"'), "roster status must update from live collaboration presence while retaining inactive class members");
+assert.ok(html.includes("#meetingMount{position:relative;width:100%;height:1px") && html.includes("#meetingMount.camera-active{height:min(48vh,420px)"), "video area must collapse when no video is active and expand in place when a camera or remote participant is active");
+assert.ok(classroomAuthorize.includes("class_participants: classParticipants") && classroomAuthorize.includes('admin.from("students").select("*")'), "server must return the official roster for the exact scheduled class");
+assert.ok(realtimeTokenFunction.includes("authorization.profile?.display_name") && !realtimeTokenFunction.includes("دانش‌آموز-${authData.user.id.slice(-4)}"), "Jitsi display name must use the server-resolved official student name");
+assert.ok(html.includes('id="classFileUploadForm"') && html.includes('id="classFileSend"'), "classroom must provide a dedicated shared-file upload panel");
+
+assert.ok(html.includes('type:"permission.set"') && html.includes('boardRole==="teacher"&&person.role==="student"'), "teacher must retain the ability to grant or revoke whiteboard writing permission without adding extra participant cards");
