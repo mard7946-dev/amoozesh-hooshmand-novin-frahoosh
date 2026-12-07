@@ -38,3 +38,11 @@ test("expired participants are removed on room access",async()=>{
   await room.join({session_id:"old",identity_hash:"h",role:"student",display_name:"S",expires_at:Date.now()-1});
   assert.equal((await room.listTracks()).participants.length,0);
 });
+
+test("replaces a capacity reservation with the SFU session id",async()=>{
+  const room=new ClassroomRoom(state(),{});
+  await room.join({session_id:"pending-1",identity_hash:"owner",role:"teacher",display_name:"Teacher",expires_at:Date.now()+60000});
+  assert.deepEqual(await room.replaceSession("pending-1","sfu-1","owner"),{ok:true});
+  assert.equal(await room.getParticipant("pending-1","owner"),null);
+  assert.equal((await room.getParticipant("sfu-1","owner")).role,"teacher");
+});
