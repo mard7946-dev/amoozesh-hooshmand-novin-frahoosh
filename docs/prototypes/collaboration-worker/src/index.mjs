@@ -248,6 +248,12 @@ export class BoardRoom {
           expires_at INTEGER NOT NULL
         )
       `);
+      this.ctx.storage.sql.exec(`
+        CREATE TABLE IF NOT EXISTS used_tokens (
+          token_id TEXT PRIMARY KEY,
+          expires_at INTEGER NOT NULL
+        )
+      `);
       this.ctx.storage.sql.exec(
         "INSERT OR IGNORE INTO room_state (id, revision, state_json, updated_at) VALUES (1, 0, ?, ?)",
         JSON.stringify({ pages: [{ items: [] }], pageIndex: 0 }),
@@ -270,13 +276,24 @@ export class BoardRoom {
     } catch {
       return jsonResponse({ error: "Invalid verified claims" }, 400);
     }
-    if (!claims || !claims.userId || !claims.roomId || !["teacher", "student"].includes(claims.role)) {
+    if (!claims || !claims.userId || !claims.roomId || !claims.tokenId
+      || !["teacher", "student"].includes(claims.role)
+      || !Number.isFinite(claims.tokenExpiresAt) || claims.tokenExpiresAt <= Date.now()) {
       return jsonResponse({ error: "Invalid verified claims" }, 400);
     }
 
+    const now = Date.now();
+    this.ctx.storage.sql.exec("DELETE FROM used_tokens WHERE expires_at <= ?", now);
+    const tokenUse = this.ctx.storage.sql.exec(
+      "INSERT INTO used_tokens (token_id, expires_at) VALUES (?, ?) ON CONFLICT(token_id) DO NOTHING RETURNING token_id",
+      claims.tokenId,
+      claims.tokenExpiresAt,
+    ).toArray();
+    if (!tokenUse.length) return jsonResponse({ error: "Room token has already been used" }, 409);
+
     const rawTicket = bytesToBase64Url(crypto.getRandomValues(new Uint8Array(32)));
     const ticketHash = await sha256Base64Url(rawTicket);
-    const expiresAt = Math.min(Date.now() + TICKET_TTL_MS, claims.tokenExpiresAt);
+    const expiresAt = Math.min(now + TICKET_TTL_MS, claims.tokenExpiresAt);
     this.ctx.storage.sql.exec(
       "INSERT INTO tickets (token_hash, user_id, role, expires_at) VALUES (?, ?, ?, ?)",
       ticketHash,
