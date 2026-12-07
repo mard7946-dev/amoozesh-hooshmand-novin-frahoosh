@@ -1,5 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { getTehranClock, isActivatedOnTehranDate, isScheduleEntryEnabledForDate, isScheduleSlotActive } from "../_shared/classroom-schedule.ts";
+import { getTehranClock, isActivatedOnTehranDate, isScheduleEntryEnabledForDate } from "../_shared/classroom-schedule.ts";
 import { canEnterOnlineClass } from "../_shared/classroom-feature.ts";
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -218,10 +218,11 @@ Deno.serve(async (req: Request) => {
       const period = Number(entry.period);
       const activatedToday = isActivatedOnTehranDate(entry.activated_at, clock.date);
       const enabledForDate = isScheduleEntryEnabledForDate(entry.day_enabled, entry.activated_at, clock.date);
-      // A live room is available only during its own weekly timetable slot.
-      // The schedule remains visible outside the slot, but the entry is not joinable.
-      const activeSlot = isScheduleSlotActive(weekday, startTime, endTime, clock);
-      const active = Boolean(onlineServiceEnabled && room && enabledForDate && !explicitlyDisabled && activeSlot);
+      // A teacher/student may enter their own room at any time on its scheduled
+      // weekday, without waiting for the bell window. School activation, room
+      // status, exact schedule-row matching, and role ownership remain enforced.
+      const scheduledToday = norm(weekday).replace(/\s+/g, "") === norm(clock.weekday).replace(/\s+/g, "");
+      const active = Boolean(onlineServiceEnabled && room && enabledForDate && !explicitlyDisabled && scheduledToday);
       return [{
         ...(room ?? {}),
         id: room?.id ?? null,
@@ -257,7 +258,7 @@ Deno.serve(async (req: Request) => {
         return reply({ message: "برای ورود، کلاس باید از زنگ متناظر در برنامه هفتگی انتخاب شود." }, 403);
       }
       if (!matchingEntry.is_active) {
-        return reply({ message: "ورود فقط در زمان زنگ فعال برنامه هفتگی و در روز فعال‌شده امکان‌پذیر است." }, 403);
+        return reply({ message: "ورود فقط به زنگ برنامه‌ریزی‌شدهٔ امروز و پس از فعال‌سازی آن امکان‌پذیر است." }, 403);
       }
       return reply({ ok: true, profile: {
         user_id: authData.user.id, username: clean(profile.username),
