@@ -14,8 +14,8 @@ const participant=(id,role="teacher")=>({
 
 test("room keeps school room participants and published tracks isolated",async()=>{
   const room=new ClassroomRoom(state(),{});
-  await room.join(participant("p1"));
-  assert.equal((await room.replaceSessions("p1","p1-pub","p1-sub","h-p1")).ok,false);
+  await room.join({participant_id:"p1",identity_hash:"h-p1",role:"teacher",display_name:"Teacher",expires_at:Date.now()+60000});
+  assert.equal((await room.replaceSessions("p1","p1-pub","p1-sub","h-p1")).ok,true);
   assert.equal((await room.recordTracks("p1-pub","h-p1",[{track_name:"teacher-audio",mid:"0"}])).ok,true);
   assert.equal((await room.listTracks()).published_tracks[0].track_name,"teacher-audio");
   assert.equal((await room.listTracks()).published_tracks[0].producer_session_id,"p1-pub");
