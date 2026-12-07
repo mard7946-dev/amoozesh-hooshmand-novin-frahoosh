@@ -102,11 +102,13 @@ Deno.serve(async (req: Request) => {
       return reply({ message: "وضعیت کلاس آنلاین این مدرسه بررسی نشد؛ کمی بعد دوباره تلاش کنید." }, 503);
     }
     // Timetable and staff-register access remains available while online rooms are disabled.
-    const onlineServiceEnabled = classroomFlagResult.data?.enabled === true &&
-      schoolClassroomResult.data.online_class_enabled === true;
+    const globalClassroomEnabled = classroomFlagResult.data?.enabled === true;
+    const schoolClassroomEnabled = schoolClassroomResult.data.online_class_enabled === true;
     // Schedule and staff-register data are independent from online-room availability.
     // Actual room entry is checked below, only when a room_id is requested.
     const platformAdmin = ["super_admin", "platform_admin", "مدیر کل", "مدیرکل"].includes(mainRole);
+    const schoolManager = ["manager", "مدیر", "مدیریت"].includes(mainRole);
+    const onlineServiceEnabled = globalClassroomEnabled && (schoolClassroomEnabled || schoolManager);
 
     const name = clean(profile.display_name) || clean(profile.username);
     let className = "";
@@ -240,7 +242,7 @@ Deno.serve(async (req: Request) => {
       const enabledForDate = isScheduleEntryEnabledForDate(entry.day_enabled, entry.activated_at, clock.date);
       const scheduledToday = norm(weekday).replace(/\s+/g, "") === norm(clock.weekday).replace(/\s+/g, "");
       const bellActive = bellWindow ? isClassroomBellActive(period, clock) : isScheduleSlotActive(weekday, startTime, endTime, clock);
-      const active = Boolean(onlineServiceEnabled && room && enabledForDate && !explicitlyDisabled && scheduledToday && bellActive);
+      const active = Boolean(onlineServiceEnabled && room && (schoolManager || (enabledForDate && !explicitlyDisabled && scheduledToday && bellActive)));
       return [{
         ...(room ?? {}),
         id: room?.id ?? null,
@@ -263,7 +265,7 @@ Deno.serve(async (req: Request) => {
 
     const requestedId = Number(requestBody?.room_id ?? 0);
     if (requestedId) {
-      if (!canEnterOnlineClass(classroomFlagResult.data?.enabled === true, schoolClassroomResult.data.online_class_enabled === true, platformAdmin)) {
+      if (!canEnterOnlineClass(globalClassroomEnabled, schoolClassroomEnabled, platformAdmin || schoolManager)) {
         return reply({ ok: false, service_disabled: true, message: "ورود به کلاس آنلاین در حال حاضر فقط برای مدیر کل فعال است؛ برنامه هفتگی و دفتر کلاسی همچنان قابل مشاهده است." }, 403);
       }
       const room = roomById.get(requestedId);
@@ -275,7 +277,7 @@ Deno.serve(async (req: Request) => {
       if (!requestedEntryId || !matchingEntry) {
         return reply({ message: "برای ورود، کلاس باید از زنگ متناظر در برنامه هفتگی انتخاب شود." }, 403);
       }
-      if (!matchingEntry.is_active) {
+      if (!matchingEntry.is_active && !schoolManager) {
         return reply({ message: "ورود فقط به زنگ برنامه‌ریزی‌شدهٔ امروز و پس از فعال‌سازی آن امکان‌پذیر است." }, 403);
       }
       const { data: rosterRows, error: rosterError } = await admin.from("students").select("*")
@@ -315,7 +317,7 @@ Deno.serve(async (req: Request) => {
       return reply({ ok: true, class_participants: classParticipants, profile: {
         user_id: authData.user.id, username: clean(profile.username),
         display_name: role === "student" ? studentDisplayName : name,
-        role, main_role: clean(profile.role), class_name: className,
+        role, main_role: clean(profile.role), is_school_manager: schoolManager, class_name: className,
         tenant_school_id: profile.tenant_school_id,
         active_role: role === "teacher" ? "teacher" : requestedRole || role,
       }, room: {

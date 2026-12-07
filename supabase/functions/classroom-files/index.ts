@@ -75,7 +75,8 @@ Deno.serve(async (req: Request) => {
     const role = clean(authorization.profile.role).toLocaleLowerCase("fa");
     const isTeacher = ["teacher", "دبیر", "معلم"].includes(role);
     const isStudent = ["student", "دانش‌آموز", "دانش آموز"].includes(role);
-    if (!isTeacher && !isStudent) return reply({ message: "فقط دبیر و دانش‌آموزان عضو کلاس می‌توانند فایل ارسال یا دریافت کنند." }, 403);
+    const isManager = ["manager", "مدیر", "مدیریت"].includes(role);
+    if (!isTeacher && !isStudent && !isManager) return reply({ message: "فقط اعضای مجاز کلاس و مدیریت مدرسه می‌توانند فایل ارسال یا دریافت کنند." }, 403);
     if (Number(authorization.room.id) !== roomId || Number(authorization.room.schedule_entry_id) !== scheduleEntryId) {
       return reply({ message: "کلاس و زنگ انتخاب‌شده با مجوز سرور همخوانی ندارد." }, 403);
     }

@@ -1,3 +1,4 @@
+import { canEnterOnlineClass } from "../supabase/functions/_shared/classroom-feature.ts";
 import { getTehranClock, getClassroomBellWindow, isClassroomBellActive, tehranDateTimeToIso, isActivatedOnTehranDate, isScheduleEntryEnabledForDate, isScheduleSlotActive } from "../supabase/functions/_shared/classroom-schedule.ts";
 
 Deno.test("schedule slot is active at its start boundary", () => {
@@ -79,4 +80,14 @@ Deno.test("Tehran wall-clock bell end converts to an absolute timestamp", () => 
   if (!value || new Date(value).toISOString() !== value) throw new Error("Expected an ISO UTC timestamp");
   const parts = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Tehran", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(value));
   if (parts !== "14:20") throw new Error("Timestamp must represent 14:20 in Tehran, got " + parts);
+});
+
+Deno.test("school manager can enter when school classroom toggle is off", () => {
+  if (!canEnterOnlineClass(true, false, true)) throw new Error("School manager should retain testing access");
+});
+Deno.test("global emergency shutdown blocks school manager entry", () => {
+  if (canEnterOnlineClass(false, true, true)) throw new Error("Global emergency shutdown must block managers too");
+});
+Deno.test("regular users remain blocked when school classroom toggle is off", () => {
+  if (canEnterOnlineClass(true, false, false)) throw new Error("Non-manager users must respect school classroom toggle");
 });
