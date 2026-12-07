@@ -87,9 +87,10 @@ Deno.serve(async (req: Request) => {
       if (!teacherAuthorizationResponse.ok || !teacherAuthorization?.ok || !Array.isArray(teacherAuthorization.schedule)) {
         return reply({ message: "فهرست زنگ‌های مجاز دبیر برای محدودسازی گزارش دریافت نشد." }, 403);
       }
-      allowedScheduleIds = teacherAuthorization.schedule.map((item: any) => Number(item.schedule_entry_id))
+      const teacherScheduleIds: number[] = teacherAuthorization.schedule.map((item: any) => Number(item.schedule_entry_id))
         .filter((id: number) => Number.isSafeInteger(id) && id > 0);
-      if (!allowedScheduleIds.length) return reply({ ok: true, role: "teacher", rows: [], server_now: new Date().toISOString() });
+      allowedScheduleIds = teacherScheduleIds;
+      if (!teacherScheduleIds.length) return reply({ ok: true, role: "teacher", rows: [], server_now: new Date().toISOString() });
     }
 
     const className = clean(body?.class_name);
