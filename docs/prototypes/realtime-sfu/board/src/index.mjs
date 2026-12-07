@@ -695,7 +695,7 @@ async function authorizeSharedFileRequest(request, env, body, requiredRole = "")
   }
   const requestedRole = typeof body.active_role === "string" ? body.active_role.trim() : "";
   if (requestedRole && !["teacher", "student"].includes(requestedRole)) return { error: "نقش انتخاب‌شده معتبر نیست.", status: 400 };
-  const upstream = await fetch(env.SUPABASE_URL.replace(/\\/+$/, "") + "/functions/v1/classroom-authorize", {
+  const upstream = await fetch(env.SUPABASE_URL.replace(/\/+$/, "") + "/functions/v1/classroom-authorize", {
     method: "POST",
     headers: { "Content-Type": "application/json", "apikey": env.SUPABASE_PUBLISHABLE_KEY, "Authorization": "Bearer " + bearer },
     body: JSON.stringify({ room_id: onlineClassId, schedule_entry_id: scheduleEntryId, ...(requestedRole ? { active_role: requestedRole } : {}) }),
@@ -716,8 +716,8 @@ async function authorizeSharedFileRequest(request, env, body, requiredRole = "")
   const roomId = await sha256Base64Url("frahoosh-board-v1:" + schoolId + ":" + scheduleEntryId + ":" + onlineClassId);
   const stableUserId = await sha256Base64Url("frahoosh-board-user-v1:" + schoolId + ":" + authUserId);
   const displayName = String(authorization.profile?.display_name || authorization.profile?.username || role)
-    .replace(/[\\u0000-\\u001f\\u007f\\u200e\\u200f\\u202a-\\u202e]/g, "")
-    .replace(/\\s+/g, " ").trim().slice(0, 80) || role;
+    .replace(/[\u0000-\u001f\u007f\u200e\u200f\u202a-\u202e]/g, "")
+    .replace(/\s+/g, " ").trim().slice(0, 80) || role;
   return { bearer, onlineClassId, scheduleEntryId, authorization, role, schoolId, authUserId, roomId, stableUserId, displayName };
 }
 
