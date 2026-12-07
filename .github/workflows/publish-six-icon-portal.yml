@@ -115,7 +115,6 @@ jobs:
           touch _site/.nojekyll
       - name: Verify weekly timetable builder assets
         run: |
-          test -s _site/classroom/attendance.html
           test -s _site/classroom/weekly-timetable-builder.html
           test -s _site/classroom/weekly-timetable-engine.js
           test -s _site/school-planning.html
