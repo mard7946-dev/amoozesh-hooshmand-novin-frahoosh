@@ -260,6 +260,19 @@ export class BoardRoom {
           expires_at INTEGER NOT NULL
         )
       `);
+      this.ctx.storage.sql.exec(`
+        CREATE TABLE IF NOT EXISTS attendance (
+          user_id TEXT PRIMARY KEY,
+          display_name TEXT NOT NULL,
+          role TEXT NOT NULL,
+          first_join_at INTEGER NOT NULL,
+          last_join_at INTEGER NOT NULL,
+          last_leave_at INTEGER,
+          active_since INTEGER,
+          total_duration_ms INTEGER NOT NULL DEFAULT 0,
+          join_count INTEGER NOT NULL DEFAULT 0
+        )
+      `);
       this.ctx.storage.sql.exec(
         "INSERT OR IGNORE INTO room_state (id, revision, state_json, updated_at) VALUES (1, 0, ?, ?)",
         JSON.stringify({ pages: [{ items: [] }], pageIndex: 0 }),
@@ -272,7 +285,52 @@ export class BoardRoom {
     const url = new URL(request.url);
     if (url.pathname.endsWith("/ticket") && request.method === "POST") return this.createTicket(request);
     if (url.pathname.endsWith("/ws") && request.method === "GET") return this.connectWebSocket(request);
+    if (url.pathname.endsWith("/attendance") && request.method === "GET") {
+      return jsonResponse({ attendance: this.listAttendance() });
+    }
     return new Response("Not found", { status: 404 });
+  }
+
+  recordAttendanceJoin(session, now = Date.now()) {
+    this.ctx.storage.sql.exec(
+      `INSERT INTO attendance
+        (user_id, display_name, role, first_join_at, last_join_at, last_leave_at, active_since, total_duration_ms, join_count)
+       VALUES (?, ?, ?, ?, ?, NULL, ?, 0, 1)
+       ON CONFLICT(user_id) DO UPDATE SET
+         display_name = excluded.display_name,
+         role = excluded.role,
+         last_join_at = excluded.last_join_at,
+         active_since = COALESCE(attendance.active_since, excluded.active_since),
+         join_count = attendance.join_count + 1`,
+      session.userId, session.displayName, session.role, now, now, now,
+    );
+  }
+
+  recordAttendanceLeave(userId, now = Date.now()) {
+    const activeSockets = this.ctx.getWebSockets().filter((socket) =>
+      socket.deserializeAttachment()?.userId === userId
+    );
+    if (activeSockets.length) return;
+    this.ctx.storage.sql.exec(
+      `UPDATE attendance
+       SET last_leave_at = ?, total_duration_ms = total_duration_ms + MAX(0, ? - COALESCE(active_since, ?)),
+           active_since = NULL
+       WHERE user_id = ? AND active_since IS NOT NULL`,
+      now, now, now, userId,
+    );
+  }
+
+  listAttendance() {
+    const now = Date.now();
+    return this.ctx.storage.sql.exec(
+      `SELECT user_id, display_name, role, first_join_at, last_join_at, last_leave_at,
+              total_duration_ms + CASE WHEN active_since IS NULL THEN 0 ELSE MAX(0, ? - active_since) END AS total_duration_ms,
+              join_count, CASE WHEN active_since IS NULL THEN 'offline' ELSE 'active' END AS status
+       FROM attendance
+       WHERE role = 'student'
+       ORDER BY first_join_at ASC`,
+      now,
+    ).toArray();
   }
 
   async createTicket(request) {
@@ -346,6 +404,7 @@ export class BoardRoom {
       rateWindow: [],
     };
     server.serializeAttachment(session);
+    this.recordAttendanceJoin(session, now);
 
     server.send(JSON.stringify({ type: "session.info", userId: session.userId, role: session.role, displayName: session.displayName, canWrite: session.canWrite }));
     server.send(JSON.stringify({ type: "participants.snapshot", participants: this.listParticipants() }));
@@ -513,6 +572,15 @@ export class BoardRoom {
 
   listParticipants() {
     const unique = new Map();
+    for (const row of this.listAttendance()) {
+      unique.set(row.user_id, {
+        userId: row.user_id,
+        role: "student",
+        displayName: row.display_name,
+        canWrite: false,
+        status: row.status,
+      });
+    }
     for (const socket of this.ctx.getWebSockets()) {
       const session = socket.deserializeAttachment();
       if (!session) continue;
@@ -521,6 +589,7 @@ export class BoardRoom {
         role: session.role,
         displayName: session.displayName || session.userId,
         canWrite: session.role === "teacher" || session.canWrite === true,
+        status: "active",
       });
     }
     return [...unique.values()];
@@ -541,7 +610,11 @@ export class BoardRoom {
       const sameUserStillConnected = remaining.some((socket) =>
         socket.deserializeAttachment()?.userId === session.userId
       );
-      if (!sameUserStillConnected) this.broadcast({ type: "participant.left", userId: session.userId });
+      if (!sameUserStillConnected) {
+        this.recordAttendanceLeave(session.userId);
+        this.broadcast({ type: "participant.left", userId: session.userId });
+        this.broadcast({ type: "participants.snapshot", participants: this.listParticipants() });
+      }
     }
 
     if (session?.role === "teacher" && !remaining.some((socket) =>
