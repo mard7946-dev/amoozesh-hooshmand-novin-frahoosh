@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 
 const enc = new TextEncoder();
 const roomName = (prefix) => prefix + "-" + crypto.randomUUID().replace(/-/g, "");
+const userRoomId = (userId) => userRoomId(userId);
 
 async function createTicket(stub, userId, role, tokenId = 'test-jti-' + crypto.randomUUID()) {
   const response = await stub.fetch(new Request("https://room.internal/ticket", {
@@ -138,7 +139,7 @@ describe("BoardRoom Durable Object", () => {
           userId: "teacher-a",
           role: "teacher",
           tokenId: replayId,
-          roomId: "room_teacher-a000000000000000000",
+          roomId: userRoomId("teacher-a"),
           tokenExpiresAt: Date.now() + 60_000,
         }),
       },
