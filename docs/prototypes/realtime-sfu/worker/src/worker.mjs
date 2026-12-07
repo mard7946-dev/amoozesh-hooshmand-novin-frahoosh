@@ -4,6 +4,13 @@ const json = (body, status=200, headers={}) => new Response(JSON.stringify(body)
   status, headers: { "Content-Type":"application/json; charset=utf-8", ...headers }
 });
 const clean = value => String(value ?? "").trim();
+const tehranSessionDate = (now = new Date()) => {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "Asia/Tehran", year: "numeric", month: "2-digit", day: "2-digit",
+  }).formatToParts(now);
+  const value = type => parts.find(part => part.type === type)?.value || "";
+  return value("year") + "-" + value("month") + "-" + value("day");
+};
 const normalizeRole = value => {
   const role=clean(value).toLocaleLowerCase("fa").replace(/[يى]/g,"ی").replace(/ك/g,"ک");
   if (["teacher","دبیر","معلم"].includes(role)) return "teacher";
@@ -152,7 +159,7 @@ export default {
         const roomId=Number(auth.room.id), scheduleId=Number(auth.room.schedule_entry_id ?? body.schedule_entry_id);
         if(!Number.isSafeInteger(roomId)||roomId<1||!Number.isSafeInteger(scheduleId)||scheduleId<1) return fail("شناسهٔ کلاس یا زنگ معتبر نیست.",403,headers);
         const identityHash=await digest(auth.bearer);
-        const roomKey=await digest(String(auth.profile.tenant_school_id)+":"+roomId+":"+scheduleId);
+        const roomKey=await digest(String(auth.profile.tenant_school_id)+":"+tehranSessionDate()+":"+roomId+":"+scheduleId);
         const stub=env.CLASSROOM_ROOMS.getByName(roomKey);
         const participantId=crypto.randomUUID();
         const participant={participant_id:participantId,identity_hash:identityHash,role:auth.role,display_name:auth.role==="student"?"دانش‌آموز":(clean(auth.profile.display_name)||auth.role),room_id:roomId,schedule_entry_id:scheduleId,active_role:auth.role,school_id:auth.profile.tenant_school_id,expires_at:Date.now()+3*60*60*1000};
