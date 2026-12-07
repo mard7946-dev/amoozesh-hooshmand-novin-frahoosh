@@ -52,8 +52,6 @@ on:
       - 'classroom/weekly-timetable-builder.html'
       - 'classroom/weekly-timetable-engine.js'
       - 'classroom/meetings.html'
-      - 'classroom/attendance.html'
-      - 'tests/validate-classroom-daily-attendance.mjs'
       - 'classroom/livekit-check.html'
       - 'classroom/weekly-schedule-import.js'
       - 'school-library.html'
@@ -81,8 +79,6 @@ jobs:
           enablement: true
       - name: Validate personalized exam papers
         run: node tests/validate-personalized-exam-papers.mjs
-      - name: Validate daily online attendance report
-        run: node tests/validate-classroom-daily-attendance.mjs
       - name: Prepare static portal
         env:
           GITHUB_PAGES: true
@@ -113,7 +109,7 @@ jobs:
           cp classroom/schedule.html _site/classroom/schedule.html
           cp classroom/management.html classroom/weekly-schedule-import.js _site/classroom/
           cp classroom/weekly-timetable-builder.html classroom/weekly-timetable-engine.js _site/classroom/
-          cp classroom/meetings.html classroom/attendance.html _site/classroom/
+          cp classroom/meetings.html _site/classroom/
           cp classroom/livekit-check.html _site/classroom/livekit-check.html
           cp classroom.html _site/classroom.html
           touch _site/.nojekyll
