@@ -269,6 +269,7 @@ export class BoardRoom {
           last_join_at INTEGER NOT NULL,
           last_leave_at INTEGER,
           active_since INTEGER,
+          last_seen_at INTEGER NOT NULL DEFAULT 0,
           total_duration_ms INTEGER NOT NULL DEFAULT 0,
           join_count INTEGER NOT NULL DEFAULT 0
         )
@@ -346,38 +347,55 @@ export class BoardRoom {
   recordAttendanceJoin(session, now = Date.now()) {
     this.ctx.storage.sql.exec(
       `INSERT INTO attendance
-        (user_id, display_name, role, first_join_at, last_join_at, last_leave_at, active_since, total_duration_ms, join_count)
-       VALUES (?, ?, ?, ?, ?, NULL, ?, 0, 1)
+        (user_id, display_name, role, first_join_at, last_join_at, last_leave_at, active_since, last_seen_at, total_duration_ms, join_count)
+       VALUES (?, ?, ?, ?, ?, NULL, ?, ?, 0, 1)
        ON CONFLICT(user_id) DO UPDATE SET
          display_name = excluded.display_name,
          role = excluded.role,
+         total_duration_ms = attendance.total_duration_ms + CASE
+           WHEN attendance.active_since IS NOT NULL AND attendance.last_seen_at < excluded.last_seen_at - 60000
+           THEN MAX(0, attendance.last_seen_at - attendance.active_since) ELSE 0 END,
+         last_leave_at = CASE
+           WHEN attendance.active_since IS NOT NULL AND attendance.last_seen_at < excluded.last_seen_at - 60000
+           THEN attendance.last_seen_at ELSE attendance.last_leave_at END,
+         active_since = CASE
+           WHEN attendance.active_since IS NOT NULL AND attendance.last_seen_at < excluded.last_seen_at - 60000
+           THEN excluded.active_since ELSE COALESCE(attendance.active_since, excluded.active_since) END,
          last_join_at = excluded.last_join_at,
-         active_since = COALESCE(attendance.active_since, excluded.active_since),
+         last_seen_at = excluded.last_seen_at,
          join_count = attendance.join_count + 1`,
-      session.userId, session.displayName, session.role, now, now, now,
+      session.userId, session.displayName, session.role, now, now, now, now,
     );
   }
 
-  recordAttendanceLeave(userId, now = Date.now()) {
+  recordAttendanceHeartbeat(userId, now = Date.now()) {
+    this.ctx.storage.sql.exec("UPDATE attendance SET last_seen_at = ? WHERE user_id = ?", now, userId);
+  }
+
+  recordAttendanceLeave(userId) {
     this.ctx.storage.sql.exec(
       `UPDATE attendance
-       SET last_leave_at = ?, total_duration_ms = total_duration_ms + MAX(0, ? - COALESCE(active_since, ?)),
+       SET last_leave_at = last_seen_at,
+           total_duration_ms = total_duration_ms + MAX(0, COALESCE(last_seen_at, active_since) - active_since),
            active_since = NULL
        WHERE user_id = ? AND active_since IS NOT NULL`,
-      now, now, now, userId,
+      userId,
     );
   }
 
   listAttendance() {
     const now = Date.now();
     return this.ctx.storage.sql.exec(
-      `SELECT user_id, display_name, role, first_join_at, last_join_at, last_leave_at,
-              total_duration_ms + CASE WHEN active_since IS NULL THEN 0 ELSE MAX(0, ? - active_since) END AS total_duration_ms,
-              join_count, CASE WHEN active_since IS NULL THEN 'offline' ELSE 'active' END AS status
+      `SELECT user_id, display_name, role, first_join_at, last_join_at,
+              CASE WHEN active_since IS NOT NULL AND last_seen_at < ? - 60000 THEN last_seen_at ELSE last_leave_at END AS last_leave_at,
+              total_duration_ms + CASE WHEN active_since IS NULL THEN 0
+                WHEN last_seen_at >= ? - 60000 THEN MAX(0, ? - active_since)
+                ELSE MAX(0, last_seen_at - active_since) END AS total_duration_ms,
+              join_count, CASE WHEN active_since IS NOT NULL AND last_seen_at >= ? - 60000 THEN 'active' ELSE 'offline' END AS status
        FROM attendance
        WHERE role = 'student'
        ORDER BY first_join_at ASC`,
-      now,
+      now, now, now, now,
     ).toArray();
   }
 
@@ -502,7 +520,9 @@ export class BoardRoom {
 
     const opId = typeof messageData.opId === "string" ? messageData.opId.slice(0, 80) : undefined;
     if (messageData.type === "ping") {
+      this.recordAttendanceHeartbeat(session.userId, now);
       ws.send(JSON.stringify({ type: "pong", at: now }));
+      this.broadcast({ type: "participants.snapshot", participants: this.listParticipants() });
       return;
     }
     if (messageData.type === "board.state.request") {
