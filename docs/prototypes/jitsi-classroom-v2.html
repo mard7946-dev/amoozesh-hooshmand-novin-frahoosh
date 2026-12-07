@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
+<meta name="frahoosh-board-collab-endpoint" content="">
 <title>کلاس آزمایشی بزرگ | فراهوش نوین</title>
 <style>
 :root{color-scheme:light;--ink:#172033;--muted:#64748b;--line:#dbe3ee;--bg:#eef2f7;--teal:#0f766e;--gold:#f59e0b}
@@ -57,7 +58,7 @@ main{max-width:1600px;margin:12px auto;padding:0 12px 18px}
  </section>
  <section class="workspace" id="workspace">
   <div class="boardbox">
-   <div class="boardhead"><div><div class="boardtitle" id="lessonTitle">تختهٔ بزرگ کلاس</div><div class="boardhint">برای نوشتن از قلم استفاده کنید؛ با ابزار دست بوم را جابه‌جا و با چرخ ماوس/دو انگشت زوم کنید.</div></div><div class="group"><button id="fitBoard">نمایش کل بوم</button><button id="saveLocal">ذخیره روی همین دستگاه</button><button id="downloadPng">خروجی تصویر</button></div></div>
+   <div class="boardhead"><div><div class="boardtitle" id="lessonTitle">تختهٔ بزرگ کلاس</div><div class="boardhint">برای نوشتن از قلم استفاده کنید؛ با ابزار دست بوم را جابه‌جا و با چرخ ماوس/دو انگشت زوم کنید.</div></div><div class="group"><button id="connectBoard" disabled>اتصال تختهٔ مشترک</button><span id="collabStatus" class="pagecount">سرویس مشترک هنوز تنظیم نشده</span><button id="fitBoard">نمایش کل بوم</button><button id="saveLocal">ذخیره روی همین دستگاه</button><button id="downloadPng">خروجی تصویر</button></div></div>
    <div class="tools" role="toolbar" aria-label="ابزارهای تخته">
     <button data-tool="pen" class="active" title="قلم">✎ قلم</button>
     <button data-tool="eraser" title="پاک‌کن">پاک‌کن</button>
@@ -92,7 +93,7 @@ main{max-width:1600px;margin:12px auto;padding:0 12px 18px}
 (() => {
  'use strict';
  const $=id=>document.getElementById(id), canvas=$('board'), ctx=canvas.getContext('2d'), wrap=$('canvaswrap');
- let tool='pen', color='#172033', brush=4, zoom=1, panX=0, panY=0, drawing=false, active=null, pages=[{items:[]}], pageIndex=0, undoStack=[], redoStack=[], api=null; const imageCache=new Map();
+ let tool='pen', color='#172033', brush=4, zoom=1, panX=0, panY=0, drawing=false, active=null, pages=[{items:[]}], pageIndex=0, undoStack=[], redoStack=[], api=null, collab=null, collabRevision=-1; const imageCache=new Map();
  const page=()=>pages[pageIndex], fa=n=>String(n).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[+d]);
  function resize(){const r=wrap.getBoundingClientRect(),dpr=Math.max(1,Math.min(2,devicePixelRatio||1));canvas.width=Math.round(r.width*dpr);canvas.height=Math.round(r.height*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);draw();}
  new ResizeObserver(resize).observe(wrap);
@@ -107,36 +108,40 @@ main{max-width:1600px;margin:12px auto;padding:0 12px 18px}
  }
  function draw(){const w=canvas.clientWidth,h=canvas.clientHeight;ctx.clearRect(0,0,w,h);ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h);ctx.save();ctx.translate(panX,panY);ctx.scale(zoom,zoom);(page().items||[]).forEach(it=>drawItem(ctx,it));if(active)drawItem(ctx,active);ctx.restore();$('zoomStatus').textContent='بزرگ‌نمایی '+fa(Math.round(zoom*100))+'٪';$('pageCount').textContent='صفحه '+fa(pageIndex+1)+' از '+fa(pages.length);}
  function snapshot(){undoStack.push(JSON.stringify(pages));if(undoStack.length>80)undoStack.shift();redoStack=[];}
+ function sendCollab(message){if(collab&&!collab.send(message))$('collabStatus').textContent='تختهٔ مشترک متصل نیست؛ تغییر فقط محلی ماند.';}
+ function applyCollabMessage(data){if(data.type==='board.snapshot'){if(!data.state||!Array.isArray(data.state.pages))return;pages=data.state.pages;pageIndex=Math.min(data.state.pageIndex||0,pages.length-1);collabRevision=data.revision||0;undoStack=[];redoStack=[];draw();return;}if(data.type==='board.item.add'){if(data.revision<=collabRevision)return;if(data.revision!==collabRevision+1){sendCollab({type:'board.state.request'});return;}if(pages[data.pageIndex])pages[data.pageIndex].items.push(data.item);collabRevision=data.revision;draw();return;}if(data.type==='board.page.add'){pages=data.state.pages;pageIndex=data.state.pageIndex;collabRevision=data.revision;draw();return;}if(data.type==='board.page.clear'){if(pages[data.pageIndex])pages[data.pageIndex].items=[];collabRevision=data.revision;draw();return;}if(data.type==='permission.updated'&&data.userId){$('collabStatus').textContent='مجوز نوشتن یکی از دانش‌آموزان تغییر کرد.';return;}if(data.type==='error'){sendCollab({type:'board.state.request'});$('collabStatus').textContent=data.message||'خطای تختهٔ مشترک';}}
  function pointerDown(e){e.preventDefault();canvas.setPointerCapture(e.pointerId);const p=screenToWorld(e.offsetX,e.offsetY);drawing=true;
   if(tool==='pan'){active={type:'pan',sx:e.clientX,sy:e.clientY,px:panX,py:panY};return}
-  snapshot();if(tool==='text'){const t=prompt('متن موردنظر را بنویسید:');if(t){page().items.push({type:'text',x:p.x,y:p.y,text:t.slice(0,500),color,size:brush,fontSize:Math.max(14,brush*6)});}drawing=false;draw();return}
+  snapshot();if(tool==='text'){const t=prompt('متن موردنظر را بنویسید:');if(t){const item={type:'text',x:p.x,y:p.y,text:t.slice(0,500),color,size:brush,fontSize:Math.max(14,brush*6)};page().items.push(item);sendCollab({type:'board.item.add',pageIndex,item,opId:crypto.randomUUID()});}drawing=false;draw();return}
   if(tool==='pen'||tool==='eraser')active={type:'path',points:[p],color,size:brush,erase:tool==='eraser'};
   else active={type:tool,x1:p.x,y1:p.y,x2:p.x,y2:p.y,x:p.x,y:p.y,w:0,h:0,color,size:brush};
   draw();
  }
  function pointerMove(e){if(!drawing||!active)return;if(active.type==='pan'){panX=active.px+(e.clientX-active.sx);panY=active.py+(e.clientY-active.sy);draw();return}
   const p=screenToWorld(e.offsetX,e.offsetY);if(active.type==='path')active.points.push(p);else{active.x2=p.x;active.y2=p.y;active.w=p.x-active.x;active.h=p.y-active.y;}draw();}
- function pointerUp(){if(!drawing)return;drawing=false;if(active&&active.type!=='pan')page().items.push(active);active=null;draw();}
+ function pointerUp(){if(!drawing)return;drawing=false;if(active&&active.type!=='pan'){const item=active;page().items.push(item);sendCollab({type:'board.item.add',pageIndex,item,opId:crypto.randomUUID()});}active=null;draw();}
  canvas.addEventListener('pointerdown',pointerDown);canvas.addEventListener('pointermove',pointerMove);canvas.addEventListener('pointerup',pointerUp);canvas.addEventListener('pointercancel',pointerUp);
  canvas.addEventListener('wheel',e=>{e.preventDefault();const before=screenToWorld(e.offsetX,e.offsetY),factor=e.deltaY<0?1.12:.89;zoom=Math.max(.25,Math.min(4,zoom*factor));panX=e.offsetX-before.x*zoom;panY=e.offsetY-before.y*zoom;draw();},{passive:false});
  document.querySelectorAll('[data-tool]').forEach(b=>b.addEventListener('click',()=>{tool=b.dataset.tool;document.querySelectorAll('[data-tool]').forEach(x=>x.classList.toggle('active',x===b));canvas.style.cursor=tool==='pan'?'grab':tool==='text'?'text':'crosshair';}));
  $('color').addEventListener('input',e=>color=e.target.value);$('size').addEventListener('input',e=>{brush=+e.target.value;$('sizeValue').textContent=fa(brush);});
- $('undo').onclick=()=>{if(!undoStack.length)return;redoStack.push(JSON.stringify(pages));pages=JSON.parse(undoStack.pop());draw();};
- $('redo').onclick=()=>{if(!redoStack.length)return;undoStack.push(JSON.stringify(pages));pages=JSON.parse(redoStack.pop());draw();};
- $('clearBoard').onclick=()=>{if(!confirm('محتوای همین صفحه پاک شود؟'))return;snapshot();page().items=[];draw();};
- $('addPage').onclick=()=>{pages.splice(pageIndex+1,0,{items:[]});pageIndex++;undoStack=[];redoStack=[];draw();};
+ $('undo').onclick=()=>{if(!undoStack.length)return;redoStack.push(JSON.stringify(pages));pages=JSON.parse(undoStack.pop());sendCollab({type:'board.state.replace',state:{pages,pageIndex},opId:crypto.randomUUID()});draw();};
+ $('redo').onclick=()=>{if(!redoStack.length)return;undoStack.push(JSON.stringify(pages));pages=JSON.parse(redoStack.pop());sendCollab({type:'board.state.replace',state:{pages,pageIndex},opId:crypto.randomUUID()});draw();};
+ $('clearBoard').onclick=()=>{if(!confirm('محتوای همین صفحه پاک شود؟'))return;snapshot();page().items=[];sendCollab({type:'board.page.clear',pageIndex,opId:crypto.randomUUID()});draw();};
+ $('addPage').onclick=()=>{pages.splice(pageIndex+1,0,{items:[]});pageIndex++;undoStack=[];redoStack=[];sendCollab({type:'board.page.add',opId:crypto.randomUUID()});draw();};
  $('prevPage').onclick=()=>{pageIndex=Math.max(0,pageIndex-1);draw();};$('nextPage').onclick=()=>{pageIndex=Math.min(pages.length-1,pageIndex+1);draw();};
  $('fitBoard').onclick=()=>{zoom=1;panX=0;panY=0;draw();};
  $('saveLocal').onclick=()=>{try{localStorage.setItem('frahoosh-jitsi-board-v2',JSON.stringify({pages,pageIndex}));$('mediaStatus').textContent='تخته روی همین دستگاه ذخیره شد؛ این ذخیره‌سازی مرکزی یا اشتراکی نیست.';}catch(e){alert('فضای ذخیرهٔ مرورگر کافی نیست؛ خروجی تصویر بگیرید.');}};
  try{const saved=localStorage.getItem('frahoosh-jitsi-board-v2');if(saved){const s=JSON.parse(saved);if(Array.isArray(s.pages)&&s.pages.length){pages=s.pages;pageIndex=Math.min(s.pageIndex||0,pages.length-1);}}}catch(_){}
  $('downloadPng').onclick=()=>{const a=document.createElement('a');a.download='frahoosh-board-page-'+(pageIndex+1)+'.png';a.href=canvas.toDataURL('image/png');a.click();};
- async function addImage(src){const dims=await new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>{const w=Math.min(1100,im.naturalWidth||1100);resolve({width:w,height:w*(im.naturalHeight||im.naturalWidth)/Math.max(1,im.naturalWidth)});};im.onerror=reject;im.src=src;});snapshot();page().items.push({type:'image',src,...dims});draw();}
+ async function addImage(src){const dims=await new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>{const w=Math.min(1100,im.naturalWidth||1100);resolve({width:w,height:w*(im.naturalHeight||im.naturalWidth)/Math.max(1,im.naturalWidth)});};im.onerror=reject;im.src=src;});const item={type:'image',src,...dims};snapshot();page().items.push(item);sendCollab({type:'board.item.add',pageIndex,item,opId:crypto.randomUUID()});draw();}
  $('fileInput').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{
   if(f.type==='application/pdf'){if(!window.pdfjsLib)throw new Error('کتابخانهٔ PDF بارگذاری نشده است');pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';const pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise;for(let i=1;i<=pdf.numPages;i++){const pg=await pdf.getPage(i),vp=pg.getViewport({scale:1.5}),c=document.createElement('canvas');c.width=Math.min(1800,Math.ceil(vp.width));c.height=Math.ceil(c.width*vp.height/vp.width);await pg.render({canvasContext:c.getContext('2d'),viewport:pg.getViewport({scale:c.width/vp.width})}).promise;if(i>1){pages.splice(pageIndex+1,0,{items:[]});pageIndex++;}await addImage(c.toDataURL('image/jpeg',.88));}}
   else if(f.type.startsWith('image/')){const url=await new Promise((ok,no)=>{const rd=new FileReader();rd.onload=()=>ok(rd.result);rd.onerror=no;rd.readAsDataURL(f);});await addImage(url);}else throw new Error('فقط PDF و تصویر پشتیبانی می‌شود');
   $('mediaStatus').textContent='فایل به صفحهٔ تخته افزوده شد. نمایش و ذخیره فعلاً محلی است.';
  }catch(err){alert('بارگذاری فایل انجام نشد: '+err.message);}finally{e.target.value='';}});
  $('enterClass').onclick=()=>{const v=$('classSelect').selectedOptions[0].textContent;$('lessonTitle').textContent=v+' · محیط آزمایشی';$('connectionBadge').textContent='کلاس نمونه انتخاب شد';$('workspace').scrollIntoView({behavior:'smooth',block:'start'});};
+ const collabEndpoint=document.querySelector('meta[name="frahoosh-board-collab-endpoint"]')?.content.trim();const hashParams=new URLSearchParams(location.hash.slice(1));let roomToken=hashParams.get('room-token');if(roomToken)history.replaceState(null,'',location.pathname+location.search);$('connectBoard').disabled=!(collabEndpoint&&roomToken);$('connectBoard').title=$('connectBoard').disabled?'پس از انتشار سرویس و دریافت مجوز امن کلاس فعال می‌شود.':'';
+ $('connectBoard').onclick=async()=>{if(!collabEndpoint||!roomToken)return;try{$('connectBoard').disabled=true;const {BoardCollaborationClient}=await import('./collaboration-worker/src/client.mjs');collab=new BoardCollaborationClient({endpoint:collabEndpoint,onStatus:s=>$('collabStatus').textContent=s,onMessage:applyCollabMessage});const result=await collab.connect(roomToken);$('collabStatus').textContent='اتصال مشترک برقرار شد · اتاق '+result.roomId.slice(0,8)+'…';roomToken=null;}catch(err){collab=null;$('collabStatus').textContent=err.message;$('connectBoard').disabled=false;}};
  function setMedia(open){$('workspace').classList.toggle('media-open',open);$('toggleMedia').textContent=open?'بستن پنل صدا و تصویر':'نمایش پنل صدا و تصویر';}
  $('toggleMedia').onclick=()=>setMedia(!$('workspace').classList.contains('media-open'));$('hideMedia').onclick=()=>setMedia(false);
  const setMediaStatus=s=>$('mediaStatus').textContent=s;
