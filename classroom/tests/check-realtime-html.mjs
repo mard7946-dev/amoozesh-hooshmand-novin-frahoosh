@@ -50,3 +50,10 @@ assert.ok(classroomAuthorize.includes("Number(entry.schedule_entry_id) === reque
 assert.ok(!/livekit-client|LivekitClient|liveRoom/i.test(html), "active classroom page must not load or call LiveKit");
 assert.ok(!/createLiveKitParticipantToken|livekit/i.test(realtimeTokenFunction), "Jitsi authorization function must not depend on LiveKit");
 console.log("Validated " + inlineScripts + " inline script(s) in active classroom page.");
+
+assert.ok(html.includes('id="participantsPanel"') && html.includes('id="participantsList"') && html.includes('فعال') && html.includes('غیرفعال'), "all class participants must appear in one roster with active/inactive status");
+assert.ok(html.includes("function renderBoardParticipants") && html.includes("classRoster") && html.includes('message.type==="participant.left"'), "roster status must update from live collaboration presence while retaining inactive class members");
+assert.ok(html.includes("#meetingMount{position:relative;width:100%;height:1px") && html.includes("#meetingMount.camera-active{height:min(48vh,420px)"), "video area must collapse when no video is active and expand in place when a camera or remote participant is active");
+assert.ok(classroomAuthorize.includes("class_participants: classParticipants") && classroomAuthorize.includes('admin.from("students").select("*")'), "server must return the official roster for the exact scheduled class");
+assert.ok(realtimeTokenFunction.includes("authorization.profile?.display_name") && !realtimeTokenFunction.includes("دانش‌آموز-${authData.user.id.slice(-4)}"), "Jitsi display name must use the server-resolved official student name");
+assert.ok(html.includes('id="classFileUploadForm"') && html.includes('id="classFileSend"'), "classroom must provide a dedicated shared-file upload panel");

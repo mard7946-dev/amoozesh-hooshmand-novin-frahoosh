@@ -203,9 +203,7 @@ Deno.serve(async (req: Request) => {
       if (!meetingRoomName.startsWith("frahoosh-")) {
         return reply({ message: "این جلسه پیش از انتقال سرویس ساخته شده است؛ لطفاً مدیر جلسهٔ جدیدی ایجاد کند." }, 409);
       }
-      const isStudent = requestedRole === "student";
-      const displayName = isStudent ? `دانش‌آموز-${authData.user.id.slice(-4)}`
-        : (clean(adHocProfile.display_name) || clean(adHocProfile.username) || "کاربر فراهوش");
+      const displayName = clean(adHocProfile.display_name) || clean(adHocProfile.username) || "کاربر فراهوش";
       const remainingSeconds = Math.floor((new Date(adHocMeeting.expires_at).getTime() - Date.now()) / 1000);
       const credentials = {
         can_share_screen: isHost,
@@ -255,7 +253,6 @@ Deno.serve(async (req: Request) => {
     const role = norm(authorization.profile?.role || profile.role);
     const isTeacher = ["teacher", "دبیر", "معلم"].includes(role);
     const isManager = ["manager", "مدیر", "مدیریت"].includes(role);
-    const isStudent = ["student", "دانش‌آموز", "دانش آموز"].includes(role);
     const room = authorization.room;
 
     let meetingRoomName = "";
@@ -312,7 +309,7 @@ Deno.serve(async (req: Request) => {
       }
     }
 
-    const displayName = isStudent ? `دانش‌آموز-${authData.user.id.slice(-4)}` : (clean(profile.display_name) || clean(profile.username) || "کاربر فراهوش");
+    const displayName = clean(authorization.profile?.display_name) || clean(profile.display_name) || clean(profile.username) || "کاربر فراهوش";
     const credentials = {
       can_share_screen: isTeacher || isManager,
       expires_at: new Date(Date.now() + 3600 * 1000).toISOString(),

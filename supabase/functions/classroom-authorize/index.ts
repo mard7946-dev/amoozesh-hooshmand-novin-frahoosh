@@ -279,12 +279,40 @@ Deno.serve(async (req: Request) => {
       if (!matchingEntry.is_active) {
         return reply({ message: "ورود فقط به زنگ برنامه‌ریزی‌شدهٔ امروز و پس از فعال‌سازی آن امکان‌پذیر است." }, 403);
       }
+      const { data: rosterRows, error: rosterError } = await admin.from("students").select("*")
+        .eq("tenant_school_id", profile.tenant_school_id)
+        .eq("class_name", clean(matchingEntry.class_name)).limit(500);
+      if (rosterError) {
+        console.error("classroom-authorize roster lookup failed", JSON.stringify({ code: rosterError.code, message: rosterError.message }));
+        return reply({ message: "فهرست دانش‌آموزان این کلاس دریافت نشد." }, 503);
+      }
+      const rosterCodes = [...new Set((rosterRows ?? []).map((student: any) => clean(student.national_code)).filter(Boolean))];
+      const { data: rosterAccounts, error: rosterAccountsError } = rosterCodes.length
+        ? await admin.from("account_settings").select("auth_user_id,national_code").eq("tenant_school_id", profile.tenant_school_id).in("national_code", rosterCodes)
+        : { data: [], error: null };
+      if (rosterAccountsError) {
+        console.error("classroom-authorize roster account lookup failed", JSON.stringify({ code: rosterAccountsError.code, message: rosterAccountsError.message }));
+        return reply({ message: "وضعیت حساب‌های فهرست کلاس دریافت نشد." }, 503);
+      }
+      const accountByNationalCode = new Map((rosterAccounts ?? []).map((account: any) => [clean(account.national_code), clean(account.auth_user_id)]));
+      const classParticipants = (rosterRows ?? []).map((student: any) => ({
+        user_id: accountByNationalCode.get(clean(student.national_code)) || null,
+        display_name: clean([student.first_name, student.last_name].filter(Boolean).join(" "))
+          || clean(student.full_name) || clean(student.name),
+      })).filter((person: any) => person.display_name);
+      const teacherDisplayName = clean(matchingEntry.teacher_name);
+      if (teacherDisplayName) {
+        const { data: teacherAccount } = matchingEntry.teacher_username
+          ? await admin.from("account_settings").select("auth_user_id").eq("tenant_school_id", profile.tenant_school_id).eq("username", matchingEntry.teacher_username).maybeSingle()
+          : { data: null };
+        classParticipants.unshift({ user_id: clean(teacherAccount?.auth_user_id) || null, display_name: teacherDisplayName });
+      }
       const cloudflareMeetingId = await stableJitsiRoomName(
         String(profile.tenant_school_id),
         Number(room.id),
         serviceKey,
       );
-      return reply({ ok: true, profile: {
+      return reply({ ok: true, class_participants: classParticipants, profile: {
         user_id: authData.user.id, username: clean(profile.username),
         display_name: role === "student" ? studentDisplayName : name,
         role, main_role: clean(profile.role), class_name: className,
