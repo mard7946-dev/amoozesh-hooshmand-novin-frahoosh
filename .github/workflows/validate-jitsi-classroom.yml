@@ -7,6 +7,7 @@ on:
       - "classroom/realtime.html"
       - "classroom/collaboration-worker/**"
       - "classroom/tests/**"
+      - "supabase/functions/classroom-realtime-token/**"
       - ".github/workflows/validate-jitsi-classroom.yml"
   push:
     branches: [feature/jitsi-classroom-integration]
