@@ -78,5 +78,6 @@ assert.ok(html.includes("activityAudioSeconds+=1") && !html.includes("activityAu
 assert.ok(html.includes("activityFileDownloads+=1") && !html.includes("activityFileOpens+=1;activityFileDownloads+=1"), "file downloads must not be double-counted as both open and download");
 
 assert.match(html, /#roomList\s+\.room\{[^}]*background:#fff;[^}]*color:#172536/, "authorized classroom cards must use a light surface and readable dark text");
+assert.match(html, /#roomList \.room:disabled\{[^}]*background:#e5ebf2;[^}]*color:#26384d;[^}]*opacity:1/, "disabled classroom cards must retain readable contrast");
 assert.match(html, /\.whiteboard-tools button,\.whiteboard-pages button\{[^}]*background:#fff;[^}]*color:#172536/, "whiteboard controls must use high-contrast labels on light buttons");
 assert.match(html, /\.whiteboard-tools button\.active\{[^}]*color:#064e52/, "active whiteboard tool must remain distinguishable with readable text");
