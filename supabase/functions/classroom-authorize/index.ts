@@ -1,5 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { getTehranClock, isActivatedOnTehranDate, isScheduleEntryEnabledForDate } from "../_shared/classroom-schedule.ts";
+import { getTehranClock, isActivatedOnTehranDate, isScheduleEntryEnabledForDate, isScheduleSlotActive } from "../_shared/classroom-schedule.ts";
 import { canEnterOnlineClass } from "../_shared/classroom-feature.ts";
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -218,9 +218,10 @@ Deno.serve(async (req: Request) => {
       const period = Number(entry.period);
       const activatedToday = isActivatedOnTehranDate(entry.activated_at, clock.date);
       const enabledForDate = isScheduleEntryEnabledForDate(entry.day_enabled, entry.activated_at, clock.date);
-      // Online-room access is available at any time for the teacher/student's own scheduled rooms.
-      // School managers can still disable an individual timetable entry with day_enabled=false.
-      const active = Boolean(onlineServiceEnabled && room && enabledForDate && !explicitlyDisabled);
+      // A live room is available only during its own weekly timetable slot.
+      // The schedule remains visible outside the slot, but the entry is not joinable.
+      const activeSlot = isScheduleSlotActive(weekday, startTime, endTime, clock);
+      const active = Boolean(onlineServiceEnabled && room && enabledForDate && !explicitlyDisabled && activeSlot);
       return [{
         ...(room ?? {}),
         id: room?.id ?? null,
@@ -248,20 +249,26 @@ Deno.serve(async (req: Request) => {
       }
       const room = roomById.get(requestedId);
       if (!room) return reply({ message: "این کلاس در فهرست کلاس‌های مجاز شما نیست." }, 403);
-      if (role === "teacher" || role === "student") {
-        const requestedEntryId = Number(requestBody?.schedule_entry_id ?? 0);
-        const matchingEntry = schedule.find((entry: any) =>
-          Number(entry.schedule_entry_id) === requestedEntryId && Number(entry.id) === requestedId
-        );
-        if (!requestedEntryId || !matchingEntry) return reply({ message: "برای ورود، زنگ باید از برنامه روزانه خودتان انتخاب شود." }, 403);
-        if (!matchingEntry.is_active) return reply({ message: "این زنگ در برنامه مدرسه غیرفعال است؛ از مدیریت بخواهید آن را فعال کند." }, 403);
-        return reply({ ok: true, profile: {
-          user_id: authData.user.id, username: clean(profile.username), display_name: role === "student" ? studentDisplayName : name, role, main_role: clean(profile.role), class_name: className, tenant_school_id: profile.tenant_school_id, active_role: role === "teacher" ? "teacher" : requestedRole || role,
-        }, room: { ...room, schedule_entry_id: requestedEntryId } });
+      const requestedEntryId = Number(requestBody?.schedule_entry_id ?? 0);
+      const matchingEntry = schedule.find((entry: any) =>
+        Number(entry.schedule_entry_id) === requestedEntryId && Number(entry.id) === requestedId
+      );
+      if (!requestedEntryId || !matchingEntry) {
+        return reply({ message: "برای ورود، کلاس باید از زنگ متناظر در برنامه هفتگی انتخاب شود." }, 403);
+      }
+      if (!matchingEntry.is_active) {
+        return reply({ message: "ورود فقط در زمان زنگ فعال برنامه هفتگی و در روز فعال‌شده امکان‌پذیر است." }, 403);
       }
       return reply({ ok: true, profile: {
-        user_id: authData.user.id, username: clean(profile.username), display_name: name, role, main_role: clean(profile.role), tenant_school_id: profile.tenant_school_id, active_role: role === "teacher" ? "teacher" : role, class_name: className,
-      }, room });
+        user_id: authData.user.id, username: clean(profile.username),
+        display_name: role === "student" ? studentDisplayName : name,
+        role, main_role: clean(profile.role), class_name: className,
+        tenant_school_id: profile.tenant_school_id,
+        active_role: role === "teacher" ? "teacher" : requestedRole || role,
+      }, room: { ...room, schedule_entry_id: requestedEntryId,
+        weekday: matchingEntry.weekday, period: matchingEntry.period,
+        start_time: matchingEntry.start_time, end_time: matchingEntry.end_time,
+      } });
     }
     return reply({ ok: true, profile: {
       username: clean(profile.username), display_name: name, role: clean(profile.role), class_name: className,
