@@ -7,7 +7,7 @@ const cors = {
 };
 const reply = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json; charset=utf-8" } });
-const clean = (value: unknown) => String(value ?? "").replace(/[\\u200c\\u200f\\u202a-\\u202e]/g, "").trim();
+const clean = (value: unknown) => String(value ?? "").replace(/[\u200c\u200f\u202a-\u202e]/g, "").trim();
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const activityTypes = new Set(["board_connected","board_action","audio_speaking","file_upload","file_open","file_download","chat_message","screen_share"]);
 
@@ -29,7 +29,7 @@ function serviceKeyFromEnv() {
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return reply({ message: "درخواست نامعتبر است." }, 405);
-  const bearer = (req.headers.get("authorization") ?? "").replace(/^Bearer\\s+/i, "").trim();
+  const bearer = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "").trim();
   const publishableKey = (req.headers.get("apikey") ?? Deno.env.get("SUPABASE_ANON_KEY") ?? "").trim();
   const url = (Deno.env.get("SUPABASE_URL") ?? "").trim();
   const serviceKey = serviceKeyFromEnv();

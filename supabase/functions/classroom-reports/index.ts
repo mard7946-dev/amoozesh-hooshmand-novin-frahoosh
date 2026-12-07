@@ -8,8 +8,8 @@ const cors = {
 };
 const reply = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json; charset=utf-8" } });
-const clean = (value: unknown) => String(value ?? "").replace(/[\\u200c\\u200f\\u202a-\\u202e]/g, "").trim();
-const norm = (value: unknown) => clean(value).toLocaleLowerCase("fa").replace(/[يى]/g,"ی").replace(/ك/g,"ک").replace(/\\s+/g," ");
+const clean = (value: unknown) => String(value ?? "").replace(/[\u200c\u200f\u202a-\u202e]/g, "").trim();
+const norm = (value: unknown) => clean(value).toLocaleLowerCase("fa").replace(/[يى]/g,"ی").replace(/ك/g,"ک").replace(/\s+/g," ");
 function serviceKeyFromEnv() {
   let key = (Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "").trim();
   const raw = (Deno.env.get("SUPABASE_SECRET_KEYS") ?? "").trim();
@@ -40,7 +40,7 @@ function roleKey(value: unknown) {
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return reply({ message: "درخواست نامعتبر است." }, 405);
-  const bearer = (req.headers.get("authorization") ?? "").replace(/^Bearer\\s+/i, "").trim();
+  const bearer = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "").trim();
   const publishableKey = (req.headers.get("apikey") ?? Deno.env.get("SUPABASE_ANON_KEY") ?? "").trim();
   const url = (Deno.env.get("SUPABASE_URL") ?? "").trim();
   const serviceKey = serviceKeyFromEnv();
@@ -51,8 +51,8 @@ Deno.serve(async (req: Request) => {
     const reportType = clean(body?.report_type);
     if (!["student_attendance","teacher_performance"].includes(reportType)) return reply({ message: "نوع گزارش معتبر نیست." }, 400);
     const clock = getTehranClock();
-    const fromDate = /^\\d{4}-\\d{2}-\\d{2}$/.test(clean(body?.from_date)) ? clean(body.from_date) : clock.date;
-    const toDate = /^\\d{4}-\\d{2}-\\d{2}$/.test(clean(body?.to_date)) ? clean(body.to_date) : fromDate;
+    const fromDate = /^\d{4}-\d{2}-\d{2}$/.test(clean(body?.from_date)) ? clean(body.from_date) : clock.date;
+    const toDate = /^\d{4}-\d{2}-\d{2}$/.test(clean(body?.to_date)) ? clean(body.to_date) : fromDate;
     if (toDate < fromDate) return reply({ message: "بازه تاریخ نامعتبر است." }, 400);
     const fromIso = tehranDateTimeToIso(fromDate, "00:00");
     const untilIso = tehranDateTimeToIso(nextDate(toDate), "00:00");
