@@ -307,10 +307,6 @@ export class BoardRoom {
   }
 
   recordAttendanceLeave(userId, now = Date.now()) {
-    const activeSockets = this.ctx.getWebSockets().filter((socket) =>
-      socket.deserializeAttachment()?.userId === userId
-    );
-    if (activeSockets.length) return;
     this.ctx.storage.sql.exec(
       `UPDATE attendance
        SET last_leave_at = ?, total_duration_ms = total_duration_ms + MAX(0, ? - COALESCE(active_since, ?)),
