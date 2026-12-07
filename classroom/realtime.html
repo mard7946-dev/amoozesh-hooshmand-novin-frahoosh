@@ -421,13 +421,8 @@ async function enterRoom(room,scheduleEntryId,adHoc=null){
    try{await boardCollab.connect({accessToken,roomId:Number(room.id),scheduleEntryId:Number(scheduleEntryId||0),activeRole:normalizedRole});setChatEnabled(true);updateBoardPageControls();}
    catch(boardError){boardCollab=null;$("boardPermission").textContent="اتصال تخته برقرار نشد: "+boardError.message;setChatEnabled(false);}
   }else {$("boardPermission").textContent="تختهٔ مشترک برای این نوع دعوت فعال نیست؛ رسانه برقرار می‌شود.";setChatEnabled(false);}
-  const schoolId=String(profile?.tenant_school_id||profile?.school_id||sessionStorage.getItem("frahoosh_novin_school_id")||"frahoosh");
-  const meetingId=String(credentials.room?.cloudflare_meeting_id||credentials.room?.id||room.id||scheduleEntryId);
-  const tehranDate=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Tehran",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
-  const roomScope=(guestMode||adHoc)?["invite",meetingId].join(":"):[schoolId,meetingId,scheduleEntryId||0,tehranDate].join(":");
-  const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(roomScope));
-  const roomCode=[...new Uint8Array(digest)].slice(0,20).map(byte=>byte.toString(16).padStart(2,"0")).join("");
-  const jitsiRoomName="frahoosh-"+roomCode;
+  const jitsiRoomName=String(credentials.room?.cloudflare_meeting_id||"");
+  if(!/^frahoosh-[A-Za-z0-9_-]{20,128}$/.test(jitsiRoomName))throw new Error("شناسهٔ امن اتاق از سرور دریافت نشد؛ ورود به جلسه متوقف شد.");
   const displayName=normalizedRole==="student"?"دانش‌آموز-"+String(profile?.user_id||"").slice(-4):String(profile?.display_name||profile?.username||guestFullName||"شرکت‌کننده").slice(0,80);
   if(!window.JitsiMeetExternalAPI)throw new Error("کتابخانهٔ Jitsi بارگذاری نشد؛ اتصال اینترنت را بررسی کنید.");
   jitsiApi=new JitsiMeetExternalAPI("meet.jit.si",{roomName:jitsiRoomName,parentNode:$("meetingMount"),width:"100%",height:"100%",lang:"fa",userInfo:{displayName},configOverwrite:{startWithAudioMuted:true,startWithVideoMuted:true,prejoinConfig:{enabled:true},disableDeepLinking:true,enableWelcomePage:false}});
