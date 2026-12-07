@@ -15,6 +15,11 @@ assert.ok(html.includes("https://meet.jit.si/external_api.js"), "Jitsi IFrame AP
 assert.ok(html.includes("فعال‌سازی هفتگی مدیریت برقرار می‌ماند") && html.includes("تا زمان غیرفعال‌سازی مدیر ادامه دارد"), "classroom page must explain persistent weekly activation until manager disables it");
 assert.ok(html.includes('id="boardLine"') && html.includes('id="boardRect"') && html.includes('id="boardEllipse"'), "shared whiteboard must expose line, rectangle, and ellipse tools");
 assert.ok(html.includes("function makeShapePoints") && html.includes('setBoardMode("ellipse")'), "whiteboard shape tools must serialize as shared paths");
+assert.ok(html.includes('id="boardAddPage"') && html.includes('id="boardPrevPage"') && html.includes('id="boardNextPage"'), "teacher must have multi-page whiteboard controls");
+assert.ok(html.includes('type:"board.page.add"') && html.includes('type:"board.page.select"') && html.includes("function applyBoardState"), "multi-page state must use the shared Worker protocol");
+assert.ok(html.includes('type:"chat.send"') && html.includes('message.type==="chat.message"'), "class chat must send and render shared messages");
+assert.ok(html.includes("function bindHostLogin") && html.includes("clearGuestTokenFromUrl()"), "host login from a guest invite must bind the login handler and clear the guest token before redirect");
+assert.ok(html.includes('if(accessToken){history.replaceState(null,"",clearGuestTokenFromUrl());location.reload();return;}'), "an already-authenticated host opening a guest invite must continue without re-entering credentials");
 assert.ok(html.includes("frahoosh-board-lab.mhmardaneh43.workers.dev"), "shared-board Worker endpoint must be configured");
 assert.ok(html.includes("./collaboration-worker/src/client.mjs"), "shared-board client module must be loaded");
 assert.ok(html.includes('normalizedRole==="student"?"دانش‌آموز-"'), "student names must be pseudonymized in public Jitsi rooms");
