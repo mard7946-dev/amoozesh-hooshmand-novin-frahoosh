@@ -194,7 +194,7 @@ export default {
       const sfu=new RealtimeSfuClient(env);
       if(url.pathname==="/api/tracks/new") {
         if(!Array.isArray(body.tracks)||!body.tracks.length||body.tracks.length>3) return fail("فهرست رسانه معتبر نیست.",400,headers);
-        if(body.tracks.some(t=>!t || typeof t.mid!=="string" || t.mid.length>16 || typeof t.trackName!=="string" || t.trackName.length>80)) return fail("شناسهٔ رسانه معتبر نیست.",400,headers);
+        if(body.tracks.some(t=>!t || typeof t.trackName!=="string" || t.trackName.length>80 || (t.location==="local" && (typeof t.mid!=="string" || t.mid.length>16)) || (t.location==="remote" && (typeof t.sessionId!=="string" || !t.sessionId)))) return fail("شناسهٔ رسانه معتبر نیست.",400,headers);
         const local=body.tracks.filter(t=>t?.location==="local");
         const remote=body.tracks.filter(t=>t?.location==="remote");
         if(local.length+remote.length!==body.tracks.length || (local.length && remote.length)) return fail("نوع مسیر رسانه مجاز نیست.",400,headers);
@@ -204,7 +204,11 @@ export default {
           const allowedTeacherTracks=new Set(["teacher-audio","teacher-camera","teacher-screen"]);
           if(local.some(t=>!allowedTeacherTracks.has(t.trackName))) return fail("نوع رسانهٔ ارسالی در این کلاس مجاز نیست.",403,headers);
           const result=await sfu.addTracks(sessionId,{sessionDescription:body.session_description,tracks:local});
-          const stored=await stub.recordTracks(sessionId,identityHash,local.map(t=>({track_name:t.trackName,mid:t.mid})));
+          const resultTracks=Array.isArray(result.tracks)?result.tracks:[];
+          const stored=await stub.recordTracks(sessionId,identityHash,local.map(t=>({
+            track_name:t.trackName,
+            mid:resultTracks.find(item=>item?.trackName===t.trackName)?.mid || t.mid
+          })));
           if(!stored.ok) return fail("ثبت مجوز انتشار رسانه انجام نشد.",403,headers);
           return json({ok:true,...result},200,headers);
         }
