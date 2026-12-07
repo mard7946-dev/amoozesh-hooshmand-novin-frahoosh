@@ -37,6 +37,10 @@ All `/api/*` requests require `Authorization: Bearer <Supabase access token>`.
 - No Worker deployment, SFU app creation, billing activation, or production secret setup has been performed.
 - The test suite is included; CI status must be green before treating this slice as verified.
 
+## Isolated browser demo
+
+`../demo.html` is a standalone integration page for manual browser testing. It is intentionally not linked from the production classroom. Open it only after the Worker has been deployed to a test environment and supply `room_id`, `schedule_entry_id`, `role`, and `gateway` query parameters. The page reads the existing `frahoosh_novin_access_token` and `frahoosh_novin_role` from `sessionStorage`; enter through an authenticated Frahoosh session in the same tab. Example shape (replace values with test-environment values): `demo.html?room_id=123&schedule_entry_id=456&role=teacher&gateway=https%3A%2F%2Fexample-worker.example.workers.dev`. Never place a bearer token or SFU secret in the URL. It polls for published tracks every 2.5 seconds. Browser media permissions and a deployed, configured Worker are required; this is not yet a production classroom.
+
 ## Browser client
 Import `src/client.mjs`, construct `FrahooshRealtimeClassClient` with the deployed gateway URL and a callback that returns the current Supabase access token, then call `join({ roomId, scheduleEntryId, activeRole })`. Teachers can call `startTeacherAudio()` (audio-only default), `publishCamera()` or `publishScreen()`. Students call `refreshSubscriptions()` to receive teacher tracks. Attach received tracks to the classroom's media elements via `onRemoteTrack`. Call `leave()` on exit.
 
