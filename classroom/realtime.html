@@ -99,6 +99,9 @@ main{max-width:1200px;margin:0 auto;padding:22px 14px;display:grid;gap:12px}
     <button type="button" id="boardPen" class="active">✎ قلم</button>
     <button type="button" id="boardEraser">پاک‌کن</button>
     <button type="button" id="boardText">متن</button>
+    <button type="button" id="boardLine">خط</button>
+    <button type="button" id="boardRect">مستطیل</button>
+    <button type="button" id="boardEllipse">بیضی</button>
     <label>رنگ <input id="boardColor" type="color" value="#172536" aria-label="رنگ قلم"></label>
     <label>ضخامت قلم <input id="boardSize" type="range" min="1" max="18" value="4" aria-label="ضخامت قلم"></label>
     <label>اندازه متن <input id="boardFontSize" type="range" min="12" max="36" value="20" aria-label="اندازه متن"></label>
@@ -132,7 +135,7 @@ const labels={manager:"مدیر",deputy:"معاون",teacher:"دبیر",student:
 const $=id=>document.getElementById(id);
 let profile=null,jitsiApi=null,boardCollab=null,boardRole="",boardUserId="",micOn=false,cameraOn=false,screenOn=false;
 const BOARD_COLLAB_ENDPOINT="https://frahoosh-board-lab.mhmardaneh43.workers.dev";
-let boardItems=[],boardCanEdit=false,boardMode="pen",boardDrawing=false,boardCurrent=null,boardParticipants=[];
+let boardItems=[],boardCanEdit=false,boardMode="pen",boardDrawing=false,boardCurrent=null,boardParticipants=[],boardShapeStart=null;
 const guestSessionStorageKey=guestToken?"frahoosh_guest_session_"+guestToken.slice(0,16):"";
 function getGuestSessionId(){
  if(!guestSessionStorageKey)return "";
@@ -176,6 +179,12 @@ function boardPoint(event){
  const rect=boardCanvas.getBoundingClientRect();
  return {x:Math.max(0,Math.min(1,(event.clientX-rect.left)/rect.width)),y:Math.max(0,Math.min(1,(event.clientY-rect.top)/rect.height))};
 }
+function makeShapePoints(start,end,mode){
+ if(mode==="line")return [start,end];
+ if(mode==="rect")return [{x:start.x,y:start.y},{x:end.x,y:start.y},{x:end.x,y:end.y},{x:start.x,y:end.y},{x:start.x,y:start.y}];
+ const cx=(start.x+end.x)/2,cy=(start.y+end.y)/2,rx=Math.abs(end.x-start.x)/2,ry=Math.abs(end.y-start.y)/2;
+ return Array.from({length:33},(_,i)=>{const a=(Math.PI*2*i)/32;return {x:cx+Math.cos(a)*rx,y:cy+Math.sin(a)*ry};});
+}
 function toWorkerBoardItem(item){
  if(item.type==="stroke"||item.type==="path")return {type:"path",points:item.points,color:item.color,size:item.size,erase:item.mode==="eraser"||item.erase===true};
  if(item.type==="text")return {type:"text",x:item.x,y:item.y,text:item.text,color:item.color,size:1,fontSize:item.fontSize||20};
@@ -200,7 +209,7 @@ function sendBoardMessage(message){
 }
 function setBoardMode(mode){
  boardMode=mode;
- for(const id of ["boardPen","boardEraser","boardText"])$(id).classList.toggle("active",id===({pen:"boardPen",eraser:"boardEraser",text:"boardText"}[mode]));
+ for(const id of ["boardPen","boardEraser","boardText","boardLine","boardRect","boardEllipse"])$(id).classList.toggle("active",id===({pen:"boardPen",eraser:"boardEraser",text:"boardText",line:"boardLine",rect:"boardRect",ellipse:"boardEllipse"}[mode]));
  boardCanvas.style.cursor=mode==="text"?"text":mode==="eraser"?"cell":"crosshair";
 }
 function setBoardEditor(enabled){
@@ -258,19 +267,19 @@ boardCanvas.addEventListener("pointerdown",event=>{
   const item={type:"text",text:value,x:point.x,y:point.y,color:$("boardColor").value,size:1,fontSize:Number($("boardFontSize").value)};
   boardItems.push(item);renderBoard();sendBoardMessage({type:"text",item});return;
  }
- boardDrawing=true;boardCurrent={type:"stroke",mode:boardMode,color:$("boardColor").value,size:Number($("boardSize").value),points:[point]};
+ boardDrawing=true;boardShapeStart=point;boardCurrent={type:"stroke",mode:boardMode==="eraser"?"eraser":"pen",color:$("boardColor").value,size:Number($("boardSize").value),points:[point]};
  boardItems.push(boardCurrent);renderBoard();
 });
 boardCanvas.addEventListener("pointermove",event=>{
  if(!boardDrawing||!boardCurrent)return;
- const point=boardPoint(event),last=boardCurrent.points[boardCurrent.points.length-1];
- if(Math.hypot((point.x-last.x)*boardCanvas.width,(point.y-last.y)*boardCanvas.height)<2)return;
- boardCurrent.points.push(point);if(boardCurrent.points.length>96)boardCurrent.points=boardCurrent.points.filter((_,i)=>i%2===0);
+ const point=boardPoint(event);
+ if(["line","rect","ellipse"].includes(boardMode)){boardCurrent.points=makeShapePoints(boardShapeStart,point,boardMode);}
+ else {const last=boardCurrent.points[boardCurrent.points.length-1];if(Math.hypot((point.x-last.x)*boardCanvas.width,(point.y-last.y)*boardCanvas.height)<2)return;boardCurrent.points.push(point);if(boardCurrent.points.length>96)boardCurrent.points=boardCurrent.points.filter((_,i)=>i%2===0);}
  renderBoard();
 });
 function finishBoardStroke(){
  if(!boardDrawing||!boardCurrent)return;
- boardDrawing=false;const item=boardCurrent;boardCurrent=null;
+ boardDrawing=false;const item=boardCurrent;boardCurrent=null;boardShapeStart=null;
  sendBoardMessage({type:"stroke",item});
 }
 boardCanvas.addEventListener("pointerup",finishBoardStroke);
@@ -278,6 +287,9 @@ boardCanvas.addEventListener("pointercancel",finishBoardStroke);
 $("boardPen").addEventListener("click",()=>setBoardMode("pen"));
 $("boardEraser").addEventListener("click",()=>setBoardMode("eraser"));
 $("boardText").addEventListener("click",()=>setBoardMode("text"));
+$("boardLine").addEventListener("click",()=>setBoardMode("line"));
+$("boardRect").addEventListener("click",()=>setBoardMode("rect"));
+$("boardEllipse").addEventListener("click",()=>setBoardMode("ellipse"));
 $("boardUndo").addEventListener("click",()=>{if(!boardCanEdit||!boardItems.length)return;boardItems.pop();renderBoard();sendBoardMessage({type:"replace"});});
 $("boardClear").addEventListener("click",()=>{if(!boardCanEdit||!confirm("تمام نوشته‌ها و نقاشی‌های تخته پاک شود؟"))return;boardItems=[];renderBoard();sendBoardMessage({type:"clear"});});
 window.addEventListener("resize",resizeBoard);resizeBoard();
