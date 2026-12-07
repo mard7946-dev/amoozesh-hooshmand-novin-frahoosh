@@ -1,0 +1,25 @@
+import fs from "node:fs";
+
+const html = fs.readFileSync("../board.html", "utf8");
+const match = html.match(/<script type="module">([\s\S]*?)<\/script>/i);
+if (!match) throw new Error("No module script found in the collaborative board demo");
+const source = match[1].replace(/^import[^\n]*\n/gm, "");
+new Function(source);
+console.log("Validated collaborative board module script.");
+
+const classroom = fs.readFileSync("../../../../classroom.html", "utf8");
+const classroomScript = classroom.match(/<script>([\s\S]*?)<\/script>/i);
+if (!classroomScript) throw new Error("No inline classroom entry script found");
+new Function(classroomScript[1]);
+for (const required of [
+  "async function authorize(roomId)",
+  "authorize(room.id,room.schedule_entry_id)",
+  "docs/prototypes/realtime-sfu/board.html",
+  "boardUrl.searchParams.set('schedule_entry_id',String(room.schedule_entry_id))",
+  "https://frahoosh-board-lab.mhmardaneh43.workers.dev",
+  "const boardWindow=window.open(boardUrl.toString(),'_blank')",
+  "if(boardWindow)boardWindow.opener=null",
+]) {
+  if (!classroom.includes(required)) throw new Error("Classroom board integration is missing: " + required);
+}
+console.log("Validated authorized classroom-to-board entry.");

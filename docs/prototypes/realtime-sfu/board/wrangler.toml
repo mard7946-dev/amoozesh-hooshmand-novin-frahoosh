@@ -1,0 +1,18 @@
+name = "frahoosh-board-collab"
+main = "src/index.mjs"
+compatibility_date = "2026-12-07"
+workers_dev = true
+preview_urls = false
+
+[vars]
+SUPABASE_URL = "https://gtmmllcxhdejwjjnyzrh.supabase.co"
+SUPABASE_PUBLISHABLE_KEY = "sb_publishable_esNNTGYl6aXb6FlINJxPKA_Dl6KuInP"
+ALLOWED_ORIGINS = "https://mard7946-dev.github.io,http://localhost:8787"
+
+[[durable_objects.bindings]]
+name = "BOARD_ROOMS"
+class_name = "BoardRoom"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["BoardRoom"]
