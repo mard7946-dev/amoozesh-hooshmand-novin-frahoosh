@@ -746,7 +746,7 @@ export default {
         const form = await request.formData();
         const file = form.get("file");
         const auth = await authorizeSharedFileRequest(request, env, {
-          room_id: form.get("room_id"), schedule_entry_id: form.get("schedule_entry_id"),
+          room_id: form.get("room_id"), schedule_entry_id: form.get("schedule_entry_id"), active_role: "teacher",
         }, "teacher");
         if (auth.error) return jsonResponse({ error: auth.error }, auth.status, headers);
         if (!file || typeof file.size !== "number" || typeof file.stream !== "function" || file.size < 1 || file.size > 30 * 1024 * 1024) {
@@ -809,7 +809,7 @@ export default {
       if (!env.BOARD_FILES || typeof env.BOARD_FILES.get !== "function") return jsonResponse({ error: "ذخیره‌سازی فایل فعال نیست." }, 503, headers);
       try {
         const auth = await authorizeSharedFileRequest(request, env, {
-          room_id: url.searchParams.get("room_id"), schedule_entry_id: url.searchParams.get("schedule_entry_id"),
+          room_id: url.searchParams.get("room_id"), schedule_entry_id: url.searchParams.get("schedule_entry_id"), active_role: url.searchParams.get("active_role") || "",
         });
         if (auth.error) return jsonResponse({ error: auth.error }, auth.status, headers);
         const room = env.BOARD_ROOMS.getByName(auth.roomId);
