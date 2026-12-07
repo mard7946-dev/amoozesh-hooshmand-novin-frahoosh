@@ -317,7 +317,8 @@ export class BoardRoom {
         metadata.file_id, metadata.object_key, metadata.file_name, metadata.content_type, metadata.size_bytes, metadata.uploaded_by, Date.now(),
       );
       const file = this.getSharedFile(metadata.file_id);
-      this.broadcast({ type: "file.shared", file });
+      const { object_key: _objectKey, ...publicFile } = file;
+      this.broadcast({ type: "file.shared", file: publicFile });
       return jsonResponse({ ok: true, file });
     }
     const fileMatch = url.pathname.match(/\\/files\\/([0-9a-f-]{36})$/i);
