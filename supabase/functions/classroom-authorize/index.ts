@@ -92,13 +92,18 @@ Deno.serve(async (req: Request) => {
 
     const name = clean(profile.display_name) || clean(profile.username);
     let className = "";
+    let studentDisplayName = name;
     if (role === "student") {
-      let studentQuery = admin.from("students").select("class_name")
+      let studentQuery = admin.from("students").select("*")
         .eq("national_code", profile.national_code);
       studentQuery = studentQuery.eq("tenant_school_id", profile.tenant_school_id);
       const { data: student, error } = await studentQuery.maybeSingle();
       if (error || !student?.class_name) return reply({ message: "کلاس ثبت‌شده دانش‌آموز پیدا نشد." }, 403);
       className = clean(student.class_name);
+      // Resolve the visible participant name from the school roster, never from browser input.
+      const rosterName = clean([student.first_name, student.last_name].filter(Boolean).join(" "))
+        || clean(student.full_name) || clean(student.name);
+      if (rosterName) studentDisplayName = rosterName;
     }
 
     const classSelect = "id,title,subject,lesson,teacher,grade,class_name,start_time,end_time,status,start_at,end_at,join_url,meeting_url,tenant_school_id";
@@ -251,7 +256,7 @@ Deno.serve(async (req: Request) => {
         if (!requestedEntryId || !matchingEntry) return reply({ message: "برای ورود، زنگ باید از برنامه روزانه خودتان انتخاب شود." }, 403);
         if (!matchingEntry.is_active) return reply({ message: "این زنگ در برنامه مدرسه غیرفعال است؛ از مدیریت بخواهید آن را فعال کند." }, 403);
         return reply({ ok: true, profile: {
-          username: clean(profile.username), display_name: name, role, main_role: clean(profile.role), class_name: className, tenant_school_id: profile.tenant_school_id, active_role: role === "teacher" ? "teacher" : requestedRole || role,
+          username: clean(profile.username), display_name: role === "student" ? studentDisplayName : name, role, main_role: clean(profile.role), class_name: className, tenant_school_id: profile.tenant_school_id, active_role: role === "teacher" ? "teacher" : requestedRole || role,
         }, room: { ...room, schedule_entry_id: requestedEntryId } });
       }
       return reply({ ok: true, profile: {
