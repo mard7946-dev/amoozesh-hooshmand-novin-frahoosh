@@ -273,6 +273,17 @@ export class BoardRoom {
           join_count INTEGER NOT NULL DEFAULT 0
         )
       `);
+      this.ctx.storage.sql.exec(`
+        CREATE TABLE IF NOT EXISTS shared_files (
+          file_id TEXT PRIMARY KEY,
+          object_key TEXT NOT NULL UNIQUE,
+          file_name TEXT NOT NULL,
+          content_type TEXT NOT NULL,
+          size_bytes INTEGER NOT NULL,
+          uploaded_by TEXT NOT NULL,
+          uploaded_at INTEGER NOT NULL
+        )
+      `);
       this.ctx.storage.sql.exec(
         "INSERT OR IGNORE INTO room_state (id, revision, state_json, updated_at) VALUES (1, 0, ?, ?)",
         JSON.stringify({ pages: [{ items: [] }], pageIndex: 0 }),
@@ -288,7 +299,47 @@ export class BoardRoom {
     if (url.pathname.endsWith("/attendance") && request.method === "GET") {
       return jsonResponse({ attendance: this.listAttendance() });
     }
+    if (url.pathname.endsWith("/files") && request.method === "GET") {
+      return jsonResponse({ files: this.listSharedFiles() });
+    }
+    if (url.pathname.endsWith("/files") && request.method === "POST") {
+      const metadata = await request.json().catch(() => null);
+      if (!metadata || !/^[0-9a-f-]{36}$/i.test(metadata.file_id || "")
+        || typeof metadata.object_key !== "string" || metadata.object_key.length > 512
+        || typeof metadata.file_name !== "string" || !metadata.file_name.trim() || metadata.file_name.length > 180
+        || typeof metadata.content_type !== "string" || metadata.content_type.length > 120
+        || !Number.isInteger(metadata.size_bytes) || metadata.size_bytes < 1 || metadata.size_bytes > 30 * 1024 * 1024
+        || typeof metadata.uploaded_by !== "string" || metadata.uploaded_by.length > 128) {
+        return jsonResponse({ error: "Invalid shared file metadata" }, 400);
+      }
+      this.ctx.storage.sql.exec(
+        "INSERT INTO shared_files (file_id, object_key, file_name, content_type, size_bytes, uploaded_by, uploaded_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+        metadata.file_id, metadata.object_key, metadata.file_name, metadata.content_type, metadata.size_bytes, metadata.uploaded_by, Date.now(),
+      );
+      const file = this.getSharedFile(metadata.file_id);
+      this.broadcast({ type: "file.shared", file });
+      return jsonResponse({ ok: true, file });
+    }
+    const fileMatch = url.pathname.match(/\\/files\\/([0-9a-f-]{36})$/i);
+    if (fileMatch && request.method === "GET") {
+      const file = this.getSharedFile(fileMatch[1]);
+      return file ? jsonResponse({ file }) : jsonResponse({ error: "File not found" }, 404);
+    }
     return new Response("Not found", { status: 404 });
+  }
+
+  getSharedFile(fileId) {
+    const row = this.ctx.storage.sql.exec(
+      "SELECT file_id, object_key, file_name, content_type, size_bytes, uploaded_by, uploaded_at FROM shared_files WHERE file_id = ?",
+      fileId,
+    ).toArray()[0];
+    return row ?? null;
+  }
+
+  listSharedFiles() {
+    return this.ctx.storage.sql.exec(
+      "SELECT file_id, file_name, content_type, size_bytes, uploaded_by, uploaded_at FROM shared_files ORDER BY uploaded_at DESC LIMIT 100",
+    ).toArray();
   }
 
   recordAttendanceJoin(session, now = Date.now()) {
