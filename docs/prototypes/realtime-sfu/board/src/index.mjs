@@ -652,6 +652,44 @@ export default {
       return jsonResponse({ ok: true, service: "frahoosh-board-collaboration", mode: "supabase-schedule-authorized" });
     }
 
+    if (url.pathname === "/api/attendance" && request.method === "POST") {
+      if (origin && !isAllowedOrigin(origin, env)) return jsonResponse({ error: "Origin not allowed" }, 403, headers);
+      const bearer = (request.headers.get("Authorization") || "").match(/^Bearer ([A-Za-z0-9_.-]+)$/)?.[1];
+      if (!bearer) return jsonResponse({ error: "نشست معتبر فراهوش لازم است." }, 401, headers);
+      if (!env.SUPABASE_URL || !env.SUPABASE_PUBLISHABLE_KEY) return jsonResponse({ error: "اتصال امن به سامانهٔ فراهوش تنظیم نشده است." }, 503, headers);
+      try {
+        const body = await request.json().catch(() => ({}));
+        const onlineClassId = Number(body.room_id);
+        const scheduleEntryId = Number(body.schedule_entry_id);
+        if (!Number.isSafeInteger(onlineClassId) || onlineClassId < 1 || !Number.isSafeInteger(scheduleEntryId) || scheduleEntryId < 1) {
+          return jsonResponse({ error: "کلاس و زنگ انتخاب‌شده معتبر نیست." }, 400, headers);
+        }
+        const authResponse = await fetch(env.SUPABASE_URL.replace(/\\/+$/, "") + "/functions/v1/classroom-authorize", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "apikey": env.SUPABASE_PUBLISHABLE_KEY, "Authorization": "Bearer " + bearer },
+          body: JSON.stringify({ room_id: onlineClassId, schedule_entry_id: scheduleEntryId, active_role: "teacher" }),
+        });
+        const authorization = await authResponse.json().catch(() => ({}));
+        if (!authResponse.ok || authorization?.ok !== true || Number(authorization.room?.id) !== onlineClassId
+          || Number(authorization.room?.schedule_entry_id) !== scheduleEntryId) {
+          return jsonResponse({ error: authorization?.message || "دسترسی گزارش این کلاس تأیید نشد." }, authResponse.status || 403, headers);
+        }
+        const rawRole = String(authorization.profile?.role || "").trim().toLocaleLowerCase("fa");
+        if (!["teacher", "دبیر", "معلم"].some((value) => rawRole.includes(value))) {
+          return jsonResponse({ error: "گزارش حضور و غیاب فقط برای دبیر همان کلاس مجاز است." }, 403, headers);
+        }
+        const schoolId = String(authorization.profile?.tenant_school_id || "").trim();
+        if (!schoolId) return jsonResponse({ error: "شناسهٔ مدرسه در مجوز معتبر نیست." }, 403, headers);
+        const roomId = await sha256Base64Url("frahoosh-board-v1:" + schoolId + ":" + scheduleEntryId + ":" + onlineClassId);
+        const room = env.BOARD_ROOMS.getByName(roomId);
+        const report = await room.fetch(new Request("https://board-room.internal/attendance", { method: "GET" }));
+        const payload = await report.json().catch(() => ({}));
+        return jsonResponse({ ok: true, attendance: payload.attendance || [], room: authorization.room }, report.status, headers);
+      } catch {
+        return jsonResponse({ error: "دریافت گزارش حضور و غیاب ناموفق بود." }, 503, headers);
+      }
+    }
+
     if (url.pathname === "/api/tickets" && request.method === "POST") {
       if (origin && !isAllowedOrigin(origin, env)) return jsonResponse({ error: "Origin not allowed" }, 403, headers);
       const authorizationHeader = request.headers.get("Authorization") || "";
