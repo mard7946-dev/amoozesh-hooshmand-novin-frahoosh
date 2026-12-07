@@ -78,10 +78,17 @@ Deno.serve(async (req: Request) => {
 
     let allowedScheduleIds: number[] | null = null;
     if (isTeacher && !isManager && !isEducationalDeputy) {
-      const { data: assigned, error: assignedError } = await admin.from("weekly_schedule_entries")
-        .select("id").eq("tenant_school_id", profile.tenant_school_id).eq("teacher_username", clean(profile.username));
-      if (assignedError) throw assignedError;
-      allowedScheduleIds = (assigned ?? []).map((item: any) => Number(item.id)).filter((id: number) => Number.isSafeInteger(id) && id > 0);
+      const teacherAuthorizationResponse = await fetch(url + "/functions/v1/classroom-authorize", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", apikey: publishableKey, Authorization: "Bearer " + bearer },
+        body: JSON.stringify({ active_role: "teacher" }),
+      });
+      const teacherAuthorization = await teacherAuthorizationResponse.json().catch(() => ({}));
+      if (!teacherAuthorizationResponse.ok || !teacherAuthorization?.ok || !Array.isArray(teacherAuthorization.schedule)) {
+        return reply({ message: "فهرست زنگ‌های مجاز دبیر برای محدودسازی گزارش دریافت نشد." }, 403);
+      }
+      allowedScheduleIds = teacherAuthorization.schedule.map((item: any) => Number(item.schedule_entry_id))
+        .filter((id: number) => Number.isSafeInteger(id) && id > 0);
       if (!allowedScheduleIds.length) return reply({ ok: true, role: "teacher", rows: [], server_now: new Date().toISOString() });
     }
 
