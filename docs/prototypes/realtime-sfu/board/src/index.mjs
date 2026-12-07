@@ -321,7 +321,7 @@ export class BoardRoom {
       this.broadcast({ type: "file.shared", file: publicFile });
       return jsonResponse({ ok: true, file });
     }
-    const fileMatch = url.pathname.match(/\\/files\\/([0-9a-f-]{36})$/i);
+    const fileMatch = url.pathname.match(/\/files\/([0-9a-f-]{36})$/i);
     if (fileMatch && request.method === "GET") {
       const file = this.getSharedFile(fileMatch[1]);
       return file ? jsonResponse({ file }) : jsonResponse({ error: "File not found" }, 404);
