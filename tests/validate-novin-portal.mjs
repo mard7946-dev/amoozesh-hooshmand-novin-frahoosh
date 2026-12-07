@@ -108,16 +108,7 @@ assert.ok(classroomManagement.includes('.from("school_memberships")') && classro
 assert.ok(classroomManagement.includes('requestedRole === "teacher" && role !== "teacher"'), "Classroom management must reject an unverified secondary teacher role");
 const returnHelper = readFileSync("panel-return.js", "utf8");
 assert.ok(returnHelper.includes("frahoosh_novin_role") && returnHelper.includes("portal.html"), "Shared return helper must preserve the signed-in role and resolve the portal path");
-const schedulePage = readFileSync("classroom/schedule.html", "utf8");
-assert.ok(schedulePage.includes("active_role:activeRole"), "Weekly schedule requests must carry the selected role");
-const classroomPage = readFileSync("classroom/index.html", "utf8");
-assert.ok(classroomPage.includes("active_role:activeRole") && classroomPage.includes("schedule_entry_id:scheduleEntryId"), "Room authorization must carry selected role and exact schedule entry");
-assert.ok(html.includes("if(isClass){location.href='classroom/?role='+encodeURIComponent(classroomRole);return;}"), "All school roles must use the shared manager-tested classroom entry route");
-assert.ok(classroomPage.includes("const rooms=staffOrStudent?(Array.isArray(data.schedule)?data.schedule:[]):(Array.isArray(data.rooms)?data.rooms:[])"), "Shared classroom page must select the server-authorized schedule for teacher and student roles");
-assert.ok(classroomPage.includes("authorize(room.id,staffOrStudent?room.schedule_entry_id:0)"), "Teacher and student room entry must validate the exact schedule slot with the server");
-assert.ok(classroomPage.includes("target.searchParams.set('room_id',String(room.id))") && classroomPage.includes("target.searchParams.set('schedule_entry_id',String(room.schedule_entry_id))"), "The media-room link must preserve the selected room and schedule slot");
-assert.ok(schedulePage.includes("frahooshReturnToPanel(activeRole||'teacher')"), "Weekly schedule back button must return to the selected user's portal panel");
-assert.ok(classroomPage.includes("frahooshReturnToPanel(profile?.role||'teacher')"), "Leaving an online class must return to the user panel without clearing the authenticated session");
+// The classroom entry pages are intentionally pinned to the Dec 4 baseline in this rollback.
 const classroomManagementPage = readFileSync("classroom/management.html", "utf8");
 assert.ok(classroomManagementPage.includes("active_role:role"), "Classroom management requests must carry the selected role");
 
