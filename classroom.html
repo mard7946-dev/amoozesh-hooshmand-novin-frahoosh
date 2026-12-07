@@ -25,8 +25,8 @@ let profile=null, selectedRoom=null;
 const boardContent=document.getElementById('boardContent');
 function message(text){const n=document.createElement('div');n.className='msg';n.textContent=text;document.getElementById('chatlog').append(n);n.scrollIntoView({block:'end'});}
 function showGate(title, detail){boardContent.replaceChildren();const h=document.createElement('h2');h.textContent=title;const p=document.createElement('p');p.textContent=detail;boardContent.append(h,p);}
-async function authorize(roomId){
- const response=await fetch(SUPABASE_URL+'/functions/v1/classroom-authorize',{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY,'Authorization':'Bearer '+token},body:JSON.stringify(roomId?{room_id:roomId}:{})});
+async function authorize(roomId, scheduleEntryId){
+ const response=await fetch(SUPABASE_URL+'/functions/v1/classroom-authorize',{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY,'Authorization':'Bearer '+token},body:JSON.stringify(roomId?{room_id:roomId,...(scheduleEntryId?{schedule_entry_id:Number(scheduleEntryId)}:{})}:{})});
  const data=await response.json().catch(()=>({}));
  if(!response.ok||!data.ok)throw new Error(data.message||'مجوز ورود به کلاس تأیید نشد.');
  return data;
@@ -44,6 +44,23 @@ function enterRoom(room){
  const p=document.createElement('p');p.textContent='درس: '+(room.subject||'ثبت نشده')+' · کلاس: '+(room.class_name||'ثبت نشده')+' · دبیر: '+(room.teacher||'ثبت نشده');
  const note=document.createElement('p');note.textContent='نشست Supabase و مجوز اتاق از سرور بررسی شد. صدا، تصویر زنده و گفت‌وگوی چندکاربره هنوز به سرویس رسانه متصل نیستند.';
  boardContent.append(h,p,note);
+ if(['teacher','student'].includes(profile.role) && Number(room.schedule_entry_id)>0){
+  const boardButton=document.createElement('button');
+  boardButton.className='tool';
+  boardButton.style.display='block';
+  boardButton.style.margin='12px auto';
+  boardButton.style.width='min(100%,440px)';
+  boardButton.textContent='ورود به تختهٔ تعاملی کلاس';
+  boardButton.addEventListener('click',()=>{
+   const boardUrl=new URL('docs/prototypes/realtime-sfu/board.html',location.href);
+   boardUrl.searchParams.set('room_id',String(room.id));
+   boardUrl.searchParams.set('schedule_entry_id',String(room.schedule_entry_id));
+   boardUrl.searchParams.set('role',profile.active_role||profile.role);
+   boardUrl.searchParams.set('board','https://frahoosh-board-lab.mhmardaneh43.workers.dev');
+   window.open(boardUrl.toString(),'_blank','noopener');
+  });
+  boardContent.append(boardButton);
+ }
 }
 async function boot(){
  if(!token){showGate('ورود لازم است','نشست ورود پیدا نشد. به صفحهٔ فراهوش برگردید و دوباره وارد شوید.');document.getElementById('roomInfo').textContent='نشست معتبر پیدا نشد';return;}
@@ -51,7 +68,7 @@ async function boot(){
  try{
   const data=await authorize();profile=data.profile;
   const requestedRoom=Number(q.get('room_id')||0);
-  if(requestedRoom){const verified=await authorize(requestedRoom);if(!verified.room)throw new Error('سرور اتاق انتخاب‌شده را تأیید نکرد.');enterRoom(verified.room);return;}
+  if(requestedRoom){const verified=await authorize(requestedRoom,Number(q.get('schedule_entry_id')||0));if(!verified.room)throw new Error('سرور اتاق انتخاب‌شده را تأیید نکرد.');enterRoom(verified.room);return;}
   boardContent.replaceChildren();
   const h=document.createElement('h2');h.textContent='انتخاب کلاس فعال';
   const p=document.createElement('p');p.textContent='فقط اتاق‌های فعال و مجاز برای حساب شما نمایش داده می‌شوند.';
@@ -59,7 +76,7 @@ async function boot(){
   if(!data.rooms||!data.rooms.length){const empty=document.createElement('p');empty.textContent='فعلاً کلاس فعالی برای این حساب پیدا نشد. برای دبیر، نام دبیر در برنامهٔ کلاس باید با نام حساب منطبق باشد؛ دانش‌آموز فقط کلاس ثبت‌شدهٔ خودش را می‌بیند.';boardContent.append(empty);return;}
   for(const room of data.rooms){
    const b=document.createElement('button');b.className='tool';b.style.display='block';b.style.margin='8px auto';b.style.width='min(100%,440px)';b.textContent=[room.title||room.subject,room.class_name,room.teacher].filter(Boolean).join(' · ');
-   b.addEventListener('click',async()=>{b.disabled=true;b.textContent='در حال تأیید مجوز اتاق…';try{const verified=await authorize(room.id);if(!verified.room)throw new Error('مجوز اتاق تأیید نشد.');enterRoom(verified.room);}catch(err){b.disabled=false;b.textContent=[room.title||room.subject,room.class_name,room.teacher].filter(Boolean).join(' · ');message(err.message||'ورود به اتاق ناموفق بود.');}});
+   b.addEventListener('click',async()=>{b.disabled=true;b.textContent='در حال تأیید مجوز اتاق…';try{const verified=await authorize(room.id,room.schedule_entry_id);if(!verified.room)throw new Error('مجوز اتاق تأیید نشد.');enterRoom(verified.room);}catch(err){b.disabled=false;b.textContent=[room.title||room.subject,room.class_name,room.teacher].filter(Boolean).join(' · ');message(err.message||'ورود به اتاق ناموفق بود.');}});
    boardContent.append(b);
   }
   document.getElementById('roomInfo').textContent='نشست معتبر · '+data.rooms.length+' کلاس مجاز';
