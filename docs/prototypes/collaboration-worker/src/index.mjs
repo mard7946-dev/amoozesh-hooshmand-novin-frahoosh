@@ -157,6 +157,15 @@ export function canPerformMutation(session, type) {
 export function validateBoardItem(item) {
   if (!item || typeof item !== "object" || Array.isArray(item)) return false;
   if (!["path", "line", "arrow", "rect", "text", "image"].includes(item.type)) return false;
+
+  if (item.type === "image") {
+    return typeof item.src === "string"
+      && /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(item.src)
+      && item.src.length <= 300_000
+      && Number.isFinite(item.width) && item.width > 0 && item.width <= 5000
+      && Number.isFinite(item.height) && item.height > 0 && item.height <= 5000;
+  }
+
   if (typeof item.color !== "string" || !/^#[0-9a-f]{6}$/i.test(item.color)) return false;
   if (!Number.isFinite(item.size) || item.size < 1 || item.size > 40) return false;
 
@@ -179,13 +188,6 @@ export function validateBoardItem(item) {
     return isFiniteCoordinate(item.x) && isFiniteCoordinate(item.y)
       && typeof item.text === "string" && item.text.length <= 1000
       && Number.isFinite(item.fontSize) && item.fontSize >= 10 && item.fontSize <= 160;
-  }
-  if (item.type === "image") {
-    return typeof item.src === "string"
-      && /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(item.src)
-      && item.src.length <= 300_000
-      && Number.isFinite(item.width) && item.width > 0 && item.width <= 5000
-      && Number.isFinite(item.height) && item.height > 0 && item.height <= 5000;
   }
   return false;
 }
