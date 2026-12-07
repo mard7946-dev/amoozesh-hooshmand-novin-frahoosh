@@ -104,11 +104,11 @@ Deno.serve(async (req: Request) => {
     // Timetable and staff-register access remains available while online rooms are disabled.
     const globalClassroomEnabled = classroomFlagResult.data?.enabled === true;
     const schoolClassroomEnabled = schoolClassroomResult.data.online_class_enabled === true;
-    const onlineServiceEnabled = globalClassroomEnabled && (schoolClassroomEnabled || schoolManager);
     // Schedule and staff-register data are independent from online-room availability.
     // Actual room entry is checked below, only when a room_id is requested.
     const platformAdmin = ["super_admin", "platform_admin", "مدیر کل", "مدیرکل"].includes(mainRole);
     const schoolManager = ["manager", "مدیر", "مدیریت"].includes(mainRole);
+    const onlineServiceEnabled = globalClassroomEnabled && (schoolClassroomEnabled || schoolManager);
 
     const name = clean(profile.display_name) || clean(profile.username);
     let className = "";
