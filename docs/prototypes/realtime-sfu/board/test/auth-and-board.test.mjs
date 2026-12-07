@@ -403,7 +403,7 @@ test("identical class and schedule IDs are isolated between school tenants", asy
   let school = "school-a";
   globalThis.fetch = async () => Response.json({
     ok: true,
-    profile: { username: "teacher", display_name: "دبیر", role: "teacher", tenant_school_id: school },
+    profile: { user_id: "auth-teacher", username: "teacher", display_name: "دبیر", role: "teacher", tenant_school_id: school },
     room: { id: 42, schedule_entry_id: 99 },
   });
   const envWithRooms = {
