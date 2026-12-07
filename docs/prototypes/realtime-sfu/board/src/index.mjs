@@ -759,7 +759,7 @@ export default {
         ]);
         const contentType = String(file.type || "application/octet-stream").toLowerCase();
         if (!allowedTypes.has(contentType)) return jsonResponse({ error: "این نوع فایل برای اشتراک‌گذاری مجاز نیست." }, 415, headers);
-        const fileName = String(file.name || "class-file").replace(/[\\\\/\\u0000-\\u001f\\u007f]/g, "_").replace(/\\s+/g, " ").trim().slice(0, 180) || "class-file";
+        const fileName = String(file.name || "class-file").split("/").pop().split(String.fromCharCode(92)).pop().replace(/[\u0000-\u001f\u007f]/g, "_").replace(/\s+/g, " ").trim().slice(0, 180) || "class-file";
         const fileId = crypto.randomUUID();
         const schoolHash = await sha256Base64Url(auth.schoolId);
         const objectKey = schoolHash + "/" + auth.roomId + "/" + fileId;
@@ -802,7 +802,7 @@ export default {
       }
     }
 
-    const fileDownloadMatch = url.pathname.match(/^\\/api\\/files\\/([0-9a-f-]{36})$/i);
+    const fileDownloadMatch = url.pathname.match(/^\/api\/files\/([0-9a-f-]{36})$/i);
     if (fileDownloadMatch && request.method === "GET") {
       if (origin && !isAllowedOrigin(origin, env)) return jsonResponse({ error: "Origin not allowed" }, 403, headers);
       if (!env.BOARD_FILES || typeof env.BOARD_FILES.get !== "function") return jsonResponse({ error: "ذخیره‌سازی فایل فعال نیست." }, 503, headers);
