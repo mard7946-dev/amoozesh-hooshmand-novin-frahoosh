@@ -110,7 +110,7 @@ test("ticket endpoint delegates room access to Frahoosh schedule authorization",
     });
     return Response.json({
       ok: true,
-      profile: { username: "teacher-01", display_name: "دبیر آزمایشی", role: "teacher" },
+      profile: { username: "teacher-01", display_name: "دبیر آزمایشی", role: "teacher", tenant_school_id: "school-test-1" },
       room: { id: 42, schedule_entry_id: 99, subject: "ریاضی", class_name: "۷/۱" },
     });
   };
@@ -256,3 +256,4 @@ test("validates board snapshots and page bounds", () => {
   assert.equal(validateBoardState({ pages: [], pageIndex: 0 }), false);
   assert.equal(validateBoardState({ pages: [{ items: [] }], pageIndex: 2 }), false);
 });
+\n\ntest("chat messages are trimmed, bounded, and stripped of control characters", () => {\n  assert.equal(sanitizeChatText("  سلام\\u0000 کلاس  "), "سلام کلاس");\n  assert.equal(sanitizeChatText("x".repeat(2200)).length, 2000);\n  assert.equal(sanitizeChatText("  "), "");\n  assert.equal(sanitizeChatText(null), "");\n});\n
