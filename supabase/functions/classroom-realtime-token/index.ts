@@ -97,7 +97,7 @@ Deno.serve(async (req: Request) => {
       return reply({
         ok: true, ...credentials, expires_on: credentials.expires_at,
         profile: { display_name: guestName, role: "guest" },
-        room: { id: meeting.id, title: meeting.title, subject: "جلسه آزمایشی", class_name: "", teacher: "مدیریت مدرسه" },
+        room: { id: meeting.id, cloudflare_meeting_id: roomName, title: meeting.title, subject: "جلسه آزمایشی", class_name: "", teacher: "مدیریت مدرسه" },
       });
     } catch (error) {
       console.error("classroom guest token failed", String(error));
@@ -215,7 +215,7 @@ Deno.serve(async (req: Request) => {
         ok: true,
         ...credentials,
         expires_on: credentials.expires_at,
-        room: { id: adHocMeeting.id, title: adHocMeeting.title, subject: "جلسه اختصاصی", class_name: "", teacher: adHocProfile.display_name || adHocProfile.username || "مدیریت مدرسه" },
+        room: { id: adHocMeeting.id, cloudflare_meeting_id: meetingRoomName, title: adHocMeeting.title, subject: "جلسه اختصاصی", class_name: "", teacher: adHocProfile.display_name || adHocProfile.username || "مدیریت مدرسه" },
       });
     }
     const roomId = Number(body?.room_id);
@@ -267,7 +267,7 @@ Deno.serve(async (req: Request) => {
     meetingRoomName = clean(registry?.cloudflare_meeting_id);
 
     if (!meetingRoomName) {
-      meetingRoomName = `frahoosh-${String(profile.tenant_school_id).replace(/-/g, "")}-class-${roomId}`;
+      meetingRoomName = `frahoosh-${crypto.randomUUID().replace(/-/g, "")}`;
       // Persist the stable room name here; do not call RoomService CreateRoom.
       const { error: insertError } = await admin.from("classroom_realtime_meetings").insert({
         tenant_school_id: profile.tenant_school_id,
@@ -284,7 +284,7 @@ Deno.serve(async (req: Request) => {
         if (winnerError || !winner?.cloudflare_meeting_id) throw insertError;
         meetingRoomName = winner.cloudflare_meeting_id;
       }
-    } else if (!meetingRoomName.startsWith("frahoosh-")) {
+    } else if (!meetingRoomName.startsWith("frahoosh-") || meetingRoomName === `frahoosh-${String(profile.tenant_school_id).replace(/-/g, "")}-class-${roomId}`) {
       // Existing registry rows can contain legacy RealtimeKit IDs. Rotate the
       // stored room name atomically so the first post-migration join is usable.
       const previousRoomName = meetingRoomName;
@@ -324,6 +324,7 @@ Deno.serve(async (req: Request) => {
       expires_on: credentials.expires_at,
       room: {
         id: room.id,
+        cloudflare_meeting_id: meetingRoomName,
         title: room.title,
         subject: room.subject,
         class_name: room.class_name,
