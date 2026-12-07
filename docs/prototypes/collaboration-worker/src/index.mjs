@@ -284,6 +284,7 @@ export class BoardRoom {
 
     const now = Date.now();
     this.ctx.storage.sql.exec("DELETE FROM used_tokens WHERE expires_at <= ?", now);
+    this.ctx.storage.sql.exec("DELETE FROM tickets WHERE expires_at <= ?", now);
     const tokenUse = this.ctx.storage.sql.exec(
       "INSERT INTO used_tokens (token_id, expires_at) VALUES (?, ?) ON CONFLICT(token_id) DO NOTHING RETURNING token_id",
       claims.tokenId,
