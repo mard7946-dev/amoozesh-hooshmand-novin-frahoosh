@@ -606,8 +606,8 @@ export default {
 
         const roomId = await sha256Base64Url("frahoosh-board-v1:" + scheduleEntryId + ":" + onlineClassId);
         const displayName = String(authorization.profile?.display_name || authorization.profile?.username || role)
-          .replace(/[\\u0000-\\u001f\\u007f\\u200e\\u200f\\u202a-\\u202e]/g, "")
-          .replace(/\\s+/g, " ").trim().slice(0, 80) || role;
+          .replace(/[\u0000-\u001f\u007f\u200e\u200f\u202a-\u202e]/g, "")
+          .replace(/\s+/g, " ").trim().slice(0, 80) || role;
         const claims = {
           userId: crypto.randomUUID(),
           displayName,
