@@ -55,10 +55,6 @@ export class ClassroomRoom {
   }
   async join(participant) {
     const state=await this.snapshot();
-    const existing=Object.values(state.participants);
-    if(!state.participants[participant.session_id] && existing.length>=40) {
-      return {ok:false,reason:"room_full"};
-    }
     const now=Date.now();
     for(const [id,p] of Object.entries(state.participants)) {
       if(!p || p.expires_at<=now) {
@@ -86,7 +82,10 @@ export class ClassroomRoom {
     if(!participant || participant.expires_at<=Date.now() || participant.identity_hash!==identityHash) return {ok:false};
     if(participant.role!=="teacher") return {ok:false,reason:"publish_forbidden"};
     const cleanTracks=tracks.map(t=>({track_name:t.track_name,mid:t.mid,session_id:sessionId}));
-    state.tracks[sessionId]=cleanTracks;
+    const existing=state.tracks[sessionId] ?? [];
+    const byName=new Map(existing.map(track=>[track.track_name,track]));
+    for(const track of cleanTracks) byName.set(track.track_name,track);
+    state.tracks[sessionId]=[...byName.values()];
     await this.state.storage.put("room-state",state);
     return {ok:true};
   }
@@ -131,6 +130,8 @@ export default {
         const identityHash=await digest(auth.bearer);
         const roomKey=await digest(String(auth.profile.tenant_school_id)+":"+roomId+":"+scheduleId);
         const stub=env.CLASSROOM_ROOMS.getByName(roomKey);
+        const capacity=await stub.listTracks();
+        if(capacity.participants.length>=40) return fail("ظرفیت این کلاس تکمیل شده است.",429,headers);
         const sessionId=await new RealtimeSfuClient(env).createSession();
         const participant={session_id:sessionId,identity_hash:identityHash,role:auth.role,display_name:clean(auth.profile.display_name)||auth.role,room_id:roomId,schedule_entry_id:scheduleId,active_role:auth.role,school_id:auth.profile.tenant_school_id,expires_at:Date.now()+3*60*60*1000};
         const joined=await stub.join(participant);
