@@ -132,10 +132,10 @@ export default {
         const roomKey=await digest(String(auth.profile.tenant_school_id)+":"+roomId+":"+scheduleId);
         const stub=env.CLASSROOM_ROOMS.getByName(roomKey);
         const sessionId=await new RealtimeSfuClient(env).createSession();
-        const participant={session_id:sessionId,identity_hash:identityHash,role:auth.role,display_name:clean(auth.profile.display_name)||auth.role,expires_at:Date.now()+3*60*60*1000};
+        const participant={session_id:sessionId,identity_hash:identityHash,role:auth.role,display_name:clean(auth.profile.display_name)||auth.role,room_id:roomId,schedule_entry_id:scheduleId,active_role:auth.role,school_id:auth.profile.tenant_school_id,expires_at:Date.now()+3*60*60*1000};
         const joined=await stub.join(participant);
         if(!joined.ok) return fail("ظرفیت این کلاس تکمیل شده است.",429,headers);
-        return json({ok:true,session_id:sessionId,room:{id:roomId,schedule_entry_id:scheduleId,title:auth.room.title,subject:auth.room.subject,class_name:auth.room.class_name},role:auth.role,participants:joined.participants,published_tracks:joined.published_tracks},200,headers);
+        return json({ok:true,session_id:sessionId,room_key:roomKey,room:{id:roomId,schedule_entry_id:scheduleId,title:auth.room.title,subject:auth.room.subject,class_name:auth.room.class_name},role:auth.role,participants:joined.participants,published_tracks:joined.published_tracks},200,headers);
       }
       const bearer=clean(request.headers.get("Authorization")).replace(/^Bearer\s+/i,"");
       if(!bearer) return fail("ابتدا وارد سامانه شوید.",401,headers);
@@ -146,6 +146,15 @@ export default {
       const stub=env.CLASSROOM_ROOMS.getByName(roomKey);
       const participant=await stub.getParticipant(sessionId,identityHash);
       if(!participant) return fail("نشست کلاس معتبر نیست یا پایان یافته است.",403,headers);
+      const currentAuthorization=await authorize(request,env,{
+        room_id:participant.room_id,
+        schedule_entry_id:participant.schedule_entry_id,
+        active_role:participant.active_role
+      });
+      if(currentAuthorization.response) return new Response(currentAuthorization.response.body,{status:currentAuthorization.response.status,headers:{...headers,"Content-Type":"application/json; charset=utf-8"}});
+      if(currentAuthorization.role!==participant.role || String(currentAuthorization.profile.tenant_school_id)!==String(participant.school_id)) {
+        return fail("مجوز ورود به این کلاس تغییر کرده است؛ دوباره وارد شوید.",403,headers);
+      }
       const sfu=new RealtimeSfuClient(env);
       if(url.pathname==="/api/tracks/new") {
         if(!Array.isArray(body.tracks)||!body.tracks.length||body.tracks.length>3) return fail("فهرست رسانه معتبر نیست.",400,headers);
