@@ -684,6 +684,43 @@ export class BoardRoom {
   }
 }
 
+async function authorizeSharedFileRequest(request, env, body, requiredRole = "") {
+  const bearer = (request.headers.get("Authorization") || "").match(/^Bearer ([A-Za-z0-9_.-]+)$/)?.[1];
+  if (!bearer) return { error: "نشست معتبر فراهوش لازم است.", status: 401 };
+  if (!env.SUPABASE_URL || !env.SUPABASE_PUBLISHABLE_KEY) return { error: "اتصال امن به سامانهٔ فراهوش تنظیم نشده است.", status: 503 };
+  const onlineClassId = Number(body.room_id);
+  const scheduleEntryId = Number(body.schedule_entry_id);
+  if (!Number.isSafeInteger(onlineClassId) || onlineClassId < 1 || !Number.isSafeInteger(scheduleEntryId) || scheduleEntryId < 1) {
+    return { error: "کلاس و زنگ انتخاب‌شده معتبر نیست.", status: 400 };
+  }
+  const requestedRole = typeof body.active_role === "string" ? body.active_role.trim() : "";
+  if (requestedRole && !["teacher", "student"].includes(requestedRole)) return { error: "نقش انتخاب‌شده معتبر نیست.", status: 400 };
+  const upstream = await fetch(env.SUPABASE_URL.replace(/\\/+$/, "") + "/functions/v1/classroom-authorize", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "apikey": env.SUPABASE_PUBLISHABLE_KEY, "Authorization": "Bearer " + bearer },
+    body: JSON.stringify({ room_id: onlineClassId, schedule_entry_id: scheduleEntryId, ...(requestedRole ? { active_role: requestedRole } : {}) }),
+  });
+  const authorization = await upstream.json().catch(() => ({}));
+  if (!upstream.ok || authorization?.ok !== true || Number(authorization.room?.id) !== onlineClassId
+    || Number(authorization.room?.schedule_entry_id) !== scheduleEntryId) {
+    return { error: authorization?.message || "مجوز این کلاس در فراهوش تأیید نشد.", status: upstream.status || 403 };
+  }
+  const rawRole = String(authorization.profile?.role || "").trim().toLocaleLowerCase("fa");
+  const role = ["teacher", "دبیر", "معلم"].some(value => rawRole.includes(value)) ? "teacher"
+    : ["student", "دانش‌آموز", "دانش آموز"].some(value => rawRole.includes(value)) ? "student" : "";
+  if (!role || (requiredRole && role !== requiredRole)) return { error: requiredRole === "teacher" ? "این عملیات فقط برای دبیر مجاز است." : "نقش حساب برای این عملیات مجاز نیست.", status: 403 };
+  const schoolId = String(authorization.profile?.tenant_school_id || "").trim();
+  if (!schoolId) return { error: "شناسهٔ مدرسه در مجوز معتبر نیست.", status: 403 };
+  const authUserId = String(authorization.profile?.user_id || "").trim();
+  if (!authUserId) return { error: "شناسهٔ حساب تأییدشده موجود نیست.", status: 403 };
+  const roomId = await sha256Base64Url("frahoosh-board-v1:" + schoolId + ":" + scheduleEntryId + ":" + onlineClassId);
+  const stableUserId = await sha256Base64Url("frahoosh-board-user-v1:" + schoolId + ":" + authUserId);
+  const displayName = String(authorization.profile?.display_name || authorization.profile?.username || role)
+    .replace(/[\\u0000-\\u001f\\u007f\\u200e\\u200f\\u202a-\\u202e]/g, "")
+    .replace(/\\s+/g, " ").trim().slice(0, 80) || role;
+  return { bearer, onlineClassId, scheduleEntryId, authorization, role, schoolId, authUserId, roomId, stableUserId, displayName };
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
