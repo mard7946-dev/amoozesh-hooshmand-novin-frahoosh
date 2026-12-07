@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "check": "node --check src/index.mjs && node --check src/client.mjs",
+    "check": "node --check src/index.mjs && node --check src/client.mjs && node --check test/durable-object.spec.mjs && node --check vitest.config.mjs",
     "test": "node --test test/*.test.mjs",
     "validate": "npm run check && node test/check-html.mjs && npm test && npm run test:runtime",
     "test:runtime": "vitest run"
