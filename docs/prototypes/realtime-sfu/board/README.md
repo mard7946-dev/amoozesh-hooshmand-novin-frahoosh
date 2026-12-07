@@ -39,7 +39,9 @@ npx wrangler dev --port 8787
 ## پروتکل WebSocket
 
 - `board.snapshot`: snapshot کامل و revision فعلی.
-- `board.state.request`: درخواست snapshot.\n- `chat.send`: ارسال پیام متنی تا ۲۰۰۰ نویسه؛ پیام فقط به افراد متصل broadcast می‌شود و آرشیو دائمی ندارد.\n- `chat.message`: پیام گفت‌وگوی دریافت‌شده.
+- `board.state.request`: درخواست snapshot.
+- `chat.send`: ارسال پیام متنی تا ۲۰۰۰ نویسه؛ پیام فقط به افراد متصل broadcast می‌شود و آرشیو دائمی ندارد.
+- `chat.message`: پیام گفت‌وگوی دریافت‌شده.
 - `board.item.add`: افزودن یک عنصر برداری به صفحه.
 - `board.page.add`: افزودن صفحه (فقط دبیر).
 - `board.page.clear`: پاک‌کردن صفحه (فقط دبیر).
@@ -50,7 +52,11 @@ npx wrangler dev --port 8787
 
 محدودیت‌های محافظتی نمونه: حداکثر ۸۰ اتصال در هر اتاق، ۱۰۰ پیام در ۱۰ ثانیه برای هر اتصال، حداکثر ۱ مگابایت برای هر پیام، حداکثر ۵ مگابایت برای snapshot و سقف‌های محدود برای تعداد صفحه/عنصر/مختصات.
 
-## صفحهٔ آزمایشی ترکیبی\n\n`../board.html` تختهٔ برداری همگام‌شده (قلم، خط، پیکان، مستطیل، متن)، مدیریت صفحه، اجازه/لغو نوشتن دانش‌آموز و گفت‌وگوی زنده را نمایش می‌دهد. برای بازکردن آن، پارامتر `board` باید نشانی HTTPS ریشهٔ Worker روی `workers.dev` باشد و `room_id`، `schedule_entry_id` و نشست معتبر فراهوش نیز لازم است. نمونه: `board.html?room_id=42&schedule_entry_id=99&role=teacher&board=https%3A%2F%2Fboard-worker.example.workers.dev`.\n\n## وضعیت و محدودیت‌ها
+## صفحهٔ آزمایشی ترکیبی
+
+`../board.html` تختهٔ برداری همگام‌شده (قلم، خط، پیکان، مستطیل، متن)، مدیریت صفحه، اجازه/لغو نوشتن دانش‌آموز و گفت‌وگوی زنده را نمایش می‌دهد. برای بازکردن آن، پارامتر `board` باید نشانی HTTPS ریشهٔ Worker روی `workers.dev` باشد و `room_id`، `schedule_entry_id` و نشست معتبر فراهوش نیز لازم است. نمونه: `board.html?room_id=42&schedule_entry_id=99&role=teacher&board=https%3A%2F%2Fboard-worker.example.workers.dev`.
+
+## وضعیت و محدودیت‌ها
 
 - Worker و Durable Object باید در حساب Cloudflare مستقر شوند؛ استقرار مستقل است و به Worker آزمایشی Jitsi دست نمی‌زند.
 - اتصال تخته به تابع موجود `classroom-authorize` در سطح کد و آزمون خودکار پوشش داده شده است؛ آزمون مرورگر با نشست واقعی مدرسه هنوز لازم است.
