@@ -199,7 +199,7 @@ export function validateBoardItem(item) {
 
 export function validateBoardState(state) {
   if (!state || typeof state !== "object" || Array.isArray(state)) return false;
-  if (!Array.isArray(state.pages) || state.pages.length < 1 || state.pages.length > 100) return false;
+  if (!Array.isArray(state.pages) || state.pages.length < 1 || state.pages.length > 15) return false;
   if (!Number.isInteger(state.pageIndex) || state.pageIndex < 0 || state.pageIndex >= state.pages.length) return false;
   let totalItems = 0;
   for (const page of state.pages) {
@@ -438,7 +438,7 @@ export class BoardRoom {
     if (messageData.type === "board.page.add") {
       if (!canPerformMutation(session, "board.page.add")) return errorMessage(ws, "TEACHER_ONLY", "افزودن صفحه فقط برای دبیر مجاز است.", opId);
       const current = getState(this.ctx.storage.sql);
-      if (current.state.pages.length >= 100) return errorMessage(ws, "PAGE_LIMIT", "تعداد صفحه‌ها به سقف آزمایشی رسیده است.", opId);
+      if (current.state.pages.length >= 15) return errorMessage(ws, "PAGE_LIMIT", "حداکثر ۱۵ صفحه برای هر تخته مجاز است.", opId);
       current.state.pages.push({ items: [] });
       current.state.pageIndex = current.state.pages.length - 1;
       const revision = current.revision + 1;
