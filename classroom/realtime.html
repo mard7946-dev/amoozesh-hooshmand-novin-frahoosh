@@ -25,7 +25,7 @@ main{max-width:1200px;margin:0 auto;padding:22px 14px;display:grid;gap:12px}
 #hostLogin{margin:2vh auto 0}
 @media(max-width:420px){.brand-title{font-size:23px}.brand-school{font-size:14px}.entry-actions{grid-template-columns:1fr}}
 #roomList{display:grid;gap:8px}.room{width:100%;text-align:right;line-height:1.8}
-#meetingMount{height:min(68vh,680px);min-height:420px;overflow:hidden;border-radius:12px;background:#111827;padding:0}#meetingMount iframe{width:100%!important;height:100%!important;border:0}
+#meetingMount{height:min(48vh,520px);min-height:300px;overflow:hidden;border-radius:12px;background:#111827;padding:0}#meetingMount iframe{width:100%!important;height:100%!important;border:0}
 #participants{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
 .participant{position:relative;min-height:180px;border:1px solid var(--line);border-radius:12px;background:#0b1423;overflow:hidden;display:flex;align-items:center;justify-content:center}
 .participant video{width:100%;height:100%;min-height:180px;max-height:520px;object-fit:contain;background:#050a12}
@@ -54,11 +54,11 @@ main{max-width:1200px;margin:0 auto;padding:22px 14px;display:grid;gap:12px}
 .chat-form input{flex:1;min-width:0;margin:0}
 .chat-form button{white-space:nowrap;background:#17b9c7;color:#092b37;font-weight:700}
 .toolbar{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:12px}
-.toolbar button.active{background:#17463f;border-color:var(--accent)}
+.toolbar button{color:#eef4ff}.toolbar button:disabled{color:#c4cfdd;opacity:.72}.toolbar button.active{background:#17463f;border-color:var(--accent);color:#ffffff}
 .toolbar button.leave{background:#54232b;border-color:#a94b58}
 .notice{padding:12px;border:1px solid #7b6534;border-radius:10px;background:#302817;color:#ffe7a8;line-height:1.9}
 .hidden{display:none!important}
-@media(max-width:640px){main{padding:8px}#meetingMount{min-height:380px;padding:6px}#participants{grid-template-columns:1fr}.participant{min-height:220px}}
+@media(max-width:640px){main{padding:8px}#meetingMount{height:min(44vh,420px);min-height:260px;padding:0;border-radius:10px}#participants{grid-template-columns:1fr}.participant{min-height:220px}}
 </style>
 <script src="https://meet.jit.si/external_api.js"></script>
 </head>
