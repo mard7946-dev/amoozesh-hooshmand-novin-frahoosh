@@ -1,5 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { getTehranClock, isActivatedOnTehranDate, isScheduleEntryEnabledForDate } from "../_shared/classroom-schedule.ts";
+import { getTehranClock, getClassroomBellWindow, isClassroomBellActive, tehranDateTimeToIso, isScheduleSlotActive, isActivatedOnTehranDate, isScheduleEntryEnabledForDate } from "../_shared/classroom-schedule.ts";
 import { canEnterOnlineClass } from "../_shared/classroom-feature.ts";
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -231,17 +231,16 @@ Deno.serve(async (req: Request) => {
       const room: any = roomById.get(Number(entry.online_class_id));
       const status = norm(room?.status);
       const explicitlyDisabled = ["inactive", "غیرفعال", "لغو", "لغوشده", "cancelled", "canceled", "disabled"].includes(status);
-      const startTime = clean(entry.start_time) || clean(room?.start_time);
-      const endTime = clean(entry.end_time) || clean(room?.end_time);
-      const weekday = canonicalWeekday(entry.weekday);
       const period = Number(entry.period);
+      const bellWindow = getClassroomBellWindow(period);
+      const startTime = bellWindow?.start || clean(entry.start_time) || clean(room?.start_time);
+      const endTime = bellWindow?.end || clean(entry.end_time) || clean(room?.end_time);
+      const weekday = canonicalWeekday(entry.weekday);
       const activatedToday = isActivatedOnTehranDate(entry.activated_at, clock.date);
       const enabledForDate = isScheduleEntryEnabledForDate(entry.day_enabled, entry.activated_at, clock.date);
-      // A teacher/student may enter their own room at any time on its scheduled
-      // weekday, without waiting for the bell window. School activation, room
-      // status, exact schedule-row matching, and role ownership remain enforced.
       const scheduledToday = norm(weekday).replace(/\s+/g, "") === norm(clock.weekday).replace(/\s+/g, "");
-      const active = Boolean(onlineServiceEnabled && room && enabledForDate && !explicitlyDisabled && scheduledToday);
+      const bellActive = bellWindow ? isClassroomBellActive(period, clock) : isScheduleSlotActive(weekday, startTime, endTime, clock);
+      const active = Boolean(onlineServiceEnabled && room && enabledForDate && !explicitlyDisabled && scheduledToday && bellActive);
       return [{
         ...(room ?? {}),
         id: room?.id ?? null,
@@ -319,9 +318,13 @@ Deno.serve(async (req: Request) => {
         role, main_role: clean(profile.role), class_name: className,
         tenant_school_id: profile.tenant_school_id,
         active_role: role === "teacher" ? "teacher" : requestedRole || role,
-      }, room: { ...room, cloudflare_meeting_id: cloudflareMeetingId, schedule_entry_id: requestedEntryId,
+      }, room: {
+        ...room, cloudflare_meeting_id: cloudflareMeetingId, schedule_entry_id: requestedEntryId,
         weekday: matchingEntry.weekday, period: matchingEntry.period,
         start_time: matchingEntry.start_time, end_time: matchingEntry.end_time,
+        bell_start_at: tehranDateTimeToIso(clock.date, matchingEntry.start_time),
+        bell_end_at: tehranDateTimeToIso(clock.date, matchingEntry.end_time),
+        server_now: new Date().toISOString(),
       } });
     }
     return reply({ ok: true, profile: {

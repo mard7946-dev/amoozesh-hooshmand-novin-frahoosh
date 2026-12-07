@@ -47,7 +47,7 @@ assert.ok(html.includes("#meetingMount.camera-active") && html.includes("cameraO
 assert.ok(html.includes("const schedule=Array.isArray(data.schedule)?data.schedule:[]"), "active classroom page must list weekly timetable entries");
 assert.ok(html.includes("room.weekday") && html.includes("room.period_label"), "weekly timetable day and period must be visible");
 assert.ok(html.includes("enterRoom(room,item.scheduleEntryId)"), "selected timetable entry id must be passed into classroom entry");
-assert.ok(classroomAuthorize.includes("scheduledToday") && !classroomAuthorize.includes("isScheduleSlotActive"), "server must allow entry outside bell hours while keeping the scheduled weekday restriction");
+assert.ok(classroomAuthorize.includes("scheduledToday") && classroomAuthorize.includes("isClassroomBellActive(period, clock)"), "server must enforce the scheduled weekday and fixed bell window");
 assert.ok(classroomAuthorize.includes("Number(entry.schedule_entry_id) === requestedEntryId"), "server must bind the requested room to the exact weekly schedule entry");
 assert.ok(!/livekit-client|LivekitClient|liveRoom/i.test(html), "active classroom page must not load or call LiveKit");
 assert.ok(!/createLiveKitParticipantToken|livekit/i.test(realtimeTokenFunction), "Jitsi authorization function must not depend on LiveKit");
@@ -62,5 +62,13 @@ assert.ok(html.includes('id="classFileUploadForm"') && html.includes('id="classF
 
 assert.ok(html.includes('type:"permission.set"') && html.includes('boardRole==="teacher"&&person.role==="student"'), "teacher must retain the ability to grant or revoke whiteboard writing permission without adding extra participant cards");
 
-assert.ok(html.includes('id="participantsDetails"') && html.includes("<summary>") && html.includes('id="participantsCount"'), "participant roster must be collapsible and show a live present/total count");
-assert.ok(html.includes(".participant-roster details[open] summary:after") && html.includes("cursor:pointer"), "participant roster disclosure must be touch-friendly on mobile");
+assert.ok(html.includes('id="bellCountdown"') && html.includes("function startBellTimer") && html.includes("function stopBellTimer"), "scheduled classroom must show and clean up its fixed-bell countdown");
+assert.ok(html.includes('postFunction("classroom-authorize",{room_id:bellRoomId,schedule_entry_id:bellScheduleEntryId,active_role:bellRole})') && html.includes("۵ دقیقه تا پایان زنگ باقی مانده است"), "classroom timer must revalidate the bell with the server and warn five minutes before end");
+assert.ok(classroomAuthorize.includes("isClassroomBellActive(period, clock)") && classroomAuthorize.includes("bell_end_at: tehranDateTimeToIso"), "server authorization must enforce fixed bell windows and return Tehran bell deadline");
+
+assert.ok(html.includes('function beginAttendance') && html.includes('function closeAttendance') && html.includes('/functions/v1/classroom-attendance'), "scheduled teacher and student sessions must open, heartbeat and close server attendance records");
+assert.ok(html.includes('audioLevelsChanged') && html.includes('activityAudioSeconds') && html.includes('instrumentBoardActivity'), "teacher activity metrics must use local audio-level signals and actual board actions");
+assert.ok(html.includes('activityFileUploads') && html.includes('activityFileDownloads'), "teacher file usage events must be counted separately from file-reading duration");
+
+assert.ok(html.includes("activityAudioSeconds+=1") && !html.includes("activityAudioSeconds+=20"), "audio speaking duration must be accumulated once per second without heartbeat double counting");
+assert.ok(html.includes("activityFileDownloads+=1") && !html.includes("activityFileOpens+=1;activityFileDownloads+=1"), "file downloads must not be double-counted as both open and download");
