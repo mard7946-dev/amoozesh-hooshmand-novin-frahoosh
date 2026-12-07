@@ -98,7 +98,8 @@ test("only teachers can perform destructive board and permission actions", () =>
 
 
 test("ticket endpoint verifies the token before routing to its isolated room", async () => {
-  const token = await makeToken();
+  const realNow = Math.floor(Date.now() / 1000);
+  const token = await makeToken({ iat: realNow, exp: realNow + 300 });
   let selectedRoom = null;
   const envWithRoom = {
     ...env,
