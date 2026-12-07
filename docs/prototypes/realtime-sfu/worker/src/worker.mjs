@@ -89,6 +89,18 @@ export class ClassroomRoom {
     await this.state.storage.put("room-state",state);
     return {ok:true};
   }
+  async replaceSession(oldId, newId, identityHash) {
+    const state=await this.snapshot();
+    const participant=state.participants[oldId];
+    if(!participant || participant.identity_hash!==identityHash || state.participants[newId]) return {ok:false};
+    delete state.participants[oldId];
+    delete state.tracks[oldId];
+    participant.session_id=newId;
+    state.participants[newId]=participant;
+    state.tracks[newId]=[];
+    await this.state.storage.put("room-state",state);
+    return {ok:true};
+  }
   async leave(sessionId, identityHash) {
     const state=await this.snapshot();
     const participant=state.participants[sessionId];
@@ -130,13 +142,21 @@ export default {
         const identityHash=await digest(auth.bearer);
         const roomKey=await digest(String(auth.profile.tenant_school_id)+":"+roomId+":"+scheduleId);
         const stub=env.CLASSROOM_ROOMS.getByName(roomKey);
-        const capacity=await stub.listTracks();
-        if(capacity.participants.length>=40) return fail("ظرفیت این کلاس تکمیل شده است.",429,headers);
-        const sessionId=await new RealtimeSfuClient(env).createSession();
-        const participant={session_id:sessionId,identity_hash:identityHash,role:auth.role,display_name:auth.role==="student"?"دانش‌آموز":(clean(auth.profile.display_name)||auth.role),room_id:roomId,schedule_entry_id:scheduleId,active_role:auth.role,school_id:auth.profile.tenant_school_id,expires_at:Date.now()+3*60*60*1000};
+        const reservationId="pending-"+crypto.randomUUID();
+        const participant={session_id:reservationId,identity_hash:identityHash,role:auth.role,display_name:auth.role==="student"?"دانش‌آموز":(clean(auth.profile.display_name)||auth.role),room_id:roomId,schedule_entry_id:scheduleId,active_role:auth.role,school_id:auth.profile.tenant_school_id,expires_at:Date.now()+3*60*60*1000};
         const joined=await stub.join(participant);
         if(!joined.ok) return fail("ظرفیت این کلاس تکمیل شده است.",429,headers);
-        return json({ok:true,session_id:sessionId,room_key:roomKey,room:{id:roomId,schedule_entry_id:scheduleId,title:auth.room.title,subject:auth.room.subject,class_name:auth.room.class_name},role:auth.role,participants:joined.participants,published_tracks:joined.published_tracks},200,headers);
+        let sessionId;
+        try {
+          sessionId=await new RealtimeSfuClient(env).createSession();
+        } catch(error) {
+          await stub.leave(reservationId,identityHash);
+          throw error;
+        }
+        const replaced=await stub.replaceSession(reservationId,sessionId,identityHash);
+        if(!replaced.ok) return fail("ساخت نشست رسانه‌ای کامل نشد؛ دوباره تلاش کنید.",502,headers);
+        const roomState=await stub.listTracks();
+        return json({ok:true,session_id:sessionId,room_key:roomKey,room:{id:roomId,schedule_entry_id:scheduleId,title:auth.room.title,subject:auth.room.subject,class_name:auth.room.class_name},role:auth.role,participants:roomState.participants,published_tracks:roomState.published_tracks},200,headers);
       }
       const bearer=clean(request.headers.get("Authorization")).replace(/^Bearer\s+/i,"");
       if(!bearer) return fail("ابتدا وارد سامانه شوید.",401,headers);
