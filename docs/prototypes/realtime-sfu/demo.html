@@ -43,7 +43,7 @@ label{display:block;font-size:13px;color:#475569;margin:10px 0}input{width:100%;
 <h2 style="margin-top:18px">رسانهٔ دریافتی کلاس</h2>
 <div id="remote" class="grid"></div>
 <div id="localPreview" class="grid"></div>
-<div class="controls" style="margin-top:14px"><button id="refresh" class="secondary">تازه‌سازی دریافت رسانه</button><button id="leave" class="danger">خروج از کلاس</button></div>
+<div class="controls" style="margin-top:14px"><button id="refresh" class="secondary">تازه‌سازی دریافت رسانه</button><button id="openBoard" class="secondary">بازکردن تختهٔ مشترک و گفت‌وگو</button><button id="leave" class="danger">خروج از کلاس</button></div>
 </section>
 <section class="panel"><h2>وضعیت اتصال</h2><div id="status">برای شروع، نشست ورود را بررسی می‌کنیم.</div></section>
 </main>
@@ -107,7 +107,7 @@ $("join").addEventListener("click",async()=>{
 $("mic").addEventListener("click",async()=>{try{await client.startTeacherAudio();$("mic").disabled=true;$("mic").textContent="میکروفن فعال شد";status("صدای دبیر منتشر شد.")}catch(e){status(e.message)}});
 $("camera").addEventListener("click",async()=>{try{const stream=await client.publishCamera();const video=document.createElement("video");video.autoplay=true;video.muted=true;video.playsInline=true;video.srcObject=stream;$("localPreview").replaceChildren(video);status("دوربین دبیر منتشر شد.")}catch(e){status(e.message)}});
 $("screen").addEventListener("click",async()=>{try{const stream=await client.publishScreen();const video=document.createElement("video");video.autoplay=true;video.muted=true;video.playsInline=true;video.srcObject=stream;$("localPreview").replaceChildren(video);status("اشتراک صفحه منتشر شد.")}catch(e){status(e.message)}});
-$("refresh").addEventListener("click",()=>refresh().catch(e=>status(e.message)));
+$("refresh").addEventListener("click",()=>refresh().catch(e=>status(e.message)));\n$("openBoard").addEventListener("click",()=>{if(!query.get("board")){status("نشانی سرویس تختهٔ آزمایشی در پارامتر board تنظیم نشده است.");return}location.href="./board.html"+location.search});\n$("openBoard").hidden=!query.get("board");
 async function leave(){
  if(pollHandle)clearInterval(pollHandle);pollHandle=null;
  if(client){try{await client.leave()}catch(e){status("خروج محلی انجام شد؛ پاک‌سازی سمت سرور کامل تأیید نشد: "+e.message)}}
