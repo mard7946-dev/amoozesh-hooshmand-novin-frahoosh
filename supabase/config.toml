@@ -10,9 +10,6 @@ verify_jwt = false
 [functions.report-cards]
 verify_jwt = false
 
-[functions.classroom-board-files]
-verify_jwt = true
-
 # Self-service recovery is unauthenticated by design; the function verifies school membership and stored identity fields server-side.
 [functions.password-recovery]
 verify_jwt = false

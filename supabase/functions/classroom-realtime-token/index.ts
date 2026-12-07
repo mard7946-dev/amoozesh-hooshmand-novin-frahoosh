@@ -144,7 +144,7 @@ Deno.serve(async (req: Request) => {
       const joinCode = clean(body?.join_code);
       if (!joinCode) return reply({ message: "لینک دعوت کامل نیست." }, 400);
       const { data: adHocProfile, error: adHocProfileError } = await admin.from("account_settings")
-        .select("display_name,username,role,national_code,tenant_school_id")
+        .select("display_name,username,role,tenant_school_id")
         .eq("auth_user_id", authData.user.id).maybeSingle();
       if (adHocProfileError || !adHocProfile?.tenant_school_id) return reply({ message: "حساب کاربری به مدرسه متصل نیست." }, 403);
       const { data: adHocSchool, error: adHocSchoolError } = await admin.from("schools")
@@ -204,14 +204,8 @@ Deno.serve(async (req: Request) => {
         return reply({ message: "این جلسه پیش از انتقال سرویس ساخته شده است؛ لطفاً مدیر جلسهٔ جدیدی ایجاد کند." }, 409);
       }
       const isStudent = requestedRole === "student";
-      let displayName = clean(adHocProfile.display_name) || clean(adHocProfile.username) || "کاربر فراهوش";
-      if (isStudent) {
-        const { data: student, error: studentError } = await admin.from("students")
-          .select("first_name,last_name").eq("national_code", clean(adHocProfile.national_code))
-          .eq("tenant_school_id", adHocProfile.tenant_school_id).maybeSingle();
-        if (studentError || !student) return reply({ message: "نام دانش‌آموز در پرونده مدرسه پیدا نشد." }, 403);
-        displayName = [clean(student.first_name), clean(student.last_name)].filter(Boolean).join(" ") || displayName;
-      }
+      const displayName = isStudent ? `دانش‌آموز-${authData.user.id.slice(-4)}`
+        : (clean(adHocProfile.display_name) || clean(adHocProfile.username) || "کاربر فراهوش");
       const remainingSeconds = Math.floor((new Date(adHocMeeting.expires_at).getTime() - Date.now()) / 1000);
       const credentials = await createLiveKitParticipantToken(
         liveKitRoomName,
@@ -256,7 +250,7 @@ Deno.serve(async (req: Request) => {
     }
 
     const { data: profile, error: profileError } = await admin.from("account_settings")
-      .select("display_name,username,role,national_code,tenant_school_id")
+      .select("display_name,username,role,tenant_school_id")
       .eq("auth_user_id", authData.user.id).maybeSingle();
     if (profileError || !profile?.tenant_school_id) return reply({ message: "حساب کاربری به مدرسه متصل نیست." }, 403);
 
@@ -321,20 +315,14 @@ Deno.serve(async (req: Request) => {
       }
     }
 
-    let displayName = clean(profile.display_name) || clean(profile.username) || "کاربر فراهوش";
-    if (isStudent) {
-      const { data: student, error: studentError } = await admin.from("students")
-        .select("first_name,last_name").eq("national_code", clean(profile.national_code))
-        .eq("tenant_school_id", profile.tenant_school_id).maybeSingle();
-      if (studentError || !student) return reply({ message: "نام دانش‌آموز در پرونده مدرسه پیدا نشد." }, 403);
-      displayName = [clean(student.first_name), clean(student.last_name)].filter(Boolean).join(" ") || displayName;
-    }
+    const displayName = isStudent ? `دانش‌آموز-${authData.user.id.slice(-4)}` : (clean(profile.display_name) || clean(profile.username) || "کاربر فراهوش");
     const credentials = await createLiveKitParticipantToken(
       liveKitRoomName,
       authData.user.id,
       displayName,
       { host: isTeacher || isManager, screenShare: isTeacher || isManager, role, ttlSeconds: 3600 },
     );
+
     return reply({
       ok: true,
       ...credentials,

@@ -88,10 +88,7 @@ for (const [name, html] of [["index.html", landing], ["classroom.html", classroo
   for (const source of scripts) assert.doesNotThrow(() => new Function(source), name + " has invalid JS syntax");
 }
 
-assert.ok(rootPortal.includes("if(isClass){location.href='classroom/?role='+encodeURIComponent(classroomRole);return;}"), "All school roles must enter through the same manager-tested classroom landing page");
-assert.ok(!rootPortal.includes("classroom/schedule.html?role="), "Teacher and student entry must not diverge to the legacy schedule-only route");
-assert.ok(classroomHome.includes("const rooms=staffOrStudent?(Array.isArray(data.schedule)?data.schedule:[]):(Array.isArray(data.rooms)?data.rooms:[])") && classroomHome.includes("day_of_week"), "The shared classroom landing page must render the server-authorized role-specific daily schedule");
-assert.ok(classroomHome.includes("20261206-alocom-2"), "Classroom media navigation must bust stale cached HTML after the Alocom layout update");
+assert.ok(rootPortal.includes("location.href='classroom/?role='"), "The deployed portal should route authorized teachers and students to the December 4 classroom entry");
 assert.ok(classroomSchedule.includes("Asia/Tehran"), "Weekly schedule must use Iran local time");
 assert.ok(classroomSchedule.includes("data.schedule"), "Weekly schedule must render server-authorized schedule entries");
 assert.ok(classroomSchedule.includes("!lesson.id"), "Unlinked schedule slots must not expose a room-entry action");
@@ -113,7 +110,7 @@ assert.ok(apiSource.includes('from("weekly_schedule_entries")'), "Weekly schedul
 
 
 assert.ok(classroomAuthorize.includes("isScheduleEntryEnabledForDate") && classroomAuthorize.includes("activated_today: activatedToday"), "Disabled schedule periods must require a same-day override while weekly-enabled periods retain normal access");
-assert.ok(classroomAuthorize.includes("isScheduleSlotActive(matchingEntry.weekday, matchingEntry.start_time, matchingEntry.end_time, clock)") && classroomAuthorize.includes('role === "student" && !isScheduleSlotActive'), "Students must be restricted to the active bell while teacher and manager access remains unchanged");
+assert.ok(!classroomAuthorize.includes("isScheduleSlotActive"), "Teachers and students must be able to enter their own scheduled rooms outside the bell time window");
 assert.ok(classroomAuthorize.includes("Number(entry.schedule_entry_id) === requestedEntryId") && classroomAuthorize.includes("Number(entry.id) === requestedId"), "Out-of-window room access must remain restricted to the exact teacher/student schedule entry");
 assert.ok(classroomAuthorize.includes('schedule_entry_id'), "Room entry must be tied to an exact weekly schedule row");
 

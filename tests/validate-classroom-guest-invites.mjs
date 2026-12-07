@@ -69,10 +69,10 @@ assert.match(realtimePage, /const onlineServiceEnabled=data\.online_service_enab
 assert.match(realtimePage, /Keep the schedule visible even when the platform switch disables live-room entry/);
 assert.doesNotMatch(realtimePage, /if\(data\.online_service_enabled!==true\)\{showGate\(/);
 const classroomIndex = readFileSync("classroom/index.html", "utf8");
-assert.match(classroomIndex, /href="realtime\.html\?v=\d{8}-\d+"/);
+assert.match(classroomIndex, /href="realtime\.html\?v=20261202-298"/);
 assert.doesNotMatch(classroomIndex, /querySelectorAll\('a\[href="realtime\.html"\],#managerMeetingsLink'\)/);
 const schedulePage = readFileSync("classroom/schedule.html", "utf8");
-assert.match(schedulePage, /realtime\.html\?v=\d{8}-\d+&room_id=/);
+assert.match(schedulePage, /realtime\.html\?v=20261202-298&room_id=/);
 assert.doesNotMatch(realtimePage, /\$\("roomInfo"\)/);
 assert.match(realtimePage, /guest_token/);
 assert.match(realtimePage, /frahoosh_guest_session_/);
