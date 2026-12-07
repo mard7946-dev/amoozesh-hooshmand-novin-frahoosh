@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - "docs/prototypes/collaboration-worker/**"
+      - "classroom/realtime.html"
+      - "classroom/collaboration-worker/**"
       - ".github/workflows/validate-board-collaboration.yml"
   push:
     branches: [prototype/jitsi-classroom-evaluation]
@@ -30,3 +32,5 @@ jobs:
         run: npm install --no-audit --no-fund --legacy-peer-deps
       - name: Validate code, browser adapter and Durable Object behavior
         run: npm run validate
+      - name: Validate active classroom browser client
+        run: node --check ../../../classroom/collaboration-worker/src/client.mjs
