@@ -131,7 +131,6 @@ const labels={manager:"مدیر",deputy:"معاون",teacher:"دبیر",student:
 const $=id=>document.getElementById(id);
 let profile=null,jitsiApi=null,boardCollab=null,boardRole="",boardUserId="",micOn=false,cameraOn=false,screenOn=false;
 const BOARD_COLLAB_ENDPOINT="https://frahoosh-board-lab.mhmardaneh43.workers.dev";
-const BOARD_TOPIC="frahoosh-whiteboard-v1";
 let boardItems=[],boardCanEdit=false,boardMode="pen",boardDrawing=false,boardCurrent=null;
 const guestSessionStorageKey=guestToken?"frahoosh_guest_session_"+guestToken.slice(0,16):"";
 function getGuestSessionId(){
@@ -257,7 +256,7 @@ boardCanvas.addEventListener("pointercancel",finishBoardStroke);
 $("boardPen").addEventListener("click",()=>setBoardMode("pen"));
 $("boardEraser").addEventListener("click",()=>setBoardMode("eraser"));
 $("boardText").addEventListener("click",()=>setBoardMode("text"));
-$("boardUndo").addEventListener("click",()=>{if(!boardCanEdit||!boardItems.length)return;boardItems.pop();renderBoard();sendBoardMessage({type:"undo"});});
+$("boardUndo").addEventListener("click",()=>{if(!boardCanEdit||!boardItems.length)return;boardItems.pop();renderBoard();sendBoardMessage({type:"replace"});});
 $("boardClear").addEventListener("click",()=>{if(!boardCanEdit||!confirm("تمام نوشته‌ها و نقاشی‌های تخته پاک شود؟"))return;boardItems=[];renderBoard();sendBoardMessage({type:"clear"});});
 window.addEventListener("resize",resizeBoard);resizeBoard();
 function say(text){$("status").textContent=text;$("notice").textContent=text;}
@@ -301,8 +300,9 @@ async function enterRoom(room,scheduleEntryId,adHoc=null){
   else if(adHoc)credentials=await postFunction("classroom-realtime-token",{meeting_id:adHoc.id,join_code:adHoc.code,active_role:activeRole});
   else credentials=await postFunction("classroom-authorize",{room_id:Number(room.id),schedule_entry_id:Number(scheduleEntryId||0),active_role:activeRole});
   profile=credentials.profile||profile;boardItems=[];renderBoard();setBoardEditor(false);
-  const normalizedRole=String(profile?.role||activeRole||"").toLowerCase();
-  if(!guestMode&&!adHoc&&["teacher","student"].includes(normalizedRole)){
+  const rawRole=String(profile?.role||activeRole||"").toLocaleLowerCase("fa");
+  const normalizedRole=["teacher","دبیر","معلم"].some(value=>rawRole.includes(value))?"teacher":["student","دانش‌آموز","دانش آموز"].some(value=>rawRole.includes(value))?"student":"";
+  if(!guestMode&&!adHoc&&normalizedRole){
    const {BoardCollaborationClient}=await import("./collaboration-worker/src/client.mjs");
    boardCollab=new BoardCollaborationClient({endpoint:BOARD_COLLAB_ENDPOINT,onMessage:receiveBoardMessage,onStatus:message=>{$("boardPermission").textContent=message;}});
    try{await boardCollab.connect({accessToken,roomId:Number(room.id),scheduleEntryId:Number(scheduleEntryId||0),activeRole:normalizedRole});}
@@ -311,14 +311,16 @@ async function enterRoom(room,scheduleEntryId,adHoc=null){
   const schoolId=String(profile?.tenant_school_id||profile?.school_id||sessionStorage.getItem("frahoosh_novin_school_id")||"frahoosh");
   const meetingId=String(credentials.room?.cloudflare_meeting_id||credentials.room?.id||room.id||scheduleEntryId);
   const tehranDate=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Tehran",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
-  const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode([schoolId,meetingId,scheduleEntryId||0,tehranDate].join(":")));
+  const roomScope=(guestMode||adHoc)?["invite",meetingId].join(":"):[schoolId,meetingId,scheduleEntryId||0,tehranDate].join(":");
+  const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(roomScope));
   const roomCode=[...new Uint8Array(digest)].slice(0,20).map(byte=>byte.toString(16).padStart(2,"0")).join("");
   const jitsiRoomName="frahoosh-"+roomCode;
   const displayName=String(profile?.display_name||profile?.username||guestFullName||"شرکت‌کننده").slice(0,80);
   if(!window.JitsiMeetExternalAPI)throw new Error("کتابخانهٔ Jitsi بارگذاری نشد؛ اتصال اینترنت را بررسی کنید.");
   jitsiApi=new JitsiMeetExternalAPI("meet.jit.si",{roomName:jitsiRoomName,parentNode:$("meetingMount"),width:"100%",height:"100%",lang:"fa",userInfo:{displayName},configOverwrite:{startWithAudioMuted:true,startWithVideoMuted:true,prejoinConfig:{enabled:true},disableDeepLinking:true,enableWelcomePage:false}});
   jitsiApi.addListener("videoConferenceJoined",()=>{
-   $("micToggle").disabled=false;$("cameraToggle").disabled=false;$("screenToggle").disabled=!Boolean(credentials.can_share_screen);
+   $("micToggle").disabled=false;$("cameraToggle").disabled=false;const canShareScreen=Boolean(credentials.can_share_screen||normalizedRole==="teacher"||["manager","deputy","educational","executive"].includes(rawRole));
+   $("screenToggle").disabled=!canShareScreen;
    $("meetingPanel").classList.remove("hidden");$("selector").classList.add("hidden");
    $("status").textContent="اتصال رسانه برقرار شد · "+(labels[profile?.role]||profile?.role||"شرکت‌کننده");
    $("notice").textContent="اتصال از Jitsi عمومی برقرار است؛ اتاق به حساب مدرسه متصل نیست. لینک اتاق را بیرون از سامانه منتشر نکنید.";
@@ -326,6 +328,10 @@ async function enterRoom(room,scheduleEntryId,adHoc=null){
   jitsiApi.addListener("audioMuteStatusChanged",event=>{micOn=!event.muted;$("micToggle").textContent=micOn?"خاموش‌کردن میکروفن":"فعال‌کردن میکروفن";$("micToggle").classList.toggle("active",micOn);});
   jitsiApi.addListener("videoMuteStatusChanged",event=>{cameraOn=!event.muted;$("cameraToggle").textContent=cameraOn?"خاموش‌کردن دوربین":"فعال‌کردن دوربین";$("cameraToggle").classList.toggle("active",cameraOn);});
   jitsiApi.addListener("screenSharingStatusChanged",event=>{screenOn=Boolean(event.on);$("screenToggle").textContent=screenOn?"توقف اشتراک صفحه":"اشتراک‌گذاری صفحه";$("screenToggle").classList.toggle("active",screenOn);});
+  jitsiApi.addListener("videoConferenceLeft",()=>{
+   if(boardCollab){boardCollab.close();boardCollab=null;}
+   setBoardEditor(false);$("status").textContent="از جلسه خارج شدید.";
+  });
   jitsiApi.addListener("errorOccurred",event=>say("خطای Jitsi: "+String(event?.message||"اتصال ناموفق")));
   $("meetingTitle").textContent=credentials.room?.title||room.title||room.subject||"کلاس آنلاین";
   $("meetingDetail").textContent=adHoc?"جلسه اختصاصی مدیریت · ورود با مجوز مدرسه":[room.class_name,room.teacher].filter(Boolean).join(" · ");
