@@ -106,8 +106,9 @@ main{max-width:1200px;margin:0 auto;padding:22px 14px;display:grid;gap:12px}
     <button type="button" id="boardUndo">بازگردانی</button>
     <button type="button" id="boardClear">پاک‌کردن تخته</button>
    </div>
+   <div id="boardParticipants" class="whiteboard-note" hidden><strong>شرکت‌کنندگان و مجوز قلم:</strong> <span id="boardParticipantList"></span></div>
    <canvas id="whiteboard" aria-label="تخته سفید کلاس"></canvas>
-   <div class="whiteboard-note" id="boardNote">ابزارهای تخته برای دبیر و مدیر فعال است؛ سایر شرکت‌کنندگان نوشته‌ها را به‌صورت زنده می‌بینند.</div>
+   <div class="whiteboard-note" id="boardNote">ابزارهای تخته برای دبیر فعال است؛ دبیر می‌تواند اجازهٔ نوشتن را به دانش‌آموزان بدهد.</div>
   </section>
   <div id="meetingMount" aria-label="جلسهٔ صوتی و تصویری Jitsi"></div>
   <div class="toolbar">
@@ -131,7 +132,7 @@ const labels={manager:"مدیر",deputy:"معاون",teacher:"دبیر",student:
 const $=id=>document.getElementById(id);
 let profile=null,jitsiApi=null,boardCollab=null,boardRole="",boardUserId="",micOn=false,cameraOn=false,screenOn=false;
 const BOARD_COLLAB_ENDPOINT="https://frahoosh-board-lab.mhmardaneh43.workers.dev";
-let boardItems=[],boardCanEdit=false,boardMode="pen",boardDrawing=false,boardCurrent=null;
+let boardItems=[],boardCanEdit=false,boardMode="pen",boardDrawing=false,boardCurrent=null,boardParticipants=[];
 const guestSessionStorageKey=guestToken?"frahoosh_guest_session_"+guestToken.slice(0,16):"";
 function getGuestSessionId(){
  if(!guestSessionStorageKey)return "";
@@ -215,6 +216,9 @@ function receiveBoardMessage(message){
   boardRole=String(message.role||"");boardUserId=String(message.userId||"");
   setBoardEditor(boardRole==="teacher"||message.canWrite===true);return;
  }
+ if(message.type==="participants.snapshot"){boardParticipants=Array.isArray(message.participants)?message.participants:[];renderBoardParticipants();return;}
+ if(message.type==="participant.joined"){if(message.participant&&!boardParticipants.some(person=>person.userId===message.participant.userId))boardParticipants.push(message.participant);renderBoardParticipants();return;}
+ if(message.type==="participant.left"){boardParticipants=boardParticipants.filter(person=>person.userId!==message.userId);renderBoardParticipants();return;}
  if(message.type==="board.snapshot"&&message.state&&Array.isArray(message.state.pages)){
   boardItems=(message.state.pages[0]?.items||[]).map(fromWorkerBoardItem).filter(Boolean);renderBoard();return;
  }
@@ -222,8 +226,10 @@ function receiveBoardMessage(message){
   const item=fromWorkerBoardItem(message.item);if(item){boardItems.push(item);renderBoard();}return;
  }
  if(message.type==="board.page.clear"){boardItems=[];renderBoard();return;}
- if(message.type==="permission.updated"&&message.userId===boardUserId){
-  setBoardEditor(boardRole==="teacher"||message.canWrite===true);return;
+ if(message.type==="permission.updated"){
+  boardParticipants=boardParticipants.map(person=>person.userId===message.userId?{...person,canWrite:message.canWrite}:person);
+  if(message.userId===boardUserId)setBoardEditor(boardRole==="teacher"||message.canWrite===true);
+  renderBoardParticipants();return;
  }
  if(message.type==="error")say(message.message||"خطای تختهٔ مشترک");
 }
