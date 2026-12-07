@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>آزمایش مستقل Jitsi | فراهوش نوین</title>
+  <style>
+    :root{color-scheme:light;--ink:#172033;--muted:#64748b;--line:#dbe3ee;--bg:#f4f7fb;--accent:#0f766e}
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--bg);color:var(--ink);font-family:Tahoma,Arial,sans-serif}
+    header{padding:18px 20px;background:#fff;border-bottom:1px solid var(--line)}
+    h1{font-size:20px;margin:0 0 7px}
+    p{line-height:1.8}
+    .sub{margin:0;color:var(--muted);font-size:13px}
+    main{max-width:1180px;margin:18px auto;padding:0 14px}
+    .notice{background:#fff8e6;border:1px solid #f1d28b;border-radius:12px;padding:12px 14px;font-size:13px;line-height:1.9;margin-bottom:14px}
+    .panel{background:white;border:1px solid var(--line);border-radius:14px;padding:15px;margin-bottom:14px}
+    .controls{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;align-items:end}
+    label{display:block;font-size:13px;font-weight:700;margin-bottom:6px}
+    input,select,button{font:inherit;border-radius:9px;min-height:42px}
+    input,select{width:100%;border:1px solid #cbd5e1;padding:8px 10px;background:white}
+    button{border:0;padding:9px 14px;background:var(--accent);color:white;font-weight:700;cursor:pointer}
+    button.secondary{background:#e8eef5;color:#1e293b}
+    button:disabled{opacity:.45;cursor:not-allowed}
+    .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+    #status{font-size:13px;color:var(--muted);margin:10px 0 0}
+    #meeting{height:min(72vh,760px);min-height:440px;background:#e2e8f0;border-radius:12px;overflow:hidden}
+    #meeting iframe{border:0}
+    .foot{font-size:12px;color:var(--muted);line-height:1.8}
+    @media(max-width:720px){.controls{grid-template-columns:1fr 1fr}#meeting{height:68vh;min-height:420px}}
+    @media(max-width:420px){.controls{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <header>
+    <h1>فراهوش نوین | نمونهٔ مستقل کلاس Jitsi</h1>
+    <p class="sub">محیط آزمایشی جدا از سامانهٔ فعال مدرسه</p>
+  </header>
+  <main>
+    <section class="notice">
+      <strong>هشدار آزمایشی:</strong>
+      این صفحه به حساب‌ها، برنامهٔ هفتگی، Supabase یا LiveKit فراهوش وصل نیست.
+      سرویس عمومی Jitsi است؛ اتاق‌ها برای اطلاعات واقعی دانش‌آموزان یا کلاس رسمی مناسب‌سازی و ایمن‌سازی نشده‌اند.
+      انتخاب «دبیر/دانش‌آموز» در این نمونه فقط برچسب آزمایش است و مجوز امنیتی ایجاد نمی‌کند.
+    </section>
+    <section class="panel">
+      <div class="controls">
+        <div>
+          <label for="displayName">نام نمایشی آزمایشی</label>
+          <input id="displayName" maxlength="40" placeholder="مثلاً دبیر آزمایشی">
+        </div>
+        <div>
+          <label for="role">نقش آزمایشی</label>
+          <select id="role"><option value="teacher">دبیر آزمایشی</option><option value="student">دانش‌آموز آزمایشی</option></select>
+        </div>
+        <div>
+          <label for="roomCode">کد اتاق آزمایش</label>
+          <input id="roomCode" maxlength="32" autocomplete="off" placeholder="کد مشترک گروه آزمایش">
+        </div>
+        <div>
+          <label for="classNo">شمارهٔ کلاس آزمایش</label>
+          <select id="classNo"><option value="1">کلاس آزمایشی 1</option><option value="2">کلاس آزمایشی 2</option><option value="3">کلاس آزمایشی 3</option><option value="4">کلاس آزمایشی 4</option><option value="5">کلاس آزمایشی 5</option><option value="6">کلاس آزمایشی 6</option><option value="7">کلاس آزمایشی 7</option><option value="8">کلاس آزمایشی 8</option><option value="9">کلاس آزمایشی 9</option></select>
+        </div>
+      </div>
+      <div class="actions">
+        <button id="newCode" type="button" class="secondary">ساخت کد آزمایش</button>
+        <button id="copyLink" type="button" class="secondary">کپی لینک دعوت</button>
+        <button id="join" type="button">ورود به جلسهٔ آزمایشی</button>
+        <button id="whiteboard" type="button" class="secondary" disabled>بازکردن / بستن تخته</button>
+        <button id="leave" type="button" class="secondary" disabled>خروج از جلسه</button>
+      </div>
+      <p id="status" role="status" aria-live="polite">برای شروع، یک کد آزمایش بسازید و همان لینک را فقط بین اعضای گروه آزمایش به اشتراک بگذارید.</p>
+    </section>
+    <section class="panel">
+      <div id="meeting" aria-label="پنجرهٔ جلسهٔ آزمایشی Jitsi"></div>
+    </section>
+    <p class="foot">
+      آزمون مورد انتظار: دو دستگاه وارد یک کد شوند؛ سپس تخته باز شود و هم‌زمانی نوشتن بررسی گردد.
+      برای آزمون جداسازی، گروه دوم باید شمارهٔ کلاس یا کد دیگری داشته باشد.
+      موفقیت این آزمون کوچک به معنی تأیید ظرفیت ۲۵۰ نفر، ۹ اتاق هم‌زمان، کنترل مجوز نوشتن یا پایداری تولیدی نیست.
+      در این نسخه هیچ دادهٔ شخصی واقعی وارد نکنید.
+    </p>
+  </main>
+  <script>
+    (() => {
+      const $ = id => document.getElementById(id);
+      const status = $('status');
+      let api = null;
+      const cleanCode = value => String(value || '').trim().toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 32);
+      const makeCode = () => {
+        if (window.crypto && crypto.randomUUID) return crypto.randomUUID().replace(/-/g, '').slice(0, 12);
+        return Math.random().toString(36).slice(2, 14);
+      };
+      const roomName = () => 'frahoosh-lab-c' + $('classNo').value + '-' + cleanCode($('roomCode').value);
+      const setStatus = message => { status.textContent = message; };
+      const updateUrl = () => {
+        const url = new URL(location.href);
+        url.searchParams.set('class', $('classNo').value);
+        url.searchParams.set('room', cleanCode($('roomCode').value));
+        history.replaceState(null, '', url);
+      };
+      const params = new URLSearchParams(location.search);
+      if (params.get('class')) $('classNo').value = String(Math.min(9, Math.max(1, Number(params.get('class')) || 1)));
+      if (params.get('room')) $('roomCode').value = cleanCode(params.get('room'));
+
+      $('newCode').addEventListener('click', () => {
+        $('roomCode').value = makeCode();
+        updateUrl();
+        setStatus('کد ساخته شد. برای ورود دستگاه دوم، لینک دعوت را برای همان گروه آزمایش بفرستید.');
+      });
+      $('copyLink').addEventListener('click', async () => {
+        const code = cleanCode($('roomCode').value);
+        if (!code) { setStatus('ابتدا کد آزمایش بسازید.'); return; }
+        updateUrl();
+        try { await navigator.clipboard.writeText(location.href); setStatus('لینک دعوت کپی شد.'); }
+        catch (_) { setStatus('کپی خودکار ممکن نشد؛ لینک همین صفحه را پس از ساخت کد، از نوار نشانی مرورگر کپی کنید.'); }
+      });
+      $('join').addEventListener('click', () => {
+        const code = cleanCode($('roomCode').value);
+        const name = $('displayName').value.trim().slice(0, 40);
+        if (!code || !name) { setStatus('نام نمایشی و کد اتاق آزمایش را وارد کنید.'); return; }
+        if (api) { setStatus('ابتدا از جلسهٔ فعلی خارج شوید.'); return; }
+        if (!window.JitsiMeetExternalAPI) { setStatus('کتابخانهٔ Jitsi بارگذاری نشده است؛ اتصال اینترنت و مسدودنبودن meet.jit.si را بررسی کنید.'); return; }
+        updateUrl();
+        const room = roomName();
+        try {
+          api = new JitsiMeetExternalAPI('meet.jit.si', {
+            roomName: room,
+            parentNode: $('meeting'),
+            width: '100%',
+            height: '100%',
+            lang: 'fa',
+            userInfo: { displayName: name + ' · ' + ($('role').value === 'teacher' ? 'دبیر آزمایشی' : 'دانش‌آموز آزمایشی') },
+            configOverwrite: {
+              startWithAudioMuted: true,
+              startWithVideoMuted: true,
+              prejoinConfig: { enabled: true },
+              disableDeepLinking: true
+            }
+          });
+          api.addListener('videoConferenceJoined', () => {
+            $('whiteboard').disabled = false;
+            $('leave').disabled = false;
+            $('join').disabled = true;
+            setStatus('اتصال برقرار شد. از دکمهٔ «بازکردن / بستن تخته» برای آزمون تختهٔ داخلی Jitsi استفاده کنید.');
+          });
+          api.addListener('videoConferenceLeft', () => {
+            $('whiteboard').disabled = true;
+            $('leave').disabled = true;
+            $('join').disabled = false;
+            api = null;
+            setStatus('از جلسه خارج شدید.');
+          });
+          api.addListener('readyToClose', () => {
+            if (api) { api.dispose(); api = null; }
+            $('whiteboard').disabled = true;
+            $('leave').disabled = true;
+            $('join').disabled = false;
+            setStatus('جلسه بسته شد.');
+          });
+          api.addListener('errorOccurred', event => setStatus('گزارش خطای Jitsi: ' + (event && event.message ? event.message : 'جزئیات در کنسول مرورگر')));
+          setStatus('در حال اتصال به اتاق آزمایشی ' + room + ' ...');
+        } catch (error) {
+          api = null;
+          setStatus('ساخت جلسه ناموفق بود: ' + (error && error.message ? error.message : 'خطای نامشخص'));
+        }
+      });
+      $('whiteboard').addEventListener('click', () => {
+        if (!api) return;
+        api.executeCommand('toggleWhiteboard');
+      });
+      $('leave').addEventListener('click', () => {
+        if (api) api.executeCommand('hangup');
+      });
+      const script = document.createElement('script');
+      script.src = 'https://meet.jit.si/external_api.js';
+      script.async = true;
+      script.onload = () => setStatus('آمادهٔ آزمایش. این محیط از سرویس عمومی Jitsi استفاده می‌کند.');
+      script.onerror = () => setStatus('بارگذاری Jitsi ناموفق بود؛ ممکن است سرویس از شبکه در دسترس نباشد.');
+      document.head.appendChild(script);
+    })();
+  </script>
+</body>
+</html>

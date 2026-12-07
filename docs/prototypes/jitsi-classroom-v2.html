@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="frahoosh-board-collab-endpoint" content="https://frahoosh-board-collab.mhmardaneh43.workers.dev">
+<title>کلاس آزمایشی بزرگ | فراهوش نوین</title>
+<style>
+:root{color-scheme:light;--ink:#172033;--muted:#64748b;--line:#dbe3ee;--bg:#eef2f7;--teal:#0f766e;--gold:#f59e0b}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:Tahoma,Arial,sans-serif;color:var(--ink);background:var(--bg)}
+button,input,select{font:inherit}button{cursor:pointer;border:1px solid var(--line);border-radius:9px;padding:8px 11px;background:#fff;color:var(--ink);font-weight:700;min-height:38px}
+button.primary{background:var(--teal);color:white;border-color:var(--teal)}button.active{background:#d8f2ed;border-color:#0f766e;color:#115e59}button:disabled{opacity:.45;cursor:not-allowed}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;background:#fff;border-bottom:1px solid var(--line)}
+.brand{font-weight:800}.sub{font-size:12px;color:var(--muted);margin-top:4px}.topright{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.notice{margin:12px auto 0;max-width:1600px;padding:9px 13px;background:#fff8e6;border:1px solid #f1d28b;border-radius:10px;font-size:12px;line-height:1.8}
+main{max-width:1600px;margin:12px auto;padding:0 12px 18px}
+.schedule{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px;display:grid;grid-template-columns:1.1fr 1fr auto;gap:12px;align-items:end}
+.field label{display:block;font-size:12px;font-weight:700;margin-bottom:5px}.field input,.field select{width:100%;height:40px;border:1px solid #cbd5e1;border-radius:8px;padding:7px;background:white}
+.demoTag{font-size:11px;color:#92400e;background:#fff7ed;border:1px solid #fed7aa;border-radius:7px;padding:6px 8px;align-self:center}
+.workspace{display:grid;grid-template-columns:minmax(0,1fr) 0;gap:10px;transition:grid-template-columns .2s}
+.workspace.media-open{grid-template-columns:minmax(0,1fr) 330px}
+.boardbox{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden;min-width:0}
+.boardhead{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 11px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.boardtitle{font-weight:800;font-size:14px}.boardhint{font-size:11px;color:var(--muted);margin-top:4px}
+.tools{display:flex;align-items:center;gap:6px;padding:8px;border-bottom:1px solid var(--line);overflow-x:auto;white-space:nowrap;scrollbar-width:thin}.participantsbar{padding:8px 10px;border-bottom:1px solid var(--line);background:#f8fafc;display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-size:12px}.participantsbar[hidden]{display:none}.participant-chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:8px;background:#fff;padding:5px 7px}.participant-chip button{min-height:28px;padding:4px 7px;font-size:11px}
+.tools button{flex:0 0 auto;min-width:39px;padding:7px 9px}.tools .sep{height:27px;border-left:1px solid var(--line);margin:0 2px}
+.tools input[type=color]{width:34px;height:34px;border:0;padding:0;background:transparent;flex:0 0 auto}
+.tools input[type=range]{width:78px;flex:0 0 auto}.tools .small{font-size:11px;color:var(--muted)}
+.canvaswrap{position:relative;height:min(72vh,850px);min-height:470px;background:#e8edf3;overflow:hidden;touch-action:none}
+#board{display:block;width:100%;height:100%;background-color:#fff;touch-action:none;cursor:crosshair}
+.canvasstatus{position:absolute;bottom:9px;right:10px;background:#ffffffdf;border:1px solid var(--line);border-radius:8px;padding:5px 8px;font-size:11px;color:#475569;pointer-events:none}
+.pages{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-top:1px solid var(--line);flex-wrap:wrap}
+.pages .group{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.pagecount{font-size:12px;color:var(--muted)}
+.media{display:none;min-width:0;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.media-open .media{display:flex;flex-direction:column}
+.mediahead{padding:10px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;font-weight:800}
+#meeting{height:390px;min-height:280px;background:#e2e8f0}#meeting iframe{border:0}
+.mediacontrols{padding:9px;display:grid;grid-template-columns:1fr 1fr;gap:7px}.mediacontrols button{font-size:12px}
+#mediaStatus{font-size:11px;color:var(--muted);line-height:1.8;padding:0 10px 10px}
+.footerNote{font-size:11px;color:var(--muted);line-height:1.8;padding:9px 2px}
+@media(max-width:850px){.schedule{grid-template-columns:1fr 1fr}.workspace.media-open{grid-template-columns:1fr}.media{grid-column:1;max-height:360px}.media-open .media{display:flex}.canvaswrap{height:68vh;min-height:400px}#meeting{height:220px;min-height:180px}}
+@media(max-width:520px){.top{align-items:flex-start}.topright{justify-content:flex-end}.schedule{grid-template-columns:1fr}.canvaswrap{height:66vh;min-height:360px}.tools button{min-width:36px;padding:6px 8px}.tools input[type=range]{width:65px}.boardhead{align-items:flex-start}.workspace.media-open{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header class="top">
+ <div><div class="brand">فراهوش نوین | کلاس آزمایشی با تختهٔ بزرگ</div><div class="sub">تختهٔ مشترک با احراز هویت و برنامهٔ واقعی فراهوش · رسانهٔ عمومی Jitsi غیرفعال</div></div>
+ <div class="topright"><span id="connectionBadge" class="demoTag">محیط آزمایشی محلی</span><button id="toggleMedia">نمایش پنل صدا و تصویر</button></div>
+</header>
+<div class="notice"><b>محدودیت مهم آزمایش:</b> فهرست کلاس‌ها از مجوز واقعی فراهوش خوانده می‌شود و اتصال تخته دوباره در سمت سرور تأیید می‌شود. رسانهٔ meet.jit.si عمومی است و احراز هویت مدرسه‌ای ندارد؛ اتصال صدا و تصویر تا تعیین سرویس خصوصی غیرفعال است. از لینک عمومی برای کلاس واقعی استفاده نکنید.</div>
+<main>
+ <section class="schedule" aria-label="انتخاب کلاس مجاز">
+  <div class="field"><label for="teacherName">حساب تأییدشدهٔ فراهوش</label><input id="teacherName" maxlength="80" readonly placeholder="در حال بررسی نشست…"></div>
+  <div class="field"><label for="classSelect">کلاس و زنگ مجاز</label><select id="classSelect" disabled><option value="">در حال دریافت برنامهٔ هفتگی…</option></select></div>
+  <div class="field"><label>&nbsp;</label><button class="primary" id="enterClass" disabled>انتخاب زنگ مجاز</button></div>
+  <div class="demoTag" id="scheduleStatus">ورود فقط با نشست معتبر و مجوز برنامهٔ هفتگی امکان‌پذیر است.</div>
+ </section>
+ <section class="workspace" id="workspace">
+  <div class="boardbox">
+   <div class="boardhead"><div><div class="boardtitle" id="lessonTitle">تختهٔ بزرگ کلاس</div><div class="boardhint">برای نوشتن از قلم استفاده کنید؛ با ابزار دست بوم را جابه‌جا و با چرخ ماوس/دو انگشت زوم کنید.</div></div><div class="group"><button id="connectBoard" disabled>اتصال تختهٔ مشترک</button><span id="collabStatus" class="pagecount">سرویس مشترک هنوز تنظیم نشده</span><button id="fitBoard">نمایش کل بوم</button><button id="saveLocal">ذخیره روی همین دستگاه</button><button id="downloadPng">خروجی تصویر</button></div></div>
+   <div class="tools" role="toolbar" aria-label="ابزارهای تخته">
+    <button data-tool="pen" class="active" title="قلم">✎ قلم</button>
+    <button data-tool="eraser" title="پاک‌کن">پاک‌کن</button>
+    <button data-tool="pan" title="جابجایی بوم">دست</button>
+    <button data-tool="line" title="خط">خط</button>
+    <button data-tool="rect" title="مستطیل">مستطیل</button>
+    <button data-tool="arrow" title="پیکان">پیکان</button>
+    <button data-tool="text" title="متن">متن</button>
+    <span class="sep"></span><span class="small">رنگ</span><input id="color" type="color" value="#172033" aria-label="رنگ قلم">
+    <span class="small">اندازه</span><input id="size" type="range" min="1" max="36" value="4" aria-label="اندازه قلم"><output id="sizeValue" class="small">۴</output>
+    <span class="sep"></span><button id="undo">↶ بازگشت</button><button id="redo">↷ انجام دوباره</button><button id="clearBoard">پاک‌کردن صفحه</button>
+    <span class="sep"></span><label class="small" for="fileInput">افزودن PDF/تصویر</label><input id="fileInput" type="file" accept="image/*,application/pdf" style="max-width:145px;font-size:11px">
+   </div>
+   <div id="collabParticipants" class="participantsbar" hidden><strong>شرکت‌کنندگان و مجوز قلم:</strong><span id="participantList"></span></div>
+   <div class="canvaswrap" id="canvaswrap"><canvas id="board" aria-label="تختهٔ نوشتاری آزمایشی"></canvas><div class="canvasstatus" id="zoomStatus">بزرگ‌نمایی ۱۰۰٪</div></div>
+   <div class="pages"><div class="group"><button id="prevPage">صفحهٔ قبل</button><span class="pagecount" id="pageCount">صفحه ۱ از ۱</span><button id="nextPage">صفحهٔ بعد</button><button id="addPage">صفحهٔ جدید +</button></div><div class="group"><span class="pagecount">ذخیرهٔ محلی: فقط همین مرورگر</span></div></div>
+  </div>
+  <aside class="media" id="mediaPanel">
+   <div class="mediahead"><span>پنل رسانهٔ کلاس</span><button id="hideMedia">بستن</button></div>
+   <div id="meeting" aria-label="جلسهٔ Jitsi آزمایشی"></div>
+   <div class="mediacontrols">
+    <button id="joinMeeting" class="primary" disabled>اتصال رسانه (در انتظار سرور خصوصی)</button><button id="mic" disabled>روشن/خاموش میکروفون</button>
+    <button id="camera" disabled>روشن/خاموش دوربین</button><button id="share" disabled>اشتراک‌گذاری صفحه</button>
+    <button id="leaveMeeting" disabled>خروج از جلسه</button><button id="whiteboard" disabled>تختهٔ داخلی Jitsi</button>
+   </div>
+   <div id="mediaStatus" role="status">رسانهٔ عمومی Jitsi به حساب و نقش مدرسه متصل نیست؛ برای جلوگیری از ورود افراد غیرمجاز، اتصال تا راه‌اندازی Jitsi خصوصی غیرفعال است.</div>
+  </aside>
+ </section>
+ <p class="footerNote">تختهٔ مشترک به تابع classroom-authorize فراهوش متصل است و برای هر بلیت، شناسهٔ کلاس و زنگ را دوباره بررسی می‌کند. سرویس رسانهٔ عمومی Jitsi در این صفحه عمداً غیرفعال است. برای PDF، هر صفحه به تصویر تبدیل می‌شود؛ فایل‌های Office و ذخیرهٔ فایل‌های بزرگ هنوز پشتیبانی نمی‌شوند. آزمون بار ۹ اتاق و ۲۵۰ نفر هنوز لازم است.</p>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>
+(() => {
+ 'use strict';
+ const $=id=>document.getElementById(id), canvas=$('board'), ctx=canvas.getContext('2d'), wrap=$('canvaswrap');
+ let tool='pen', color='#172033', brush=4, zoom=1, panX=0, panY=0, drawing=false, active=null, pages=[{items:[]}], pageIndex=0, undoStack=[], redoStack=[], api=null, collab=null, collabRevision=-1; const imageCache=new Map();
+ const SUPABASE_URL='https://gtmmllcxhdejwjjnyzrh.supabase.co';
+ const SUPABASE_PUBLISHABLE_KEY='sb_publishable_esNNTGYl6aXb6FlINJxPKA_Dl6KuInP';
+ const accessToken=sessionStorage.getItem('frahoosh_novin_access_token')||'';
+ const activeRole=sessionStorage.getItem('frahoosh_novin_role')||'';
+ let authorizedRooms=[], selectedRoom=null, verifiedProfile=null;
+ const page=()=>pages[pageIndex], fa=n=>String(n).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[+d]);
+ function resize(){const r=wrap.getBoundingClientRect(),dpr=Math.max(1,Math.min(2,devicePixelRatio||1));canvas.width=Math.round(r.width*dpr);canvas.height=Math.round(r.height*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);draw();}
+ new ResizeObserver(resize).observe(wrap);
+ function screenToWorld(x,y){return{x:(x-panX)/zoom,y:(y-panY)/zoom}}
+ function drawItem(c,it){c.save();c.lineCap='round';c.lineJoin='round';c.strokeStyle=it.color||'#172033';c.fillStyle=it.color||'#172033';c.lineWidth=it.size||4;
+  if(it.type==='image'&&it.src){let im=imageCache.get(it.src);if(!im){im=new Image();imageCache.set(it.src,im);im.onload=draw;im.src=it.src;}if(im.complete&&im.naturalWidth)c.drawImage(im,0,0,it.width||im.naturalWidth,it.height||im.naturalHeight);c.restore();return}
+  if(it.type==='path'){c.globalCompositeOperation=it.erase?'destination-out':'source-over';c.beginPath();(it.points||[]).forEach((p,i)=>i?c.lineTo(p.x,p.y):c.moveTo(p.x,p.y));c.stroke();}
+  else if(it.type==='line'||it.type==='arrow'){c.beginPath();c.moveTo(it.x1,it.y1);c.lineTo(it.x2,it.y2);c.stroke();if(it.type==='arrow'){const a=Math.atan2(it.y2-it.y1,it.x2-it.x1),h=14+it.size;c.beginPath();c.moveTo(it.x2,it.y2);c.lineTo(it.x2-h*Math.cos(a-.45),it.y2-h*Math.sin(a-.45));c.moveTo(it.x2,it.y2);c.lineTo(it.x2-h*Math.cos(a+.45),it.y2-h*Math.sin(a+.45));c.stroke();}}
+  else if(it.type==='rect'){c.strokeRect(it.x,it.y,it.w,it.h);}
+  else if(it.type==='text'){c.font=(it.fontSize||24)+'px Tahoma,Arial';c.fillText(it.text,it.x,it.y);}
+  c.restore();
+ }
+ function draw(){const w=canvas.clientWidth,h=canvas.clientHeight;ctx.clearRect(0,0,w,h);ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h);ctx.save();ctx.translate(panX,panY);ctx.scale(zoom,zoom);(page().items||[]).forEach(it=>drawItem(ctx,it));if(active)drawItem(ctx,active);ctx.restore();$('zoomStatus').textContent='بزرگ‌نمایی '+fa(Math.round(zoom*100))+'٪';$('pageCount').textContent='صفحه '+fa(pageIndex+1)+' از '+fa(pages.length);}
+ function snapshot(){undoStack.push(JSON.stringify(pages));if(undoStack.length>80)undoStack.shift();redoStack=[];}
+ function sendCollab(message){if(collab&&!collab.send(message))$('collabStatus').textContent='تختهٔ مشترک متصل نیست؛ تغییر فقط محلی ماند.';}
+ let collabRole=null,collabUserId=null,collabCanWrite=true;let participants=[];
+ function applyWriteAccess(){
+  const connected=!!collab&&!!collabRole;
+  const readOnly=connected&&collabRole==='student'&&!collabCanWrite;
+  document.querySelectorAll('[data-tool]').forEach(button=>{button.disabled=readOnly&&button.dataset.tool!=='pan';});
+  $('undo').disabled=connected&&collabRole!=='teacher';
+  $('redo').disabled=connected&&collabRole!=='teacher';
+  $('clearBoard').disabled=connected&&collabRole!=='teacher';
+  $('addPage').disabled=connected&&collabRole!=='teacher';
+  $('fileInput').disabled=readOnly;
+  if(readOnly)$('collabStatus').textContent='حالت فقط‌خواندنی؛ دبیر هنوز اجازهٔ قلم نداده است.';
+  else if(connected&&collabRole==='student')$('collabStatus').textContent='اجازهٔ نوشتن فعال است؛ مدیریت صفحه در اختیار دبیر است.';
+ }
+ function renderParticipants(){const panel=$('collabParticipants'),list=$('participantList');panel.hidden=!(collab&&collabRole==='teacher');list.replaceChildren();if(panel.hidden)return;for(const person of participants){const chip=document.createElement('span');chip.className='participant-chip';const label=document.createElement('span');label.textContent=(person.role==='teacher'?'دبیر · ':'دانش‌آموز · ')+String(person.displayName||'شرکت‌کننده');chip.append(label);if(person.role==='student'){const button=document.createElement('button');button.textContent=person.canWrite?'قطع اجازهٔ قلم':'اجازهٔ نوشتن';button.addEventListener('click',()=>sendCollab({type:'permission.set',userId:person.userId,canWrite:!person.canWrite,opId:crypto.randomUUID()}));chip.append(button);}list.append(chip);}}
+ function applyCollabMessage(data){if(data.type==='session.info'){collabRole=data.role;collabUserId=data.userId;collabCanWrite=data.role==='teacher'||data.canWrite===true;applyWriteAccess();renderParticipants();return;}if(data.type==='participants.snapshot'){participants=data.participants||[];renderParticipants();return;}if(data.type==='participant.joined'){if(!participants.some(p=>p.userId===data.participant.userId))participants.push(data.participant);renderParticipants();return;}if(data.type==='participant.left'){participants=participants.filter(p=>p.userId!==data.userId);renderParticipants();return;}if(data.type==='permission.updated'){participants=participants.map(p=>p.userId===data.userId?{...p,canWrite:data.canWrite}:p);if(data.userId===collabUserId)collabCanWrite=data.canWrite===true;applyWriteAccess();renderParticipants();return;}if(data.type==='ack'){if(Number.isInteger(data.revision))collabRevision=Math.max(collabRevision,data.revision);return;}if(data.type==='board.snapshot'){if(!data.state||!Array.isArray(data.state.pages))return;pages=data.state.pages;pageIndex=Math.min(data.state.pageIndex||0,pages.length-1);collabRevision=data.revision||0;undoStack=[];redoStack=[];draw();return;}if(data.type==='board.item.add'){if(data.revision<=collabRevision)return;if(data.revision!==collabRevision+1){sendCollab({type:'board.state.request'});return;}if(pages[data.pageIndex])pages[data.pageIndex].items.push(data.item);collabRevision=data.revision;draw();return;}if(data.type==='board.page.add'){pages=data.state.pages;pageIndex=data.state.pageIndex;collabRevision=data.revision;draw();return;}if(data.type==='board.page.clear'){if(pages[data.pageIndex])pages[data.pageIndex].items=[];collabRevision=data.revision;draw();return;}if(data.type==='error'){sendCollab({type:'board.state.request'});$('collabStatus').textContent=data.message||'خطای تختهٔ مشترک';}}
+ function pointerDown(e){e.preventDefault();if(collab&&collabRole==='student'&&!collabCanWrite&&tool!=='pan')return;canvas.setPointerCapture(e.pointerId);const p=screenToWorld(e.offsetX,e.offsetY);drawing=true;
+  if(tool==='pan'){active={type:'pan',sx:e.clientX,sy:e.clientY,px:panX,py:panY};return}
+  snapshot();if(tool==='text'){const t=prompt('متن موردنظر را بنویسید:');if(t){const item={type:'text',x:p.x,y:p.y,text:t.slice(0,500),color,size:brush,fontSize:Math.max(14,brush*6)};page().items.push(item);sendCollab({type:'board.item.add',pageIndex,item,opId:crypto.randomUUID()});}drawing=false;draw();return}
+  if(tool==='pen'||tool==='eraser')active={type:'path',points:[p],color,size:brush,erase:tool==='eraser'};
+  else active={type:tool,x1:p.x,y1:p.y,x2:p.x,y2:p.y,x:p.x,y:p.y,w:0,h:0,color,size:brush};
+  draw();
+ }
+ function pointerMove(e){if(!drawing||!active)return;if(active.type==='pan'){panX=active.px+(e.clientX-active.sx);panY=active.py+(e.clientY-active.sy);draw();return}
+  const p=screenToWorld(e.offsetX,e.offsetY);if(active.type==='path')active.points.push(p);else{active.x2=p.x;active.y2=p.y;active.w=p.x-active.x;active.h=p.y-active.y;}draw();}
+ function pointerUp(){if(!drawing)return;drawing=false;if(active&&active.type!=='pan'){const item=active;page().items.push(item);sendCollab({type:'board.item.add',pageIndex,item,opId:crypto.randomUUID()});}active=null;draw();}
+ canvas.addEventListener('pointerdown',pointerDown);canvas.addEventListener('pointermove',pointerMove);canvas.addEventListener('pointerup',pointerUp);canvas.addEventListener('pointercancel',pointerUp);
+ canvas.addEventListener('wheel',e=>{e.preventDefault();const before=screenToWorld(e.offsetX,e.offsetY),factor=e.deltaY<0?1.12:.89;zoom=Math.max(.25,Math.min(4,zoom*factor));panX=e.offsetX-before.x*zoom;panY=e.offsetY-before.y*zoom;draw();},{passive:false});
+ document.querySelectorAll('[data-tool]').forEach(b=>b.addEventListener('click',()=>{tool=b.dataset.tool;document.querySelectorAll('[data-tool]').forEach(x=>x.classList.toggle('active',x===b));canvas.style.cursor=tool==='pan'?'grab':tool==='text'?'text':'crosshair';}));
+ $('color').addEventListener('input',e=>color=e.target.value);$('size').addEventListener('input',e=>{brush=+e.target.value;$('sizeValue').textContent=fa(brush);});
+ $('undo').onclick=()=>{if(!undoStack.length)return;redoStack.push(JSON.stringify(pages));pages=JSON.parse(undoStack.pop());sendCollab({type:'board.state.replace',state:{pages,pageIndex},opId:crypto.randomUUID()});draw();};
+ $('redo').onclick=()=>{if(!redoStack.length)return;undoStack.push(JSON.stringify(pages));pages=JSON.parse(redoStack.pop());sendCollab({type:'board.state.replace',state:{pages,pageIndex},opId:crypto.randomUUID()});draw();};
+ $('clearBoard').onclick=()=>{if(!confirm('محتوای همین صفحه پاک شود؟'))return;snapshot();page().items=[];sendCollab({type:'board.page.clear',pageIndex,opId:crypto.randomUUID()});draw();};
+ $('addPage').onclick=()=>{pages.splice(pageIndex+1,0,{items:[]});pageIndex++;undoStack=[];redoStack=[];sendCollab({type:'board.page.add',opId:crypto.randomUUID()});draw();};
+ $('prevPage').onclick=()=>{pageIndex=Math.max(0,pageIndex-1);draw();};$('nextPage').onclick=()=>{pageIndex=Math.min(pages.length-1,pageIndex+1);draw();};
+ $('fitBoard').onclick=()=>{zoom=1;panX=0;panY=0;draw();};
+ $('saveLocal').onclick=()=>{try{localStorage.setItem('frahoosh-jitsi-board-v2',JSON.stringify({pages,pageIndex}));$('mediaStatus').textContent='تخته روی همین دستگاه ذخیره شد؛ این ذخیره‌سازی مرکزی یا اشتراکی نیست.';}catch(e){alert('فضای ذخیرهٔ مرورگر کافی نیست؛ خروجی تصویر بگیرید.');}};
+ try{const saved=localStorage.getItem('frahoosh-jitsi-board-v2');if(saved){const s=JSON.parse(saved);if(Array.isArray(s.pages)&&s.pages.length){pages=s.pages;pageIndex=Math.min(s.pageIndex||0,pages.length-1);}}}catch(_){}
+ $('downloadPng').onclick=()=>{const a=document.createElement('a');a.download='frahoosh-board-page-'+(pageIndex+1)+'.png';a.href=canvas.toDataURL('image/png');a.click();};
+ async function addImage(src){const dims=await new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>{const w=Math.min(1100,im.naturalWidth||1100);resolve({width:w,height:w*(im.naturalHeight||im.naturalWidth)/Math.max(1,im.naturalWidth)});};im.onerror=reject;im.src=src;});const item={type:'image',src,...dims};snapshot();page().items.push(item);sendCollab({type:'board.item.add',pageIndex,item,opId:crypto.randomUUID()});draw();}
+ $('fileInput').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{
+  if(f.type==='application/pdf'){if(!window.pdfjsLib)throw new Error('کتابخانهٔ PDF بارگذاری نشده است');pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';const pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise;for(let i=1;i<=pdf.numPages;i++){const pg=await pdf.getPage(i),vp=pg.getViewport({scale:1.5}),c=document.createElement('canvas');c.width=Math.min(1800,Math.ceil(vp.width));c.height=Math.ceil(c.width*vp.height/vp.width);await pg.render({canvasContext:c.getContext('2d'),viewport:pg.getViewport({scale:c.width/vp.width})}).promise;if(i>1){pages.splice(pageIndex+1,0,{items:[]});pageIndex++;}await addImage(c.toDataURL('image/jpeg',.88));}}
+  else if(f.type.startsWith('image/')){const url=await new Promise((ok,no)=>{const rd=new FileReader();rd.onload=()=>ok(rd.result);rd.onerror=no;rd.readAsDataURL(f);});await addImage(url);}else throw new Error('فقط PDF و تصویر پشتیبانی می‌شود');
+  $('mediaStatus').textContent='فایل به صفحهٔ تخته افزوده شد. نمایش و ذخیره فعلاً محلی است.';
+ }catch(err){alert('بارگذاری فایل انجام نشد: '+err.message);}finally{e.target.value='';}});
+ const collabEndpoint=document.querySelector('meta[name="frahoosh-board-collab-endpoint"]')?.content.trim();
+ function roomLabel(room){return [room.weekday,room.period_label||('زنگ '+room.period),room.start_time,room.subject,room.class_name,room.teacher].filter(Boolean).join(' · ');}
+ async function loadAuthorizedSchedule(){
+  $('enterClass').disabled=true;$('connectBoard').disabled=true;
+  if(!accessToken){$('connectionBadge').textContent='نشست معتبر پیدا نشد';$('scheduleStatus').textContent='از پنل فراهوش وارد حساب شوید و این صفحه را در همان زبانه باز کنید.';$('classSelect').replaceChildren(new Option('ابتدا وارد فراهوش شوید',''));return;}
+  try{
+   const response=await fetch(SUPABASE_URL+'/functions/v1/classroom-authorize',{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_PUBLISHABLE_KEY,'Authorization':'Bearer '+accessToken},body:JSON.stringify(activeRole?{active_role:activeRole}:{})});
+   const data=await response.json().catch(()=>({}));
+   if(!response.ok||data.ok!==true)throw new Error(data.message||'برنامه و مجوز کلاس دریافت نشد.');
+   verifiedProfile=data.profile||{};
+   authorizedRooms=(Array.isArray(data.rooms)?data.rooms:[]).filter(room=>room.is_active===true&&Number(room.id)>0&&Number(room.schedule_entry_id)>0);
+   $('teacherName').value=verifiedProfile.display_name||verifiedProfile.username||'حساب تأییدشده';
+   const select=$('classSelect');select.replaceChildren();
+   if(!authorizedRooms.length){select.append(new Option('در حال حاضر زنگ مجاز فعالی پیدا نشد',''));$('scheduleStatus').textContent='برای این حساب، کلاس فعالی در برنامهٔ مجاز وجود ندارد.';$('connectionBadge').textContent='نشست تأیید شد · بدون زنگ فعال';return;}
+   for(const room of authorizedRooms)select.append(new Option(roomLabel(room),String(room.schedule_entry_id)));
+   select.disabled=false;$('enterClass').disabled=false;
+   $('scheduleStatus').textContent='فقط زنگ‌هایی نمایش داده می‌شوند که سرور فراهوش برای این حساب مجاز تشخیص داده است.';
+   $('connectionBadge').textContent='حساب و برنامه تأیید شد';
+   selectedRoom=authorizedRooms[0];
+   select.value=String(selectedRoom.schedule_entry_id);
+  }catch(error){$('connectionBadge').textContent='بررسی مجوز ناموفق';$('scheduleStatus').textContent=error.message;$('classSelect').replaceChildren(new Option('برنامه در دسترس نیست',''));}
+ }
+ $('classSelect').addEventListener('change',()=>{selectedRoom=authorizedRooms.find(room=>String(room.schedule_entry_id)===$('classSelect').value)||null;$('enterClass').disabled=!selectedRoom;$('connectBoard').disabled=true;});
+ $('enterClass').onclick=()=>{selectedRoom=authorizedRooms.find(room=>String(room.schedule_entry_id)===$('classSelect').value)||null;if(!selectedRoom)return;$('lessonTitle').textContent=roomLabel(selectedRoom);$('connectionBadge').textContent='زنگ انتخاب شد · تأیید نهایی هنگام اتصال';$('connectBoard').disabled=!(collabEndpoint&&accessToken);$('collabStatus').textContent='برای ورود به تخته، اتصال امن را بزنید.';$('workspace').scrollIntoView({behavior:'smooth',block:'start'});};
+ $('connectBoard').disabled=!(collabEndpoint&&accessToken);
+ $('connectBoard').onclick=async()=>{if(!collabEndpoint||!accessToken||!selectedRoom)return;try{$('connectBoard').disabled=true;const {BoardCollaborationClient}=await import('./collaboration-worker/src/client.mjs');collab=new BoardCollaborationClient({endpoint:collabEndpoint,onStatus:s=>$('collabStatus').textContent=s,onMessage:applyCollabMessage});const result=await collab.connect({accessToken,roomId:Number(selectedRoom.id),scheduleEntryId:Number(selectedRoom.schedule_entry_id),activeRole:activeRole==='teacher'?'teacher':''});applyWriteAccess();$('collabStatus').textContent='تختهٔ مشترک متصل شد · '+roomLabel(result.room||selectedRoom);$('connectionBadge').textContent='تختهٔ مشترک متصل';}catch(err){collab=null;$('collabStatus').textContent=err.message;$('connectBoard').disabled=false;}};
+ window.addEventListener('beforeunload',()=>{if(collab)collab.close();});
+ function setMedia(open){$('workspace').classList.toggle('media-open',open);$('toggleMedia').textContent=open?'بستن پنل صدا و تصویر':'نمایش پنل صدا و تصویر';}
+ $('toggleMedia').onclick=()=>setMedia(!$('workspace').classList.contains('media-open'));$('hideMedia').onclick=()=>setMedia(false);
+ const setMediaStatus=s=>$('mediaStatus').textContent=s;
+ $('joinMeeting').onclick=()=>{const name=$('teacherName').value.trim();if(!name){setMediaStatus('ابتدا نام نمایشی آزمایشی را وارد کنید.');return;}if(api){setMediaStatus('اتصال از قبل برقرار است.');return;}if(!window.JitsiMeetExternalAPI){setMediaStatus('کتابخانهٔ Jitsi در دسترس نیست؛ اتصال اینترنت را بررسی کنید.');return;}
+  const room='frahoosh-board-lab-'+$('classSelect').value;
+  try{api=new JitsiMeetExternalAPI('meet.jit.si',{roomName:room,parentNode:$('meeting'),width:'100%',height:'100%',lang:'fa',userInfo:{displayName:name+' · دبیر آزمایشی'},configOverwrite:{startWithAudioMuted:true,startWithVideoMuted:true,prejoinConfig:{enabled:true},disableDeepLinking:true}});
+   api.addListener('videoConferenceJoined',()=>{$('mic').disabled=$('camera').disabled=$('share').disabled=$('leaveMeeting').disabled=$('whiteboard').disabled=false;$('joinMeeting').disabled=true;setMediaStatus('به جلسهٔ عمومی آزمایشی وصل شدید. تختهٔ اصلی این صفحه هنوز فقط محلی است.');});
+   api.addListener('videoConferenceLeft',resetMedia);api.addListener('readyToClose',resetMedia);api.addListener('errorOccurred',ev=>setMediaStatus('خطای Jitsi: '+(ev&&ev.message||'اتصال ناموفق')));
+   setMediaStatus('در حال اتصال به اتاق '+room+' ...');
+  }catch(err){api=null;setMediaStatus('ساخت جلسه ناموفق بود: '+err.message);}
+ };
+ function resetMedia(){if(api){api.dispose();api=null;}$('mic').disabled=$('camera').disabled=$('share').disabled=$('leaveMeeting').disabled=$('whiteboard').disabled=true;$('joinMeeting').disabled=false;setMediaStatus('از جلسه خارج شدید.');}
+ $('mic').onclick=()=>api&&api.executeCommand('toggleAudio');$('camera').onclick=()=>api&&api.executeCommand('toggleVideo');$('share').onclick=()=>api&&api.executeCommand('toggleShareScreen');$('whiteboard').onclick=()=>api&&api.executeCommand('toggleWhiteboard');$('leaveMeeting').onclick=()=>api&&api.executeCommand('hangup');
+ resize();
+ loadAuthorizedSchedule();
+})();
+</script>
+</body>
+</html>
