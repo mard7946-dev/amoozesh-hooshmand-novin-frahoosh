@@ -337,7 +337,7 @@ async function enterRoom(room,scheduleEntryId,adHoc=null){
   const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(roomScope));
   const roomCode=[...new Uint8Array(digest)].slice(0,20).map(byte=>byte.toString(16).padStart(2,"0")).join("");
   const jitsiRoomName="frahoosh-"+roomCode;
-  const displayName=String(profile?.display_name||profile?.username||guestFullName||"شرکت‌کننده").slice(0,80);
+  const displayName=normalizedRole==="student"?"دانش‌آموز-"+String(profile?.user_id||"").slice(-4):String(profile?.display_name||profile?.username||guestFullName||"شرکت‌کننده").slice(0,80);
   if(!window.JitsiMeetExternalAPI)throw new Error("کتابخانهٔ Jitsi بارگذاری نشد؛ اتصال اینترنت را بررسی کنید.");
   jitsiApi=new JitsiMeetExternalAPI("meet.jit.si",{roomName:jitsiRoomName,parentNode:$("meetingMount"),width:"100%",height:"100%",lang:"fa",userInfo:{displayName},configOverwrite:{startWithAudioMuted:true,startWithVideoMuted:true,prejoinConfig:{enabled:true},disableDeepLinking:true,enableWelcomePage:false}});
   jitsiApi.addListener("videoConferenceJoined",()=>{
