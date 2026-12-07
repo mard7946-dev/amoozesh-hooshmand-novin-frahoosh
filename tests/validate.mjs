@@ -91,7 +91,6 @@ for (const [name, html] of [["index.html", landing], ["classroom.html", classroo
 assert.ok(rootPortal.includes("if(isClass){location.href='classroom/?role='+encodeURIComponent(classroomRole);return;}"), "All school roles must enter through the same manager-tested classroom landing page");
 assert.ok(!rootPortal.includes("classroom/schedule.html?role="), "Teacher and student entry must not diverge to the legacy schedule-only route");
 assert.ok(classroomHome.includes("const rooms=staffOrStudent?(Array.isArray(data.schedule)?data.schedule:[]):(Array.isArray(data.rooms)?data.rooms:[])") && classroomHome.includes("day_of_week"), "The shared classroom landing page must render the server-authorized role-specific daily schedule");
-assert.ok(classroomHome.includes("20261206-alocom-2"), "Classroom media navigation must bust stale cached HTML after the Alocom layout update");
 assert.ok(classroomSchedule.includes("Asia/Tehran"), "Weekly schedule must use Iran local time");
 assert.ok(classroomSchedule.includes("data.schedule"), "Weekly schedule must render server-authorized schedule entries");
 assert.ok(classroomSchedule.includes("!lesson.id"), "Unlinked schedule slots must not expose a room-entry action");

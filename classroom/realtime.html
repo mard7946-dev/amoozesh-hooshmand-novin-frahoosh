@@ -55,63 +55,6 @@ main{max-width:1200px;margin:0 auto;padding:22px 14px;display:grid;gap:12px}
 .notice{padding:12px;border:1px solid #7b6534;border-radius:10px;background:#302817;color:#ffe7a8;line-height:1.9}
 .hidden{display:none!important}
 @media(max-width:640px){main{padding:8px}#meetingMount{min-height:380px;padding:6px}#participants{grid-template-columns:1fr}.participant{min-height:220px}}
-
-/* FRAHOOSH_ALOCOM_LAYOUT_V2 — Alocom-inspired classroom layout; presentation only */
-body{background:#e9eef5;color:#182b42}
-header{position:sticky;top:0;z-index:20;min-height:66px;padding:11px clamp(14px,2.4vw,32px);background:#101b35;border-bottom:1px solid #314467;box-shadow:0 5px 18px #0c183022}
-header h1{font-size:clamp(15px,1.6vw,19px);letter-spacing:-.2px;color:#f5f8ff}
-header small{display:inline-block;margin-top:5px;color:#b6c5dc}
-header button{background:#23385d;color:#f5f8ff;border-color:#40577d;border-radius:9px}
-header button:hover{background:#2e4b78;border-color:#56b8c4}
-main{width:min(100%,1720px);max-width:1720px;padding:clamp(10px,1.7vw,24px);gap:14px}
-#meetingPanel{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,360px);grid-template-areas:"title title" "board people" "controls controls";gap:14px;padding:clamp(12px,1.6vw,22px);background:#f7f9fc;border:1px solid #d7e0eb;border-radius:18px;box-shadow:0 18px 55px #1b30431c;color:#172b43}
-#meetingPanel>div:first-child{grid-area:title;min-width:0;margin:0;padding:2px 2px 12px;border-bottom:1px solid #dce4ed}
-#meetingTitle{font-size:clamp(17px,1.8vw,22px);font-weight:800;color:#172b43}
-#meetingDetail{color:#6c7c91;line-height:1.8}
-#meetingMount{grid-area:people;min-width:0;min-height:440px;height:100%;padding:12px;border:1px solid #d5dfeb;border-radius:15px;background:#eaf0f7;box-shadow:inset 0 1px 4px #142b4010}
-#participants{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;gap:10px}
-.participant{position:relative;min-width:0;min-height:170px;aspect-ratio:16/9;border:1px solid #354b68;border-radius:12px;background:linear-gradient(145deg,#263c5b,#101c32);overflow:hidden;display:flex;align-items:center;justify-content:center;box-shadow:0 5px 14px #15294420}
-.participant video{width:100%;height:100%;min-height:0;max-height:360px;object-fit:contain;background:#0b1423}
-.participant .name{right:9px;bottom:9px;padding:6px 10px;border:1px solid #ffffff2a;border-radius:8px;background:#0c1830e8;color:#fff;font-size:12px;z-index:2}
-.participant .avatar{font-size:14px;color:#d2deed;padding:18px;text-align:center}
-#meetingPanel .whiteboard-panel{grid-area:board;min-width:0;min-height:0;margin:0;padding:13px;background:#fff;border:1px solid #d5dfeb;border-radius:15px;box-shadow:0 8px 24px #1b304310;color:#172b43}
-.whiteboard-heading{padding-bottom:10px;border-bottom:1px solid #e3e9f0}
-.whiteboard-heading strong{font-size:15px;color:#172b43}
-#boardPermission{color:#718198}
-.whiteboard-tools{gap:7px;padding:10px 0 12px}
-.whiteboard-tools button{padding:8px 10px;border:1px solid #d5dfeb;border-radius:8px;background:#f8fafc;color:#263b52;box-shadow:0 2px 5px #142b400b}
-.whiteboard-tools button.active{background:#d9f5f4;border-color:#25a8ae;color:#075a62}
-.whiteboard-tools button:hover,#pdfControls button:hover{border-color:#1ca7b0}
-.whiteboard-tools label{color:#43566e}
-#boardStage{height:clamp(280px,48vh,620px);min-height:260px;border:1px solid #d5deea;border-radius:10px;box-shadow:inset 0 1px 5px #15283b12}
-#pdfControls button{background:#f7f9fc;color:#263b52;border-color:#d5dfeb}
-#meetingPanel .toolbar{grid-area:controls;position:sticky;bottom:8px;z-index:10;justify-content:center;gap:9px;margin:0;padding:11px;background:#101b35;border:1px solid #344a70;border-radius:14px;box-shadow:0 10px 28px #0c183033}
-#meetingPanel .toolbar button{min-height:44px;padding:10px 16px;border:1px solid #40577d;border-radius:10px;background:#23385d;color:#f5f8ff;font-size:13px;font-weight:700;transition:background .16s ease,border-color .16s ease,transform .16s ease}
-#meetingPanel .toolbar button:hover:not(:disabled){transform:translateY(-1px);border-color:#31b7c1;background:#2b4b75}
-#meetingPanel .toolbar button.active{background:#12545a;border-color:#27b9bd;color:#e1ffff}
-#meetingPanel .toolbar button.leave{background:#a73345;border-color:#c85a69;color:#fff}
-#meetingPanel .toolbar button:disabled{opacity:.45}
-.notice{border:1px solid #e3c980;background:#fff8e7;color:#74551c;border-radius:12px;box-shadow:0 4px 14px #1b304310}
-@media(max-width:900px){
- #meetingPanel{grid-template-columns:minmax(0,1fr);grid-template-areas:"title" "people" "board" "controls"}
- #meetingMount{min-height:260px;height:auto}
- #participants{grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))}
- #boardStage{height:clamp(300px,48vh,560px)}
-}
-@media(max-width:640px){
- header{padding:10px 12px}
- main{padding:9px;gap:10px}
- #meetingPanel{gap:10px;padding:10px;border-radius:14px}
- #meetingPanel .whiteboard-panel{padding:10px;border-radius:12px}
- #meetingMount{min-height:220px;padding:7px}
- #participants{grid-template-columns:minmax(0,1fr)}
- .participant{min-height:190px}
- #meetingPanel .toolbar{position:sticky;bottom:5px;gap:6px;padding:8px;border-radius:12px}
- #meetingPanel .toolbar button{flex:1 1 calc(50% - 6px);min-height:42px;padding:9px 8px;font-size:12px}
- #boardStage{height:46vh;min-height:260px}
-}
-@media(prefers-reduced-motion:reduce){#meetingPanel .toolbar button{transition:none}}
-
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/livekit-client@2.23.0/dist/livekit-client.umd.min.js"></script>
@@ -119,7 +62,7 @@ main{width:min(100%,1720px);max-width:1720px;padding:clamp(10px,1.7vw,24px);gap:
 <body>
 <header>
  <div><h1>فراهوش نوین · کلاس صوتی و تصویری</h1><small id="status">در حال بررسی نشست ورود…</small></div>
- <div style="display:flex;gap:8px;flex-wrap:wrap"><button id="livekitDiagnostic" type="button" class="hidden">آزمایش اتصال LiveKit</button><button id="back">بازگشت به پنل</button></div>
+ <div style="display:flex;gap:8px;flex-wrap:wrap"><button id="back">بازگشت به پنل</button></div>
 </header>
 <main>
  <section class="panel hidden" id="entryChooser">
@@ -188,8 +131,6 @@ main{width:min(100%,1720px);max-width:1720px;padding:clamp(10px,1.7vw,24px);gap:
    <button id="micToggle" type="button">فعال‌کردن میکروفن</button>
    <button id="cameraToggle" type="button">فعال‌کردن دوربین</button>
    <button id="screenToggle" type="button">اشتراک‌گذاری صفحه</button>
-   <button id="attendanceReport" type="button" class="hidden">گزارش حضور دانش‌آموزان</button>
-   <button id="dailyAttendanceReport" type="button" class="hidden">گزارش روزانه همه کلاس‌ها</button>
    <button id="audioStart" type="button" class="hidden">فعال‌کردن پخش صدای کلاس</button>
    <button id="leave" class="leave" type="button">خروج از کلاس</button>
   </div>
@@ -205,8 +146,7 @@ let guestMode=false;
 let activeRole=sessionStorage.getItem("frahoosh_novin_role")||new URLSearchParams(location.search).get("role")||"";
 const labels={manager:"مدیر",deputy:"معاون",teacher:"دبیر",student:"دانش‌آموز"};
 const $=id=>document.getElementById(id);
-let profile=null,liveRoom=null,micOn=false,cameraOn=false,screenOn=false,lastConnectionCredentials=null;
-let attendanceSessionId="",attendanceRoomContext=null;
+let profile=null,liveRoom=null,micOn=false,cameraOn=false,screenOn=false;
 const participantTiles=new Map();
 const BOARD_TOPIC="frahoosh-whiteboard-v1";
 let boardItems=[],boardCanEdit=false,boardMode="pen",boardDrawing=false,boardCurrent=null,boardSnapshotParts=new Map(),boardRoomContext=null;
@@ -434,31 +374,6 @@ function showServiceUnavailable(){
  $("status").textContent="این سرویس از دسترس خارج است. با پشتیبان تماس بگیرید.";
  $("notice").textContent="این سرویس از دسترس خارج است. با پشتیبان تماس بگیرید.";
 }
-function canRunLiveKitDiagnostic(){const role=String(profile?.role||activeRole||"").toLocaleLowerCase("fa").replace(/[يى]/g,"ی").replace(/ك/g,"ک");return role==="manager"||role==="مدیر"||role==="مدیریت"||role.includes("مدیر");}
-async function runLiveKitDiagnostic(){
- const button=$("livekitDiagnostic");if(!button||!accessToken||!canRunLiveKitDiagnostic())return;
- button.disabled=true;button.textContent="در حال آزمایش…";say("در حال بررسی امن تنظیمات API و ارتباط سرور با LiveKit…");
- try{
-  const response=await fetch(SUPABASE_URL+"/functions/v1/classroom-livekit-diagnostic",{method:"POST",headers:{"Content-Type":"application/json","apikey":SUPABASE_KEY,"Authorization":"Bearer "+accessToken},body:"{}"});
-  const data=await response.json().catch(()=>({}));
-  if(!response.ok||!data.ok)throw new Error(data.message||"آزمایش LiveKit ناموفق بود.");
-  if(lastConnectionCredentials&&window.LivekitClient?.ConnectionCheck){
-   const sdk=window.LivekitClient;
-   const credentials=lastConnectionCredentials;lastConnectionCredentials=null;
-   const checker=new sdk.ConnectionCheck(credentials.server_url,credentials.token);
-   const result=await checker.checkWebsocket();
-   const messages=(result.logs||[]).map(entry=>String(entry.message||"").replace(/[\r\n]+/g," ").slice(0,240)).slice(0,5);
-   const success=result.status===(sdk.CheckStatus?.SUCCESS??3);
-   say("آزمون API موفق بود؛ اتاق‌های فعال: "+String(data.active_room_count??0)+" · آزمون WebSocket مرورگر: "+(success?"موفق":"ناموفق")+" · "+messages.join(" | "));
-   button.textContent=success?"آزمون مرورگر موفق شد":"گزارش WebSocket آماده شد";
-  }else{
-   say("تأیید شد: تنظیمات LiveKit معتبر است؛ امضای توکن و احراز هویت API موفق بود. تعداد اتاق‌های فعال: "+String(data.active_room_count??0)+" · برای آزمون WebSocket مرورگر، ابتدا یک‌بار ورود به کلاس را امتحان کنید.");
-   button.textContent="آزمون API موفق شد";
-  }
- }catch(error){say(error.message||"آزمایش اتصال LiveKit ناموفق بود.");button.textContent="تلاش دوباره برای LiveKit";}
- finally{button.disabled=false;}
-}
-$("livekitDiagnostic").addEventListener("click",runLiveKitDiagnostic);
 async function postFunction(name,body){
  const response=await fetch(SUPABASE_URL+"/functions/v1/"+name,{method:"POST",headers:{"Content-Type":"application/json","apikey":SUPABASE_KEY,"Authorization":"Bearer "+accessToken},body:JSON.stringify(body)});
  const data=await response.json().catch(()=>({}));
@@ -539,7 +454,6 @@ function bindRoomEvents(room){
  });
 }
 async function enterRoom(room,scheduleEntryId,adHoc=null){
- lastConnectionCredentials=null;
  const buttons=$("roomList").querySelectorAll("button");buttons.forEach(button=>button.disabled=true);
  try{
   say("در حال بررسی مجوز زنگ و دریافت توکن امن رسانه…");
@@ -550,20 +464,9 @@ async function enterRoom(room,scheduleEntryId,adHoc=null){
   const sdk=window.LivekitClient;
   if(!sdk||!sdk.Room)throw new Error("کتابخانهٔ کلاس زنده بارگذاری نشد؛ صفحه را دوباره باز کنید.");
   if(!credentials.server_url||!credentials.token)throw new Error("اطلاعات اتصال امن کلاس از سرور دریافت نشد.");
-  lastConnectionCredentials={server_url:credentials.server_url,token:credentials.token};
   liveRoom=new sdk.Room({adaptiveStream:true,dynacast:true});
   bindRoomEvents(liveRoom);
   await liveRoom.connect(credentials.server_url,credentials.token);
-  lastConnectionCredentials=null;
-  if(!guestMode&&!adHoc&&Number(room.id)>0&&Number(scheduleEntryId)>0){
-   attendanceSessionId=crypto.randomUUID();
-   attendanceRoomContext={roomId:Number(room.id),scheduleEntryId:Number(scheduleEntryId)};
-   try{
-    const attendance=await fetch(SUPABASE_URL+"/functions/v1/classroom-attendance",{method:"POST",headers:{apikey:SUPABASE_KEY,Authorization:"Bearer "+accessToken,"Content-Type":"application/json"},body:JSON.stringify({action:"join",session_id:attendanceSessionId,room_id:attendanceRoomContext.roomId,schedule_entry_id:attendanceRoomContext.scheduleEntryId,active_role:activeRole})});
-    const attendanceData=await attendance.json().catch(()=>({}));
-    if(!attendance.ok||!attendanceData.ok){attendanceSessionId="";attendanceRoomContext=null;say("کلاس برقرار شد، اما ثبت حضور در گزارش انجام نشد.");}
-   }catch(_){attendanceSessionId="";attendanceRoomContext=null;say("کلاس برقرار شد، اما ثبت حضور در گزارش انجام نشد.");}
-  }
   await liveRoom.localParticipant.setMicrophoneEnabled(false);
   await liveRoom.localParticipant.setCameraEnabled(false);
   for(const participant of liveRoom.remoteParticipants.values()){
@@ -573,8 +476,6 @@ async function enterRoom(room,scheduleEntryId,adHoc=null){
   for(const publication of liveRoom.localParticipant.trackPublications.values())if(publication.track&&publication.track.kind===sdk.Track.Kind.Video)attachTrack(publication.track,liveRoom.localParticipant);
   profile=credentials.profile||profile;
   boardRoomContext={roomId:Number(room.id)||0,scheduleEntryId:Number(scheduleEntryId)||0};
-  $("attendanceReport").classList.toggle("hidden",!(Number(room.id)>0&&Number(scheduleEntryId)>0&&!guestMode&&["teacher","manager","deputy"].includes(String(activeRole||profile?.role||"").toLowerCase())));
-   $("dailyAttendanceReport").classList.toggle("hidden",!(Number(room.id)>0&&!guestMode&&String(activeRole||profile?.role||"").toLowerCase()==="manager"));
   setBoardEditor(Boolean(credentials.can_share_screen));
   $("leave").textContent=credentials.can_share_screen?"پایان کلاس و حذف فایل‌ها":"خروج از کلاس";
   $("meetingTitle").textContent=credentials.room?.title||room.title||room.subject||"کلاس آنلاین";
@@ -587,14 +488,10 @@ async function enterRoom(room,scheduleEntryId,adHoc=null){
   $("screenToggle").disabled=!credentials.can_share_screen;
   $("screenToggle").title=credentials.can_share_screen?"اشتراک‌گذاری صفحه":"اشتراک صفحه فقط برای دبیر یا مدیر مجاز است";
  }catch(error){
-  if(error.serviceDisabled){lastConnectionCredentials=null;showServiceUnavailable();return;}
+  if(error.serviceDisabled){showServiceUnavailable();return;}
   say(error.message||"اتصال به کلاس انجام نشد.");
   buttons.forEach(button=>button.disabled=false);
-  if(attendanceSessionId&&attendanceRoomContext&&accessToken){
-  try{await fetch(SUPABASE_URL+"/functions/v1/classroom-attendance",{method:"POST",headers:{apikey:SUPABASE_KEY,Authorization:"Bearer "+accessToken,"Content-Type":"application/json"},body:JSON.stringify({action:"leave",session_id:attendanceSessionId})});}catch(_){}
-  attendanceSessionId="";attendanceRoomContext=null;
- }
- if(liveRoom){try{await liveRoom.disconnect();}catch(_){}liveRoom=null;}
+  if(liveRoom){try{await liveRoom.disconnect();}catch(_){}liveRoom=null;}
  }
 }
 $("micToggle").addEventListener("click",async()=>{
@@ -624,11 +521,6 @@ async function leaveRoom(){
   }catch(error){button.disabled=false;say(error.message||"فایل‌ها حذف نشدند؛ تا انجام حذف در کلاس بمانید و دوباره تلاش کنید.");return;}
   button.disabled=false;
  }
- $("attendanceReport").classList.add("hidden");
- if(attendanceSessionId&&attendanceRoomContext&&accessToken){
-  try{await fetch(SUPABASE_URL+"/functions/v1/classroom-attendance",{method:"POST",headers:{apikey:SUPABASE_KEY,Authorization:"Bearer "+accessToken,"Content-Type":"application/json"},body:JSON.stringify({action:"leave",session_id:attendanceSessionId})});}catch(_){}
-  attendanceSessionId="";attendanceRoomContext=null;
- }
  if(liveRoom){try{await liveRoom.disconnect();}catch(_){}liveRoom=null;}
  $("audioStart").classList.add("hidden");
  $("roomList").querySelectorAll("button").forEach(button=>button.disabled=false);
@@ -641,8 +533,6 @@ async function leaveRoom(){
  say("از کلاس خارج شدید.");
 }
 $("leave").addEventListener("click",leaveRoom);
-$("attendanceReport").addEventListener("click",()=>{if(boardRoomContext)window.open("attendance.html?v=20261206-daily-1&room_id="+encodeURIComponent(boardRoomContext.roomId)+"&schedule_entry_id="+encodeURIComponent(boardRoomContext.scheduleEntryId),"_blank","noopener");});
-$("dailyAttendanceReport").addEventListener("click",()=>{if(!guestMode&&String(activeRole||profile?.role||"").toLowerCase()==="manager")window.open("attendance.html?v=20261206-daily-1","_blank","noopener");});
 $("audioStart").addEventListener("click",async()=>{
  if(!liveRoom)return;
  try{await liveRoom.startAudio();$("audioStart").classList.add("hidden");say("پخش صدای کلاس فعال شد.");}
@@ -708,7 +598,6 @@ async function boot(){
   const requestedScheduleEntryId=Number(query.get("schedule_entry_id")||0);
   const data=await postFunction("classroom-authorize",requestedRoomId?{room_id:requestedRoomId,schedule_entry_id:requestedScheduleEntryId,active_role:activeRole}:{active_role:activeRole});
   profile=data.profile||{};
-  $("livekitDiagnostic").classList.toggle("hidden",!canRunLiveKitDiagnostic());
   const onlineServiceEnabled=data.online_service_enabled===true;
   // Keep the schedule visible even when the platform switch disables live-room entry.
   // The actual room-token endpoint remains responsible for enforcing entry permissions.
@@ -743,12 +632,7 @@ async function boot(){
   say(rooms.length.toLocaleString("fa-IR")+" کلاس مجاز برای ورود نمایش داده شد.");
  }catch(error){if(error.serviceDisabled){showServiceUnavailable();return;}say(error.message||"بررسی نشست و مجوز کلاس انجام نشد.");}
 }
-window.addEventListener("beforeunload",()=>{
- if(attendanceSessionId&&attendanceRoomContext&&accessToken){
-  try{fetch(SUPABASE_URL+"/functions/v1/classroom-attendance",{method:"POST",keepalive:true,headers:{apikey:SUPABASE_KEY,Authorization:"Bearer "+accessToken,"Content-Type":"application/json"},body:JSON.stringify({action:"leave",session_id:attendanceSessionId})});}catch(_){}
- }
- try{liveRoom?.disconnect?.();}catch(_){}
-});
+window.addEventListener("beforeunload",()=>{try{liveRoom?.disconnect?.();}catch(_){}});
 boot();
 </script>
 <script src="../panel-return.js?v=20261106-return"></script>
