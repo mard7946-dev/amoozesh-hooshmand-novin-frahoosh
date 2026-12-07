@@ -112,16 +112,17 @@ Deno.serve(async (req: Request) => {
     let className = "";
     let studentDisplayName = name;
     if (role === "student") {
-      let studentQuery = admin.from("students").select("*")
-        .eq("national_code", profile.national_code);
-      studentQuery = studentQuery.eq("tenant_school_id", profile.tenant_school_id);
-      const { data: student, error } = await studentQuery.maybeSingle();
-      if (error || !student?.class_name) return reply({ message: "کلاس ثبت‌شده دانش‌آموز پیدا نشد." }, 403);
+      if (!clean(profile.national_code)) return reply({ message: "کد ملی این حساب به پرونده دانش‌آموزی متصل نیست." }, 403);
+      const { data: student, error } = await admin.from("students").select("*")
+        .eq("national_code", profile.national_code)
+        .eq("tenant_school_id", profile.tenant_school_id).maybeSingle();
+      if (error || !student?.class_name) return reply({ message: "نام و نام خانوادگی شما با اطلاعات ثبت‌شده در فهرست کلاس همخوانی ندارد. لطفاً با معاون اجرایی مدرسه تماس بگیرید." }, 403);
       className = clean(student.class_name);
-      // Resolve the visible participant name from the school roster, never from browser input.
-      const rosterName = clean([student.first_name, student.last_name].filter(Boolean).join(" "))
-        || clean(student.full_name) || clean(student.name);
-      if (rosterName) studentDisplayName = rosterName;
+      // The public room name always comes from the official school roster, never browser input.
+      const firstName = clean(student.first_name), lastName = clean(student.last_name);
+      const rosterName = firstName && lastName ? firstName + " " + lastName : clean(student.full_name) || clean(student.name);
+      if (!rosterName || !/\s/.test(rosterName)) return reply({ message: "نام و نام خانوادگی شما با اطلاعات ثبت‌شده در فهرست کلاس همخوانی ندارد. لطفاً با معاون اجرایی مدرسه تماس بگیرید." }, 403);
+      studentDisplayName = rosterName;
     }
 
     const classSelect = "id,title,subject,lesson,teacher,grade,class_name,start_time,end_time,status,start_at,end_at,join_url,meeting_url,tenant_school_id";
