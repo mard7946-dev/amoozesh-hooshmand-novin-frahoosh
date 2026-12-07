@@ -12,6 +12,10 @@ for (const match of html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi))
 }
 assert.ok(inlineScripts > 0, "active classroom page must contain executable JavaScript");
 assert.ok(html.includes("https://meet.jit.si/external_api.js"), "Jitsi IFrame API must be loaded");
+assert.ok(html.includes('credentials.room?.cloudflare_meeting_id') && html.includes('شناسهٔ امن اتاق از سرور دریافت نشد'), "Jitsi must use a server-issued opaque room identifier rather than a client-computed public room name");
+assert.doesNotMatch(html, /roomScope|const digest=await crypto\.subtle\.digest/, "Jitsi room names must not be derived from predictable school, class and schedule identifiers");
+assert.ok(realtimeTokenFunction.includes("cloudflare_meeting_id: roomName") && realtimeTokenFunction.includes("cloudflare_meeting_id: meetingRoomName"), "guest, ad-hoc and scheduled classroom authorization must return the opaque room identifier");
+assert.ok(realtimeTokenFunction.includes('crypto.randomUUID().replace(/-/g, "")') && realtimeTokenFunction.includes('meetingRoomName === `frahoosh-${String(profile.tenant_school_id).replace(/-/g, "")}-class-${roomId}`'), "new and predictable legacy scheduled room identifiers must be rotated to random identifiers");
 assert.ok(html.includes("فعال‌سازی هفتگی مدیریت برقرار می‌ماند") && html.includes("تا زمان غیرفعال‌سازی مدیر ادامه دارد"), "classroom page must explain persistent weekly activation until manager disables it");
 assert.ok(html.includes('id="boardLine"') && html.includes('id="boardRect"') && html.includes('id="boardEllipse"'), "shared whiteboard must expose line, rectangle, and ellipse tools");
 assert.ok(html.includes("function makeShapePoints") && html.includes('setBoardMode("ellipse")'), "whiteboard shape tools must serialize as shared paths");
