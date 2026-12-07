@@ -102,6 +102,7 @@ describe("BoardRoom Durable Object", () => {
     });
 
     teacher.close();
+    expect(await nextMessage(student)).toMatchObject({ type: "participant.left", userId: "teacher-01" });
     expect(await nextMessage(student)).toMatchObject({
       type: "permission.updated",
       userId: "student-01",
