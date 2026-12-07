@@ -145,7 +145,7 @@ describe("BoardRoom Durable Object", () => {
       expect(row.revision).toBe(0);
     });
 
-    socket.close();
+    socket.socket.close();
     expect(ticketB).toBeTruthy();
   });
 });
