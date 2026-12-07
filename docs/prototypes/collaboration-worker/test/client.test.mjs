@@ -41,13 +41,17 @@ test("connects with a one-time ticket and requests the board snapshot", async ()
   FakeWebSocket.instances = [];
   FakeWebSocket.autoOpen = true;
   globalThis.WebSocket = FakeWebSocket;
-  globalThis.fetch = async () => Response.json({ ticket: "single-use-ticket", roomId: "room_12345678901234567890" });
+  globalThis.fetch = async (_url, options) => {
+    assert.equal(options.headers.Authorization, "Bearer supabase-user-session");
+    assert.deepEqual(JSON.parse(options.body), { room_id: 42, schedule_entry_id: 99, active_role: "teacher" });
+    return Response.json({ ticket: "single-use-ticket", roomId: "room_12345678901234567890" });
+  };
   try {
     const client = new BoardCollaborationClient({
       endpoint: "https://board.example/",
       connectTimeoutMs: 100,
     });
-    const result = await client.connect("signed-room-token");
+    const result = await client.connect({ accessToken: "supabase-user-session", roomId: 42, scheduleEntryId: 99, activeRole: "teacher" });
     assert.equal(result.roomId, "room_12345678901234567890");
     assert.equal(FakeWebSocket.instances.length, 1);
     const socket = FakeWebSocket.instances[0];
@@ -67,7 +71,7 @@ test("rejects incomplete ticket responses before opening a WebSocket", async () 
   globalThis.fetch = async () => Response.json({ roomId: "room_12345678901234567890" });
   try {
     const client = new BoardCollaborationClient({ endpoint: "https://board.example" });
-    await assert.rejects(() => client.connect("signed-room-token"), /پاسخ سرویس.*ناقص/);
+    await assert.rejects(() => client.connect({ accessToken: "supabase-user-session", roomId: 42, scheduleEntryId: 99, activeRole: "teacher" }), /پاسخ سرویس.*ناقص/);
     assert.equal(FakeWebSocket.instances.length, 0);
   } finally {
     globalThis.fetch = originalFetch;
@@ -88,7 +92,7 @@ test("reports a ticket request timeout instead of waiting indefinitely", async (
       endpoint: "https://board.example",
       requestTimeoutMs: 10,
     });
-    await assert.rejects(() => client.connect("signed-room-token"), /مهلت دریافت مجوز/);
+    await assert.rejects(() => client.connect({ accessToken: "supabase-user-session", roomId: 42, scheduleEntryId: 99, activeRole: "teacher" }), /مهلت دریافت مجوز/);
   } finally {
     globalThis.fetch = originalFetch;
     globalThis.WebSocket = originalWebSocket;
@@ -105,7 +109,7 @@ test("reports a WebSocket timeout and closes the pending socket", async () => {
       endpoint: "https://board.example",
       connectTimeoutMs: 10,
     });
-    await assert.rejects(() => client.connect("signed-room-token"), /مهلت اتصال WebSocket/);
+    await assert.rejects(() => client.connect({ accessToken: "supabase-user-session", roomId: 42, scheduleEntryId: 99, activeRole: "teacher" }), /مهلت اتصال WebSocket/);
     assert.equal(FakeWebSocket.instances[0].readyState, FakeWebSocket.CLOSED);
     assert.equal(client.socket, null);
   } finally {
