@@ -264,3 +264,41 @@ test("chat messages are trimmed, bounded, and stripped of control characters", (
   assert.equal(sanitizeChatText("  "), "");
   assert.equal(sanitizeChatText(null), "");
 });
+
+
+test("identical class and schedule IDs are isolated between school tenants", async () => {
+  const originalFetch = globalThis.fetch;
+  const roomNames = [];
+  let school = "school-a";
+  globalThis.fetch = async () => Response.json({
+    ok: true,
+    profile: { username: "teacher", display_name: "دبیر", role: "teacher", tenant_school_id: school },
+    room: { id: 42, schedule_entry_id: 99 },
+  });
+  const envWithRooms = {
+    SUPABASE_URL: "https://frahoosh.example",
+    SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test",
+    BOARD_ROOMS: {
+      getByName(roomId) {
+        roomNames.push(roomId);
+        return { async fetch() { return Response.json({ ticket: "one-time", roomId }); } };
+      },
+    },
+  };
+  const makeRequest = () => new Request("https://board.example/api/tickets", {
+    method: "POST",
+    headers: { Authorization: "Bearer user-session", "Content-Type": "application/json" },
+    body: JSON.stringify({ room_id: 42, schedule_entry_id: 99, active_role: "teacher" }),
+  });
+  try {
+    const first = await worker.fetch(makeRequest(), envWithRooms);
+    assert.equal(first.status, 200);
+    school = "school-b";
+    const second = await worker.fetch(makeRequest(), envWithRooms);
+    assert.equal(second.status, 200);
+    assert.equal(roomNames.length, 2);
+    assert.notEqual(roomNames[0], roomNames[1]);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
