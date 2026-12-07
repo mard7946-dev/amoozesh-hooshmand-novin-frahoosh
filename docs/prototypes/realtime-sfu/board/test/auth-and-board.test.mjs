@@ -259,7 +259,7 @@ test("validates board snapshots and page bounds", () => {
 });
 
 
-test("chat messages are trimmed, bounded, and stripped of control characters", () => {
+test("enforces a maximum of 15 collaborative whiteboard pages", () => {\n  const fifteen = { pages: Array.from({ length: 15 }, () => ({ items: [] })), pageIndex: 14 };\n  const sixteen = { pages: Array.from({ length: 16 }, () => ({ items: [] })), pageIndex: 15 };\n  assert.equal(validateBoardState(fifteen), true);\n  assert.equal(validateBoardState(sixteen), false);\n});\n\ntest("chat messages are trimmed, bounded, and stripped of control characters", () => {
   assert.equal(sanitizeChatText("  سلام\u0000 کلاس  "), "سلام کلاس");
   assert.equal(sanitizeChatText("x".repeat(2200)).length, 2000);
   assert.equal(sanitizeChatText("  "), "");
