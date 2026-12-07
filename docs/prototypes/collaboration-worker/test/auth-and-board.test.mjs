@@ -123,7 +123,7 @@ test("ticket endpoint delegates room access to Frahoosh schedule authorization",
         selectedRoom = roomId;
         return {
           async fetch(request) {
-            receivedClaims = JSON.parse(request.headers.get("X-Board-Verified-Claims"));
+            receivedClaims = await request.json();
             return Response.json({ ticket: "one-time-ticket", roomId });
           },
         };
