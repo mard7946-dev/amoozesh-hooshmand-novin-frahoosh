@@ -45,11 +45,13 @@ canvas{display:block;width:100%;height:auto;aspect-ratio:12/7;background:#fff;to
 <section><h2>وضعیت تخته</h2><div id="status">در انتظار اتصال امن…</div><p class="small">هر اتاق بر اساس مدرسه، کلاس و زنگ برنامه جدا می‌شود. بلیت WebSocket یک‌بارمصرف است.</p></section>
 <section><h2>شرکت‌کنندگان</h2><div id="participants"></div>
 <div id="permissionControls" hidden><select id="participantSelect" style="width:100%"></select><button id="grant" class="primary" style="width:100%;margin-top:7px">اجازهٔ نوشتن</button><button id="revoke" style="width:100%;margin-top:6px">لغو اجازهٔ نوشتن</button></div></section>
+<section><h2>صدا و تصویر کلاس</h2><div id="mediaStatus" class="small">در انتظار اتصال رسانه…</div><div id="mediaControls" style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0" hidden><button id="micToggle" class="primary">روشن‌کردن میکروفن</button><button id="cameraToggle">روشن‌کردن دوربین</button></div><div id="remoteMedia" style="display:grid;gap:8px"></div><p class="small">انتشار صدا و تصویر فقط برای دبیر مجاز است؛ دانش‌آموزان رسانهٔ دبیر را دریافت می‌کنند.</p></section>
 <section><h2>گفت‌وگوی کلاس</h2><div id="chatLog" aria-live="polite"></div><form id="chatForm" style="display:flex;gap:6px;margin-top:8px"><input id="chatText" maxlength="2000" placeholder="پیام کلاس…" style="min-width:0;flex:1"><button class="primary" type="submit">ارسال</button></form><p class="small">گفت‌وگو در این نسخه فقط تا زمان اتصال افراد حاضر در اتاق نگهداری می‌شود و آرشیو دائمی ندارد.</p></section>
 </aside>
 </main>
 <script type="module">
 import { BoardCollaborationClient } from "./board/src/client.mjs";
+import { FrahooshRealtimeClassClient } from "./worker/src/client.mjs";
 const $=id=>document.getElementById(id);
 const query=new URLSearchParams(location.search);
 const token=()=>sessionStorage.getItem("frahoosh_novin_access_token")||"";
@@ -57,7 +59,7 @@ const roomId=Number(query.get("room_id")||query.get("roomId")||0);
 const scheduleEntryId=Number(query.get("schedule_entry_id")||query.get("scheduleEntryId")||0);
 const activeRole=(sessionStorage.getItem("frahoosh_novin_role")||query.get("role")||"").toLowerCase();
 const endpoint=String(query.get("board")||"").replace(/\/$/,"");
-let client=null,role="",canWrite=false,revision=0,state={pages:[{items:[]}],pageIndex:0},participants=[],draft=null;
+let client=null,sfuClient=null,teacherAudioStream=null,teacherCameraStream=null,subscriptionTimer=null,role="",canWrite=false,revision=0,state={pages:[{items:[]}],pageIndex:0},participants=[],draft=null;
 const canvas=$("board"),ctx=canvas.getContext("2d");
 function status(s){$("status").textContent=s}
 function trustedEndpoint(){
@@ -89,6 +91,50 @@ function applyMessage(m){
  if(m.type==="chat.message")addChat(m.message);
  if(m.type==="error")status(m.message||"خطای تخته");
 }
+function updateMediaControls(){
+ const teacher=role==="teacher";
+ $("mediaControls").hidden=!teacher;
+ $("micToggle").disabled=!teacher||!sfuClient;
+ $("cameraToggle").disabled=!teacher||!sfuClient;
+}
+async function startMedia(){
+ const gateway=String(query.get("gateway")||"").replace(/\\/$/,"");
+ if(!gateway){$("mediaStatus").textContent="نشانی درگاه رسانه در پارامتر gateway تنظیم نشده است؛ تخته و گفت‌وگو مستقل هستند.";return}
+ try{
+  const u=new URL(gateway);
+  if(u.protocol!=="https:"||!u.hostname.endsWith(".workers.dev")||u.pathname!=="/")throw new Error("نشانی درگاه رسانه معتبر نیست.");
+  sfuClient=new FrahooshRealtimeClassClient({
+   gatewayUrl:u.toString().replace(/\\/$/,""),getAccessToken:token,
+   onRemoteTrack:(track,stream)=>{
+    const media=document.createElement(track.kind==="video"?"video":"audio");
+    media.autoplay=true;media.playsInline=true;media.controls=true;media.srcObject=stream;
+    media.style.width=track.kind==="video"?"100%":"auto";media.style.maxHeight="240px";
+    $("remoteMedia").append(media);media.play?.().catch(()=>{});
+   },
+   onConnectionState:(kind,state)=>{$("mediaStatus").textContent="رسانهٔ "+kind+": "+state}
+  });
+  const joined=await sfuClient.join({roomId,scheduleEntryId,activeRole});
+  role=joined.role||role;updateMediaControls();
+  $("mediaStatus").textContent="اتصال رسانه برقرار شد؛ "+(role==="teacher"?"دبیر می‌تواند میکروفن و دوربین را روشن کند.":"در انتظار رسانهٔ دبیر…");
+  if(role==="student")subscriptionTimer=setInterval(()=>sfuClient?.refreshSubscriptions().catch(e=>{$("mediaStatus").textContent=e.message||"دریافت رسانه ناموفق بود"}),2500);
+ }catch(e){$("mediaStatus").textContent=e.message||"اتصال رسانه برقرار نشد";sfuClient=null;updateMediaControls()}
+}
+$("micToggle").onclick=async()=>{
+ try{
+  if(!teacherAudioStream)teacherAudioStream=await sfuClient.startTeacherAudio();
+  const track=teacherAudioStream.getAudioTracks()[0];if(!track)throw new Error("میکروفن در دسترس نیست.");
+  track.enabled=!track.enabled;
+  $("micToggle").textContent=track.enabled?"بی‌صدا کردن میکروفن":"روشن‌کردن میکروفن";
+ }catch(e){$("mediaStatus").textContent=e.message||"فعال‌سازی میکروفن ناموفق بود"}
+};
+$("cameraToggle").onclick=async()=>{
+ try{
+  if(!teacherCameraStream)teacherCameraStream=await sfuClient.publishCamera();
+  const track=teacherCameraStream.getVideoTracks()[0];if(!track)throw new Error("دوربین در دسترس نیست.");
+  track.enabled=!track.enabled;
+  $("cameraToggle").textContent=track.enabled?"خاموش‌کردن دوربین":"روشن‌کردن دوربین";
+ }catch(e){$("mediaStatus").textContent=e.message||"فعال‌سازی دوربین ناموفق بود"}
+};
 let sessionUserId="";
 function updateTools(){const teacher=role==="teacher";$("permissionControls").hidden=!teacher;$("addPage").disabled=!teacher||state.pages.length>=15;$("clear").disabled=!teacher;$("undo").disabled=!teacher;$("tools").querySelectorAll("select,input,button").forEach(el=>{if(["addPage","clear"].includes(el.id))return;if(["prevPage","nextPage"].includes(el.id)){el.disabled=!teacher||(el.id==="prevPage"?state.pageIndex<=0:state.pageIndex>=state.pages.length-1);return}if(el.id==="undo"){el.disabled=!teacher;return}if(role==="student")el.disabled=!canWrite});if(!teacher&&!canWrite){$("tool").disabled=true;$("color").disabled=true;$("size").disabled=true;$("textValue").disabled=true}}
 function renderParticipants(){
@@ -115,10 +161,10 @@ async function start(){
   const boardEndpoint=trustedEndpoint();
   client=new BoardCollaborationClient({endpoint:boardEndpoint,onStatus:status,onMessage:applyMessage});
   const result=await client.connect({accessToken:token(),roomId,scheduleEntryId,activeRole});
-  role=result.role||role;sessionUserId=result.profile?.user_id||"";status("تخته متصل است. مجوزها از فراهوش بررسی شده‌اند.");updateTools();
+  role=result.role||role;sessionUserId=result.profile?.user_id||"";status("تخته متصل است. مجوزها از فراهوش بررسی شده‌اند.");updateTools();await startMedia();
  }catch(e){status(e.message||"اتصال تخته برقرار نشد.")}
 }
-window.addEventListener("pagehide",()=>client?.close());
+window.addEventListener("pagehide",()=>{client?.close();if(subscriptionTimer)clearInterval(subscriptionTimer);sfuClient?.leave().catch(()=>{});});
 render();start();
 </script>
 </body></html>
