@@ -92,13 +92,13 @@ main{max-width:1600px;margin:12px auto;padding:0 12px 18px}
 (() => {
  'use strict';
  const $=id=>document.getElementById(id), canvas=$('board'), ctx=canvas.getContext('2d'), wrap=$('canvaswrap');
- let tool='pen', color='#172033', brush=4, zoom=1, panX=0, panY=0, drawing=false, active=null, pages=[{items:[]}], pageIndex=0, undoStack=[], redoStack=[], api=null;
+ let tool='pen', color='#172033', brush=4, zoom=1, panX=0, panY=0, drawing=false, active=null, pages=[{items:[]}], pageIndex=0, undoStack=[], redoStack=[], api=null; const imageCache=new Map();
  const page=()=>pages[pageIndex], fa=n=>String(n).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[+d]);
  function resize(){const r=wrap.getBoundingClientRect(),dpr=Math.max(1,Math.min(2,devicePixelRatio||1));canvas.width=Math.round(r.width*dpr);canvas.height=Math.round(r.height*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);draw();}
  new ResizeObserver(resize).observe(wrap);
  function screenToWorld(x,y){return{x:(x-panX)/zoom,y:(y-panY)/zoom}}
  function drawItem(c,it){c.save();c.lineCap='round';c.lineJoin='round';c.strokeStyle=it.color||'#172033';c.fillStyle=it.color||'#172033';c.lineWidth=it.size||4;
-  if(it.type==='image'&&it.src){const im=new Image();im.onload=()=>draw();im.src=it.src;c.restore();return}
+  if(it.type==='image'&&it.src){let im=imageCache.get(it.src);if(!im){im=new Image();imageCache.set(it.src,im);im.onload=draw;im.src=it.src;}if(im.complete&&im.naturalWidth)c.drawImage(im,0,0,it.width||im.naturalWidth,it.height||im.naturalHeight);c.restore();return}
   if(it.type==='path'){c.globalCompositeOperation=it.erase?'destination-out':'source-over';c.beginPath();(it.points||[]).forEach((p,i)=>i?c.lineTo(p.x,p.y):c.moveTo(p.x,p.y));c.stroke();}
   else if(it.type==='line'||it.type==='arrow'){c.beginPath();c.moveTo(it.x1,it.y1);c.lineTo(it.x2,it.y2);c.stroke();if(it.type==='arrow'){const a=Math.atan2(it.y2-it.y1,it.x2-it.x1),h=14+it.size;c.beginPath();c.moveTo(it.x2,it.y2);c.lineTo(it.x2-h*Math.cos(a-.45),it.y2-h*Math.sin(a-.45));c.moveTo(it.x2,it.y2);c.lineTo(it.x2-h*Math.cos(a+.45),it.y2-h*Math.sin(a+.45));c.stroke();}}
   else if(it.type==='rect'){c.strokeRect(it.x,it.y,it.w,it.h);}
@@ -130,7 +130,7 @@ main{max-width:1600px;margin:12px auto;padding:0 12px 18px}
  $('saveLocal').onclick=()=>{try{localStorage.setItem('frahoosh-jitsi-board-v2',JSON.stringify({pages,pageIndex}));$('mediaStatus').textContent='تخته روی همین دستگاه ذخیره شد؛ این ذخیره‌سازی مرکزی یا اشتراکی نیست.';}catch(e){alert('فضای ذخیرهٔ مرورگر کافی نیست؛ خروجی تصویر بگیرید.');}};
  try{const saved=localStorage.getItem('frahoosh-jitsi-board-v2');if(saved){const s=JSON.parse(saved);if(Array.isArray(s.pages)&&s.pages.length){pages=s.pages;pageIndex=Math.min(s.pageIndex||0,pages.length-1);}}}catch(_){}
  $('downloadPng').onclick=()=>{const a=document.createElement('a');a.download='frahoosh-board-page-'+(pageIndex+1)+'.png';a.href=canvas.toDataURL('image/png');a.click();};
- async function addImage(src){snapshot();page().items.push({type:'image',src});draw();}
+ async function addImage(src){const dims=await new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>{const w=Math.min(1100,im.naturalWidth||1100);resolve({width:w,height:w*(im.naturalHeight||im.naturalWidth)/Math.max(1,im.naturalWidth)});};im.onerror=reject;im.src=src;});snapshot();page().items.push({type:'image',src,...dims});draw();}
  $('fileInput').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{
   if(f.type==='application/pdf'){if(!window.pdfjsLib)throw new Error('کتابخانهٔ PDF بارگذاری نشده است');pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';const pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise;for(let i=1;i<=pdf.numPages;i++){const pg=await pdf.getPage(i),vp=pg.getViewport({scale:1.5}),c=document.createElement('canvas');c.width=Math.min(1800,Math.ceil(vp.width));c.height=Math.ceil(c.width*vp.height/vp.width);await pg.render({canvasContext:c.getContext('2d'),viewport:pg.getViewport({scale:c.width/vp.width})}).promise;if(i>1){pages.splice(pageIndex+1,0,{items:[]});pageIndex++;}await addImage(c.toDataURL('image/jpeg',.88));}}
   else if(f.type.startsWith('image/')){const url=await new Promise((ok,no)=>{const rd=new FileReader();rd.onload=()=>ok(rd.result);rd.onerror=no;rd.readAsDataURL(f);});await addImage(url);}else throw new Error('فقط PDF و تصویر پشتیبانی می‌شود');
