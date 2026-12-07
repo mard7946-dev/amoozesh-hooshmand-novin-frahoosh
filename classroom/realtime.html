@@ -555,6 +555,7 @@ async function enterRoom(room,scheduleEntryId,adHoc=null){
   jitsiApi.addListener("screenSharingStatusChanged",event=>{screenOn=Boolean(event.on);$("screenToggle").textContent=screenOn?"توقف اشتراک صفحه":"اشتراک‌گذاری صفحه";$("screenToggle").classList.toggle("active",screenOn);});
   jitsiApi.addListener("videoConferenceLeft",()=>{
    if(boardCollab){boardCollab.close();boardCollab=null;}
+   activeRoomId=0;activeScheduleEntryId=0;activeClassroomRole="";cameraOn=false;cameraAllowed=false;$("meetingMount").classList.remove("camera-active");$("classFilesPanel").classList.add("hidden");$("classFileInput").disabled=true;$("classFileSend").disabled=true;$("classFilesRefresh").disabled=true;$("classFilesList").replaceChildren();
    setBoardEditor(false);$("status").textContent="از جلسه خارج شدید.";
   });
   jitsiApi.addListener("errorOccurred",event=>say("خطای Jitsi: "+String(event?.message||"اتصال ناموفق")));
