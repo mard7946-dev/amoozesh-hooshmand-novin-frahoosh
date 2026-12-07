@@ -61,3 +61,6 @@ assert.ok(realtimeTokenFunction.includes("authorization.profile?.display_name") 
 assert.ok(html.includes('id="classFileUploadForm"') && html.includes('id="classFileSend"'), "classroom must provide a dedicated shared-file upload panel");
 
 assert.ok(html.includes('type:"permission.set"') && html.includes('boardRole==="teacher"&&person.role==="student"'), "teacher must retain the ability to grant or revoke whiteboard writing permission without adding extra participant cards");
+
+assert.ok(html.includes('id="participantsDetails"') && html.includes("<summary>") && html.includes('id="participantsCount"'), "participant roster must be collapsible and show a live present/total count");
+assert.ok(html.includes(".participant-roster details[open] summary:after") && html.includes("cursor:pointer"), "participant roster disclosure must be touch-friendly on mobile");

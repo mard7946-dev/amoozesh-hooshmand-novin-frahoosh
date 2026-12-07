@@ -26,7 +26,7 @@ main{max-width:1200px;margin:0 auto;padding:22px 14px;display:grid;gap:12px}
 @media(max-width:420px){.brand-title{font-size:23px}.brand-school{font-size:14px}.entry-actions{grid-template-columns:1fr}}
 #roomList{display:grid;gap:8px}.room{width:100%;text-align:right;line-height:1.8}
 #meetingMount{position:relative;width:100%;height:1px;min-height:1px;opacity:0;overflow:hidden;border:0;border-radius:12px;background:#111827;box-shadow:none;padding:0;transition:height .2s ease,opacity .2s ease;margin:0;pointer-events:none}#meetingMount.camera-active{height:min(48vh,420px);min-height:180px;opacity:1;border:1px solid #6c7b8d;box-shadow:0 12px 34px #06132155;margin:12px 0;pointer-events:auto}#meetingMount iframe{width:100%!important;height:100%!important;border:0}
-.participant-roster{margin:10px 0;background:#e8edf2;border:1px solid #c8d1dc;border-radius:12px;padding:12px;color:#172536}
+.participant-roster{margin:10px 0;background:#e8edf2;border:1px solid #c8d1dc;border-radius:12px;padding:12px;color:#172536}.participant-roster details{width:100%}.participant-roster summary{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:42px;cursor:pointer;list-style:none;font-weight:700;user-select:none}.participant-roster summary::-webkit-details-marker{display:none}.participant-roster summary:after{content:"⌄";font-size:20px;line-height:1;color:#526174;transition:transform .15s ease}.participant-roster details[open] summary:after{transform:rotate(180deg)}.participant-roster-count{margin-right:auto;color:#526174;font-size:12px;font-weight:600}.participant-roster-list{margin-top:9px}
 .participant-roster-list{display:grid;gap:0;border:1px solid #d4dbe4;border-radius:9px;background:#fff;overflow:hidden}
 .participant-roster-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 11px;border-bottom:1px solid #e5eaf0}
 .participant-roster-row:last-child{border-bottom:0}
@@ -134,8 +134,10 @@ main{max-width:1200px;margin:0 auto;padding:22px 14px;display:grid;gap:12px}
    <div class="whiteboard-note" id="boardNote">ابزارهای تخته برای دبیر فعال است؛ دبیر می‌تواند اجازهٔ نوشتن را به دانش‌آموزان بدهد.</div>
   </section>
   <section class="participant-roster" id="participantsPanel" aria-label="فهرست شرکت‌کنندگان">
-   <div class="whiteboard-heading"><strong>شرکت‌کنندگان کلاس</strong></div>
-   <div id="participantsList" class="participant-roster-list" aria-live="polite"><div class="class-files-empty">پس از ورود به کلاس، فهرست نمایش داده می‌شود.</div></div>
+   <details id="participantsDetails">
+    <summary><span>فهرست دانش‌آموزان</span><span id="participantsCount" class="participant-roster-count">در انتظار ورود</span></summary>
+    <div id="participantsList" class="participant-roster-list" aria-live="polite"><div class="class-files-empty">پس از ورود به کلاس، فهرست نمایش داده می‌شود.</div></div>
+   </details>
   </section>
   <div id="meetingMount" aria-label="فضای مشترک تصویر شرکت‌کنندگان"></div>
   <section class="chat-panel" id="classChatPanel" aria-label="گفت‌وگوی کلاس">
@@ -401,12 +403,14 @@ function renderBoardParticipants(){
  panel.classList.toggle("hidden",!people.length);
  const activeIds=new Set(boardParticipants.map(person=>String(person.userId||"")).filter(Boolean));
  const activeNames=new Set([...boardParticipants.map(person=>person.displayName),...jitsiParticipants.map(person=>person.displayName),profile?.display_name].map(normalizeParticipantName).filter(Boolean));
+ let activeCount=0;
  for(const person of people){
   const name=String(person.display_name||person.displayName||"").trim();if(!name)continue;
   const active=(person.user_id&&activeIds.has(String(person.user_id)))||activeNames.has(normalizeParticipantName(name));
   const row=document.createElement("div");row.className="participant-roster-row";
   const label=document.createElement("span");label.className="participant-roster-name";label.textContent=name;
   const state=document.createElement("span");state.className="participant-roster-state "+(active?"active":"inactive");state.textContent=active?"فعال":"غیرفعال";
+  if(active)activeCount+=1;
   row.append(label,state);
   const livePerson=boardParticipants.find(participant=>(person.user_id&&String(participant.userId)===String(person.user_id))||normalizeParticipantName(participant.displayName)===normalizeParticipantName(name));
   if(boardRole==="teacher"&&person.role==="student"&&livePerson?.userId){
@@ -417,6 +421,7 @@ function renderBoardParticipants(){
   }
   list.append(row);
  }
+ const count=$("participantsCount");if(count)count.textContent=people.length?`حاضر ${activeCount} از ${people.length}`:"در انتظار ورود";
 }
 function receiveBoardMessage(message){
  if(!message||typeof message!=="object")return;
