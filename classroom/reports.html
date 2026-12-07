@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101827"><title>گزارش‌های کلاس آنلاین | فراهوش نوین</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#121d2e;--line:#2c3b50;--text:#eef4ff;--muted:#a7b6cc;--accent:#46d6b0}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px Tahoma,"Segoe UI",sans-serif}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 18px;background:#101a2a;border-bottom:1px solid var(--line);flex-wrap:wrap}.wrap{width:min(1200px,calc(100% - 20px));margin:18px auto}.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}.muted{color:var(--muted);font-size:12px;line-height:1.9}.filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.filters label{display:block;color:var(--muted);font-size:12px}.filters input{width:100%;margin-top:5px;padding:10px;border:1px solid var(--line);border-radius:9px;background:#0b1423;color:var(--text);font:inherit}.actions,.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.actions button,.tabs button{border:1px solid var(--line);border-radius:9px;padding:10px 12px;background:#203451;color:var(--text);font:inherit;cursor:pointer}.tabs button[aria-pressed=true]{border-color:var(--accent);background:#153d3a}.table-wrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:760px}th,td{text-align:right;padding:10px;border-bottom:1px solid var(--line);white-space:nowrap}th{color:var(--accent);font-size:12px}td{font-size:13px}.status{padding:12px;border:1px dashed var(--line);border-radius:9px;color:var(--muted);line-height:1.9}.hidden{display:none!important}@media(max-width:640px){.filters{grid-template-columns:1fr}.top{align-items:flex-start}}
+</style></head>
+<body>
+<header class="top"><div><strong>فراهوش نوین · گزارش‌های کلاس آنلاین</strong><div id="who" class="muted">در حال بررسی دسترسی…</div></div><button id="back" type="button">بازگشت به برنامه کلاس</button></header>
+<main class="wrap">
+<section class="panel"><div class="filters">
+<label>از تاریخ<input id="fromDate" type="date"></label>
+<label>تا تاریخ<input id="toDate" type="date"></label>
+<label>کلاس (اختیاری)<input id="className" type="text" maxlength="80" placeholder="مثلاً ۹/۱"></label>
+</div><div class="actions"><button id="load" type="button">دریافت گزارش</button></div></section>
+<section class="panel"><div class="tabs" id="tabs">
+<button type="button" id="attendanceTab" aria-pressed="true">حضور و غیاب دانش‌آموزان</button>
+<button type="button" id="teacherTab" aria-pressed="false" class="hidden">عملکرد تدریس دبیران</button>
+</div><p id="evidenceNote" class="muted">گزارش بر پایه رویدادهای ثبت‌شده سرور است. زمان‌های خروج ثبت‌نشده به‌عنوان خروج قطعی نمایش داده نمی‌شوند.</p>
+<div id="status" class="status">برای دریافت گزارش، بازه تاریخ را انتخاب کنید.</div>
+<div class="table-wrap"><table id="reportTable" class="hidden"><thead id="tableHead"></thead><tbody id="tableBody"></tbody></table></div></section>
+</main>
+<script>
+const SUPABASE_URL="https://gtmmllcxhdejwjjnyzrh.supabase.co",SUPABASE_KEY="sb_publishable_esNNTGYl6aXb6FlINJxPKA_Dl6KuInP";
+const token=sessionStorage.getItem("frahoosh_novin_access_token")||"",activeRole=sessionStorage.getItem("frahoosh_novin_role")||"";
+const $=id=>document.getElementById(id);let reportType="student_attendance",currentRole="";
+function gregorianToday(){const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Tehran",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());const p=t=>parts.find(x=>x.type===t)?.value||"";return p("year")+"-"+p("month")+"-"+p("day");}
+function dateTime(value){if(!value)return "ثبت نشده";const d=new Date(value);if(!Number.isFinite(d.getTime()))return "نامعتبر";return new Intl.DateTimeFormat("fa-IR-u-ca-persian",{timeZone:"Asia/Tehran",dateStyle:"short",timeStyle:"short"}).format(d);}
+function duration(seconds){const n=Math.max(0,Math.floor(Number(seconds)||0)),h=Math.floor(n/3600),m=Math.floor(n%3600/60),s=n%60;return [h,m,s].map(v=>String(v).padStart(2,"0")).join(":").replace(/[0-9]/g,d=>"۰۱۲۳۴۵۶۷۸۹"[Number(d)]);}
+function cell(row,value){const td=document.createElement("td");td.textContent=value??"—";row.append(td);}
+async function requestReport(){
+ if(!token){$("status").textContent="نشست معتبر نیست؛ ابتدا وارد فراهوش شوید.";return;}
+ $("status").textContent="در حال دریافت گزارش از سرور…";$("reportTable").classList.add("hidden");
+ try{
+  const response=await fetch(SUPABASE_URL+"/functions/v1/classroom-reports",{method:"POST",headers:{apikey:SUPABASE_KEY,Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({report_type:reportType,from_date:$("fromDate").value,to_date:$("toDate").value,class_name:$("className").value.trim()})});
+  const data=await response.json().catch(()=>({}));if(!response.ok||!data.ok)throw new Error(data.message||"دریافت گزارش ناموفق بود.");
+  currentRole=data.role||currentRole;$("who").textContent="گزارش بر اساس تقویم رسمی ایران · "+(currentRole==="manager"?"دسترسی مدیر":currentRole==="teacher"?"دسترسی دبیر":"دسترسی معاون آموزشی");
+  $("teacherTab").classList.toggle("hidden",currentRole!=="manager");
+  renderRows(Array.isArray(data.rows)?data.rows:[]);
+ }catch(error){$("status").textContent=error.message||"دریافت گزارش انجام نشد.";}
+}
+function renderRows(rows){
+ const head=$("tableHead"),body=$("tableBody");head.replaceChildren();body.replaceChildren();
+ const headers=reportType==="student_attendance"?["دانش‌آموز","کلاس","زمان ورود","زمان خروج","آخرین حضور ثبت‌شده","مدت حضور","وضعیت"]:["دبیر","کلاس","شروع حضور","پایان حضور","مدت حضور","اتصال تخته","گفتار قابل تشخیص","فعالیت تخته","بارگذاری فایل","بازکردن فایل","دریافت فایل"];
+ const hr=document.createElement("tr");headers.forEach(value=>{const th=document.createElement("th");th.textContent=value;hr.append(th);});head.append(hr);
+ for(const item of rows){const tr=document.createElement("tr");
+  if(reportType==="student_attendance"){
+   const left=item.left_at?dateTime(item.left_at):"خروج ثبت نشده";
+   const end=item.left_at?new Date(item.left_at).getTime():new Date(item.last_seen_at||item.joined_at).getTime();
+   const seconds=Math.max(0,Math.floor((end-new Date(item.joined_at).getTime())/1000));
+   [item.participant_name,item.class_name,dateTime(item.joined_at),left,dateTime(item.last_seen_at),duration(seconds),item.left_at?"خروج ثبت‌شده":"در حال حضور یا قطع ارتباط"].forEach(value=>cell(tr,value));
+  }else{
+   const end=item.left_at?new Date(item.left_at).getTime():new Date(item.last_seen_at||item.joined_at).getTime();
+   const seconds=Math.max(0,Math.floor((end-new Date(item.joined_at).getTime())/1000));
+   [item.participant_name,item.class_name,dateTime(item.joined_at),item.left_at?dateTime(item.left_at):"خروج ثبت نشده",duration(seconds),duration(item.board_connected_seconds),duration(item.audio_speaking_seconds),item.board_actions,item.file_uploads,item.file_opens,item.file_downloads].forEach(value=>cell(tr,value));
+  }
+  body.append(tr);
+ }
+ $("status").textContent=rows.length?rows.length.toLocaleString("fa-IR")+" رکورد دریافت شد. خروج ثبت‌نشده یا مدت غیرقابل اندازه‌گیری به‌صورت قطعی حدس زده نشده است.":"برای این بازه رکوردی ثبت نشده است.";
+ $("reportTable").classList.toggle("hidden",!rows.length);
+}
+$("attendanceTab").addEventListener("click",()=>{reportType="student_attendance";$("attendanceTab").setAttribute("aria-pressed","true");$("teacherTab").setAttribute("aria-pressed","false");requestReport();});
+$("teacherTab").addEventListener("click",()=>{if(currentRole!=="manager")return;reportType="teacher_performance";$("attendanceTab").setAttribute("aria-pressed","false");$("teacherTab").setAttribute("aria-pressed","true");requestReport();});
+$("load").addEventListener("click",requestReport);$("back").addEventListener("click",()=>location.href="schedule.html");
+const today=gregorianToday();$("fromDate").value=today;$("toDate").value=today;requestReport();
+</script></body></html>
