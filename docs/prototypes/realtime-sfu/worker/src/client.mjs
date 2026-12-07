@@ -10,6 +10,7 @@ export class FrahooshRealtimeClassClient {
     this.producer=null;
     this.consumer=null;
     this.localStream=null;
+    this.localStreams=new Set();
     this.subscribed=new Set();
     this.closed=false;
   }
@@ -35,6 +36,7 @@ export class FrahooshRealtimeClassClient {
     if(this.localStream) return this.localStream;
     const stream=await navigator.mediaDevices.getUserMedia({audio:true,video:false});
     this.localStream=stream;
+    this.localStreams.add(stream);
     await this.#publish(stream.getAudioTracks().map(track=>({track,name:"teacher-audio"})));
     return stream;
   }
@@ -43,6 +45,7 @@ export class FrahooshRealtimeClassClient {
     this.#assertJoined();
     if(this.joinInfo.role!=="teacher") throw new Error("فقط دبیر می‌تواند دوربین را منتشر کند.");
     const stream=await navigator.mediaDevices.getUserMedia({audio:false,video:true});
+    this.localStreams.add(stream);
     await this.#publish(stream.getVideoTracks().map(track=>({track,name:"teacher-camera"})));
     return stream;
   }
@@ -51,6 +54,7 @@ export class FrahooshRealtimeClassClient {
     this.#assertJoined();
     if(this.joinInfo.role!=="teacher") throw new Error("فقط دبیر می‌تواند صفحه را منتشر کند.");
     const stream=await navigator.mediaDevices.getDisplayMedia({video:true,audio:false});
+    this.localStreams.add(stream);
     await this.#publish(stream.getVideoTracks().map(track=>({track,name:"teacher-screen"})));
     return stream;
   }
@@ -97,7 +101,8 @@ export class FrahooshRealtimeClassClient {
     } finally {
       this.producer?.close();
       this.consumer?.close();
-      for(const track of this.localStream?.getTracks() ?? []) track.stop();
+      for(const stream of this.localStreams) for(const track of stream.getTracks()) track.stop();
+      this.localStreams.clear();
       this.joinInfo=null;
     }
   }
