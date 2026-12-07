@@ -45,10 +45,7 @@ async function authorize(request, env, body) {
 }
 
 export class ClassroomRoom {
-  constructor(state, env) {
-    this.state=state;
-    this.env=env;
-  }
+  constructor(state, env) { this.state=state; this.env=env; }
   async snapshot() {
     const data=await this.state.storage.get("room-state");
     return data && typeof data==="object" ? data : {participants:{},tracks:{}};
@@ -57,56 +54,57 @@ export class ClassroomRoom {
     const state=await this.snapshot();
     const now=Date.now();
     for(const [id,p] of Object.entries(state.participants)) {
-      if(!p || p.expires_at<=now) {
-        delete state.participants[id];
-        delete state.tracks[id];
-      }
+      if(!p || p.expires_at<=now) { delete state.participants[id]; delete state.tracks[id]; }
     }
-    if(!state.participants[participant.session_id] && Object.keys(state.participants).length>=40) {
-      return {ok:false,reason:"room_full"};
-    }
-    state.participants[participant.session_id]=participant;
-    state.tracks[participant.session_id]=state.tracks[participant.session_id] ?? [];
-    await this.state.storage.put("room-state",state);
-    return {ok:true,participants:Object.values(state.participants).map(({role,display_name})=>({role,display_name})),published_tracks:Object.values(state.tracks).flat()};
-  }
-  async getParticipant(sessionId, identityHash) {
-    const state=await this.snapshot();
-    const participant=state.participants[sessionId];
-    if(!participant || participant.expires_at<=Date.now() || participant.identity_hash!==identityHash) return null;
-    return participant;
-  }
-  async recordTracks(sessionId, identityHash, tracks) {
-    const state=await this.snapshot();
-    const participant=state.participants[sessionId];
-    if(!participant || participant.expires_at<=Date.now() || participant.identity_hash!==identityHash) return {ok:false};
-    if(participant.role!=="teacher") return {ok:false,reason:"publish_forbidden"};
-    const cleanTracks=tracks.map(t=>({track_name:t.track_name,mid:t.mid}));
-    const existing=state.tracks[sessionId] ?? [];
-    const byName=new Map(existing.map(track=>[track.track_name,track]));
-    for(const track of cleanTracks) byName.set(track.track_name,track);
-    state.tracks[sessionId]=[...byName.values()];
+    if(!state.participants[participant.participant_id] && Object.keys(state.participants).length>=40) return {ok:false,reason:"room_full"};
+    state.participants[participant.participant_id]=participant;
+    state.tracks[participant.participant_id]=state.tracks[participant.participant_id] ?? [];
     await this.state.storage.put("room-state",state);
     return {ok:true};
   }
-  async replaceSession(oldId, newId, identityHash) {
+  async replaceSessions(participantId, producerId, consumerId, identityHash) {
     const state=await this.snapshot();
-    const participant=state.participants[oldId];
-    if(!participant || participant.identity_hash!==identityHash || state.participants[newId]) return {ok:false};
-    delete state.participants[oldId];
-    delete state.tracks[oldId];
-    participant.session_id=newId;
-    state.participants[newId]=participant;
-    state.tracks[newId]=[];
+    const participant=state.participants[participantId];
+    if(!participant || participant.identity_hash!==identityHash || participant.producer_session_id || participant.consumer_session_id) return {ok:false};
+    participant.producer_session_id=producerId;
+    participant.consumer_session_id=consumerId;
+    await this.state.storage.put("room-state",state);
+    return {ok:true};
+  }
+  async getParticipant(sessionId, identityHash) {
+    const state=await this.snapshot();
+    const participant=Object.values(state.participants).find(p =>
+      p && p.expires_at>Date.now() && p.identity_hash===identityHash &&
+      (p.producer_session_id===sessionId || p.consumer_session_id===sessionId)
+    );
+    return participant ?? null;
+  }
+  async recordTracks(sessionId, identityHash, tracks) {
+    const state=await this.snapshot();
+    const pair=Object.entries(state.participants).find(([,p]) =>
+      p && p.expires_at>Date.now() && p.identity_hash===identityHash && p.producer_session_id===sessionId
+    );
+    if(!pair) return {ok:false};
+    const [participantId,participant]=pair;
+    if(participant.role!=="teacher") return {ok:false,reason:"publish_forbidden"};
+    const cleanTracks=tracks.map(t=>({track_name:t.track_name,mid:t.mid,producer_session_id:sessionId}));
+    const existing=state.tracks[participantId] ?? [];
+    const byName=new Map(existing.map(track=>[track.track_name,track]));
+    for(const track of cleanTracks) byName.set(track.track_name,track);
+    state.tracks[participantId]=[...byName.values()];
     await this.state.storage.put("room-state",state);
     return {ok:true};
   }
   async leave(sessionId, identityHash) {
     const state=await this.snapshot();
-    const participant=state.participants[sessionId];
-    if(!participant || participant.identity_hash!==identityHash) return {ok:false};
-    delete state.participants[sessionId];
-    delete state.tracks[sessionId];
+    const pair=Object.entries(state.participants).find(([,p]) =>
+      p && p.identity_hash===identityHash &&
+      (p.participant_id===sessionId || p.producer_session_id===sessionId || p.consumer_session_id===sessionId)
+    );
+    if(!pair) return {ok:false};
+    const [participantId]=pair;
+    delete state.participants[participantId];
+    delete state.tracks[participantId];
     await this.state.storage.put("room-state",state);
     return {ok:true};
   }
@@ -117,10 +115,12 @@ export class ClassroomRoom {
       if(!p || p.expires_at<=now) { delete state.participants[id]; delete state.tracks[id]; }
     }
     await this.state.storage.put("room-state",state);
-    return {participants:Object.values(state.participants).map(({session_id,role,display_name})=>({session_id,role,display_name})),published_tracks:Object.values(state.tracks).flat()};
+    return {
+      participants:Object.values(state.participants).map(({role,display_name})=>({role,display_name})),
+      published_tracks:Object.values(state.tracks).flat()
+    };
   }
 }
-
 export default {
   async fetch(request,env) {
     const headers=corsHeaders(request,env);
