@@ -245,6 +245,7 @@ export class BoardRoom {
           token_hash TEXT PRIMARY KEY,
           user_id TEXT NOT NULL,
           role TEXT NOT NULL,
+          display_name TEXT NOT NULL DEFAULT '',
           expires_at INTEGER NOT NULL
         )
       `);
@@ -296,10 +297,11 @@ export class BoardRoom {
     const ticketHash = await sha256Base64Url(rawTicket);
     const expiresAt = Math.min(now + TICKET_TTL_MS, claims.tokenExpiresAt);
     this.ctx.storage.sql.exec(
-      "INSERT INTO tickets (token_hash, user_id, role, expires_at) VALUES (?, ?, ?, ?)",
+      "INSERT INTO tickets (token_hash, user_id, role, display_name, expires_at) VALUES (?, ?, ?, ?, ?)",
       ticketHash,
       claims.userId,
       claims.role,
+      String(claims.displayName || claims.userId).slice(0, 80),
       expiresAt,
     );
     return jsonResponse({ ticket: rawTicket, roomId: claims.roomId, expiresAt });
@@ -316,7 +318,7 @@ export class BoardRoom {
     const ticketHash = await sha256Base64Url(ticket);
     const now = Date.now();
     const rows = this.ctx.storage.sql.exec(
-      "DELETE FROM tickets WHERE token_hash = ? AND expires_at > ? RETURNING user_id, role",
+      "DELETE FROM tickets WHERE token_hash = ? AND expires_at > ? RETURNING user_id, role, display_name",
       ticketHash,
       now,
     ).toArray();
@@ -334,16 +336,17 @@ export class BoardRoom {
     const session = {
       userId: ticketRow.user_id,
       role: ticketRow.role,
+      displayName: ticketRow.display_name || ticketRow.user_id,
       canWrite: ticketRow.role === "teacher",
       rateWindow: [],
     };
     server.serializeAttachment(session);
 
-    server.send(JSON.stringify({ type: "session.info", userId: session.userId, role: session.role, canWrite: session.canWrite }));
+    server.send(JSON.stringify({ type: "session.info", userId: session.userId, role: session.role, displayName: session.displayName, canWrite: session.canWrite }));
     server.send(JSON.stringify({ type: "participants.snapshot", participants: this.listParticipants() }));
     const current = getState(this.ctx.storage.sql);
     server.send(JSON.stringify({ type: "board.snapshot", revision: current.revision, state: current.state }));
-    this.broadcast({ type: "participant.joined", participant: { userId: session.userId, role: session.role, canWrite: session.canWrite } }, server);
+    this.broadcast({ type: "participant.joined", participant: { userId: session.userId, role: session.role, displayName: session.displayName, canWrite: session.canWrite } }, server);
     return new Response(null, {
       status: 101,
       webSocket: client,
@@ -487,6 +490,7 @@ export class BoardRoom {
       unique.set(session.userId, {
         userId: session.userId,
         role: session.role,
+        displayName: session.displayName || session.userId,
         canWrite: session.role === "teacher" || session.canWrite === true,
       });
     }
@@ -543,28 +547,92 @@ export default {
     }
 
     if (url.pathname === "/health" && request.method === "GET") {
-      return jsonResponse({ ok: true, service: "frahoosh-board-collaboration", mode: "isolated-prototype" });
+      return jsonResponse({ ok: true, service: "frahoosh-board-collaboration", mode: "supabase-schedule-authorized" });
     }
 
     if (url.pathname === "/api/tickets" && request.method === "POST") {
-      if (origin && !isAllowedOrigin(origin, env)) return jsonResponse({ error: "Origin not allowed" }, 403);
-      const authorization = request.headers.get("Authorization") || "";
-      const match = authorization.match(/^Bearer ([A-Za-z0-9_.-]+)$/);
-      if (!match) return jsonResponse({ error: "Bearer room token required" }, 401, headers);
+      if (origin && !isAllowedOrigin(origin, env)) return jsonResponse({ error: "Origin not allowed" }, 403, headers);
+      const authorizationHeader = request.headers.get("Authorization") || "";
+      const bearer = authorizationHeader.match(/^Bearer ([A-Za-z0-9_.-]+)$/)?.[1];
+      if (!bearer) return jsonResponse({ error: "نشست معتبر فراهوش لازم است." }, 401, headers);
+      if (!env.SUPABASE_URL || !env.SUPABASE_PUBLISHABLE_KEY) {
+        return jsonResponse({ error: "اتصال امن به سامانهٔ فراهوش تنظیم نشده است." }, 503, headers);
+      }
 
       try {
-        const claims = await verifyRoomToken(match[1], env);
-        const room = env.BOARD_ROOMS.getByName(claims.roomId);
+        const body = await request.json().catch(() => ({}));
+        const onlineClassId = Number(body.room_id);
+        const scheduleEntryId = Number(body.schedule_entry_id);
+        if (!Number.isSafeInteger(onlineClassId) || onlineClassId < 1
+          || !Number.isSafeInteger(scheduleEntryId) || scheduleEntryId < 1) {
+          return jsonResponse({ error: "کلاس و زنگ انتخاب‌شده معتبر نیست." }, 400, headers);
+        }
+        const requestedRole = typeof body.active_role === "string" ? body.active_role.trim() : "";
+        if (requestedRole && !["teacher", "student"].includes(requestedRole)) {
+          return jsonResponse({ error: "نقش انتخاب‌شده برای تخته معتبر نیست." }, 400, headers);
+        }
+
+        const authResponse = await fetch(env.SUPABASE_URL.replace(/\\/+$/, "") + "/functions/v1/classroom-authorize", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "apikey": env.SUPABASE_PUBLISHABLE_KEY,
+            "Authorization": "Bearer " + bearer,
+          },
+          body: JSON.stringify({
+            room_id: onlineClassId,
+            schedule_entry_id: scheduleEntryId,
+            ...(requestedRole ? { active_role: requestedRole } : {}),
+          }),
+        });
+        const authorization = await authResponse.json().catch(() => ({}));
+        if (!authResponse.ok || authorization?.ok !== true || !authorization?.room) {
+          return jsonResponse({
+            error: authorization?.message || "مجوز ورود به این زنگ در فراهوش تأیید نشد.",
+            service_disabled: authorization?.service_disabled === true,
+          }, authResponse.status || 403, headers);
+        }
+        if (Number(authorization.room.id) !== onlineClassId
+          || Number(authorization.room.schedule_entry_id) !== scheduleEntryId) {
+          return jsonResponse({ error: "کلاس و زنگ تأییدشده با درخواست یکسان نیست." }, 403, headers);
+        }
+
+        const rawRole = String(authorization.profile?.role || "").trim().toLocaleLowerCase("fa");
+        const role = ["teacher", "دبیر", "معلم"].some((value) => rawRole.includes(value))
+          ? "teacher"
+          : ["student", "دانش‌آموز", "دانش آموز"].some((value) => rawRole.includes(value))
+            ? "student" : "";
+        if (!role) return jsonResponse({ error: "فقط دبیر و دانش‌آموز مجاز به ورود به تخته هستند." }, 403, headers);
+
+        const roomId = await sha256Base64Url("frahoosh-board-v1:" + scheduleEntryId + ":" + onlineClassId);
+        const displayName = String(authorization.profile?.display_name || authorization.profile?.username || role)
+          .replace(/[\\u0000-\\u001f\\u007f\\u200e\\u200f\\u202a-\\u202e]/g, "")
+          .replace(/\\s+/g, " ").trim().slice(0, 80) || role;
+        const claims = {
+          userId: crypto.randomUUID(),
+          displayName,
+          role,
+          roomId,
+          tokenId: crypto.randomUUID(),
+          tokenExpiresAt: Date.now() + TICKET_TTL_MS,
+        };
+        const room = env.BOARD_ROOMS.getByName(roomId);
         const internalRequest = new Request("https://board-room.internal/ticket", {
           method: "POST",
           headers: { "X-Board-Verified-Claims": JSON.stringify(claims) },
         });
-        const response = await room.fetch(internalRequest);
-        const payload = await response.json();
-        return jsonResponse(payload, response.status, headers);
+        const ticketResponse = await room.fetch(internalRequest);
+        const ticketPayload = await ticketResponse.json().catch(() => ({}));
+        return jsonResponse({
+          ...ticketPayload,
+          profile: { display_name: displayName, role },
+          room: authorization.room,
+          role,
+        }, ticketResponse.status, headers);
       } catch (error) {
-        const status = error instanceof RoomAuthError ? error.status : 500;
-        return jsonResponse({ error: status === 500 ? "Unable to create room ticket" : error.message }, status, headers);
+        return jsonResponse({
+          error: error instanceof Error ? error.message : "صدور مجوز تخته انجام نشد.",
+        }, 503, headers);
       }
     }
 
