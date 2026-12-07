@@ -154,6 +154,85 @@ test("ticket endpoint delegates room access to Frahoosh schedule authorization",
   }
 });
 
+test("only an authorized teacher can upload a bounded file into the school-scoped class room", async () => {
+  const originalFetch = globalThis.fetch;
+  const stored = [];
+  let roomKey = "";
+  globalThis.fetch = async () => Response.json({
+    ok: true,
+    profile: { user_id: "auth-teacher-01", display_name: "دبیر ریاضی", role: "teacher", tenant_school_id: "school-a" },
+    room: { id: 42, schedule_entry_id: 99 },
+  });
+  const envWithFiles = {
+    ALLOWED_ORIGINS: "https://prototype.example",
+    SUPABASE_URL: "https://frahoosh.example",
+    SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test",
+    BOARD_FILES: { async put(key, body, options) { stored.push({ key, body, options }); } },
+    BOARD_ROOMS: {
+      getByName(name) {
+        roomKey = name;
+        return { async fetch(request) {
+          const metadata = await request.json();
+          return Response.json({ ok: true, file: { ...metadata, uploaded_at: 123 } });
+        } };
+      },
+    },
+  };
+  try {
+    const form = new FormData();
+    form.append("room_id", "42");
+    form.append("schedule_entry_id", "99");
+    form.append("file", new File(["lesson"], "lesson.pdf", { type: "application/pdf" }));
+    const response = await worker.fetch(new Request("https://board.example/api/files/upload", {
+      method: "POST",
+      headers: { Authorization: "Bearer teacher-session", Origin: "https://prototype.example" },
+      body: form,
+    }), envWithFiles);
+    const payload = await response.json();
+    assert.equal(response.status, 201, JSON.stringify(payload));
+    assert.equal(payload.ok, true);
+    assert.equal(payload.file.file_name, "lesson.pdf");
+    assert.equal(stored.length, 1);
+    assert.equal(stored[0].key, "school-hash-placeholder");
+    assert.match(roomKey, /^[A-Za-z0-9_-]{43}$/);
+    assert.equal("object_key" in payload.file, false);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("student accounts cannot upload classroom files", async () => {
+  const originalFetch = globalThis.fetch;
+  let uploadAttempted = false;
+  globalThis.fetch = async () => Response.json({
+    ok: true,
+    profile: { user_id: "auth-student-01", display_name: "دانش‌آموز", role: "student", tenant_school_id: "school-a" },
+    room: { id: 42, schedule_entry_id: 99 },
+  });
+  const envWithFiles = {
+    ALLOWED_ORIGINS: "https://prototype.example",
+    SUPABASE_URL: "https://frahoosh.example",
+    SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test",
+    BOARD_FILES: { async put() { uploadAttempted = true; } },
+    BOARD_ROOMS: { getByName() { throw new Error("Room storage must not be reached"); } },
+  };
+  try {
+    const form = new FormData();
+    form.append("room_id", "42");
+    form.append("schedule_entry_id", "99");
+    form.append("file", new File(["lesson"], "lesson.pdf", { type: "application/pdf" }));
+    const response = await worker.fetch(new Request("https://board.example/api/files/upload", {
+      method: "POST",
+      headers: { Authorization: "Bearer student-session", Origin: "https://prototype.example" },
+      body: form,
+    }), envWithFiles);
+    assert.equal(response.status, 403);
+    assert.equal(uploadAttempted, false);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test("ticket endpoint rejects a schedule mismatch returned by the authorizer", async () => {
   const originalFetch = globalThis.fetch;
   let roomRequested = false;
