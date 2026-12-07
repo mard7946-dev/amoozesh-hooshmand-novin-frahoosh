@@ -16,7 +16,3 @@ class_name = "BoardRoom"
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["BoardRoom"]
-
-[[r2_buckets]]
-binding = "BOARD_FILES"
-bucket_name = "frahoosh-classroom-files"
