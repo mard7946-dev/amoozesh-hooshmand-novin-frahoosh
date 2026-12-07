@@ -199,8 +199,8 @@ Deno.serve(async (req: Request) => {
         : (Array.isArray(adHocMeeting.audience_roles) && adHocMeeting.audience_roles.map(roleKey).includes(requestedRole));
       if (!isAudienceAllowed && !isHost) return reply({ message: "این جلسه برای گروه کاربری شما دعوت نشده است یا ظرفیت دو میزبان تکمیل شده است." }, 403);
 
-      const liveKitRoomName = clean(adHocMeeting.cloudflare_meeting_id);
-      if (!liveKitRoomName.startsWith("frahoosh-")) {
+      const meetingRoomName = clean(adHocMeeting.cloudflare_meeting_id);
+      if (!meetingRoomName.startsWith("frahoosh-")) {
         return reply({ message: "این جلسه پیش از انتقال سرویس ساخته شده است؛ لطفاً مدیر جلسهٔ جدیدی ایجاد کند." }, 409);
       }
       const isStudent = requestedRole === "student";
@@ -258,23 +258,22 @@ Deno.serve(async (req: Request) => {
     const isStudent = ["student", "دانش‌آموز", "دانش آموز"].includes(role);
     const room = authorization.room;
 
-    let liveKitRoomName = "";
+    let meetingRoomName = "";
     const { data: registry, error: registryError } = await admin.from("classroom_realtime_meetings")
       .select("cloudflare_meeting_id")
       .eq("tenant_school_id", profile.tenant_school_id)
       .eq("online_class_id", roomId).maybeSingle();
     if (registryError) throw registryError;
-    liveKitRoomName = clean(registry?.cloudflare_meeting_id);
+    meetingRoomName = clean(registry?.cloudflare_meeting_id);
 
-    if (!liveKitRoomName) {
-      liveKitRoomName = `frahoosh-${String(profile.tenant_school_id).replace(/-/g, "")}-class-${roomId}`;
-      // LiveKit creates a room automatically when the first participant joins.
+    if (!meetingRoomName) {
+      meetingRoomName = `frahoosh-${String(profile.tenant_school_id).replace(/-/g, "")}-class-${roomId}`;
       // Persist the stable room name here; do not call RoomService CreateRoom.
       const { error: insertError } = await admin.from("classroom_realtime_meetings").insert({
         tenant_school_id: profile.tenant_school_id,
         online_class_id: roomId,
-        // Legacy column name retained for compatibility; it now stores an opaque LiveKit room name.
-        cloudflare_meeting_id: liveKitRoomName,
+        // Legacy database column retained for compatibility; it stores an opaque meeting room key.
+        cloudflare_meeting_id: meetingRoomName,
         created_by: authData.user.id,
       });
       if (insertError) {
@@ -283,14 +282,14 @@ Deno.serve(async (req: Request) => {
           .eq("tenant_school_id", profile.tenant_school_id)
           .eq("online_class_id", roomId).maybeSingle();
         if (winnerError || !winner?.cloudflare_meeting_id) throw insertError;
-        liveKitRoomName = winner.cloudflare_meeting_id;
+        meetingRoomName = winner.cloudflare_meeting_id;
       }
-    } else if (!liveKitRoomName.startsWith("frahoosh-")) {
+    } else if (!meetingRoomName.startsWith("frahoosh-")) {
       // Existing registry rows can contain legacy RealtimeKit IDs. Rotate the
       // stored room name atomically so the first post-migration join is usable.
-      const previousRoomName = liveKitRoomName;
+      const previousRoomName = meetingRoomName;
       const candidateRoomName = `frahoosh-${String(profile.tenant_school_id).replace(/-/g, "")}-${crypto.randomUUID().replace(/-/g, "")}`;
-      // Replace the legacy RealtimeKit identifier with a stable LiveKit room name.
+      // Replace a legacy provider identifier with a stable opaque meeting room key.
       // The room itself is created on the first successful participant join.
       const { data: updated, error: updateError } = await admin.from("classroom_realtime_meetings")
         .update({ cloudflare_meeting_id: candidateRoomName })
@@ -300,7 +299,7 @@ Deno.serve(async (req: Request) => {
         .select("cloudflare_meeting_id").maybeSingle();
       if (updateError) throw updateError;
       if (updated?.cloudflare_meeting_id) {
-        liveKitRoomName = updated.cloudflare_meeting_id;
+        meetingRoomName = updated.cloudflare_meeting_id;
       } else {
         const { data: winner, error: winnerError } = await admin.from("classroom_realtime_meetings")
           .select("cloudflare_meeting_id")
@@ -309,7 +308,7 @@ Deno.serve(async (req: Request) => {
         if (winnerError || !winner?.cloudflare_meeting_id) {
           throw new Error("شناسه اتاق کلاس پس از انتقال قابل بازیابی نیست.");
         }
-        liveKitRoomName = winner.cloudflare_meeting_id;
+        meetingRoomName = winner.cloudflare_meeting_id;
       }
     }
 
