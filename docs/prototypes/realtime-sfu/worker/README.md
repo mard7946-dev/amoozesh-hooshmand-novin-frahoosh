@@ -32,7 +32,8 @@ All `/api/*` requests require `Authorization: Bearer <Supabase access token>`.
 ## Not yet complete
 - A browser WebRTC client module now handles separate producer/consumer PeerConnections, teacher audio publication, optional camera/screen publication, and remote subscription negotiation.
 - The browser module is not yet wired into the live classroom route; callers must periodically invoke `refreshSubscriptions()` to discover newly published teacher tracks.
-- No chat, collaborative whiteboard, teacher mute controls, student mic grant/revoke, screen-share UX, reconnect UI, or teacher/student classroom integration yet.
+- A separate board Worker and board.html prototype now provide a school-scoped collaborative vector board, teacher-controlled student write permission, and ephemeral room chat. This Worker is independent from the SFU Worker and must be deployed/configured separately.
+- Teacher mute controls, student mic grant/revoke, reconnect UI, and production classroom route integration remain incomplete.
 - No 9-room / 250-participant load test has been performed.
 - No Worker deployment, SFU app creation, billing activation, or production secret setup has been performed.
 - The test suite is included; CI status must be green before treating this slice as verified.
