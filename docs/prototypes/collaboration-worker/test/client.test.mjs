@@ -1,0 +1,116 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { BoardCollaborationClient } from "../src/client.mjs";
+
+class FakeWebSocket extends EventTarget {
+  static CONNECTING = 0;
+  static OPEN = 1;
+  static CLOSING = 2;
+  static CLOSED = 3;
+
+  constructor(url, protocols) {
+    super();
+    this.url = String(url);
+    this.protocols = protocols;
+    this.readyState = FakeWebSocket.CONNECTING;
+    this.sent = [];
+    FakeWebSocket.instances.push(this);
+    if (FakeWebSocket.autoOpen) {
+      queueMicrotask(() => {
+        this.readyState = FakeWebSocket.OPEN;
+        this.dispatchEvent(new Event("open"));
+      });
+    }
+  }
+
+  send(value) { this.sent.push(value); }
+  close(code = 1000) {
+    this.readyState = FakeWebSocket.CLOSED;
+    const event = new Event("close");
+    event.code = code;
+    this.dispatchEvent(event);
+  }
+}
+FakeWebSocket.instances = [];
+FakeWebSocket.autoOpen = true;
+
+const originalFetch = globalThis.fetch;
+const originalWebSocket = globalThis.WebSocket;
+
+test("connects with a one-time ticket and requests the board snapshot", async () => {
+  FakeWebSocket.instances = [];
+  FakeWebSocket.autoOpen = true;
+  globalThis.WebSocket = FakeWebSocket;
+  globalThis.fetch = async () => Response.json({ ticket: "single-use-ticket", roomId: "room_12345678901234567890" });
+  try {
+    const client = new BoardCollaborationClient({
+      endpoint: "https://board.example/",
+      connectTimeoutMs: 100,
+    });
+    const result = await client.connect("signed-room-token");
+    assert.equal(result.roomId, "room_12345678901234567890");
+    assert.equal(FakeWebSocket.instances.length, 1);
+    const socket = FakeWebSocket.instances[0];
+    assert.equal(socket.protocols[0], "frahoosh-board-v1");
+    assert.equal(new URL(socket.url).searchParams.get("ticket"), "single-use-ticket");
+    assert.deepEqual(JSON.parse(socket.sent[0]), { type: "board.state.request" });
+    client.close();
+  } finally {
+    globalThis.fetch = originalFetch;
+    globalThis.WebSocket = originalWebSocket;
+  }
+});
+
+test("rejects incomplete ticket responses before opening a WebSocket", async () => {
+  FakeWebSocket.instances = [];
+  globalThis.WebSocket = FakeWebSocket;
+  globalThis.fetch = async () => Response.json({ roomId: "room_12345678901234567890" });
+  try {
+    const client = new BoardCollaborationClient({ endpoint: "https://board.example" });
+    await assert.rejects(() => client.connect("signed-room-token"), /پاسخ سرویس.*ناقص/);
+    assert.equal(FakeWebSocket.instances.length, 0);
+  } finally {
+    globalThis.fetch = originalFetch;
+    globalThis.WebSocket = originalWebSocket;
+  }
+});
+
+test("reports a ticket request timeout instead of waiting indefinitely", async () => {
+  globalThis.fetch = (_url, options) => new Promise((_resolve, reject) => {
+    options.signal.addEventListener("abort", () => {
+      const error = new Error("aborted");
+      error.name = "AbortError";
+      reject(error);
+    }, { once: true });
+  });
+  try {
+    const client = new BoardCollaborationClient({
+      endpoint: "https://board.example",
+      requestTimeoutMs: 10,
+    });
+    await assert.rejects(() => client.connect("signed-room-token"), /مهلت دریافت مجوز/);
+  } finally {
+    globalThis.fetch = originalFetch;
+    globalThis.WebSocket = originalWebSocket;
+  }
+});
+
+test("reports a WebSocket timeout and closes the pending socket", async () => {
+  FakeWebSocket.instances = [];
+  FakeWebSocket.autoOpen = false;
+  globalThis.WebSocket = FakeWebSocket;
+  globalThis.fetch = async () => Response.json({ ticket: "single-use-ticket", roomId: "room_12345678901234567890" });
+  try {
+    const client = new BoardCollaborationClient({
+      endpoint: "https://board.example",
+      connectTimeoutMs: 10,
+    });
+    await assert.rejects(() => client.connect("signed-room-token"), /مهلت اتصال WebSocket/);
+    assert.equal(FakeWebSocket.instances[0].readyState, FakeWebSocket.CLOSED);
+    assert.equal(client.socket, null);
+  } finally {
+    globalThis.fetch = originalFetch;
+    globalThis.WebSocket = originalWebSocket;
+    FakeWebSocket.autoOpen = true;
+  }
+});
