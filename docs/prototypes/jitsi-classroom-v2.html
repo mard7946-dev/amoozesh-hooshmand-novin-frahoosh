@@ -95,6 +95,11 @@ main{max-width:1600px;margin:12px auto;padding:0 12px 18px}
  'use strict';
  const $=id=>document.getElementById(id), canvas=$('board'), ctx=canvas.getContext('2d'), wrap=$('canvaswrap');
  let tool='pen', color='#172033', brush=4, zoom=1, panX=0, panY=0, drawing=false, active=null, pages=[{items:[]}], pageIndex=0, undoStack=[], redoStack=[], api=null, collab=null, collabRevision=-1; const imageCache=new Map();
+ const SUPABASE_URL='https://gtmmllcxhdejwjjnyzrh.supabase.co';
+ const SUPABASE_PUBLISHABLE_KEY='sb_publishable_esNNTGYl6aXb6FlINJxPKA_Dl6KuInP';
+ const accessToken=sessionStorage.getItem('frahoosh_novin_access_token')||'';
+ const activeRole=sessionStorage.getItem('frahoosh_novin_role')||'';
+ let authorizedRooms=[], selectedRoom=null, verifiedProfile=null;
  const page=()=>pages[pageIndex], fa=n=>String(n).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[+d]);
  function resize(){const r=wrap.getBoundingClientRect(),dpr=Math.max(1,Math.min(2,devicePixelRatio||1));canvas.width=Math.round(r.width*dpr);canvas.height=Math.round(r.height*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);draw();}
  new ResizeObserver(resize).observe(wrap);
@@ -154,9 +159,33 @@ main{max-width:1600px;margin:12px auto;padding:0 12px 18px}
   else if(f.type.startsWith('image/')){const url=await new Promise((ok,no)=>{const rd=new FileReader();rd.onload=()=>ok(rd.result);rd.onerror=no;rd.readAsDataURL(f);});await addImage(url);}else throw new Error('فقط PDF و تصویر پشتیبانی می‌شود');
   $('mediaStatus').textContent='فایل به صفحهٔ تخته افزوده شد. نمایش و ذخیره فعلاً محلی است.';
  }catch(err){alert('بارگذاری فایل انجام نشد: '+err.message);}finally{e.target.value='';}});
- $('enterClass').onclick=()=>{const v=$('classSelect').selectedOptions[0].textContent;$('lessonTitle').textContent=v+' · محیط آزمایشی';$('connectionBadge').textContent='کلاس نمونه انتخاب شد';$('workspace').scrollIntoView({behavior:'smooth',block:'start'});};
- const collabEndpoint=document.querySelector('meta[name="frahoosh-board-collab-endpoint"]')?.content.trim();const hashParams=new URLSearchParams(location.hash.slice(1));let roomToken=hashParams.get('room-token');if(roomToken)history.replaceState(null,'',location.pathname+location.search);$('connectBoard').disabled=!(collabEndpoint&&roomToken);$('connectBoard').title=$('connectBoard').disabled?'پس از انتشار سرویس و دریافت مجوز امن کلاس فعال می‌شود.':'';
- $('connectBoard').onclick=async()=>{if(!collabEndpoint||!roomToken)return;try{$('connectBoard').disabled=true;const {BoardCollaborationClient}=await import('./collaboration-worker/src/client.mjs');collab=new BoardCollaborationClient({endpoint:collabEndpoint,onStatus:s=>$('collabStatus').textContent=s,onMessage:applyCollabMessage});const result=await collab.connect(roomToken);applyWriteAccess();$('collabStatus').textContent='اتصال مشترک برقرار شد · اتاق '+result.roomId.slice(0,8)+'…';roomToken=null;}catch(err){collab=null;$('collabStatus').textContent=err.message;$('connectBoard').disabled=false;}};
+ const collabEndpoint=document.querySelector('meta[name="frahoosh-board-collab-endpoint"]')?.content.trim();
+ function roomLabel(room){return [room.weekday,room.period_label||('زنگ '+room.period),room.start_time,room.subject,room.class_name,room.teacher].filter(Boolean).join(' · ');}
+ async function loadAuthorizedSchedule(){
+  $('enterClass').disabled=true;$('connectBoard').disabled=true;
+  if(!accessToken){$('connectionBadge').textContent='نشست معتبر پیدا نشد';$('scheduleStatus').textContent='از پنل فراهوش وارد حساب شوید و این صفحه را در همان زبانه باز کنید.';$('classSelect').replaceChildren(new Option('ابتدا وارد فراهوش شوید',''));return;}
+  try{
+   const response=await fetch(SUPABASE_URL+'/functions/v1/classroom-authorize',{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_PUBLISHABLE_KEY,'Authorization':'Bearer '+accessToken},body:JSON.stringify(activeRole?{active_role:activeRole}:{})});
+   const data=await response.json().catch(()=>({}));
+   if(!response.ok||data.ok!==true)throw new Error(data.message||'برنامه و مجوز کلاس دریافت نشد.');
+   verifiedProfile=data.profile||{};
+   authorizedRooms=(Array.isArray(data.rooms)?data.rooms:[]).filter(room=>room.is_active===true&&Number(room.id)>0&&Number(room.schedule_entry_id)>0);
+   $('teacherName').value=verifiedProfile.display_name||verifiedProfile.username||'حساب تأییدشده';
+   const select=$('classSelect');select.replaceChildren();
+   if(!authorizedRooms.length){select.append(new Option('در حال حاضر زنگ مجاز فعالی پیدا نشد',''));$('scheduleStatus').textContent='برای این حساب، کلاس فعالی در برنامهٔ مجاز وجود ندارد.';$('connectionBadge').textContent='نشست تأیید شد · بدون زنگ فعال';return;}
+   for(const room of authorizedRooms)select.append(new Option(roomLabel(room),String(room.schedule_entry_id)));
+   select.disabled=false;$('enterClass').disabled=false;
+   $('scheduleStatus').textContent='فقط زنگ‌هایی نمایش داده می‌شوند که سرور فراهوش برای این حساب مجاز تشخیص داده است.';
+   $('connectionBadge').textContent='حساب و برنامه تأیید شد';
+   selectedRoom=authorizedRooms[0];
+   select.value=String(selectedRoom.schedule_entry_id);
+  }catch(error){$('connectionBadge').textContent='بررسی مجوز ناموفق';$('scheduleStatus').textContent=error.message;$('classSelect').replaceChildren(new Option('برنامه در دسترس نیست',''));}
+ }
+ $('classSelect').addEventListener('change',()=>{selectedRoom=authorizedRooms.find(room=>String(room.schedule_entry_id)===$('classSelect').value)||null;$('enterClass').disabled=!selectedRoom;$('connectBoard').disabled=true;});
+ $('enterClass').onclick=()=>{selectedRoom=authorizedRooms.find(room=>String(room.schedule_entry_id)===$('classSelect').value)||null;if(!selectedRoom)return;$('lessonTitle').textContent=roomLabel(selectedRoom);$('connectionBadge').textContent='زنگ انتخاب شد · تأیید نهایی هنگام اتصال';$('connectBoard').disabled=!(collabEndpoint&&accessToken);$('collabStatus').textContent='برای ورود به تخته، اتصال امن را بزنید.';$('workspace').scrollIntoView({behavior:'smooth',block:'start'});};
+ $('connectBoard').disabled=!(collabEndpoint&&accessToken);
+ $('connectBoard').onclick=async()=>{if(!collabEndpoint||!accessToken||!selectedRoom)return;try{$('connectBoard').disabled=true;const {BoardCollaborationClient}=await import('./collaboration-worker/src/client.mjs');collab=new BoardCollaborationClient({endpoint:collabEndpoint,onStatus:s=>$('collabStatus').textContent=s,onMessage:applyCollabMessage});const result=await collab.connect({accessToken,roomId:Number(selectedRoom.id),scheduleEntryId:Number(selectedRoom.schedule_entry_id),activeRole:activeRole==='teacher'?'teacher':''});applyWriteAccess();$('collabStatus').textContent='تختهٔ مشترک متصل شد · '+roomLabel(result.room||selectedRoom);$('connectionBadge').textContent='تختهٔ مشترک متصل';}catch(err){collab=null;$('collabStatus').textContent=err.message;$('connectBoard').disabled=false;}};
+ window.addEventListener('beforeunload',()=>{if(collab)collab.close();});
  function setMedia(open){$('workspace').classList.toggle('media-open',open);$('toggleMedia').textContent=open?'بستن پنل صدا و تصویر':'نمایش پنل صدا و تصویر';}
  $('toggleMedia').onclick=()=>setMedia(!$('workspace').classList.contains('media-open'));$('hideMedia').onclick=()=>setMedia(false);
  const setMediaStatus=s=>$('mediaStatus').textContent=s;
@@ -171,6 +200,7 @@ main{max-width:1600px;margin:12px auto;padding:0 12px 18px}
  function resetMedia(){if(api){api.dispose();api=null;}$('mic').disabled=$('camera').disabled=$('share').disabled=$('leaveMeeting').disabled=$('whiteboard').disabled=true;$('joinMeeting').disabled=false;setMediaStatus('از جلسه خارج شدید.');}
  $('mic').onclick=()=>api&&api.executeCommand('toggleAudio');$('camera').onclick=()=>api&&api.executeCommand('toggleVideo');$('share').onclick=()=>api&&api.executeCommand('toggleShareScreen');$('whiteboard').onclick=()=>api&&api.executeCommand('toggleWhiteboard');$('leaveMeeting').onclick=()=>api&&api.executeCommand('hangup');
  resize();
+ loadAuthorizedSchedule();
 })();
 </script>
 </body>
