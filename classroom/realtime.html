@@ -117,6 +117,8 @@ main{max-width:1200px;margin:0 auto;padding:22px 14px;display:grid;gap:12px}
     <label>اندازه متن <input id="boardFontSize" type="range" min="12" max="36" value="20" aria-label="اندازه متن"></label>
     <input id="boardTextValue" type="text" maxlength="120" placeholder="متن برای درج روی تخته" aria-label="متن تخته">
     <button type="button" id="boardUndo">بازگردانی</button>
+    <button type="button" id="boardImportFile">افزودن تصویر یا PDF</button>
+    <input type="file" id="boardImportInput" accept="application/pdf,image/png,image/jpeg,image/webp" hidden>
     <button type="button" id="boardClear">پاک‌کردن تخته</button>
    </div>
    <div class="whiteboard-pages" aria-label="مدیریت صفحات تخته">
@@ -160,6 +162,7 @@ const $=id=>document.getElementById(id);
 let profile=null,jitsiApi=null,boardCollab=null,boardRole="",boardUserId="",micOn=false,cameraOn=false,screenOn=false;
 const BOARD_COLLAB_ENDPOINT="https://frahoosh-board-lab.mhmardaneh43.workers.dev";
 let boardItems=[],boardPages=[[]],boardPageIndex=0,boardCanEdit=false,boardMode="pen",boardDrawing=false,boardCurrent=null,boardParticipants=[],boardShapeStart=null;
+const boardImageCache=new Map();
 const guestSessionStorageKey=guestToken?"frahoosh_guest_session_"+guestToken.slice(0,16):"";
 function getGuestSessionId(){
  if(!guestSessionStorageKey)return "";
@@ -189,6 +192,12 @@ function renderBoard(){
    boardCtx.fillText(item.text,item.x*boardCanvas.width,item.y*boardCanvas.height);
    continue;
   }
+  if(item.type==="image"&&typeof item.src==="string"){
+   let image=boardImageCache.get(item.src);
+   if(!image){image=new Image();boardImageCache.set(item.src,image);image.onload=()=>renderBoard();image.src=item.src;continue;}
+   if(image.complete&&image.naturalWidth>0)boardCtx.drawImage(image,(item.x||0.04)*boardCanvas.width,(item.y||0.04)*boardCanvas.height,(item.w||0.92)*boardCanvas.width,(item.h||0.92)*boardCanvas.height);
+   continue;
+  }
   if(!item.points?.length)continue;
   boardCtx.globalCompositeOperation=item.mode==="eraser"?"destination-out":"source-over";
   boardCtx.strokeStyle=item.color;boardCtx.lineWidth=item.size;boardCtx.lineCap="round";boardCtx.lineJoin="round";
@@ -210,11 +219,13 @@ function makeShapePoints(start,end,mode){
  return Array.from({length:33},(_,i)=>{const a=(Math.PI*2*i)/32;return {x:cx+Math.cos(a)*rx,y:cy+Math.sin(a)*ry};});
 }
 function toWorkerBoardItem(item){
+ if(item.type==="image")return {...item};
  if(item.type==="stroke"||item.type==="path")return {type:"path",points:item.points,color:item.color,size:item.size,erase:item.mode==="eraser"||item.erase===true};
  if(item.type==="text")return {type:"text",x:item.x,y:item.y,text:item.text,color:item.color,size:1,fontSize:item.fontSize||20};
  return null;
 }
 function fromWorkerBoardItem(item){
+ if(item.type==="image")return {...item};
  if(item.type==="path")return {type:"stroke",mode:item.erase?"eraser":"pen",points:item.points,color:item.color,size:item.size};
  if(item.type==="text")return {type:"text",x:item.x,y:item.y,text:item.text,color:item.color,size:item.size,fontSize:item.fontSize};
  return null;
@@ -238,7 +249,7 @@ function applyBoardState(state){
 function sendBoardMessage(message){
  if(!boardCollab)return;
  const opId=crypto.randomUUID();
- if(message.type==="stroke"||message.type==="text"){
+ if(message.type==="stroke"||message.type==="text"||message.type==="image"){
   const item=toWorkerBoardItem(message.item);
   if(item)boardCollab.send({type:"board.item.add",pageIndex:boardPageIndex,item,opId});
  }else if(message.type==="clear"){
@@ -272,6 +283,64 @@ function renderChatMessage(message){
 function setChatEnabled(enabled){
  $("chatInput").disabled=!enabled;$("chatSend").disabled=!enabled;
  $("chatStatus").textContent=enabled?"گفت‌وگوی زنده متصل است":"گفت‌وگو تا اتصال تخته غیرفعال است";
+}
+function canvasToCompactImage(source){
+ let scale=Math.min(1,1400/Math.max(source.width,source.height));
+ let quality=0.72;
+ const canvas=document.createElement("canvas"),ctx=canvas.getContext("2d");
+ for(let attempt=0;attempt<14;attempt++){
+  canvas.width=Math.max(1,Math.round(source.width*scale));canvas.height=Math.max(1,Math.round(source.height*scale));
+  ctx.fillStyle="#ffffff";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(source,0,0,canvas.width,canvas.height);
+  const src=canvas.toDataURL("image/jpeg",quality);
+  if(src.length<=280000)return {src,width:canvas.width,height:canvas.height};
+  if(quality>0.42)quality-=0.08;else scale*=0.82;
+ }
+ throw new Error("حجم تصویر برای همگام‌سازی تخته بیش از حد مجاز است.");
+}
+async function importBoardImage(file){
+ if(file.size>15*1024*1024)throw new Error("حجم تصویر باید کمتر از ۱۵ مگابایت باشد.");
+ const bitmap=await createImageBitmap(file);
+ try{
+  const compact=canvasToCompactImage(bitmap);
+  const item={type:"image",...compact,x:0.04,y:0.04,w:0.92,h:0.92};
+  boardItems.push(item);boardPages[boardPageIndex]=boardItems;renderBoard();
+  sendBoardMessage({type:"image",item});
+ }finally{bitmap.close?.();}
+}
+async function importBoardPdf(file){
+ if(file.size>15*1024*1024)throw new Error("حجم PDF باید کمتر از ۱۵ مگابایت باشد.");
+ const pdfjs=await import("https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs");
+ pdfjs.GlobalWorkerOptions.workerSrc="https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs";
+ const pdf=await pdfjs.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;
+ if(pdf.numPages<1||pdf.numPages>15)throw new Error("هر PDF می‌تواند حداکثر ۱۵ صفحه داشته باشد.");
+ const target=boardPages.length===1&&boardPages[0].length===0?0:boardPages.length;
+ if(target+pdf.numPages>15)throw new Error("تخته حداکثر ۱۵ صفحه دارد؛ برای این PDF صفحه کافی نیست.");
+ const nextPages=boardPages.map(page=>page.slice());
+ while(nextPages.length<target+pdf.numPages)nextPages.push([]);
+ for(let number=1;number<=pdf.numPages;number++){
+  const page=await pdf.getPage(number),viewport=page.getViewport({scale:1.45});
+  const canvas=document.createElement("canvas");canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
+  await page.render({canvasContext:canvas.getContext("2d"),viewport}).promise;
+  const compact=canvasToCompactImage(canvas);
+  nextPages[target+number-1]=[{type:"image",...compact,x:0.04,y:0.04,w:0.92,h:0.92}];
+  canvas.width=1;canvas.height=1;
+ }
+ const state={pages:nextPages.map(page=>({items:page.map(toWorkerBoardItem).filter(Boolean)})),pageIndex:target+pdf.numPages-1};
+ if(new TextEncoder().encode(JSON.stringify(state)).byteLength>4_700_000)throw new Error("حجم PDF برای سقف ذخیره تخته زیاد است؛ فایل کم‌حجم‌تری انتخاب کنید.");
+ boardPages=nextPages;boardPageIndex=state.pageIndex;boardItems=boardPages[boardPageIndex];
+ if(!boardCollab.send({type:"board.state.replace",state,opId:crypto.randomUUID()}))throw new Error("اتصال تخته قطع شده است؛ PDF همگام نشد.");
+ updateBoardPageControls();renderBoard();
+}
+async function importBoardFile(file){
+ if(!boardCanEdit||!boardCollab)throw new Error("بارگذاری فقط پس از اتصال دبیر به تخته امکان‌پذیر است.");
+ $("boardImportFile").disabled=true;
+ say("در حال آماده‌سازی فایل برای نمایش مشترک…");
+ try{
+  if(file.type==="application/pdf"||file.name.toLowerCase().endsWith(".pdf"))await importBoardPdf(file);
+  else if(["image/png","image/jpeg","image/webp"].includes(file.type))await importBoardImage(file);
+  else throw new Error("فقط فایل PDF یا تصویر PNG، JPEG و WebP پذیرفته می‌شود.");
+  say("فایل آموزشی روی تخته قرار گرفت و برای شرکت‌کنندگان ارسال شد.");
+ }finally{$("boardImportFile").disabled=false;}
 }
 function setBoardMode(mode){
  boardMode=mode;
@@ -340,10 +409,10 @@ boardCanvas.addEventListener("pointerdown",event=>{
  if(boardMode==="text"){
   const value=$("boardTextValue").value.trim();if(!value){say("ابتدا متن را در کادر تخته بنویسید.");return;}
   const item={type:"text",text:value,x:point.x,y:point.y,color:$("boardColor").value,size:1,fontSize:Number($("boardFontSize").value)};
-  boardItems.push(item);renderBoard();sendBoardMessage({type:"text",item});return;
+  boardItems.push(item);boardPages[boardPageIndex]=boardItems;renderBoard();sendBoardMessage({type:"text",item});return;
  }
  boardDrawing=true;boardShapeStart=point;boardCurrent={type:"stroke",mode:boardMode==="eraser"?"eraser":"pen",color:$("boardColor").value,size:Number($("boardSize").value),points:[point]};
- boardItems.push(boardCurrent);renderBoard();
+ boardItems.push(boardCurrent);boardPages[boardPageIndex]=boardItems;renderBoard();
 });
 boardCanvas.addEventListener("pointermove",event=>{
  if(!boardDrawing||!boardCurrent)return;
@@ -365,6 +434,8 @@ $("boardText").addEventListener("click",()=>setBoardMode("text"));
 $("boardLine").addEventListener("click",()=>setBoardMode("line"));
 $("boardRect").addEventListener("click",()=>setBoardMode("rect"));
 $("boardEllipse").addEventListener("click",()=>setBoardMode("ellipse"));
+$("boardImportFile").addEventListener("click",()=>$("boardImportInput").click());
+$("boardImportInput").addEventListener("change",async event=>{const file=event.target.files?.[0];if(!file)return;try{await importBoardFile(file);}catch(error){say(error.message||"بارگذاری فایل آموزشی انجام نشد.");}finally{event.target.value="";}});
 $("boardPrevPage").addEventListener("click",()=>selectBoardPage(boardPageIndex-1));
 $("boardNextPage").addEventListener("click",()=>selectBoardPage(boardPageIndex+1));
 $("boardAddPage").addEventListener("click",addBoardPage);
