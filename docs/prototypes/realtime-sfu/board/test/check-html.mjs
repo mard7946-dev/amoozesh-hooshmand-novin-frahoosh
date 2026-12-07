@@ -12,7 +12,7 @@ const classroomScript = classroom.match(/<script>([\s\S]*?)<\/script>/i);
 if (!classroomScript) throw new Error("No inline classroom entry script found");
 new Function(classroomScript[1]);
 for (const required of [
-  "async function authorize(roomId, scheduleEntryId)",
+  "async function authorize(roomId)",
   "authorize(room.id,room.schedule_entry_id)",
   "docs/prototypes/realtime-sfu/board.html",
   "boardUrl.searchParams.set('schedule_entry_id',String(room.schedule_entry_id))",
