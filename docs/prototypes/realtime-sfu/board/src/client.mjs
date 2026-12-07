@@ -15,6 +15,7 @@ export class BoardCollaborationClient {
     this.roomId = null;
     this.closedByUser = false;
     this.connecting = false;
+    this.heartbeatTimer = null;
   }
 
   async connect({ accessToken, roomId: onlineClassId, scheduleEntryId, activeRole = "" } = {}) {
@@ -105,6 +106,8 @@ export class BoardCollaborationClient {
           this.onStatus("اتصال تخته قطع شد (" + event.code + ").");
           if (!settled) finish(new Error("اتصال WebSocket برقرار نشد."));
           if (this.socket === socket) this.socket = null;
+          if (this.heartbeatTimer) clearInterval(this.heartbeatTimer);
+          this.heartbeatTimer = null;
         });
         socket.addEventListener("error", () => {
           if (!settled) finish(new Error("خطای اتصال به سرویس تخته."));
@@ -113,6 +116,8 @@ export class BoardCollaborationClient {
     } finally {
       this.connecting = false;
     }
+    if (this.heartbeatTimer) clearInterval(this.heartbeatTimer);
+    this.heartbeatTimer = setInterval(() => this.send({ type: "ping" }), 25_000);
     return { roomId: this.roomId, room: ticketPayload.room, profile: ticketPayload.profile, role: ticketPayload.role };
   }
 
@@ -124,6 +129,8 @@ export class BoardCollaborationClient {
 
   close() {
     this.closedByUser = true;
+    if (this.heartbeatTimer) clearInterval(this.heartbeatTimer);
+    this.heartbeatTimer = null;
     if (this.socket && this.socket.readyState < WebSocket.CLOSING) {
       this.socket.close(1000, "User left classroom");
     }
