@@ -736,6 +736,101 @@ export default {
       return jsonResponse({ ok: true, service: "frahoosh-board-collaboration", mode: "supabase-schedule-authorized" });
     }
 
+    if (url.pathname === "/api/files/upload" && request.method === "POST") {
+      if (origin && !isAllowedOrigin(origin, env)) return jsonResponse({ error: "Origin not allowed" }, 403, headers);
+      if (!env.BOARD_FILES || typeof env.BOARD_FILES.put !== "function") return jsonResponse({ error: "ذخیره‌سازی امن فایل در سرویس فعال نشده است." }, 503, headers);
+      const contentLength = Number(request.headers.get("Content-Length") || 0);
+      if (contentLength > 31 * 1024 * 1024) return jsonResponse({ error: "حداکثر حجم فایل ۳۰ مگابایت است." }, 413, headers);
+      try {
+        const form = await request.formData();
+        const file = form.get("file");
+        const auth = await authorizeSharedFileRequest(request, env, {
+          room_id: form.get("room_id"), schedule_entry_id: form.get("schedule_entry_id"),
+        }, "teacher");
+        if (auth.error) return jsonResponse({ error: auth.error }, auth.status, headers);
+        if (!file || typeof file.size !== "number" || typeof file.stream !== "function" || file.size < 1 || file.size > 30 * 1024 * 1024) {
+          return jsonResponse({ error: "فایل انتخاب‌شده معتبر نیست یا از ۳۰ مگابایت بیشتر است." }, 400, headers);
+        }
+        const allowedTypes = new Set([
+          "application/pdf", "image/png", "image/jpeg", "image/webp", "text/plain", "text/csv",
+          "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+          "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+          "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        ]);
+        const contentType = String(file.type || "application/octet-stream").toLowerCase();
+        if (!allowedTypes.has(contentType)) return jsonResponse({ error: "این نوع فایل برای اشتراک‌گذاری مجاز نیست." }, 415, headers);
+        const fileName = String(file.name || "class-file").replace(/[\\\\/\\u0000-\\u001f\\u007f]/g, "_").replace(/\\s+/g, " ").trim().slice(0, 180) || "class-file";
+        const fileId = crypto.randomUUID();
+        const schoolHash = await sha256Base64Url(auth.schoolId);
+        const objectKey = schoolHash + "/" + auth.roomId + "/" + fileId;
+        await env.BOARD_FILES.put(objectKey, file.stream(), {
+          httpMetadata: { contentType: "application/octet-stream", contentDisposition: "attachment" },
+          customMetadata: { schoolHash, roomId: auth.roomId, fileId, uploadedBy: auth.stableUserId },
+        });
+        const room = env.BOARD_ROOMS.getByName(auth.roomId);
+        const stored = await room.fetch(new Request("https://board-room.internal/files", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            file_id: fileId, object_key: objectKey, file_name: fileName, content_type: contentType,
+            size_bytes: file.size, uploaded_by: auth.stableUserId,
+          }),
+        }));
+        const storedPayload = await stored.json().catch(() => ({}));
+        if (!stored.ok || !storedPayload.file) {
+          await env.BOARD_FILES.delete(objectKey);
+          return jsonResponse({ error: "ثبت فایل در فهرست کلاس انجام نشد." }, 503, headers);
+        }
+        const { object_key: _objectKey, ...publicFile } = storedPayload.file;
+        return jsonResponse({ ok: true, file: publicFile }, 201, headers);
+      } catch (error) {
+        return jsonResponse({ error: error instanceof Error ? error.message : "بارگذاری فایل ناموفق بود." }, 503, headers);
+      }
+    }
+
+    if (url.pathname === "/api/files/list" && request.method === "POST") {
+      if (origin && !isAllowedOrigin(origin, env)) return jsonResponse({ error: "Origin not allowed" }, 403, headers);
+      try {
+        const body = await request.json().catch(() => ({}));
+        const auth = await authorizeSharedFileRequest(request, env, body);
+        if (auth.error) return jsonResponse({ error: auth.error }, auth.status, headers);
+        const room = env.BOARD_ROOMS.getByName(auth.roomId);
+        const response = await room.fetch(new Request("https://board-room.internal/files", { method: "GET" }));
+        const payload = await response.json().catch(() => ({}));
+        return jsonResponse({ ok: true, files: payload.files || [] }, response.status, headers);
+      } catch {
+        return jsonResponse({ error: "فهرست فایل‌های کلاس دریافت نشد." }, 503, headers);
+      }
+    }
+
+    const fileDownloadMatch = url.pathname.match(/^\\/api\\/files\\/([0-9a-f-]{36})$/i);
+    if (fileDownloadMatch && request.method === "GET") {
+      if (origin && !isAllowedOrigin(origin, env)) return jsonResponse({ error: "Origin not allowed" }, 403, headers);
+      if (!env.BOARD_FILES || typeof env.BOARD_FILES.get !== "function") return jsonResponse({ error: "ذخیره‌سازی فایل فعال نیست." }, 503, headers);
+      try {
+        const auth = await authorizeSharedFileRequest(request, env, {
+          room_id: url.searchParams.get("room_id"), schedule_entry_id: url.searchParams.get("schedule_entry_id"),
+        });
+        if (auth.error) return jsonResponse({ error: auth.error }, auth.status, headers);
+        const room = env.BOARD_ROOMS.getByName(auth.roomId);
+        const metadataResponse = await room.fetch(new Request("https://board-room.internal/files/" + fileDownloadMatch[1], { method: "GET" }));
+        const metadataPayload = await metadataResponse.json().catch(() => ({}));
+        if (!metadataResponse.ok || !metadataPayload.file?.object_key) return jsonResponse({ error: "فایل در این کلاس پیدا نشد." }, 404, headers);
+        const object = await env.BOARD_FILES.get(metadataPayload.file.object_key);
+        if (!object) return jsonResponse({ error: "محتوای فایل پیدا نشد." }, 404, headers);
+        const safeName = encodeURIComponent(metadataPayload.file.file_name || "class-file");
+        return new Response(object.body, {
+          status: 200,
+          headers: {
+            ...headers, "Content-Type": "application/octet-stream",
+            "Content-Disposition": "attachment; filename*=UTF-8''" + safeName,
+            "X-Content-Type-Options": "nosniff", "Cache-Control": "private, no-store",
+          },
+        });
+      } catch {
+        return jsonResponse({ error: "دریافت فایل کلاس ناموفق بود." }, 503, headers);
+      }
+    }
+
     if (url.pathname === "/api/attendance" && request.method === "POST") {
       if (origin && !isAllowedOrigin(origin, env)) return jsonResponse({ error: "Origin not allowed" }, 403, headers);
       const bearer = (request.headers.get("Authorization") || "").match(/^Bearer ([A-Za-z0-9_.-]+)$/)?.[1];
