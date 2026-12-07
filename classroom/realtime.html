@@ -104,7 +104,7 @@ main{max-width:1200px;margin:0 auto;padding:22px 14px;display:grid;gap:12px}
  </section>
  <section class="panel hidden" id="meetingPanel">
   <div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px">
-   <strong id="meetingTitle">کلاس زنده</strong><small id="meetingDetail"></small>
+   <strong id="meetingTitle">کلاس زنده</strong><small id="meetingDetail"></small><small id="bellCountdown" aria-live="polite"></small>
   </div>
   <section class="whiteboard-panel" aria-label="تخته آموزشی کلاس">
    <div class="whiteboard-heading"><strong>تخته آموزشی کلاس</strong><small id="boardPermission">در حال بررسی دسترسی…</small></div>
@@ -181,6 +181,7 @@ const BOARD_COLLAB_ENDPOINT="https://frahoosh-board-lab.mhmardaneh43.workers.dev
 let boardItems=[],boardPages=[[]],boardPageIndex=0,boardCanEdit=false,boardMode="pen",boardDrawing=false,boardCurrent=null,boardParticipants=[],boardShapeStart=null;
 const boardImageCache=new Map();
 let activeRoomId=0,activeScheduleEntryId=0,activeClassroomRole="",classRoster=[],remoteParticipantCount=0,jitsiParticipants=[];
+let bellCountdownTimer=null,bellRecheckTimer=null,bellDeadlineMs=0,bellClockOffsetMs=0,bellWarningShown=false,bellRoomId=0,bellScheduleEntryId=0,bellRole="";
 const guestSessionStorageKey=guestToken?"frahoosh_guest_session_"+guestToken.slice(0,16):"";
 function getGuestSessionId(){
  if(!guestSessionStorageKey)return "";
@@ -526,6 +527,27 @@ async function postFunction(name,body){
  }
  return data;
 }
+function stopBellTimer(){if(bellCountdownTimer)clearInterval(bellCountdownTimer);if(bellRecheckTimer)clearInterval(bellRecheckTimer);bellCountdownTimer=null;bellRecheckTimer=null;bellDeadlineMs=0;bellClockOffsetMs=0;bellWarningShown=false;bellRoomId=0;bellScheduleEntryId=0;bellRole="";$("bellCountdown").textContent="";}
+function updateBellCountdown(){
+ if(!bellDeadlineMs)return;
+ const remaining=bellDeadlineMs-(Date.now()+bellClockOffsetMs);
+ if(remaining<=0){stopBellTimer();leaveRoom("bell-ended");return;}
+ const totalSeconds=Math.ceil(remaining/1000),minutesLeft=Math.floor(totalSeconds/60),secondsLeft=totalSeconds%60;
+ $("bellCountdown").textContent="زمان باقی‌مانده زنگ: "+String(minutesLeft).padStart(2,"0")+":"+String(secondsLeft).padStart(2,"0");
+ if(remaining<=5*60*1000&&!bellWarningShown){bellWarningShown=true;say("۵ دقیقه تا پایان زنگ باقی مانده است.");}
+}
+function startBellTimer(room,roomId,scheduleEntryId,role){
+ stopBellTimer();
+ const endAt=Date.parse(room?.bell_end_at||"");const serverNow=Date.parse(room?.server_now||"");
+ if(!Number.isFinite(endAt)||!Number.isFinite(serverNow))return;
+ bellDeadlineMs=endAt;bellClockOffsetMs=serverNow-Date.now();bellRoomId=Number(roomId);bellScheduleEntryId=Number(scheduleEntryId);bellRole=String(role||"");
+ updateBellCountdown();bellCountdownTimer=setInterval(updateBellCountdown,1000);
+ bellRecheckTimer=setInterval(async()=>{
+  if(!bellRoomId||!bellScheduleEntryId)return;
+  try{await postFunction("classroom-authorize",{room_id:bellRoomId,schedule_entry_id:bellScheduleEntryId,active_role:bellRole});}
+  catch(error){if(Date.now()+bellClockOffsetMs>=bellDeadlineMs){stopBellTimer();leaveRoom("bell-ended");}else $("bellCountdown").textContent="در حال تأیید زمان زنگ…";}
+ },20000);
+}
 function updateMeetingMediaVisibility(){const mount=$("meetingMount");if(mount)mount.classList.toggle("camera-active",cameraOn||remoteParticipantCount>0);}
 function returnToPanel(){if(window.frahooshReturnToPanel)window.frahooshReturnToPanel(profile?.role||activeRole||"teacher");else location.href="../index.html";}
 $("back").addEventListener("click",returnToPanel);
@@ -578,6 +600,7 @@ async function enterRoom(room,scheduleEntryId,adHoc=null){
    }catch(error){isJitsiModerator=false;control.disabled=true;say("وضعیت میزبان و مجوز دوربین دانش‌آموزان از Jitsi دریافت نشد.");}
   };
   jitsiApi.addListener("videoConferenceJoined",event=>{
+   if(!guestMode&&!adHoc)startBellTimer(credentials.room,Number(room.id),Number(scheduleEntryId),normalizedRole);
    $("micToggle").disabled=false;const canUseCamera=normalizedRole==="teacher";cameraAllowed=canUseCamera;$("cameraToggle").disabled=!canUseCamera;$("cameraToggle").textContent=canUseCamera?"فعال‌کردن دوربین":normalizedRole==="student"?"منتظر اجازه دبیر":"دوربین برای این نقش غیرفعال است";$("studentCameraPermission").classList.toggle("hidden",normalizedRole!=="teacher");$("studentCameraPermission").disabled=!isJitsiModerator;const canShareScreen=Boolean(credentials.can_share_screen||normalizedRole==="teacher"||["manager","deputy","educational","executive"].includes(rawRole));
    $("screenToggle").disabled=!canShareScreen;
    $("meetingPanel").classList.remove("hidden");$("selector").classList.add("hidden");
@@ -675,7 +698,8 @@ function bindHostLogin(){
   }catch(error){say(error.message||"ورود انجام نشد.");submit.disabled=false;}
  },{once:true});
 }
-async function leaveRoom(){
+async function leaveRoom(reason="manual"){
+ stopBellTimer();
  if(jitsiApi){try{jitsiApi.executeCommand("hangup");jitsiApi.dispose();}catch(_){}jitsiApi=null;}
  if(boardCollab){boardCollab.close();boardCollab=null;}
  setChatEnabled(false);$("chatMessages").replaceChildren();
@@ -685,7 +709,7 @@ async function leaveRoom(){
  $("micToggle").textContent="فعال‌کردن میکروفن";$("cameraToggle").textContent="فعال‌کردن دوربین";$("screenToggle").textContent="اشتراک‌گذاری صفحه";
  $("micToggle").classList.remove("active");$("cameraToggle").classList.remove("active");$("screenToggle").classList.remove("active");
  $("meetingMount").replaceChildren();$("meetingPanel").classList.add("hidden");$("selector").classList.remove("hidden");
- say("از کلاس خارج شدید.");
+ say(reason==="bell-ended"?"زمان این زنگ به پایان رسید و اتصال کلاس بسته شد.":"از کلاس خارج شدید.");
 }
 $("leave").addEventListener("click",leaveRoom);
 async function boot(){

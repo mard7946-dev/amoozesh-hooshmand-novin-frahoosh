@@ -47,7 +47,7 @@ assert.ok(html.includes("#meetingMount.camera-active") && html.includes("cameraO
 assert.ok(html.includes("const schedule=Array.isArray(data.schedule)?data.schedule:[]"), "active classroom page must list weekly timetable entries");
 assert.ok(html.includes("room.weekday") && html.includes("room.period_label"), "weekly timetable day and period must be visible");
 assert.ok(html.includes("enterRoom(room,item.scheduleEntryId)"), "selected timetable entry id must be passed into classroom entry");
-assert.ok(classroomAuthorize.includes("scheduledToday") && !classroomAuthorize.includes("isScheduleSlotActive"), "server must allow entry outside bell hours while keeping the scheduled weekday restriction");
+assert.ok(classroomAuthorize.includes("scheduledToday") && classroomAuthorize.includes("isClassroomBellActive(period, clock)"), "server must enforce the scheduled weekday and fixed bell window");
 assert.ok(classroomAuthorize.includes("Number(entry.schedule_entry_id) === requestedEntryId"), "server must bind the requested room to the exact weekly schedule entry");
 assert.ok(!/livekit-client|LivekitClient|liveRoom/i.test(html), "active classroom page must not load or call LiveKit");
 assert.ok(!/createLiveKitParticipantToken|livekit/i.test(realtimeTokenFunction), "Jitsi authorization function must not depend on LiveKit");
@@ -61,3 +61,7 @@ assert.ok(realtimeTokenFunction.includes("authorization.profile?.display_name") 
 assert.ok(html.includes('id="classFileUploadForm"') && html.includes('id="classFileSend"'), "classroom must provide a dedicated shared-file upload panel");
 
 assert.ok(html.includes('type:"permission.set"') && html.includes('boardRole==="teacher"&&person.role==="student"'), "teacher must retain the ability to grant or revoke whiteboard writing permission without adding extra participant cards");
+
+assert.ok(html.includes('id="bellCountdown"') && html.includes("function startBellTimer") && html.includes("function stopBellTimer"), "scheduled classroom must show and clean up its fixed-bell countdown");
+assert.ok(html.includes('postFunction("classroom-authorize",{room_id:bellRoomId,schedule_entry_id:bellScheduleEntryId,active_role:bellRole})') && html.includes("۵ دقیقه تا پایان زنگ باقی مانده است"), "classroom timer must revalidate the bell with the server and warn five minutes before end");
+assert.ok(classroomAuthorize.includes("isClassroomBellActive(period, clock)") && classroomAuthorize.includes("bell_end_at: tehranDateTimeToIso"), "server authorization must enforce fixed bell windows and return Tehran bell deadline");

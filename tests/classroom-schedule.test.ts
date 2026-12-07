@@ -1,4 +1,4 @@
-import { getTehranClock, isActivatedOnTehranDate, isScheduleEntryEnabledForDate, isScheduleSlotActive } from "../supabase/functions/_shared/classroom-schedule.ts";
+import { getTehranClock, getClassroomBellWindow, isClassroomBellActive, tehranDateTimeToIso, isActivatedOnTehranDate, isScheduleEntryEnabledForDate, isScheduleSlotActive } from "../supabase/functions/_shared/classroom-schedule.ts";
 
 Deno.test("schedule slot is active at its start boundary", () => {
   if (!isScheduleSlotActive("چهارشنبه", "08:00", "08:45", { weekday: "چهارشنبه", time: "08:00" })) throw new Error("Start boundary should be active");
@@ -60,4 +60,23 @@ Deno.test("weekly-enabled slots retain normal weekly behavior after daily activa
   if (!isScheduleEntryEnabledForDate(true, "2026-12-01T21:00:00.000Z", "2026-12-03")) {
     throw new Error("Weekly-enabled slots must remain enabled on future scheduled days");
   }
+});
+
+
+Deno.test("fixed classroom bell windows match the approved Tehran timetable", () => {
+  const expected = [[1, "13:30", "14:20"], [2, "14:30", "15:20"], [3, "15:30", "16:20"]];
+  for (const [period, start, end] of expected) {
+    const window = getClassroomBellWindow(period);
+    if (!window || window.start !== start || window.end !== end) throw new Error("Incorrect bell window for period " + period);
+  }
+});
+Deno.test("classroom bell permits late arrival but denies access at the exact end", () => {
+  if (!isClassroomBellActive(1, { weekday: "دوشنبه", time: "13:40" })) throw new Error("Late arrival during bell must be allowed");
+  if (isClassroomBellActive(1, { weekday: "دوشنبه", time: "14:20" })) throw new Error("Bell end must be exclusive");
+});
+Deno.test("Tehran wall-clock bell end converts to an absolute timestamp", () => {
+  const value = tehranDateTimeToIso("2026-12-07", "14:20");
+  if (!value || new Date(value).toISOString() !== value) throw new Error("Expected an ISO UTC timestamp");
+  const parts = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Tehran", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(value));
+  if (parts !== "14:20") throw new Error("Timestamp must represent 14:20 in Tehran, got " + parts);
 });
