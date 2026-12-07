@@ -148,7 +148,12 @@ function isFiniteCoordinate(value) {
   return typeof value === "number" && Number.isFinite(value) && Math.abs(value) <= 100_000;
 }
 
-export function sanitizeChatText(value) {\n  if (typeof value !== "string") return "";\n  return value.replace(/[\\u0000-\\u001f\\u007f]/g, "").trim().slice(0, 2000);\n}\n\nexport function canPerformMutation(session, type) {
+export function sanitizeChatText(value) {
+  if (typeof value !== "string") return "";
+  return value.replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, 2000);
+}
+
+export function canPerformMutation(session, type) {
   if (type === "board.item.add") return session?.canWrite === true;
   if (["board.page.add", "board.page.clear", "board.state.replace", "permission.set"].includes(type)) return session?.role === "teacher";
   return type === "board.state.request" || type === "ping";
