@@ -233,6 +233,50 @@ test("student accounts cannot upload classroom files", async () => {
   }
 });
 
+test("attendance reports are available only to the teacher authorized for the exact class bell", async () => {
+  const originalFetch = globalThis.fetch;
+  let roomName = "";
+  let requested = false;
+  globalThis.fetch = async (_url, options) => {
+    const body = JSON.parse(options.body);
+    assert.equal(body.active_role, "teacher");
+    return Response.json({
+      ok: true,
+      profile: { user_id: "auth-teacher-01", role: "teacher", tenant_school_id: "school-a" },
+      room: { id: 42, schedule_entry_id: 99 },
+    });
+  };
+  const envWithAttendance = {
+    ALLOWED_ORIGINS: "https://prototype.example",
+    SUPABASE_URL: "https://frahoosh.example",
+    SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test",
+    BOARD_ROOMS: {
+      getByName(name) {
+        roomName = name;
+        return { async fetch(request) {
+          requested = true;
+          assert.equal(new URL(request.url).pathname, "/attendance");
+          return Response.json({ attendance: [{ display_name: "دانش‌آموز آزمایشی", status: "active" }] });
+        } };
+      },
+    },
+  };
+  try {
+    const response = await worker.fetch(new Request("https://board.example/api/attendance", {
+      method: "POST",
+      headers: { Authorization: "Bearer teacher-session", Origin: "https://prototype.example", "Content-Type": "application/json" },
+      body: JSON.stringify({ room_id: 42, schedule_entry_id: 99 }),
+    }), envWithAttendance);
+    const payload = await response.json();
+    assert.equal(response.status, 200, JSON.stringify(payload));
+    assert.equal(payload.attendance[0].display_name, "دانش‌آموز آزمایشی");
+    assert.equal(requested, true);
+    assert.match(roomName, /^[A-Za-z0-9_-]{43}$/);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test("ticket endpoint rejects a schedule mismatch returned by the authorizer", async () => {
   const originalFetch = globalThis.fetch;
   let roomRequested = false;
