@@ -113,7 +113,7 @@ assert.ok(apiSource.includes('from("weekly_schedule_entries")'), "Weekly schedul
 
 
 assert.ok(classroomAuthorize.includes("isScheduleEntryEnabledForDate") && classroomAuthorize.includes("activated_today: activatedToday"), "Disabled schedule periods must require a same-day override while weekly-enabled periods retain normal access");
-assert.ok(classroomAuthorize.includes("isScheduleSlotActive(matchingEntry.weekday, matchingEntry.start_time, matchingEntry.end_time, clock)") && classroomAuthorize.includes('role === "student" && !isScheduleSlotActive'), "Students must be restricted to the active bell while teacher and manager access remains unchanged");
+assert.ok(!classroomAuthorize.includes("isScheduleSlotActive"), "Teachers and students must be able to enter their own scheduled rooms outside the bell time window");
 assert.ok(classroomAuthorize.includes("Number(entry.schedule_entry_id) === requestedEntryId") && classroomAuthorize.includes("Number(entry.id) === requestedId"), "Out-of-window room access must remain restricted to the exact teacher/student schedule entry");
 assert.ok(classroomAuthorize.includes('schedule_entry_id'), "Room entry must be tied to an exact weekly schedule row");
 
