@@ -28,5 +28,8 @@ jobs:
           node-version: "22"
       - name: Check JavaScript syntax
         run: npm run check
+      - name: Validate large-board page script syntax
+        run: |
+          node --input-type=module -e \'import fs from "node:fs"; const html = fs.readFileSync("../jitsi-classroom-v2.html", "utf8"); for (const match of html.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/gi)) { if (match[1].trim()) new Function(match[1]); }\'
       - name: Run authentication and authorization tests
         run: npm test
