@@ -123,6 +123,35 @@ describe("BoardRoom Durable Object", () => {
     student.socket.close();
   });
 
+  it("records student attendance, duration, and active/offline presence", async () => {
+    const roomId = roomName("attendance-room");
+    const stub = env.BOARD_ROOMS.get(env.BOARD_ROOMS.idFromName(roomId));
+    const teacherTicket = await createTicket(stub, "teacher-attendance", "teacher");
+    const studentTicket = await createTicket(stub, "student-attendance", "student");
+    const teacher = await connect(stub, teacherTicket);
+    const student = await connect(stub, studentTicket);
+    await teacher.nextMessage(); await teacher.nextMessage(); await teacher.nextMessage();
+    await student.nextMessage(); await student.nextMessage(); await student.nextMessage();
+    const activeSnapshot = await stub.fetch(new Request("https://room.internal/attendance"));
+    const activeRows = (await activeSnapshot.json()).attendance;
+    expect(activeRows).toHaveLength(1);
+    expect(activeRows[0]).toMatchObject({ user_id: "student-attendance", display_name: "student-attendance", status: "active", join_count: 1 });
+    student.socket.close();
+    expect(await teacher.nextMessage()).toMatchObject({ type: "participant.left", userId: "student-attendance" });
+    const offlineSnapshot = await teacher.nextMessage();
+    expect(offlineSnapshot).toMatchObject({ type: "participants.snapshot" });
+    expect(offlineSnapshot.participants).toContainEqual(expect.objectContaining({
+      userId: "student-attendance", role: "student", status: "offline"
+    }));
+    const report = await stub.fetch(new Request("https://room.internal/attendance"));
+    const rows = (await report.json()).attendance;
+    expect(rows).toHaveLength(1);
+    expect(rows[0].status).toBe("offline");
+    expect(rows[0].last_leave_at).toBeTruthy();
+    expect(rows[0].total_duration_ms).toBeGreaterThanOrEqual(0);
+    teacher.socket.close();
+  });
+
   it("keeps room snapshots isolated and consumes connection tickets once", async () => {
     const roomA = roomName("isolated-room-a");
     const roomB = roomName("isolated-room-b");
