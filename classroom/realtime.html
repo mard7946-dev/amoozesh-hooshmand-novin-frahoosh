@@ -553,7 +553,7 @@ async function enterRoom(room,scheduleEntryId,adHoc=null){
   lastConnectionCredentials={server_url:credentials.server_url,token:credentials.token};
   liveRoom=new sdk.Room({adaptiveStream:true,dynacast:true});
   bindRoomEvents(liveRoom);
-  await liveRoom.connect(credentials.server_url,credentials.token,{websocketTimeout:20_000,maxRetries:2});
+  await liveRoom.connect(credentials.server_url,credentials.token);
   lastConnectionCredentials=null;
   if(!guestMode&&!adHoc&&Number(room.id)>0&&Number(scheduleEntryId)>0){
    attendanceSessionId=crypto.randomUUID();
