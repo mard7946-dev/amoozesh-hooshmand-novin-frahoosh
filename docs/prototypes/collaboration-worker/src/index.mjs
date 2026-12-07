@@ -485,12 +485,25 @@ export class BoardRoom {
 
   webSocketClose(ws, code, reason) {
     const session = ws.deserializeAttachment();
+    const remaining = this.ctx.getWebSockets().filter((socket) => socket !== ws);
     if (session?.userId) {
-      const stillConnected = this.ctx.getWebSockets().some((socket) => {
-        if (socket === ws) return false;
-        return socket.deserializeAttachment()?.userId === session.userId;
-      });
-      if (!stillConnected) this.broadcast({ type: "participant.left", userId: session.userId });
+      const sameUserStillConnected = remaining.some((socket) =>
+        socket.deserializeAttachment()?.userId === session.userId
+      );
+      if (!sameUserStillConnected) this.broadcast({ type: "participant.left", userId: session.userId });
+    }
+
+    if (session?.role === "teacher" && !remaining.some((socket) =>
+      socket.deserializeAttachment()?.role === "teacher"
+    )) {
+      for (const socket of remaining) {
+        const attachment = socket.deserializeAttachment();
+        if (attachment?.role === "student" && attachment.canWrite) {
+          attachment.canWrite = false;
+          socket.serializeAttachment(attachment);
+          this.broadcast({ type: "permission.updated", userId: attachment.userId, canWrite: false });
+        }
+      }
     }
     try { if (code !== 1006) ws.close(code, reason); } catch {}
   }
