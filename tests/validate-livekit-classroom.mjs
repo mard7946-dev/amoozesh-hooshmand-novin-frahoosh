@@ -3,9 +3,26 @@ import { readFileSync } from "node:fs";
 
 const html = readFileSync("classroom/realtime.html", "utf8");
 const meetingsHtml = readFileSync("classroom/meetings.html", "utf8");
+
+const entryHtml = readFileSync("classroom/index.html", "utf8");
+assert.match(entryHtml, /20261206-alocom-2/, "The active classroom page must point to the cache-busted realtime room");
+const scheduleHtml = readFileSync("classroom/schedule.html", "utf8");
+const livekitCheckHtml = readFileSync("classroom/livekit-check.html", "utf8");
+assert.match(scheduleHtml, /realtime\.html\?v=20261206-alocom-2/, "Teacher/student schedule entry must open the current realtime page");
+assert.match(meetingsHtml, /searchParams\.set\("v","20261206-alocom-2"\)/, "Meeting host links must open the current realtime page");
+assert.match(meetingsHtml, /guestUrl\.searchParams\.set\("v","20261206-alocom-2"\)/, "Guest links must open the current realtime page");
+assert.match(livekitCheckHtml, /realtime\.html\?v=20261206-alocom-2/, "The diagnostic return link must open the current realtime page");
+
 const hostLoginFunction = readFileSync("supabase/functions/classroom-host-login/index.ts", "utf8");
+const classroomAuthorizeFunction = readFileSync("supabase/functions/classroom-authorize/index.ts", "utf8");
 const supabaseConfig = readFileSync("supabase/config.toml", "utf8");
-assert.match(html, /livekit-client@2\.23\.0/);
+assert.match(html, /liveRoom\.connect\(credentials\.server_url,credentials\.token\)/, "LiveKit signaling must use the stable 2026-12-05 classroom connection defaults");
+assert.doesNotMatch(html, /liveRoom\.connect\([^;]*websocketTimeout|liveRoom\.connect\([^;]*maxRetries/, "Do not override the stable LiveKit SDK WebSocket timeout or retry defaults");
+assert.match(html, /livekit-client@2.23.0/, "The classroom must use the 09:00 known-good LiveKit browser SDK baseline");
+assert.ok(html.includes("new sdk.ConnectionCheck(credentials.server_url,credentials.token)"), "Manager diagnostics must run the SDK browser-side WebSocket connection check with the just-issued room credentials");
+assert.ok(html.includes("checker.checkWebsocket()"), "Browser diagnostics must execute the LiveKit WebSocket check and regional fallback");
+assert.ok(html.includes("lastConnectionCredentials=null"), "Temporary LiveKit credentials must be cleared after successful connection or before diagnostics");
+assert.match(html, /آزمون WebSocket مرورگر/, "The diagnostic result must distinguish browser WebSocket connectivity from server API authentication");
 assert.match(html, /id="whiteboard"/, "The classroom must include a shared teaching whiteboard");
 assert.match(html, /id="boardPen"/, "Teachers must have a pen tool");
 assert.match(html, /id="boardEraser"/, "Teachers must have an eraser tool");
@@ -62,7 +79,21 @@ assert.match(legacyClassroomRpcMigration, /REVOKE EXECUTE ON FUNCTION public\.re
 
 
 assert.match(tokenFunction, /createLiveKitParticipantToken/);
+assert.match(tokenFunction, /select\("first_name,last_name"\)/, "Student display names must come from the school-scoped student record");
+assert.doesNotMatch(tokenFunction, /دانش‌آموز-\$\{authData\.user\.id\.slice/, "Student names must not be replaced with masked account IDs");
+assert.match(html, /classroom-attendance/, "Scheduled classroom joins and leaves must be recorded");
+assert.match(html, /attendanceReport/, "Authorized staff must be able to open the attendance report");
+const attendanceFunction = readFileSync("supabase/functions/classroom-attendance/index.ts", "utf8");
+const attendanceMigration = readFileSync("supabase/migrations/20261206070000_classroom_attendance.sql", "utf8");
+assert.match(attendanceFunction, /classroom-authorize/, "Attendance writes and reports must reuse school and timetable authorization");
+assert.match(attendanceFunction, /action === "report"/, "The attendance endpoint must support authorized report retrieval");
+assert.match(attendanceFunction, /tenant_school_id/, "Attendance queries must be school-scoped");
+assert.match(attendanceMigration, /enable row level security/i);
+assert.match(attendanceMigration, /from anon, authenticated/i);
+
 assert.match(tokenFunction, /classroom-authorize/);
+assert.match(classroomAuthorizeFunction, /isScheduleSlotActive\(matchingEntry\.weekday, matchingEntry\.start_time, matchingEntry\.end_time, clock\)/, "Student room entry must be restricted to the scheduled Tehran-time window");
+assert.match(classroomAuthorizeFunction, /role === "student" && !isScheduleSlotActive/, "The time-window gate must apply to students without blocking staff entry");
 assert.match(tokenFunction, /if \(!activeRoles\.has\(requestedRole\)\) \{/);
 assert.match(tokenFunction, /claim_classroom_meeting_host_slot/, "Ad-hoc meetings must reserve at most two host seats atomically");
 assert.match(tokenFunction, /requestedRole === "manager" && isMeetingCreator/, "The manager who created the meeting owns host seat one");

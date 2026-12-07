@@ -102,6 +102,22 @@ export async function createLiveKitRoom(roomName: string): Promise<void> {
   });
 }
 
+export async function diagnoseLiveKitServer(): Promise<{ server_host: string; api_auth_valid: true }> {
+  // One short-lived room verifies DNS/TLS reachability and that this API key/secret
+  // pair is accepted by the LiveKit server. No token or secret is returned.
+  const diagnosticRoom = `frahoosh-health-${crypto.randomUUID().replace(/-/g, "")}`;
+  await roomService("CreateRoom", {
+    name: diagnosticRoom,
+    empty_timeout: 60,
+    departure_timeout: 20,
+    max_participants: 1,
+  });
+  return {
+    server_host: new URL(getLiveKitWsUrl()).host,
+    api_auth_valid: true,
+  };
+}
+
 export async function deleteLiveKitRoom(roomName: string): Promise<void> {
   if (!roomName) return;
   try {
