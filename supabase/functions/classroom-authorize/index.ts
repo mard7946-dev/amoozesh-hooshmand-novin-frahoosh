@@ -24,7 +24,7 @@ const stableJitsiRoomName = async (schoolId: string, roomId: number, secret: str
   ));
   let binary = "";
   for (const byte of signature) binary += String.fromCharCode(byte);
-  const encoded = btoa(binary).replace(/[+]/g, "-").replace(/[/]/g, "_").replace(/=+$/g, "");
+  const encoded = btoa(binary).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/g, "");
   return "frahoosh-" + encoded;
 };
 const norm = (v: unknown) => clean(v).replace(/[۰-۹]/g, d => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)))
