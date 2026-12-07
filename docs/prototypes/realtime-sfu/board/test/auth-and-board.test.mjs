@@ -6,6 +6,7 @@ import {
   validateBoardItem,
   validateBoardState,
   verifyRoomToken,
+  sanitizeChatText,
   default as worker,
 } from "../src/index.mjs";
 
