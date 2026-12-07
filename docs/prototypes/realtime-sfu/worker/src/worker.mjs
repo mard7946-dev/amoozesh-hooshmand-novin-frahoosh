@@ -1,0 +1,190 @@
+import { RealtimeSfuClient } from "./realtime-sfu.mjs";
+
+const json = (body, status=200, headers={}) => new Response(JSON.stringify(body), {
+  status, headers: { "Content-Type":"application/json; charset=utf-8", ...headers }
+});
+const clean = value => String(value ?? "").trim();
+const normalizeRole = value => {
+  const role=clean(value).toLocaleLowerCase("fa").replace(/[يى]/g,"ی").replace(/ك/g,"ک");
+  if (["teacher","دبیر","معلم"].includes(role)) return "teacher";
+  if (["student","دانش‌آموز","دانش آموز"].includes(role)) return "student";
+  if (["manager","مدیر","مدیریت"].includes(role)) return "manager";
+  return role;
+};
+const digest = async value => {
+  const bytes = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value)));
+  return [...bytes].map(v=>v.toString(16).padStart(2,"0")).join("");
+};
+const corsHeaders = (request, env) => {
+  const origin=request.headers.get("Origin") ?? "";
+  const allowed=new Set([clean(env.APP_ORIGIN), "https://mard7946-dev.github.io"].filter(Boolean));
+  const headers={"Vary":"Origin","Access-Control-Allow-Methods":"POST, OPTIONS","Access-Control-Allow-Headers":"authorization, content-type"};
+  if(allowed.has(origin)) headers["Access-Control-Allow-Origin"]=origin;
+  return headers;
+};
+const fail = (message,status=400,headers={}) => json({ok:false,message},status,headers);
+
+async function authorize(request, env, body) {
+  const bearer=clean(request.headers.get("Authorization")).replace(/^Bearer\s+/i,"");
+  if(!bearer) return {response:fail("ابتدا وارد سامانه شوید.",401)};
+  const supabaseUrl=clean(env.SUPABASE_URL);
+  const anon=clean(env.SUPABASE_ANON_KEY);
+  if(!supabaseUrl || !anon) return {response:fail("اتصال امن به سامانه تنظیم نشده است.",503)};
+  const upstream=await fetch(supabaseUrl.replace(/\/$/,"")+"/functions/v1/classroom-authorize",{
+    method:"POST",
+    headers:{"Content-Type":"application/json","apikey":anon,"Authorization":"Bearer "+bearer},
+    body:JSON.stringify({room_id:body.room_id,schedule_entry_id:body.schedule_entry_id,active_role:body.active_role})
+  });
+  const result=await upstream.json().catch(()=>({}));
+  if(!upstream.ok || result.ok!==true || !result.room || !result.profile?.tenant_school_id) {
+    return {response:fail(result.message || "مجوز ورود به کلاس تأیید نشد.",upstream.status || 403)};
+  }
+  const role=normalizeRole(result.profile.role);
+  if(!["teacher","student"].includes(role)) return {response:fail("این نسخهٔ آزمایشی فقط برای دبیر و دانش‌آموز مجاز است.",403)};
+  return {bearer,profile:result.profile,room:result.room,role};
+}
+
+export class ClassroomRoom {
+  constructor(state, env) {
+    this.state=state;
+    this.env=env;
+  }
+  async snapshot() {
+    const data=await this.state.storage.get("room-state");
+    return data && typeof data==="object" ? data : {participants:{},tracks:{}};
+  }
+  async join(participant) {
+    const state=await this.snapshot();
+    const existing=Object.values(state.participants);
+    if(!state.participants[participant.session_id] && existing.length>=40) {
+      return {ok:false,reason:"room_full"};
+    }
+    const now=Date.now();
+    for(const [id,p] of Object.entries(state.participants)) {
+      if(!p || p.expires_at<=now) {
+        delete state.participants[id];
+        delete state.tracks[id];
+      }
+    }
+    if(!state.participants[participant.session_id] && Object.keys(state.participants).length>=40) {
+      return {ok:false,reason:"room_full"};
+    }
+    state.participants[participant.session_id]=participant;
+    state.tracks[participant.session_id]=state.tracks[participant.session_id] ?? [];
+    await this.state.storage.put("room-state",state);
+    return {ok:true,participants:Object.values(state.participants).map(({session_id,role,display_name})=>({session_id,role,display_name})),published_tracks:Object.values(state.tracks).flat()};
+  }
+  async getParticipant(sessionId, identityHash) {
+    const state=await this.snapshot();
+    const participant=state.participants[sessionId];
+    if(!participant || participant.expires_at<=Date.now() || participant.identity_hash!==identityHash) return null;
+    return participant;
+  }
+  async recordTracks(sessionId, identityHash, tracks) {
+    const state=await this.snapshot();
+    const participant=state.participants[sessionId];
+    if(!participant || participant.expires_at<=Date.now() || participant.identity_hash!==identityHash) return {ok:false};
+    if(participant.role!=="teacher") return {ok:false,reason:"publish_forbidden"};
+    const cleanTracks=tracks.map(t=>({track_name:t.track_name,mid:t.mid,session_id:sessionId}));
+    state.tracks[sessionId]=cleanTracks;
+    await this.state.storage.put("room-state",state);
+    return {ok:true};
+  }
+  async leave(sessionId, identityHash) {
+    const state=await this.snapshot();
+    const participant=state.participants[sessionId];
+    if(!participant || participant.identity_hash!==identityHash) return {ok:false};
+    delete state.participants[sessionId];
+    delete state.tracks[sessionId];
+    await this.state.storage.put("room-state",state);
+    return {ok:true};
+  }
+  async listTracks() {
+    const state=await this.snapshot();
+    const now=Date.now();
+    for(const [id,p] of Object.entries(state.participants)) {
+      if(!p || p.expires_at<=now) { delete state.participants[id]; delete state.tracks[id]; }
+    }
+    await this.state.storage.put("room-state",state);
+    return {participants:Object.values(state.participants).map(({session_id,role,display_name})=>({session_id,role,display_name})),published_tracks:Object.values(state.tracks).flat()};
+  }
+}
+
+export default {
+  async fetch(request,env) {
+    const headers=corsHeaders(request,env);
+    if(request.method==="OPTIONS") return new Response(null,{status:204,headers});
+    const url=new URL(request.url);
+    if(url.pathname==="/health" && request.method==="GET") return json({ok:true,service:"frahoosh-realtime-sfu-gateway"},200,headers);
+    if(!url.pathname.startsWith("/api/")) return fail("مسیر درخواست پیدا نشد.",404,headers);
+    if(request.method!=="POST") return fail("فقط درخواست POST پذیرفته می‌شود.",405,headers);
+    const origin=request.headers.get("Origin") ?? "";
+    if(origin && !headers["Access-Control-Allow-Origin"]) return fail("مبدأ درخواست مجاز نیست.",403,headers);
+    const body=await request.json().catch(()=>null);
+    if(!body || typeof body!=="object" || Array.isArray(body)) return fail("بدنهٔ درخواست معتبر نیست.",400,headers);
+    try {
+      if(url.pathname==="/api/join") {
+        const auth=await authorize(request,env,body);
+        if(auth.response) return new Response(auth.response.body,{status:auth.response.status,headers:{...headers,"Content-Type":"application/json; charset=utf-8"}});
+        const roomId=Number(auth.room.id), scheduleId=Number(auth.room.schedule_entry_id ?? body.schedule_entry_id);
+        if(!Number.isSafeInteger(roomId)||roomId<1||!Number.isSafeInteger(scheduleId)||scheduleId<1) return fail("شناسهٔ کلاس یا زنگ معتبر نیست.",403,headers);
+        const identityHash=await digest(auth.bearer);
+        const roomKey=await digest(String(auth.profile.tenant_school_id)+":"+roomId+":"+scheduleId);
+        const stub=env.CLASSROOM_ROOMS.getByName(roomKey);
+        const sessionId=await new RealtimeSfuClient(env).createSession();
+        const participant={session_id:sessionId,identity_hash:identityHash,role:auth.role,display_name:clean(auth.profile.display_name)||auth.role,expires_at:Date.now()+3*60*60*1000};
+        const joined=await stub.join(participant);
+        if(!joined.ok) return fail("ظرفیت این کلاس تکمیل شده است.",429,headers);
+        return json({ok:true,session_id:sessionId,room:{id:roomId,schedule_entry_id:scheduleId,title:auth.room.title,subject:auth.room.subject,class_name:auth.room.class_name},role:auth.role,participants:joined.participants,published_tracks:joined.published_tracks},200,headers);
+      }
+      const bearer=clean(request.headers.get("Authorization")).replace(/^Bearer\s+/i,"");
+      if(!bearer) return fail("ابتدا وارد سامانه شوید.",401,headers);
+      const sessionId=clean(body.session_id);
+      const roomKey=clean(body.room_key);
+      if(!/^[a-f0-9]{64}$/.test(roomKey)||!sessionId||sessionId.length>512) return fail("شناسهٔ نشست معتبر نیست.",400,headers);
+      const identityHash=await digest(bearer);
+      const stub=env.CLASSROOM_ROOMS.getByName(roomKey);
+      const participant=await stub.getParticipant(sessionId,identityHash);
+      if(!participant) return fail("نشست کلاس معتبر نیست یا پایان یافته است.",403,headers);
+      const sfu=new RealtimeSfuClient(env);
+      if(url.pathname==="/api/tracks/new") {
+        if(!Array.isArray(body.tracks)||!body.tracks.length||body.tracks.length>3) return fail("فهرست رسانه معتبر نیست.",400,headers);
+        const local=body.tracks.filter(t=>t?.location==="local");
+        const remote=body.tracks.filter(t=>t?.location==="remote");
+        if(local.length && participant.role!=="teacher") return fail("ارسال صدا و تصویر فقط با اجازهٔ دبیر امکان‌پذیر است.",403,headers);
+        if(local.length+remote.length!==body.tracks.length) return fail("نوع مسیر رسانه مجاز نیست.",400,headers);
+        if(remote.length) {
+          const state=await stub.listTracks();
+          const allowed=new Set(state.published_tracks.map(t=>t.track_name));
+          if(remote.some(t=>!allowed.has(t.trackName))) return fail("درخواست دریافت رسانهٔ منتشرنشده مجاز نیست.",403,headers);
+        }
+        const result=await sfu.addTracks(sessionId,{sessionDescription:body.session_description,tracks:body.tracks});
+        if(local.length) {
+          const stored=await stub.recordTracks(sessionId,identityHash,local.map(t=>({track_name:t.trackName,mid:t.mid})));
+          if(!stored.ok) return fail("ثبت مجوز انتشار رسانه انجام نشد.",403,headers);
+        }
+        return json({ok:true,...result},200,headers);
+      }
+      if(url.pathname==="/api/tracks/close") {
+        if(!Array.isArray(body.mids)||body.mids.length>3) return fail("فهرست رسانه معتبر نیست.",400,headers);
+        const result=await sfu.closeTracks(sessionId,body.mids);
+        return json({ok:true,...result},200,headers);
+      }
+      if(url.pathname==="/api/renegotiate") {
+        if(!body.session_description) return fail("اطلاعات مذاکرهٔ رسانه ناقص است.",400,headers);
+        await sfu.renegotiate(sessionId,body.session_description);
+        return json({ok:true},200,headers);
+      }
+      if(url.pathname==="/api/room-state") return json({ok:true,...await stub.listTracks()},200,headers);
+      if(url.pathname==="/api/leave") {
+        await sfu.closeTracks(sessionId,Array.isArray(body.mids)?body.mids:[]);
+        await stub.leave(sessionId,identityHash);
+        return json({ok:true},200,headers);
+      }
+      return fail("مسیر درخواست پیدا نشد.",404,headers);
+    } catch(error) {
+      const status=Number.isInteger(error?.status)?error.status:502;
+      return fail(status===503?"سرویس کلاس موقتاً در دسترس نیست.":"انجام عملیات کلاس آنلاین ناموفق بود.",status,headers);
+    }
+  }
+};
