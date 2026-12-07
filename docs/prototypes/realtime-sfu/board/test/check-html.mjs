@@ -8,7 +8,7 @@ new Function(source);
 console.log("Validated collaborative board module script.");
 
 const classroom = fs.readFileSync("../../../../classroom.html", "utf8");
-const classroomScript = classroom.match(/<script>([\\s\\S]*?)<\\/script>/i);
+const classroomScript = classroom.match(/<script>([\s\S]*?)<\/script>/i);
 if (!classroomScript) throw new Error("No inline classroom entry script found");
 new Function(classroomScript[1]);
 for (const required of [
