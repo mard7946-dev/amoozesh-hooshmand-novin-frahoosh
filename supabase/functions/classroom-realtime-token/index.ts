@@ -1,5 +1,4 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { createLiveKitParticipantToken } from "../_shared/livekit.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -77,9 +76,10 @@ Deno.serve(async (req: Request) => {
       if (!roomName.startsWith("frahoosh-")) return reply({ message: "اتاق جلسه آماده ورود مهمان نیست." }, 409);
       const remaining = Math.floor((new Date(invite.expires_at).getTime() - Date.now()) / 1000);
       const identity = "guest-" + crypto.randomUUID();
-      const credentials = await createLiveKitParticipantToken(roomName, identity, guestName, {
-        host: false, screenShare: false, role: "guest", ttlSeconds: Math.min(1800, remaining),
-      });
+      const credentials = {
+        can_share_screen: false,
+        expires_at: new Date(Date.now() + Math.min(1800, remaining) * 1000).toISOString(),
+      };
       const guestSessionId = clean(body?.guest_session_id);
       if (!/^[A-Za-z0-9_-]{20,80}$/.test(guestSessionId)) {
         return reply({ message: "شناسه نشست مهمان معتبر نیست؛ صفحه را تازه‌سازی کنید." }, 400);
@@ -97,7 +97,7 @@ Deno.serve(async (req: Request) => {
       return reply({
         ok: true, ...credentials, expires_on: credentials.expires_at,
         profile: { display_name: guestName, role: "guest" },
-        room: { id: meeting.id, title: meeting.title, subject: "جلسه آزمایشی", class_name: "", teacher: "مدیریت مدرسه" },
+        room: { id: meeting.id, cloudflare_meeting_id: roomName, title: meeting.title, subject: "جلسه آزمایشی", class_name: "", teacher: "مدیریت مدرسه" },
       });
     } catch (error) {
       console.error("classroom guest token failed", String(error));
@@ -199,25 +199,23 @@ Deno.serve(async (req: Request) => {
         : (Array.isArray(adHocMeeting.audience_roles) && adHocMeeting.audience_roles.map(roleKey).includes(requestedRole));
       if (!isAudienceAllowed && !isHost) return reply({ message: "این جلسه برای گروه کاربری شما دعوت نشده است یا ظرفیت دو میزبان تکمیل شده است." }, 403);
 
-      const liveKitRoomName = clean(adHocMeeting.cloudflare_meeting_id);
-      if (!liveKitRoomName.startsWith("frahoosh-")) {
+      const meetingRoomName = clean(adHocMeeting.cloudflare_meeting_id);
+      if (!meetingRoomName.startsWith("frahoosh-")) {
         return reply({ message: "این جلسه پیش از انتقال سرویس ساخته شده است؛ لطفاً مدیر جلسهٔ جدیدی ایجاد کند." }, 409);
       }
       const isStudent = requestedRole === "student";
       const displayName = isStudent ? `دانش‌آموز-${authData.user.id.slice(-4)}`
         : (clean(adHocProfile.display_name) || clean(adHocProfile.username) || "کاربر فراهوش");
       const remainingSeconds = Math.floor((new Date(adHocMeeting.expires_at).getTime() - Date.now()) / 1000);
-      const credentials = await createLiveKitParticipantToken(
-        liveKitRoomName,
-        authData.user.id,
-        displayName,
-        { host: isHost, screenShare: isHost, role: requestedRole, ttlSeconds: Math.min(3600, remainingSeconds) },
-      );
+      const credentials = {
+        can_share_screen: isHost,
+        expires_at: new Date(Date.now() + Math.min(3600, remainingSeconds) * 1000).toISOString(),
+      };
       return reply({
         ok: true,
         ...credentials,
         expires_on: credentials.expires_at,
-        room: { id: adHocMeeting.id, title: adHocMeeting.title, subject: "جلسه اختصاصی", class_name: "", teacher: adHocProfile.display_name || adHocProfile.username || "مدیریت مدرسه" },
+        room: { id: adHocMeeting.id, cloudflare_meeting_id: meetingRoomName, title: adHocMeeting.title, subject: "جلسه اختصاصی", class_name: "", teacher: adHocProfile.display_name || adHocProfile.username || "مدیریت مدرسه" },
       });
     }
     const roomId = Number(body?.room_id);
@@ -260,23 +258,22 @@ Deno.serve(async (req: Request) => {
     const isStudent = ["student", "دانش‌آموز", "دانش آموز"].includes(role);
     const room = authorization.room;
 
-    let liveKitRoomName = "";
+    let meetingRoomName = "";
     const { data: registry, error: registryError } = await admin.from("classroom_realtime_meetings")
       .select("cloudflare_meeting_id")
       .eq("tenant_school_id", profile.tenant_school_id)
       .eq("online_class_id", roomId).maybeSingle();
     if (registryError) throw registryError;
-    liveKitRoomName = clean(registry?.cloudflare_meeting_id);
+    meetingRoomName = clean(registry?.cloudflare_meeting_id);
 
-    if (!liveKitRoomName) {
-      liveKitRoomName = `frahoosh-${String(profile.tenant_school_id).replace(/-/g, "")}-class-${roomId}`;
-      // LiveKit creates a room automatically when the first participant joins.
+    if (!meetingRoomName) {
+      meetingRoomName = `frahoosh-${crypto.randomUUID().replace(/-/g, "")}`;
       // Persist the stable room name here; do not call RoomService CreateRoom.
       const { error: insertError } = await admin.from("classroom_realtime_meetings").insert({
         tenant_school_id: profile.tenant_school_id,
         online_class_id: roomId,
-        // Legacy column name retained for compatibility; it now stores an opaque LiveKit room name.
-        cloudflare_meeting_id: liveKitRoomName,
+        // Legacy database column retained for compatibility; it stores an opaque meeting room key.
+        cloudflare_meeting_id: meetingRoomName,
         created_by: authData.user.id,
       });
       if (insertError) {
@@ -285,14 +282,14 @@ Deno.serve(async (req: Request) => {
           .eq("tenant_school_id", profile.tenant_school_id)
           .eq("online_class_id", roomId).maybeSingle();
         if (winnerError || !winner?.cloudflare_meeting_id) throw insertError;
-        liveKitRoomName = winner.cloudflare_meeting_id;
+        meetingRoomName = winner.cloudflare_meeting_id;
       }
-    } else if (!liveKitRoomName.startsWith("frahoosh-")) {
+    } else if (!meetingRoomName.startsWith("frahoosh-") || meetingRoomName === `frahoosh-${String(profile.tenant_school_id).replace(/-/g, "")}-class-${roomId}`) {
       // Existing registry rows can contain legacy RealtimeKit IDs. Rotate the
       // stored room name atomically so the first post-migration join is usable.
-      const previousRoomName = liveKitRoomName;
+      const previousRoomName = meetingRoomName;
       const candidateRoomName = `frahoosh-${String(profile.tenant_school_id).replace(/-/g, "")}-${crypto.randomUUID().replace(/-/g, "")}`;
-      // Replace the legacy RealtimeKit identifier with a stable LiveKit room name.
+      // Replace a legacy provider identifier with a stable opaque meeting room key.
       // The room itself is created on the first successful participant join.
       const { data: updated, error: updateError } = await admin.from("classroom_realtime_meetings")
         .update({ cloudflare_meeting_id: candidateRoomName })
@@ -302,7 +299,7 @@ Deno.serve(async (req: Request) => {
         .select("cloudflare_meeting_id").maybeSingle();
       if (updateError) throw updateError;
       if (updated?.cloudflare_meeting_id) {
-        liveKitRoomName = updated.cloudflare_meeting_id;
+        meetingRoomName = updated.cloudflare_meeting_id;
       } else {
         const { data: winner, error: winnerError } = await admin.from("classroom_realtime_meetings")
           .select("cloudflare_meeting_id")
@@ -311,17 +308,15 @@ Deno.serve(async (req: Request) => {
         if (winnerError || !winner?.cloudflare_meeting_id) {
           throw new Error("شناسه اتاق کلاس پس از انتقال قابل بازیابی نیست.");
         }
-        liveKitRoomName = winner.cloudflare_meeting_id;
+        meetingRoomName = winner.cloudflare_meeting_id;
       }
     }
 
     const displayName = isStudent ? `دانش‌آموز-${authData.user.id.slice(-4)}` : (clean(profile.display_name) || clean(profile.username) || "کاربر فراهوش");
-    const credentials = await createLiveKitParticipantToken(
-      liveKitRoomName,
-      authData.user.id,
-      displayName,
-      { host: isTeacher || isManager, screenShare: isTeacher || isManager, role, ttlSeconds: 3600 },
-    );
+    const credentials = {
+      can_share_screen: isTeacher || isManager,
+      expires_at: new Date(Date.now() + 3600 * 1000).toISOString(),
+    };
 
     return reply({
       ok: true,
@@ -329,6 +324,7 @@ Deno.serve(async (req: Request) => {
       expires_on: credentials.expires_at,
       room: {
         id: room.id,
+        cloudflare_meeting_id: meetingRoomName,
         title: room.title,
         subject: room.subject,
         class_name: room.class_name,

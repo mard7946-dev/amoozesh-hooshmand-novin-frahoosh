@@ -25,7 +25,7 @@ main{max-width:1200px;margin:0 auto;padding:22px 14px;display:grid;gap:12px}
 #hostLogin{margin:2vh auto 0}
 @media(max-width:420px){.brand-title{font-size:23px}.brand-school{font-size:14px}.entry-actions{grid-template-columns:1fr}}
 #roomList{display:grid;gap:8px}.room{width:100%;text-align:right;line-height:1.8}
-#meetingMount{min-height:420px;overflow:hidden;border-radius:12px;background:#111827;padding:10px}
+#meetingMount{height:min(68vh,680px);min-height:420px;overflow:hidden;border-radius:12px;background:#111827;padding:0}#meetingMount iframe{width:100%!important;height:100%!important;border:0}
 #participants{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
 .participant{position:relative;min-height:180px;border:1px solid var(--line);border-radius:12px;background:#0b1423;overflow:hidden;display:flex;align-items:center;justify-content:center}
 .participant video{width:100%;height:100%;min-height:180px;max-height:520px;object-fit:contain;background:#050a12}
@@ -43,6 +43,16 @@ main{max-width:1200px;margin:0 auto;padding:22px 14px;display:grid;gap:12px}
 .whiteboard-tools input[type=text]{width:150px;margin:0;padding:8px}
 #whiteboard{display:block;width:100%;height:min(58vh,480px);min-height:260px;background:#fff;border:1px solid #aeb8c4;border-radius:8px;touch-action:none;cursor:crosshair}
 .whiteboard-note{font-size:12px;color:#58677a;margin:7px 2px 0}
+.whiteboard-pages{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;margin:8px 0}
+.whiteboard-pages span{font-size:12px;color:#35465b;font-weight:700}
+.chat-panel{margin:12px 0;background:#e8edf2;border:1px solid #c8d1dc;border-radius:12px;padding:12px;color:#172536}
+.chat-messages{display:grid;gap:7px;max-height:220px;overflow:auto;margin:8px 0}
+.chat-message{background:#fff;border:1px solid #d4dbe4;border-radius:9px;padding:7px 9px;overflow-wrap:anywhere}
+.chat-message strong{font-size:12px;color:#24515b}
+.chat-message p{margin:4px 0 0;white-space:pre-wrap}
+.chat-form{display:flex;gap:8px;align-items:center}
+.chat-form input{flex:1;min-width:0;margin:0}
+.chat-form button{white-space:nowrap;background:#17b9c7;color:#092b37;font-weight:700}
 .toolbar{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:12px}
 .toolbar button.active{background:#17463f;border-color:var(--accent)}
 .toolbar button.leave{background:#54232b;border-color:#a94b58}
@@ -50,7 +60,7 @@ main{max-width:1200px;margin:0 auto;padding:22px 14px;display:grid;gap:12px}
 .hidden{display:none!important}
 @media(max-width:640px){main{padding:8px}#meetingMount{min-height:380px;padding:6px}#participants{grid-template-columns:1fr}.participant{min-height:220px}}
 </style>
-<script src="https://cdn.jsdelivr.net/npm/livekit-client@2.23.0/dist/livekit-client.umd.min.js"></script>
+<script src="https://meet.jit.si/external_api.js"></script>
 </head>
 <body>
 <header>
@@ -86,7 +96,7 @@ main{max-width:1200px;margin:0 auto;padding:22px 14px;display:grid;gap:12px}
  </section>
  <section class="panel" id="selector">
   <strong>کلاس‌های مجاز</strong>
-  <p class="muted">ورود فقط برای زنگ فعال و پس از بررسی مجوز حساب، مدرسه و برنامهٔ هفتگی انجام می‌شود.</p>
+  <p class="muted">کلاس آنلاین با فعال‌سازی هفتگی مدیریت برقرار می‌ماند و تا زمان غیرفعال‌سازی مدیر ادامه دارد؛ در روزهای تعطیلی جوی نیز می‌توان آن را فعال کرد. ورود هر دبیر و دانش‌آموز پس از بررسی مجوز حساب، مدرسه و برنامهٔ هفتگی انجام می‌شود.</p>
   <div id="roomList"></div>
  </section>
  <section class="panel hidden" id="meetingPanel">
@@ -99,17 +109,37 @@ main{max-width:1200px;margin:0 auto;padding:22px 14px;display:grid;gap:12px}
     <button type="button" id="boardPen" class="active">✎ قلم</button>
     <button type="button" id="boardEraser">پاک‌کن</button>
     <button type="button" id="boardText">متن</button>
+    <button type="button" id="boardLine">خط</button>
+    <button type="button" id="boardRect">مستطیل</button>
+    <button type="button" id="boardEllipse">بیضی</button>
     <label>رنگ <input id="boardColor" type="color" value="#172536" aria-label="رنگ قلم"></label>
     <label>ضخامت قلم <input id="boardSize" type="range" min="1" max="18" value="4" aria-label="ضخامت قلم"></label>
     <label>اندازه متن <input id="boardFontSize" type="range" min="12" max="36" value="20" aria-label="اندازه متن"></label>
     <input id="boardTextValue" type="text" maxlength="120" placeholder="متن برای درج روی تخته" aria-label="متن تخته">
     <button type="button" id="boardUndo">بازگردانی</button>
+    <button type="button" id="boardImportFile">افزودن تصویر یا PDF</button>
+    <input type="file" id="boardImportInput" accept="application/pdf,image/png,image/jpeg,image/webp" hidden>
     <button type="button" id="boardClear">پاک‌کردن تخته</button>
    </div>
+   <div class="whiteboard-pages" aria-label="مدیریت صفحات تخته">
+    <button type="button" id="boardPrevPage" disabled>صفحه قبل</button>
+    <span id="boardPageLabel">صفحه ۱ از ۱</span>
+    <button type="button" id="boardNextPage" disabled>صفحه بعد</button>
+    <button type="button" id="boardAddPage" disabled>افزودن صفحه</button>
+   </div>
+   <div id="boardParticipants" class="whiteboard-note" hidden><strong>شرکت‌کنندگان و مجوز قلم:</strong> <span id="boardParticipantList"></span></div>
    <canvas id="whiteboard" aria-label="تخته سفید کلاس"></canvas>
-   <div class="whiteboard-note" id="boardNote">ابزارهای تخته برای دبیر و مدیر فعال است؛ سایر شرکت‌کنندگان نوشته‌ها را به‌صورت زنده می‌بینند.</div>
+   <div class="whiteboard-note" id="boardNote">ابزارهای تخته برای دبیر فعال است؛ دبیر می‌تواند اجازهٔ نوشتن را به دانش‌آموزان بدهد.</div>
   </section>
-  <div id="meetingMount"><div id="participants"></div></div>
+  <div id="meetingMount" aria-label="جلسهٔ صوتی و تصویری Jitsi"></div>
+  <section class="chat-panel" id="classChatPanel" aria-label="گفت‌وگوی کلاس">
+   <div class="whiteboard-heading"><strong>گفت‌وگوی کلاس</strong><small id="chatStatus">پس از اتصال تخته فعال می‌شود</small></div>
+   <div id="chatMessages" class="chat-messages" role="log" aria-live="polite"><div class="whiteboard-note">پیام‌های کلاس اینجا نمایش داده می‌شوند.</div></div>
+   <form id="chatForm" class="chat-form">
+    <input id="chatInput" maxlength="2000" autocomplete="off" placeholder="پیام خود را بنویسید…" aria-label="پیام کلاس" disabled>
+    <button id="chatSend" type="submit" disabled>ارسال</button>
+   </form>
+  </section>
   <div class="toolbar">
    <button id="micToggle" type="button">فعال‌کردن میکروفن</button>
    <button id="cameraToggle" type="button">فعال‌کردن دوربین</button>
@@ -118,7 +148,7 @@ main{max-width:1200px;margin:0 auto;padding:22px 14px;display:grid;gap:12px}
    <button id="leave" class="leave" type="button">خروج از کلاس</button>
   </div>
  </section>
- <div class="notice" id="notice">میکروفن و دوربین در ابتدا خاموش هستند. برای فعال‌کردن هرکدام، دکمهٔ مربوط را بزنید و اجازهٔ مرورگر را صادر کنید. ضبط و گفت‌وگوی متنی در این نسخه غیرفعال است.</div>
+ <div class="notice" id="notice">رسانه از Jitsi عمومی و تختهٔ مشترک از سرویس امن فراهوش استفاده می‌کند. اتاق Jitsi عمومی است؛ لینک آن را بیرون از سامانه منتشر نکنید.</div>
 </main>
 <script>
 const SUPABASE_URL="https://gtmmllcxhdejwjjnyzrh.supabase.co";
@@ -129,10 +159,10 @@ let guestMode=false;
 let activeRole=sessionStorage.getItem("frahoosh_novin_role")||new URLSearchParams(location.search).get("role")||"";
 const labels={manager:"مدیر",deputy:"معاون",teacher:"دبیر",student:"دانش‌آموز"};
 const $=id=>document.getElementById(id);
-let profile=null,liveRoom=null,micOn=false,cameraOn=false,screenOn=false;
-const participantTiles=new Map();
-const BOARD_TOPIC="frahoosh-whiteboard-v1";
-let boardItems=[],boardCanEdit=false,boardMode="pen",boardDrawing=false,boardCurrent=null,boardSnapshotParts=new Map();
+let profile=null,jitsiApi=null,boardCollab=null,boardRole="",boardUserId="",micOn=false,cameraOn=false,screenOn=false,cameraAllowed=false;
+const BOARD_COLLAB_ENDPOINT="https://frahoosh-board-lab.mhmardaneh43.workers.dev";
+let boardItems=[],boardPages=[[]],boardPageIndex=0,boardCanEdit=false,boardMode="pen",boardDrawing=false,boardCurrent=null,boardParticipants=[],boardShapeStart=null;
+const boardImageCache=new Map();
 const guestSessionStorageKey=guestToken?"frahoosh_guest_session_"+guestToken.slice(0,16):"";
 function getGuestSessionId(){
  if(!guestSessionStorageKey)return "";
@@ -162,6 +192,12 @@ function renderBoard(){
    boardCtx.fillText(item.text,item.x*boardCanvas.width,item.y*boardCanvas.height);
    continue;
   }
+  if(item.type==="image"&&typeof item.src==="string"){
+   let image=boardImageCache.get(item.src);
+   if(!image){image=new Image();boardImageCache.set(item.src,image);image.onload=()=>renderBoard();image.src=item.src;continue;}
+   if(image.complete&&image.naturalWidth>0)boardCtx.drawImage(image,(item.x||0.04)*boardCanvas.width,(item.y||0.04)*boardCanvas.height,(item.w||0.92)*boardCanvas.width,(item.h||0.92)*boardCanvas.height);
+   continue;
+  }
   if(!item.points?.length)continue;
   boardCtx.globalCompositeOperation=item.mode==="eraser"?"destination-out":"source-over";
   boardCtx.strokeStyle=item.color;boardCtx.lineWidth=item.size;boardCtx.lineCap="round";boardCtx.lineJoin="round";
@@ -176,61 +212,221 @@ function boardPoint(event){
  const rect=boardCanvas.getBoundingClientRect();
  return {x:Math.max(0,Math.min(1,(event.clientX-rect.left)/rect.width)),y:Math.max(0,Math.min(1,(event.clientY-rect.top)/rect.height))};
 }
-async function sendBoardSnapshot(){
- if(!liveRoom||!boardCanEdit)return;
- const snapshotId=crypto.randomUUID(),chunkSize=5,total=Math.max(1,Math.ceil(boardItems.length/chunkSize));
- for(let index=0;index<total;index++){
-  const message={type:"snapshot-part",snapshotId,index,total,items:boardItems.slice(index*chunkSize,(index+1)*chunkSize)};
-  await sendBoardMessage(message);
+function makeShapePoints(start,end,mode){
+ if(mode==="line")return [start,end];
+ if(mode==="rect")return [{x:start.x,y:start.y},{x:end.x,y:start.y},{x:end.x,y:end.y},{x:start.x,y:end.y},{x:start.x,y:start.y}];
+ const cx=(start.x+end.x)/2,cy=(start.y+end.y)/2,rx=Math.abs(end.x-start.x)/2,ry=Math.abs(end.y-start.y)/2;
+ return Array.from({length:33},(_,i)=>{const a=(Math.PI*2*i)/32;return {x:cx+Math.cos(a)*rx,y:cy+Math.sin(a)*ry};});
+}
+function toWorkerBoardItem(item){
+ if(item.type==="image")return {...item};
+ if(item.type==="stroke"||item.type==="path")return {type:"path",points:item.points,color:item.color,size:item.size,erase:item.mode==="eraser"||item.erase===true};
+ if(item.type==="text")return {type:"text",x:item.x,y:item.y,text:item.text,color:item.color,size:1,fontSize:item.fontSize||20};
+ return null;
+}
+function fromWorkerBoardItem(item){
+ if(item.type==="image")return {...item};
+ if(item.type==="path")return {type:"stroke",mode:item.erase?"eraser":"pen",points:item.points,color:item.color,size:item.size};
+ if(item.type==="text")return {type:"text",x:item.x,y:item.y,text:item.text,color:item.color,size:item.size,fontSize:item.fontSize};
+ return null;
+}
+function updateBoardPageControls(){
+ const total=boardPages.length;
+ $("boardPageLabel").textContent="صفحه "+(boardPageIndex+1).toLocaleString("fa-IR")+" از "+total.toLocaleString("fa-IR");
+ $("boardPrevPage").disabled=boardRole!=="teacher"||boardPageIndex<=0;
+ $("boardNextPage").disabled=boardRole!=="teacher"||boardPageIndex>=total-1;
+ $("boardAddPage").disabled=boardRole!=="teacher"||total>=15||!boardCollab;
+}
+function applyBoardState(state){
+ if(!state||!Array.isArray(state.pages))return;
+ boardPages=state.pages.map(page=>(Array.isArray(page?.items)?page.items:[]).map(fromWorkerBoardItem).filter(Boolean));
+ if(!boardPages.length)boardPages=[[]];
+ boardPageIndex=Math.max(0,Math.min(Number(state.pageIndex)||0,boardPages.length-1));
+ boardItems=boardPages[boardPageIndex];
+ updateBoardPageControls();
+ renderBoard();
+}
+function sendBoardMessage(message){
+ if(!boardCollab)return;
+ const opId=crypto.randomUUID();
+ if(message.type==="stroke"||message.type==="text"||message.type==="image"){
+  const item=toWorkerBoardItem(message.item);
+  if(item)boardCollab.send({type:"board.item.add",pageIndex:boardPageIndex,item,opId});
+ }else if(message.type==="clear"){
+  boardCollab.send({type:"board.page.clear",pageIndex:boardPageIndex,opId});
+ }else if(message.type==="replace"){
+  boardPages[boardPageIndex]=boardItems;
+  boardCollab.send({type:"board.state.replace",state:{pages:boardPages.map(page=>({items:page.map(toWorkerBoardItem).filter(Boolean)})),pageIndex:boardPageIndex},opId});
  }
 }
-async function sendBoardMessage(message){
- if(!liveRoom||!boardCanEdit)return;
- try{await liveRoom.localParticipant.publishData(new TextEncoder().encode(JSON.stringify(message)),{reliable:true,topic:BOARD_TOPIC});}
- catch(error){say("ارسال تغییرات تخته انجام نشد؛ اتصال کلاس را بررسی کنید.");}
+function selectBoardPage(index){
+ if(boardRole!=="teacher"||!boardCollab||!Number.isInteger(index)||index<0||index>=boardPages.length)return;
+ if(!boardCollab.send({type:"board.page.select",pageIndex:index,opId:crypto.randomUUID()}))return;
+ boardPageIndex=index;boardItems=boardPages[index];renderBoard();updateBoardPageControls();
+}
+function addBoardPage(){
+ if(boardRole!=="teacher"||!boardCollab||boardPages.length>=15)return;
+ if(!boardCollab.send({type:"board.page.add",opId:crypto.randomUUID()}))return;
+ boardPages.push([]);boardPageIndex=boardPages.length-1;boardItems=boardPages[boardPageIndex];renderBoard();updateBoardPageControls();
+}
+function renderChatMessage(message){
+ const list=$("chatMessages");
+ const empty=list.querySelector(".whiteboard-note");if(empty)empty.remove();
+ const item=document.createElement("article");item.className="chat-message";
+ const heading=document.createElement("strong");
+ heading.textContent=(message.displayName||"شرکت‌کننده")+" · "+(message.role==="teacher"?"دبیر":message.role==="student"?"دانش‌آموز":"شرکت‌کننده");
+ const body=document.createElement("p");body.textContent=String(message.text||"");
+ item.append(heading,body);list.append(item);
+ while(list.children.length>100)list.firstElementChild.remove();
+ list.scrollTop=list.scrollHeight;
+}
+function setChatEnabled(enabled){
+ $("chatInput").disabled=!enabled;$("chatSend").disabled=!enabled;
+ $("chatStatus").textContent=enabled?"گفت‌وگوی زنده متصل است":"گفت‌وگو تا اتصال تخته غیرفعال است";
+}
+function canvasToCompactImage(source){
+ let scale=Math.min(1,1400/Math.max(source.width,source.height));
+ let quality=0.72;
+ const canvas=document.createElement("canvas"),ctx=canvas.getContext("2d");
+ for(let attempt=0;attempt<14;attempt++){
+  canvas.width=Math.max(1,Math.round(source.width*scale));canvas.height=Math.max(1,Math.round(source.height*scale));
+  ctx.fillStyle="#ffffff";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(source,0,0,canvas.width,canvas.height);
+  const src=canvas.toDataURL("image/jpeg",quality);
+  if(src.length<=280000)return {src,width:canvas.width,height:canvas.height};
+  if(quality>0.42)quality-=0.08;else scale*=0.82;
+ }
+ throw new Error("حجم تصویر برای همگام‌سازی تخته بیش از حد مجاز است.");
+}
+async function importBoardImage(file){
+ if(file.size>15*1024*1024)throw new Error("حجم تصویر باید کمتر از ۱۵ مگابایت باشد.");
+ const bitmap=await createImageBitmap(file);
+ try{
+  const compact=canvasToCompactImage(bitmap);
+  const item={type:"image",...compact,x:0.04,y:0.04,w:0.92,h:0.92};
+  boardItems.push(item);boardPages[boardPageIndex]=boardItems;renderBoard();
+  sendBoardMessage({type:"image",item});
+ }finally{bitmap.close?.();}
+}
+async function importBoardPdf(file){
+ if(file.size>15*1024*1024)throw new Error("حجم PDF باید کمتر از ۱۵ مگابایت باشد.");
+ const pdfjs=await import("https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs");
+ pdfjs.GlobalWorkerOptions.workerSrc="https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs";
+ const pdf=await pdfjs.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;
+ if(pdf.numPages<1||pdf.numPages>15)throw new Error("هر PDF می‌تواند حداکثر ۱۵ صفحه داشته باشد.");
+ const target=boardPages.length===1&&boardPages[0].length===0?0:boardPages.length;
+ if(target+pdf.numPages>15)throw new Error("تخته حداکثر ۱۵ صفحه دارد؛ برای این PDF صفحه کافی نیست.");
+ for(let number=1;number<=pdf.numPages;number++){
+  const page=await pdf.getPage(number),viewport=page.getViewport({scale:1.45});
+  const canvas=document.createElement("canvas");canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
+  await page.render({canvasContext:canvas.getContext("2d"),viewport}).promise;
+  const compact=canvasToCompactImage(canvas);
+  const index=target+number-1;
+  if(index>=boardPages.length){
+   if(!boardCollab.send({type:"board.page.add",opId:crypto.randomUUID()}))throw new Error("افزودن صفحهٔ جدید به تخته انجام نشد.");
+   boardPages.push([]);
+  }
+  const item={type:"image",...compact,x:0.04,y:0.04,w:0.92,h:0.92};
+  if(!boardCollab.send({type:"board.item.add",pageIndex:index,item,opId:crypto.randomUUID()}))throw new Error("ارسال یکی از صفحه‌های PDF به تخته ناموفق بود.");
+  boardPages[index]=[item];
+  canvas.width=1;canvas.height=1;
+ }
+ boardPageIndex=target+pdf.numPages-1;boardItems=boardPages[boardPageIndex];
+ if(!boardCollab.send({type:"board.page.select",pageIndex:boardPageIndex,opId:crypto.randomUUID()}))throw new Error("انتخاب صفحهٔ پایانی PDF انجام نشد.");
+ updateBoardPageControls();renderBoard();
+}
+async function importBoardFile(file){
+ if(!boardCanEdit||!boardCollab)throw new Error("بارگذاری فقط پس از اتصال دبیر به تخته امکان‌پذیر است.");
+ $("boardImportFile").disabled=true;
+ say("در حال آماده‌سازی فایل برای نمایش مشترک…");
+ try{
+  if(file.type==="application/pdf"||file.name.toLowerCase().endsWith(".pdf"))await importBoardPdf(file);
+  else if(["image/png","image/jpeg","image/webp"].includes(file.type))await importBoardImage(file);
+  else throw new Error("فقط فایل PDF یا تصویر PNG، JPEG و WebP پذیرفته می‌شود.");
+  say("فایل آموزشی روی تخته قرار گرفت و برای شرکت‌کنندگان ارسال شد.");
+ }finally{$("boardImportFile").disabled=false;}
 }
 function setBoardMode(mode){
  boardMode=mode;
- for(const id of ["boardPen","boardEraser","boardText"])$(id).classList.toggle("active",id===({pen:"boardPen",eraser:"boardEraser",text:"boardText"}[mode]));
+ for(const id of ["boardPen","boardEraser","boardText","boardLine","boardRect","boardEllipse"])$(id).classList.toggle("active",id===({pen:"boardPen",eraser:"boardEraser",text:"boardText",line:"boardLine",rect:"boardRect",ellipse:"boardEllipse"}[mode]));
  boardCanvas.style.cursor=mode==="text"?"text":mode==="eraser"?"cell":"crosshair";
 }
 function setBoardEditor(enabled){
  boardCanEdit=Boolean(enabled);
+ const isTeacher=boardRole==="teacher";
  $("boardTools").querySelectorAll("button,input").forEach(control=>control.disabled=!boardCanEdit);
- $("boardPermission").textContent=boardCanEdit?"ابزار نوشتن برای شما فعال است":"حالت مشاهده؛ ابزار نوشتن فقط برای دبیر و مدیر فعال است";
- $("boardNote").textContent=boardCanEdit?"با قلم روی تخته بکشید؛ پاک‌کن، متن، بازگردانی و پاک‌کردن تخته هم فعال است.":"تخته به‌صورت زنده نمایش داده می‌شود؛ برای نوشتن، دبیر یا مدیر باید وارد شود.";
+ if(!isTeacher){$("boardUndo").disabled=true;$("boardClear").disabled=true;}
+ $("boardPermission").textContent=boardCanEdit?(isTeacher?"ابزارهای تخته برای دبیر فعال است":"دبیر اجازهٔ نوشتن را برای شما فعال کرده است"):"حالت مشاهده؛ نوشتن فقط برای دبیر یا دانش‌آموز دارای مجوز فعال می‌شود";
+ $("boardNote").textContent=boardCanEdit?"قلم، پاک‌کن و متن فعال هستند؛ مدیریت تخته فقط در اختیار دبیر است.":"تخته به‌صورت زنده نمایش داده می‌شود؛ برای نوشتن باید مجوز دبیر فعال باشد.";
  boardCanvas.style.cursor=boardCanEdit?"crosshair":"default";
+ updateBoardPageControls();
+ renderBoardParticipants();
+}
+function renderBoardParticipants(){
+ const panel=$("boardParticipants"),list=$("boardParticipantList");
+ panel.hidden=!(boardCollab&&boardRole==="teacher");list.replaceChildren();if(panel.hidden)return;
+ for(const person of boardParticipants){
+  const item=document.createElement("span");item.style.display="inline-flex";item.style.gap="6px";item.style.margin="3px";item.style.padding="4px 7px";item.style.border="1px solid #cbd5e1";item.style.borderRadius="7px";
+  const label=document.createElement("span");label.textContent=(person.role==="teacher"?"دبیر · ":"دانش‌آموز · ")+String(person.displayName||"شرکت‌کننده");item.append(label);
+  if(person.role==="student"){
+   const button=document.createElement("button");button.type="button";button.textContent=person.canWrite?"لغو اجازهٔ قلم":"اجازهٔ نوشتن";
+   button.addEventListener("click",()=>boardCollab?.send({type:"permission.set",userId:person.userId,canWrite:!person.canWrite,opId:crypto.randomUUID()}));item.append(button);
+  }
+  list.append(item);
+ }
 }
 function receiveBoardMessage(message){
  if(!message||typeof message!=="object")return;
- if(message.type==="snapshot-part"&&typeof message.snapshotId==="string"&&Array.isArray(message.items)){const part=boardSnapshotParts.get(message.snapshotId)||{total:message.total,parts:[]};part.parts[message.index]=message.items;boardSnapshotParts.set(message.snapshotId,part);if(part.parts.filter(Boolean).length===part.total){boardItems=part.parts.flat();boardSnapshotParts.delete(message.snapshotId);renderBoard();}}
- if(message.type==="stroke"&&message.item){boardItems.push(message.item);renderBoard();}
- if(message.type==="text"&&message.item){boardItems.push(message.item);renderBoard();}
- if(message.type==="undo"){boardItems.pop();renderBoard();}
- if(message.type==="clear"){boardItems=[];renderBoard();}
+ if(message.type==="session.info"){
+  boardRole=String(message.role||"");boardUserId=String(message.userId||"");
+  setBoardEditor(boardRole==="teacher"||message.canWrite===true);return;
+ }
+ if(message.type==="participants.snapshot"){boardParticipants=Array.isArray(message.participants)?message.participants:[];renderBoardParticipants();return;}
+ if(message.type==="participant.joined"){if(message.participant&&!boardParticipants.some(person=>person.userId===message.participant.userId))boardParticipants.push(message.participant);renderBoardParticipants();return;}
+ if(message.type==="participant.left"){boardParticipants=boardParticipants.filter(person=>person.userId!==message.userId);renderBoardParticipants();return;}
+ if((message.type==="board.snapshot"||message.type==="board.page.add")&&message.state&&Array.isArray(message.state.pages)){
+  applyBoardState(message.state);return;
+ }
+ if(message.type==="board.item.add"&&message.item){
+  const index=Number(message.pageIndex);
+  if(Number.isInteger(index)&&index>=0&&index<15){
+   const item=fromWorkerBoardItem(message.item);if(item){boardPages[index]??=[];boardPages[index].push(item);if(index===boardPageIndex){boardItems=boardPages[index];renderBoard();}}
+  }return;
+ }
+ if(message.type==="board.page.clear"){
+  const index=Number(message.pageIndex);
+  if(Number.isInteger(index)&&index>=0&&index<boardPages.length){boardPages[index]=[];if(index===boardPageIndex){boardItems=boardPages[index];renderBoard();}}
+  return;
+ }
+ if(message.type==="chat.message"&&message.message){renderChatMessage(message.message);return;}
+ if(message.type==="permission.updated"){
+  boardParticipants=boardParticipants.map(person=>person.userId===message.userId?{...person,canWrite:message.canWrite}:person);
+  if(message.userId===boardUserId)setBoardEditor(boardRole==="teacher"||message.canWrite===true);
+  renderBoardParticipants();return;
+ }
+ if(message.type==="error"){say(message.message||"خطای تختهٔ مشترک");if(boardCollab)boardCollab.send({type:"board.state.request"});}
 }
 boardCanvas.addEventListener("pointerdown",event=>{
- if(!boardCanEdit||!liveRoom)return;
+ if(!boardCanEdit||!boardCollab)return;
  event.preventDefault();boardCanvas.setPointerCapture(event.pointerId);
  const point=boardPoint(event);
  if(boardMode==="text"){
   const value=$("boardTextValue").value.trim();if(!value){say("ابتدا متن را در کادر تخته بنویسید.");return;}
-  const item={type:"text",text:value,x:point.x,y:point.y,color:$("boardColor").value,fontSize:Number($("boardFontSize").value)};
-  boardItems.push(item);renderBoard();sendBoardMessage({type:"text",item});return;
+  const item={type:"text",text:value,x:point.x,y:point.y,color:$("boardColor").value,size:1,fontSize:Number($("boardFontSize").value)};
+  boardItems.push(item);boardPages[boardPageIndex]=boardItems;renderBoard();sendBoardMessage({type:"text",item});return;
  }
- boardDrawing=true;boardCurrent={type:"stroke",mode:boardMode,color:$("boardColor").value,size:Number($("boardSize").value),points:[point]};
- boardItems.push(boardCurrent);renderBoard();
+ boardDrawing=true;boardShapeStart=point;boardCurrent={type:"stroke",mode:boardMode==="eraser"?"eraser":"pen",color:$("boardColor").value,size:Number($("boardSize").value),points:[point]};
+ boardItems.push(boardCurrent);boardPages[boardPageIndex]=boardItems;renderBoard();
 });
 boardCanvas.addEventListener("pointermove",event=>{
  if(!boardDrawing||!boardCurrent)return;
- const point=boardPoint(event),last=boardCurrent.points[boardCurrent.points.length-1];
- if(Math.hypot((point.x-last.x)*boardCanvas.width,(point.y-last.y)*boardCanvas.height)<2)return;
- boardCurrent.points.push(point);if(boardCurrent.points.length>96)boardCurrent.points=boardCurrent.points.filter((_,i)=>i%2===0);
+ const point=boardPoint(event);
+ if(["line","rect","ellipse"].includes(boardMode)){boardCurrent.points=makeShapePoints(boardShapeStart,point,boardMode);}
+ else {const last=boardCurrent.points[boardCurrent.points.length-1];if(Math.hypot((point.x-last.x)*boardCanvas.width,(point.y-last.y)*boardCanvas.height)<2)return;boardCurrent.points.push(point);if(boardCurrent.points.length>96)boardCurrent.points=boardCurrent.points.filter((_,i)=>i%2===0);}
  renderBoard();
 });
 function finishBoardStroke(){
  if(!boardDrawing||!boardCurrent)return;
- boardDrawing=false;const item=boardCurrent;boardCurrent=null;
+ boardDrawing=false;const item=boardCurrent;boardCurrent=null;boardShapeStart=null;
  sendBoardMessage({type:"stroke",item});
 }
 boardCanvas.addEventListener("pointerup",finishBoardStroke);
@@ -238,8 +434,32 @@ boardCanvas.addEventListener("pointercancel",finishBoardStroke);
 $("boardPen").addEventListener("click",()=>setBoardMode("pen"));
 $("boardEraser").addEventListener("click",()=>setBoardMode("eraser"));
 $("boardText").addEventListener("click",()=>setBoardMode("text"));
-$("boardUndo").addEventListener("click",()=>{if(!boardCanEdit||!boardItems.length)return;boardItems.pop();renderBoard();sendBoardMessage({type:"undo"});});
-$("boardClear").addEventListener("click",()=>{if(!boardCanEdit||!confirm("تمام نوشته‌ها و نقاشی‌های تخته پاک شود؟"))return;boardItems=[];renderBoard();sendBoardMessage({type:"clear"});});
+$("boardLine").addEventListener("click",()=>setBoardMode("line"));
+$("boardRect").addEventListener("click",()=>setBoardMode("rect"));
+$("boardEllipse").addEventListener("click",()=>setBoardMode("ellipse"));
+$("boardImportFile").addEventListener("click",()=>$("boardImportInput").click());
+$("boardImportInput").addEventListener("change",async event=>{const file=event.target.files?.[0];if(!file)return;try{await importBoardFile(file);}catch(error){say(error.message||"بارگذاری فایل آموزشی انجام نشد.");}finally{event.target.value="";}});
+$("boardPrevPage").addEventListener("click",()=>selectBoardPage(boardPageIndex-1));
+$("boardNextPage").addEventListener("click",()=>selectBoardPage(boardPageIndex+1));
+$("boardAddPage").addEventListener("click",addBoardPage);
+$("boardUndo").addEventListener("click",()=>{
+ if(!boardCanEdit||!boardItems.length||!boardCollab)return;
+ const remaining=boardItems.slice(0,-1);
+ const state={pages:boardPages.map((page,index)=>({items:(index===boardPageIndex?remaining:page).map(toWorkerBoardItem).filter(Boolean)})),pageIndex:boardPageIndex};
+ const payload=JSON.stringify(state);
+ if(new TextEncoder().encode(payload).byteLength<=900000){
+  boardItems=remaining;boardPages[boardPageIndex]=boardItems;renderBoard();
+  boardCollab.send({type:"board.state.replace",state,opId:crypto.randomUUID()});return;
+ }
+ if(remaining.length>70){say("برای حفظ همگام‌سازی، بازگردانی این صفحه با بیش از ۷۰ عنصر پس از بارگذاری فایل بزرگ در دسترس نیست؛ از پاک‌کردن صفحه استفاده کنید.");return;}
+ if(!boardCollab.send({type:"board.page.clear",pageIndex:boardPageIndex,opId:crypto.randomUUID()}))return;
+ boardItems=remaining;boardPages[boardPageIndex]=boardItems;renderBoard();
+ for(const item of remaining){
+  if(!boardCollab.send({type:"board.item.add",pageIndex:boardPageIndex,item:toWorkerBoardItem(item),opId:crypto.randomUUID()})){say("بازگردانی صفحه نیمه‌کاره ماند؛ اتصال تخته را بررسی کنید.");return;}
+ }
+});
+$("boardClear").addEventListener("click",()=>{if(!boardCanEdit||!confirm("تمام نوشته‌ها و نقاشی‌های این صفحه پاک شود؟"))return;boardItems=[];boardPages[boardPageIndex]=boardItems;renderBoard();sendBoardMessage({type:"clear"});});
+$("chatForm").addEventListener("submit",event=>{event.preventDefault();const value=$("chatInput").value.trim();if(!value||!boardCollab)return;if(boardCollab.send({type:"chat.send",text:value,opId:crypto.randomUUID()}))$("chatInput").value="";});
 window.addEventListener("resize",resizeBoard);resizeBoard();
 function say(text){$("status").textContent=text;$("notice").textContent=text;}
 function showGate(title,detail){
@@ -272,138 +492,109 @@ function offerEntry(room,scheduleEntryId,adHoc=null){
  $("selector").classList.remove("hidden");
  say("برای ورود به جلسه، دکمهٔ زیر را بزنید.");
 }
-function participantName(participant){return participant.name||("کاربر "+String(participant.identity||"").slice(-5));}
-function getTile(participant){
- const identity=participant.identity;
- let tile=participantTiles.get(identity);
- if(tile)return tile;
- tile=document.createElement("div");tile.className="participant";tile.dataset.identity=identity;
- const avatar=document.createElement("div");avatar.className="avatar";avatar.textContent="دوربین خاموش";
- const name=document.createElement("div");name.className="name";name.textContent=participantName(participant);
- tile.append(avatar,name);$("participants").append(tile);
- participantTiles.set(identity,tile);
- return tile;
-}
-function removeTile(identity){
- const tile=participantTiles.get(identity);
- if(tile)tile.remove();
- participantTiles.delete(identity);
-}
-function attachTrack(track,participant){
- const tile=getTile(participant);
- const element=track.attach();
- if(track.kind===window.LivekitClient.Track.Kind.Video){
-  element.autoplay=true;element.playsInline=true;element.className="media-video";
-  const avatar=tile.querySelector(".avatar");if(avatar)avatar.remove();
-  tile.insertBefore(element,tile.querySelector(".name"));
- }else{
-  element.autoplay=true;element.controls=false;element.style.display="none";
-  tile.append(element);
- }
-}
-function detachTrack(track){
- for(const element of track.detach()){
-  const tile=element.closest(".participant");
-  if(element.parentElement)element.parentElement.removeChild(element);
-  if(track.kind===window.LivekitClient.Track.Kind.Video&&tile&&!tile.querySelector("video")&&!tile.querySelector(".avatar")){
-   const avatar=document.createElement("div");avatar.className="avatar";avatar.textContent="دوربین خاموش";
-   tile.insertBefore(avatar,tile.querySelector(".name"));
-  }
- }
-}
-function bindRoomEvents(room){
- room.on(window.LivekitClient.RoomEvent.TrackSubscribed,(track,publication,participant)=>attachTrack(track,participant));
- room.on(window.LivekitClient.RoomEvent.TrackUnsubscribed,(track)=>detachTrack(track));
- room.on(window.LivekitClient.RoomEvent.TrackUnpublished,(publication)=>{if(publication.track)detachTrack(publication.track);});
- room.on(window.LivekitClient.RoomEvent.ParticipantConnected,(participant)=>{getTile(participant);if(boardCanEdit)sendBoardSnapshot();});
- room.on(window.LivekitClient.RoomEvent.DataReceived,(payload,participant,kind,topic)=>{
-  if(topic!==BOARD_TOPIC||!participant)return;
-  try{receiveBoardMessage(JSON.parse(new TextDecoder().decode(payload)));}catch(_){}
- });
- room.on(window.LivekitClient.RoomEvent.ParticipantDisconnected,(participant)=>removeTile(participant.identity));
- room.on(window.LivekitClient.RoomEvent.Disconnected,()=>{say("ارتباط با کلاس پایان یافت.");});
- room.on(window.LivekitClient.RoomEvent.ConnectionStateChanged,(state)=>{$("status").textContent="وضعیت اتصال: "+state;});
- room.on(window.LivekitClient.RoomEvent.AudioPlaybackStatusChanged,()=>{$("audioStart").classList.toggle("hidden",Boolean(room.canPlaybackAudio));});
- room.on(window.LivekitClient.RoomEvent.LocalTrackPublished,(publication,participant)=>{
-  if(publication.track&&publication.track.kind===window.LivekitClient.Track.Kind.Video)attachTrack(publication.track,participant);
- });
- room.on(window.LivekitClient.RoomEvent.LocalTrackUnpublished,(publication)=>{
-  if(publication.track&&publication.track.kind===window.LivekitClient.Track.Kind.Video)detachTrack(publication.track);
- });
-}
 async function enterRoom(room,scheduleEntryId,adHoc=null){
  const buttons=$("roomList").querySelectorAll("button");buttons.forEach(button=>button.disabled=true);
  try{
-  say("در حال بررسی مجوز زنگ و دریافت توکن امن رسانه…");
+  say("در حال بررسی مجوز کلاس و اتصال رسانه…");
   const guestFullName=[$("guestFirstName").value.trim(),$("guestLastName").value.trim()].filter(Boolean).join(" ");
-  const credentials=guestMode
-   ? await postFunction("classroom-realtime-token",{guest_token:guestToken,guest_name:guestFullName,guest_session_id:guestSessionId})
-   : await postFunction("classroom-realtime-token",adHoc?{meeting_id:adHoc.id,join_code:adHoc.code,active_role:activeRole}:{room_id:Number(room.id),schedule_entry_id:Number(scheduleEntryId||0),active_role:activeRole});
-  const sdk=window.LivekitClient;
-  if(!sdk||!sdk.Room)throw new Error("کتابخانهٔ کلاس زنده بارگذاری نشد؛ صفحه را دوباره باز کنید.");
-  if(!credentials.server_url||!credentials.token)throw new Error("اطلاعات اتصال امن کلاس از سرور دریافت نشد.");
-  liveRoom=new sdk.Room({adaptiveStream:true,dynacast:true});
-  // Pre-warm LiveKit's signaling endpoint so region discovery and initial
-  // connection setup can begin before the room join handshake.
-  liveRoom.prepareConnection(credentials.server_url,credentials.token);
-  bindRoomEvents(liveRoom);
-  await liveRoom.connect(credentials.server_url,credentials.token);
-  await liveRoom.localParticipant.setMicrophoneEnabled(false);
-  await liveRoom.localParticipant.setCameraEnabled(false);
-  for(const participant of liveRoom.remoteParticipants.values()){
-   getTile(participant);
-   for(const publication of participant.trackPublications.values())if(publication.track)attachTrack(publication.track,participant);
-  }
-  for(const publication of liveRoom.localParticipant.trackPublications.values())if(publication.track&&publication.track.kind===sdk.Track.Kind.Video)attachTrack(publication.track,liveRoom.localParticipant);
-  profile=credentials.profile||profile;
-  setBoardEditor(Boolean(credentials.can_share_screen));
+  let credentials;
+  if(guestMode)credentials=await postFunction("classroom-realtime-token",{guest_token:guestToken,guest_name:guestFullName,guest_session_id:guestSessionId});
+  else if(adHoc)credentials=await postFunction("classroom-realtime-token",{meeting_id:adHoc.id,join_code:adHoc.code,active_role:activeRole});
+  else credentials=await postFunction("classroom-authorize",{room_id:Number(room.id),schedule_entry_id:Number(scheduleEntryId||0),active_role:activeRole});
+  profile=credentials.profile||profile;renderBoard();setBoardEditor(false);setChatEnabled(false);
+  const rawRole=String(profile?.role||activeRole||"").toLocaleLowerCase("fa");
+  const normalizedRole=["teacher","دبیر","معلم"].some(value=>rawRole.includes(value))?"teacher":["student","دانش‌آموز","دانش آموز"].some(value=>rawRole.includes(value))?"student":"";
+  if(!guestMode&&!adHoc&&normalizedRole){
+   const {BoardCollaborationClient}=await import("./collaboration-worker/src/client.mjs");
+   boardCollab=new BoardCollaborationClient({endpoint:BOARD_COLLAB_ENDPOINT,onMessage:receiveBoardMessage,onStatus:message=>{$("boardPermission").textContent=message;}});
+   try{await boardCollab.connect({accessToken,roomId:Number(room.id),scheduleEntryId:Number(scheduleEntryId||0),activeRole:normalizedRole});setChatEnabled(true);updateBoardPageControls();}
+   catch(boardError){boardCollab=null;$("boardPermission").textContent="اتصال تخته برقرار نشد: "+boardError.message;setChatEnabled(false);}
+  }else {$("boardPermission").textContent="تختهٔ مشترک برای این نوع دعوت فعال نیست؛ رسانه برقرار می‌شود.";setChatEnabled(false);}
+  const jitsiRoomName=String(credentials.room?.cloudflare_meeting_id||"");
+  if(!/^frahoosh-[A-Za-z0-9_-]{20,128}$/.test(jitsiRoomName))throw new Error("شناسهٔ امن اتاق از سرور دریافت نشد؛ ورود به جلسه متوقف شد.");
+  const displayName=normalizedRole==="student"?"دانش‌آموز-"+String(profile?.user_id||"").slice(-4):String(profile?.display_name||profile?.username||guestFullName||"شرکت‌کننده").slice(0,80);
+  if(!window.JitsiMeetExternalAPI)throw new Error("کتابخانهٔ Jitsi بارگذاری نشد؛ اتصال اینترنت را بررسی کنید.");
+  jitsiApi=new JitsiMeetExternalAPI("meet.jit.si",{roomName:jitsiRoomName,parentNode:$("meetingMount"),width:"100%",height:"100%",lang:"fa",userInfo:{displayName},configOverwrite:{startWithAudioMuted:true,startWithVideoMuted:true,toolbarButtons:["microphone","desktop","fullscreen","fodeviceselection","hangup","profile","chat","raisehand","videoquality","tileview","settings","shortcuts","help"],prejoinConfig:{enabled:true},disableDeepLinking:true,enableWelcomePage:false}});
+  jitsiApi.addListener("videoConferenceJoined",()=>{
+   $("micToggle").disabled=false;const canUseCamera=normalizedRole==="teacher";cameraAllowed=canUseCamera;$("cameraToggle").disabled=!canUseCamera;$("cameraToggle").textContent=canUseCamera?"فعال‌کردن دوربین":"دوربین برای دانش‌آموز غیرفعال است";const canShareScreen=Boolean(credentials.can_share_screen||normalizedRole==="teacher"||["manager","deputy","educational","executive"].includes(rawRole));
+   $("screenToggle").disabled=!canShareScreen;
+   $("meetingPanel").classList.remove("hidden");$("selector").classList.add("hidden");
+   $("status").textContent="اتصال رسانه برقرار شد · "+(labels[profile?.role]||profile?.role||"شرکت‌کننده");
+   $("notice").textContent="اتصال از Jitsi عمومی برقرار است؛ اتاق به حساب مدرسه متصل نیست. لینک اتاق را بیرون از سامانه منتشر نکنید.";
+  });
+  jitsiApi.addListener("audioMuteStatusChanged",event=>{micOn=!event.muted;$("micToggle").textContent=micOn?"خاموش‌کردن میکروفن":"فعال‌کردن میکروفن";$("micToggle").classList.toggle("active",micOn);});
+  jitsiApi.addListener("videoMuteStatusChanged",event=>{if(!cameraAllowed&&!event.muted){try{jitsiApi.executeCommand("toggleVideo");}catch(_){}return;}cameraOn=!event.muted;$("cameraToggle").textContent=cameraOn?"خاموش‌کردن دوربین":"فعال‌کردن دوربین";$("cameraToggle").classList.toggle("active",cameraOn);});
+  jitsiApi.addListener("screenSharingStatusChanged",event=>{screenOn=Boolean(event.on);$("screenToggle").textContent=screenOn?"توقف اشتراک صفحه":"اشتراک‌گذاری صفحه";$("screenToggle").classList.toggle("active",screenOn);});
+  jitsiApi.addListener("videoConferenceLeft",()=>{
+   if(boardCollab){boardCollab.close();boardCollab=null;}
+   setBoardEditor(false);$("status").textContent="از جلسه خارج شدید.";
+  });
+  jitsiApi.addListener("errorOccurred",event=>say("خطای Jitsi: "+String(event?.message||"اتصال ناموفق")));
   $("meetingTitle").textContent=credentials.room?.title||room.title||room.subject||"کلاس آنلاین";
-  $("meetingDetail").textContent=adHoc?"جلسه اختصاصی مدیریت · ورود با مجوز مدرسه":[room.class_name,room.teacher].filter(Boolean).join(" · ");
+  $("meetingDetail").textContent=adHoc?"جلسه اختصاصی مدیریت · ورود با مجوز مدرسه":[credentials.room?.weekday||room.weekday,credentials.room?.period?"زنگ "+credentials.room.period:"",credentials.room?.start_time&&credentials.room?.end_time?credentials.room.start_time+" تا "+credentials.room.end_time:"",room.class_name,room.teacher].filter(Boolean).join(" · ");
   $("meetingPanel").classList.remove("hidden");$("selector").classList.add("hidden");
-  $("status").textContent="اتصال امن کلاس برقرار شد · "+(labels[profile?.role]||profile?.role||"شرکت‌کننده");
-  $("notice").textContent="به کلاس وارد شدید. میکروفن و دوربین خاموش هستند؛ در صورت نیاز آن‌ها را فعال کنید.";
-  $("micToggle").disabled=false;$("cameraToggle").disabled=false;
-  $("screenToggle").disabled=!credentials.can_share_screen;
-  $("screenToggle").title=credentials.can_share_screen?"اشتراک‌گذاری صفحه":"اشتراک صفحه فقط برای دبیر یا مدیر مجاز است";
+  $("status").textContent="در حال اتصال به جلسهٔ Jitsi…";
+  $("notice").textContent="میکروفن و دوربین در ابتدا خاموش هستند. سرویس رسانه عمومی است و کنترل هویت مدرسه‌ای ندارد.";
  }catch(error){
   if(error.serviceDisabled){showServiceUnavailable();return;}
-  say(error.message||"اتصال به کلاس انجام نشد.");
-  buttons.forEach(button=>button.disabled=false);
-  if(liveRoom){try{await liveRoom.disconnect();}catch(_){}liveRoom=null;}
+  say(error.message||"اتصال به کلاس انجام نشد.");buttons.forEach(button=>button.disabled=false);
+  if(jitsiApi){try{jitsiApi.dispose();}catch(_){}jitsiApi=null;}
+  if(boardCollab){boardCollab.close();boardCollab=null;}
  }
 }
-$("micToggle").addEventListener("click",async()=>{
- if(!liveRoom)return;
- try{micOn=!micOn;await liveRoom.localParticipant.setMicrophoneEnabled(micOn);$("micToggle").textContent=micOn?"خاموش‌کردن میکروفن":"فعال‌کردن میکروفن";$("micToggle").classList.toggle("active",micOn);}
- catch(error){micOn=false;say("فعال‌سازی میکروفن انجام نشد؛ اجازهٔ مرورگر را بررسی کنید.");}
-});
-$("cameraToggle").addEventListener("click",async()=>{
- if(!liveRoom)return;
- try{cameraOn=!cameraOn;await liveRoom.localParticipant.setCameraEnabled(cameraOn);$("cameraToggle").textContent=cameraOn?"خاموش‌کردن دوربین":"فعال‌کردن دوربین";$("cameraToggle").classList.toggle("active",cameraOn);}
- catch(error){cameraOn=false;say("فعال‌سازی دوربین انجام نشد؛ اجازهٔ مرورگر را بررسی کنید.");}
-});
-$("screenToggle").addEventListener("click",async()=>{
- if(!liveRoom)return;
- try{screenOn=!screenOn;await liveRoom.localParticipant.setScreenShareEnabled(screenOn);$("screenToggle").textContent=screenOn?"توقف اشتراک صفحه":"اشتراک‌گذاری صفحه";$("screenToggle").classList.toggle("active",screenOn);}
- catch(error){screenOn=false;say("اشتراک‌گذاری صفحه در این مرورگر یا دستگاه در دسترس نیست.");}
-});
+$("micToggle").addEventListener("click",()=>{if(jitsiApi)jitsiApi.executeCommand("toggleAudio");});
+$("cameraToggle").addEventListener("click",()=>{if(jitsiApi&&cameraAllowed)jitsiApi.executeCommand("toggleVideo");});
+$("screenToggle").addEventListener("click",()=>{if(jitsiApi)jitsiApi.executeCommand("toggleShareScreen");});
+function clearGuestTokenFromUrl(){
+ const nextUrl=new URL(location.href);
+ nextUrl.searchParams.delete("guest_token");
+ if(nextUrl.hash.startsWith("#")){
+  const hashParams=new URLSearchParams(nextUrl.hash.slice(1));
+  hashParams.delete("guest_token");
+  nextUrl.hash=hashParams.toString()?"#"+hashParams.toString():"";
+ }
+ return nextUrl.pathname+nextUrl.search+nextUrl.hash;
+}
+function bindHostLogin(){
+ const form=$("hostLoginForm");
+ if(form.dataset.bound==="true")return;
+ form.dataset.bound="true";
+ form.addEventListener("submit",async event=>{
+  event.preventDefault();
+  const submit=$("hostLoginSubmit");submit.disabled=true;
+  say("در حال بررسی حساب و عضویت فعال مدرسه…");
+  try{
+   const query=new URLSearchParams(location.search);
+   const response=await fetch(SUPABASE_URL+"/functions/v1/classroom-host-login",{method:"POST",headers:{"Content-Type":"application/json","apikey":SUPABASE_KEY,"Authorization":"Bearer "+SUPABASE_KEY},body:JSON.stringify({full_name:$("hostFullName").value.trim(),password:$("hostPassword").value,meeting_id:query.get("meeting_id")||"",join_code:query.get("join_code")||""})});
+   const data=await response.json().catch(()=>({}));
+   if(!response.ok||!data.session?.access_token||!data.user?.id){
+    if(response.status===428&&data.must_change_password)throw new Error("رمز اولیه این حساب باید ابتدا از مسیر ورود فراهوش تغییر کند؛ سپس دوباره به این صفحه برگردید.");
+    throw new Error(data.message||"ورود انجام نشد؛ اطلاعات حساب و کد مدرسه را بررسی کنید.");
+   }
+   accessToken=data.session.access_token;activeRole=data.classroom_role||"teacher";profile=data.profile||{role:activeRole};
+   sessionStorage.setItem("frahoosh_novin_access_token",accessToken);
+   sessionStorage.setItem("frahoosh_novin_role",activeRole);
+   if(data.profile?.school_id)sessionStorage.setItem("frahoosh_novin_school_id",data.profile.school_id);
+   if(data.profile?.school_name)sessionStorage.setItem("frahoosh_novin_school_name",data.profile.school_name);
+   $("hostPassword").value="";
+   history.replaceState(null,"",clearGuestTokenFromUrl());
+   location.reload();
+  }catch(error){say(error.message||"ورود انجام نشد.");submit.disabled=false;}
+ },{once:true});
+}
 async function leaveRoom(){
- if(liveRoom){try{await liveRoom.disconnect();}catch(_){}liveRoom=null;}
- $("audioStart").classList.add("hidden");
+ if(jitsiApi){try{jitsiApi.executeCommand("hangup");jitsiApi.dispose();}catch(_){}jitsiApi=null;}
+ if(boardCollab){boardCollab.close();boardCollab=null;}
+ setChatEnabled(false);$("chatMessages").replaceChildren();
  $("roomList").querySelectorAll("button").forEach(button=>button.disabled=false);
- for(const identity of [...participantTiles.keys()])removeTile(identity);
- micOn=false;cameraOn=false;screenOn=false;renderBoard();setBoardEditor(false);
+ micOn=false;cameraOn=false;screenOn=false;cameraAllowed=false;renderBoard();setBoardEditor(false);
+ $("micToggle").disabled=true;$("cameraToggle").disabled=true;$("screenToggle").disabled=true;$("cameraToggle").textContent="فعال‌کردن دوربین";
  $("micToggle").textContent="فعال‌کردن میکروفن";$("cameraToggle").textContent="فعال‌کردن دوربین";$("screenToggle").textContent="اشتراک‌گذاری صفحه";
  $("micToggle").classList.remove("active");$("cameraToggle").classList.remove("active");$("screenToggle").classList.remove("active");
- $("meetingPanel").classList.add("hidden");$("selector").classList.remove("hidden");
+ $("meetingMount").replaceChildren();$("meetingPanel").classList.add("hidden");$("selector").classList.remove("hidden");
  say("از کلاس خارج شدید.");
 }
 $("leave").addEventListener("click",leaveRoom);
-$("audioStart").addEventListener("click",async()=>{
- if(!liveRoom)return;
- try{await liveRoom.startAudio();$("audioStart").classList.add("hidden");say("پخش صدای کلاس فعال شد.");}
- catch(error){say("پخش صدا فعال نشد؛ تنظیم صدای مرورگر و دستگاه را بررسی کنید.");}
-});
 async function boot(){
  try{
   const query=new URLSearchParams(location.search);
@@ -413,7 +604,7 @@ async function boot(){
    $("entryChooser").classList.remove("hidden");
    $("status").textContent="لینک اختصاصی میهمان شناسایی شد؛ روش ورود را انتخاب کنید.";
    $("notice").textContent="برای ورود میزبان از حساب فراهوش و برای میهمان از نام و نام خانوادگی استفاده کنید.";
-   $("chooseHost").addEventListener("click",()=>{$("entryChooser").classList.add("hidden");$("hostLogin").classList.remove("hidden");say("نام و نام خانوادگی و رمز عبور حساب فراهوش را وارد کنید.");});
+   $("chooseHost").addEventListener("click",()=>{if(accessToken){history.replaceState(null,"",clearGuestTokenFromUrl());location.reload();return;}$("entryChooser").classList.add("hidden");$("hostLogin").classList.remove("hidden");bindHostLogin();say("نام و نام خانوادگی و رمز عبور حساب فراهوش را وارد کنید.");});
    $("chooseGuest").addEventListener("click",()=>{$("entryChooser").classList.add("hidden");$("guestEntry").classList.remove("hidden");say("نام و نام خانوادگی را وارد کنید.");});
    $("guestJoin").addEventListener("click",async()=>{
     const name=[$("guestFirstName").value.trim(),$("guestLastName").value.trim()].filter(Boolean).join(" ");
@@ -428,28 +619,9 @@ async function boot(){
    $("selector").classList.add("hidden");
    $("entryChooser").classList.remove("hidden");
    say("یکی از روش‌های ورود را انتخاب کنید.");
-   $("chooseHost").addEventListener("click",()=>{$("entryChooser").classList.add("hidden");$("hostLogin").classList.remove("hidden");say("نام و نام خانوادگی و رمز عبور حساب فراهوش را وارد کنید.");});
+   $("chooseHost").addEventListener("click",()=>{$("entryChooser").classList.add("hidden");$("hostLogin").classList.remove("hidden");bindHostLogin();say("نام و نام خانوادگی و رمز عبور حساب فراهوش را وارد کنید.");});
    $("chooseGuest").addEventListener("click",()=>{if(!guestToken){say("این لینک برای میزبان و اعضای مدرسه است. برای میهمان، مدیر باید در صفحه «جلسات آنلاین اختصاصی» دکمه «ساخت لینک مهمان برای حداکثر ۱۰ نفر» را بزند و لینک جداگانه را برای میهمان بفرستد.");return;}$("entryChooser").classList.add("hidden");$("guestEntry").classList.remove("hidden");say("نام و نام خانوادگی را وارد کنید.");});
-   $("hostLoginForm").addEventListener("submit",async event=>{
-    event.preventDefault();
-    const submit=$("hostLoginSubmit");submit.disabled=true;
-    say("در حال بررسی حساب و عضویت فعال مدرسه…");
-    try{
-     const response=await fetch(SUPABASE_URL+"/functions/v1/classroom-host-login",{method:"POST",headers:{"Content-Type":"application/json","apikey":SUPABASE_KEY,"Authorization":"Bearer "+SUPABASE_KEY},body:JSON.stringify({full_name:$("hostFullName").value.trim(),password:$("hostPassword").value,meeting_id:query.get("meeting_id")||"",join_code:query.get("join_code")||""})});
-     const data=await response.json().catch(()=>({}));
-     if(!response.ok||!data.session?.access_token||!data.user?.id){
-      if(response.status===428&&data.must_change_password)throw new Error("رمز اولیه این حساب باید ابتدا از مسیر ورود فراهوش تغییر کند؛ سپس دوباره به این صفحه برگردید.");
-      throw new Error(data.message||"ورود انجام نشد؛ اطلاعات حساب و کد مدرسه را بررسی کنید.");
-     }
-     accessToken=data.session.access_token;activeRole=data.classroom_role||"teacher";profile=data.profile||{role:activeRole};
-     sessionStorage.setItem("frahoosh_novin_access_token",accessToken);
-     sessionStorage.setItem("frahoosh_novin_role",activeRole);
-     if(data.profile?.school_id)sessionStorage.setItem("frahoosh_novin_school_id",data.profile.school_id);
-     if(data.profile?.school_name)sessionStorage.setItem("frahoosh_novin_school_name",data.profile.school_name);
-     $("hostPassword").value="";
-     location.reload();
-    }catch(error){say(error.message||"ورود انجام نشد.");submit.disabled=false;}
-   },{once:true});
+   bindHostLogin();
    return;
   }
   const requestedMeetingId=query.get("meeting_id")||"";
@@ -471,34 +643,29 @@ async function boot(){
    if(!data.room)throw new Error("سرور مجوز این کلاس را تأیید نکرد؛ زنگ یا برنامه ممکن است غیرفعال شده باشد.");
    offerEntry(data.room,requestedScheduleEntryId);return;
   }
-  const role=String(profile.role||"").toLocaleLowerCase("fa");
-  const staffOrStudent=["teacher","دبیر","معلم","student","دانش‌آموز","دانش آموز"].includes(role);
-  let rooms=[];
-  if(staffOrStudent){
-   const schedule=Array.isArray(data.schedule)?data.schedule:[];
-   rooms=schedule.filter(entry=>Number(entry.id)>0&&Number(entry.schedule_entry_id)>0)
-    .map(entry=>({room:{id:entry.id,title:entry.title||entry.subject,subject:entry.subject,class_name:entry.class_name,teacher:entry.teacher,start_time:entry.start_time,end_time:entry.end_time},scheduleEntryId:entry.schedule_entry_id,entryActive:entry.is_active===true}));
-  }else{
-   rooms=(Array.isArray(data.rooms)?data.rooms:[]).filter(room=>!["inactive","disabled","cancelled","canceled","غیرفعال","لغو"].includes(String(room.status||"").toLowerCase()))
-    .map(room=>({room,scheduleEntryId:0}));
-  }
+  const schedule=Array.isArray(data.schedule)?data.schedule:[];
+  const rooms=schedule.filter(entry=>Number(entry.id)>0&&Number(entry.schedule_entry_id)>0)
+   .map(entry=>({
+    room:{id:entry.id,title:entry.title||entry.subject,subject:entry.subject,class_name:entry.class_name,teacher:entry.teacher,start_time:entry.start_time,end_time:entry.end_time,weekday:entry.weekday,period:entry.period,period_label:entry.period_label},
+    scheduleEntryId:entry.schedule_entry_id,entryActive:entry.is_active===true,
+   }));
   $("roomList").replaceChildren();
-  if(!rooms.length){say("در حال حاضر زنگ فعالی برای این حساب وجود ندارد. برنامهٔ روزانه و فعال‌سازی زنگ را در پنل مدیریت بررسی کنید.");return;}
+  if(!rooms.length){say("برای این حساب، زنگی در برنامه هفتگی مدرسه ثبت نشده است.");return;}
   for(const item of rooms){
    const room=item.room,button=document.createElement("button");button.className="room";
-   button.textContent=[room.start_time||"",room.title||room.subject,room.class_name,room.teacher].filter(Boolean).join(" · ");
+   button.textContent=[room.weekday,room.period_label,room.start_time&&room.end_time?room.start_time+" تا "+room.end_time:room.start_time||"",room.title||room.subject,room.class_name,room.teacher].filter(Boolean).join(" · ");
    if(!onlineServiceEnabled||item.entryActive===false){
     button.disabled=true;
-    button.title=!onlineServiceEnabled?"برنامه قابل مشاهده است؛ ورود به اتاق آنلاین طبق تنظیم مدیر کل غیرفعال است.":"این زنگ هنوز توسط مدیریت فعال نشده است.";
+    button.title=!onlineServiceEnabled?"برنامه قابل مشاهده است؛ ورود به کلاس آنلاین غیرفعال است.":"ورود فقط در زمان زنگ فعال و در روز فعال‌شده امکان‌پذیر است.";
    }else{
     button.addEventListener("click",()=>enterRoom(room,item.scheduleEntryId));
    }
    $("roomList").append(button);
   }
-  say(rooms.length.toLocaleString("fa-IR")+" کلاس مجاز برای ورود نمایش داده شد.");
+  say(rooms.length.toLocaleString("fa-IR")+" زنگ از برنامه هفتگی نمایش داده شد؛ ورود فقط در زمان همان زنگ مجاز است.");
  }catch(error){if(error.serviceDisabled){showServiceUnavailable();return;}say(error.message||"بررسی نشست و مجوز کلاس انجام نشد.");}
 }
-window.addEventListener("beforeunload",()=>{try{liveRoom?.disconnect?.();}catch(_){}});
+window.addEventListener("beforeunload",()=>{try{jitsiApi?.dispose?.();boardCollab?.close?.();}catch(_){}});
 boot();
 </script>
 <script src="../panel-return.js?v=20261106-return"></script>
