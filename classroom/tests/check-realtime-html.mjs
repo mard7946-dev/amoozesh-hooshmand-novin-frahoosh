@@ -14,5 +14,5 @@ assert.ok(html.includes("https://meet.jit.si/external_api.js"), "Jitsi IFrame AP
 assert.ok(html.includes("frahoosh-board-lab.mhmardaneh43.workers.dev"), "shared-board Worker endpoint must be configured");
 assert.ok(html.includes("./collaboration-worker/src/client.mjs"), "shared-board client module must be loaded");
 assert.ok(!/livekit-client|LivekitClient|liveRoom/i.test(html), "active classroom page must not load or call LiveKit");
-assert.ok(!/createLiveKitParticipantToken|_shared\\/livekit\\.ts|livekit/i.test(realtimeTokenFunction), "Jitsi authorization function must not depend on LiveKit");
+assert.ok(!/createLiveKitParticipantToken|livekit/i.test(realtimeTokenFunction), "Jitsi authorization function must not depend on LiveKit");
 console.log("Validated " + inlineScripts + " inline script(s) in active classroom page.");
