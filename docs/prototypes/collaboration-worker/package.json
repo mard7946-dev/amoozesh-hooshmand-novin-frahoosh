@@ -5,6 +5,11 @@
   "scripts": {
     "check": "node --check src/index.mjs && node --check src/client.mjs",
     "test": "node --test test/*.test.mjs",
-    "validate": "npm run check && npm test"
+    "validate": "npm run check && node test/check-html.mjs && npm test && npm run test:runtime",
+    "test:runtime": "vitest run"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "^1.4.0",
+    "vitest": "^4.1.0"
   }
 }
