@@ -179,7 +179,7 @@ let profile=null,jitsiApi=null,boardCollab=null,boardRole="",boardUserId="",micO
 const BOARD_COLLAB_ENDPOINT="https://frahoosh-board-lab.mhmardaneh43.workers.dev";
 let boardItems=[],boardPages=[[]],boardPageIndex=0,boardCanEdit=false,boardMode="pen",boardDrawing=false,boardCurrent=null,boardParticipants=[],boardShapeStart=null;
 const boardImageCache=new Map();
-let activeRoomId=0,activeScheduleEntryId=0,activeClassroomRole="",classRoster=[],remoteParticipantCount=0;
+let activeRoomId=0,activeScheduleEntryId=0,activeClassroomRole="",classRoster=[],remoteParticipantCount=0,jitsiParticipants=[];
 const guestSessionStorageKey=guestToken?"frahoosh_guest_session_"+guestToken.slice(0,16):"";
 function getGuestSessionId(){
  if(!guestSessionStorageKey)return "";
@@ -399,7 +399,7 @@ function renderBoardParticipants(){
  const people=classRoster.length?classRoster:boardParticipants.map(person=>({user_id:person.userId,display_name:person.displayName}));
  panel.classList.toggle("hidden",!people.length);
  const activeIds=new Set(boardParticipants.map(person=>String(person.userId||"")).filter(Boolean));
- const activeNames=new Set(boardParticipants.map(person=>normalizeParticipantName(person.displayName)).filter(Boolean));
+ const activeNames=new Set([...boardParticipants.map(person=>person.displayName),...jitsiParticipants.map(person=>person.displayName),profile?.display_name].map(normalizeParticipantName).filter(Boolean));
  for(const person of people){
   const name=String(person.display_name||person.displayName||"").trim();if(!name)continue;
   const active=(person.user_id&&activeIds.has(String(person.user_id)))||activeNames.has(normalizeParticipantName(name));
@@ -566,16 +566,17 @@ async function enterRoom(room,scheduleEntryId,adHoc=null){
    $("meetingPanel").classList.remove("hidden");$("selector").classList.add("hidden");
    $("status").textContent="اتصال رسانه برقرار شد · "+(labels[profile?.role]||profile?.role||"شرکت‌کننده");
    $("notice").textContent="اتصال از Jitsi عمومی برقرار است؛ اتاق به حساب مدرسه متصل نیست. لینک اتاق را بیرون از سامانه منتشر نکنید.";
+   jitsiParticipants=[{id:event?.id||"self",displayName:profile?.display_name||""}];renderBoardParticipants();
    updateMeetingMediaVisibility();
   });
-  jitsiApi.addListener("participantJoined",()=>{remoteParticipantCount+=1;updateMeetingMediaVisibility();});
-  jitsiApi.addListener("participantLeft",()=>{remoteParticipantCount=Math.max(0,remoteParticipantCount-1);updateMeetingMediaVisibility();});
+  jitsiApi.addListener("participantJoined",event=>{remoteParticipantCount+=1;if(event?.id)jitsiParticipants=jitsiParticipants.filter(person=>person.id!==event.id).concat({id:event.id,displayName:event.displayName||event.formattedDisplayName||""});renderBoardParticipants();updateMeetingMediaVisibility();});
+  jitsiApi.addListener("participantLeft",event=>{remoteParticipantCount=Math.max(0,remoteParticipantCount-1);if(event?.id)jitsiParticipants=jitsiParticipants.filter(person=>person.id!==event.id);renderBoardParticipants();updateMeetingMediaVisibility();});
   jitsiApi.addListener("audioMuteStatusChanged",event=>{micOn=!event.muted;$("micToggle").textContent=micOn?"خاموش‌کردن میکروفن":"فعال‌کردن میکروفن";$("micToggle").classList.toggle("active",micOn);});
   jitsiApi.addListener("videoMuteStatusChanged",event=>{if(!cameraAllowed&&!event.muted){try{jitsiApi.executeCommand("toggleVideo");}catch(_){}return;}cameraOn=!event.muted;$("cameraToggle").textContent=cameraOn?"خاموش‌کردن دوربین":"فعال‌کردن دوربین";$("cameraToggle").classList.toggle("active",cameraOn);updateMeetingMediaVisibility();});
   jitsiApi.addListener("screenSharingStatusChanged",event=>{screenOn=Boolean(event.on);$("screenToggle").textContent=screenOn?"توقف اشتراک صفحه":"اشتراک‌گذاری صفحه";$("screenToggle").classList.toggle("active",screenOn);});
   jitsiApi.addListener("videoConferenceLeft",()=>{
    if(boardCollab){boardCollab.close();boardCollab=null;}
-   activeRoomId=0;activeScheduleEntryId=0;activeClassroomRole="";classRoster=[];boardParticipants=[];remoteParticipantCount=0;renderBoardParticipants();cameraOn=false;cameraAllowed=false;$("meetingMount").classList.remove("camera-active");$("classFilesPanel").classList.add("hidden");$("classFileInput").disabled=true;$("classFileSend").disabled=true;$("classFilesRefresh").disabled=true;$("classFilesList").replaceChildren();
+   activeRoomId=0;activeScheduleEntryId=0;activeClassroomRole="";classRoster=[];boardParticipants=[];remoteParticipantCount=0;jitsiParticipants=[];renderBoardParticipants();cameraOn=false;cameraAllowed=false;$("meetingMount").classList.remove("camera-active");$("classFilesPanel").classList.add("hidden");$("classFileInput").disabled=true;$("classFileSend").disabled=true;$("classFilesRefresh").disabled=true;$("classFilesList").replaceChildren();
    setBoardEditor(false);$("status").textContent="از جلسه خارج شدید.";
   });
   jitsiApi.addListener("errorOccurred",event=>say("خطای Jitsi: "+String(event?.message||"اتصال ناموفق")));
