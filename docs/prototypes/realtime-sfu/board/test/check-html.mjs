@@ -17,6 +17,8 @@ for (const required of [
   "docs/prototypes/realtime-sfu/board.html",
   "boardUrl.searchParams.set('schedule_entry_id',String(room.schedule_entry_id))",
   "https://frahoosh-board-lab.mhmardaneh43.workers.dev",
+  "const boardWindow=window.open(boardUrl.toString(),'_blank')",
+  "if(boardWindow)boardWindow.opener=null",
 ]) {
   if (!classroom.includes(required)) throw new Error("Classroom board integration is missing: " + required);
 }
