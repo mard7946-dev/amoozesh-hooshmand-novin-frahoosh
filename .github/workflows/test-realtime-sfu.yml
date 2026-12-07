@@ -21,3 +21,10 @@ jobs:
         working-directory: docs/prototypes/realtime-sfu/worker
         run: |
           node --test test/*.test.mjs
+
+      - name: Install board prototype dependencies
+        working-directory: docs/prototypes/realtime-sfu/board
+        run: npm install --no-audit --no-fund
+      - name: Validate collaborative board and chat
+        working-directory: docs/prototypes/realtime-sfu/board
+        run: npm run validate
