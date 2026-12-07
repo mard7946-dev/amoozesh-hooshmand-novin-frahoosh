@@ -3,7 +3,8 @@
 This is an isolated, not-yet-deployed implementation slice. It does not replace the live classroom.
 
 ## Implemented in this branch
-- Server-only Cloudflare Realtime SFU adapter: create session, add local/remote tracks, close tracks, renegotiate.
+- Server-only Cloudflare Realtime SFU adapter: create sessions, add local/remote tracks, close tracks, renegotiate.
+- Two independent SFU sessions per participant (producer and consumer), matching Cloudflare's reference WebRTC flow.
 - Worker gateway endpoints: `POST /api/join`, `POST /api/tracks/new`, `POST /api/tracks/close`, `POST /api/renegotiate`, `POST /api/room-state`, `POST /api/leave`.
 - One Durable Object identity per school + online class + schedule entry; participant and published-track state is persisted.
 - Every join and media operation calls the existing Supabase `classroom-authorize` Edge Function using the caller's Supabase bearer token. No role, school, class, or schedule claim from the browser is trusted.
@@ -23,9 +24,10 @@ Configure these as Worker secrets/variables outside source control:
 ## Client request contract
 All `/api/*` requests require `Authorization: Bearer <Supabase access token>`.
 - Join body: `{ "room_id": number, "schedule_entry_id": number, "active_role": "teacher" | "student" }`.
-- Join returns `session_id`, `room_key`, room metadata, participant list, and published tracks.
-- Track negotiation body: `{ "session_id": string, "room_key": string, "session_description": RTCSessionDescriptionInit, "tracks": [{ "location": "local" | "remote", "mid": string, "trackName": string }] }`.
-- Other session operations include `session_id` and `room_key`. The current Supabase bearer token is revalidated against the exact room and schedule on each operation.
+- Join returns `participant_id`, `producer_session_id`, `consumer_session_id`, `room_key`, room metadata, participant list, and published tracks.
+- Publish uses `session_kind: "producer"`, the producer session ID, an SDP offer, and local tracks named `teacher-audio`, `teacher-camera`, or `teacher-screen`.
+- Subscribe uses `session_kind: "consumer"`, the consumer session ID, and remote track references containing both `trackName` and the registered `sessionId` of the teacher publisher. The SFU offer is answered through `/api/renegotiate`.
+- Close/leave operations identify the session kind; leaving closes both producer and consumer tracks. The current Supabase bearer token is revalidated against the exact room and schedule on each operation.
 
 ## Not yet complete
 - No browser WebRTC client or classroom UI is connected yet; the gateway API is not a usable classroom by itself.
