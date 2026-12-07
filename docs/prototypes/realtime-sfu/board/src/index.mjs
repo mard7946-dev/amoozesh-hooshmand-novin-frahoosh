@@ -748,12 +748,15 @@ export default {
         if (!schoolId || schoolId.length > 128) {
           return jsonResponse({ error: "شناسهٔ مدرسه در مجوز معتبر نیست؛ برای جلوگیری از تداخل اطلاعات مدارس، اتصال تخته متوقف شد." }, 403, headers);
         }
+        const authenticatedUserId = String(authorization.profile?.user_id || "").trim();
+        if (!authenticatedUserId) return jsonResponse({ error: "شناسهٔ حساب تأییدشده در مجوز کلاس موجود نیست." }, 403, headers);
+        const stableUserId = await sha256Base64Url("frahoosh-board-user-v1:" + schoolId + ":" + authenticatedUserId);
         const roomId = await sha256Base64Url("frahoosh-board-v1:" + schoolId + ":" + scheduleEntryId + ":" + onlineClassId);
         const displayName = String(authorization.profile?.display_name || authorization.profile?.username || role)
           .replace(/[\u0000-\u001f\u007f\u200e\u200f\u202a-\u202e]/g, "")
           .replace(/\s+/g, " ").trim().slice(0, 80) || role;
         const claims = {
-          userId: crypto.randomUUID(),
+          userId: stableUserId,
           displayName,
           role,
           roomId,
