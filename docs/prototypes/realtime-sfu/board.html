@@ -45,6 +45,7 @@ canvas{display:block;width:100%;height:auto;aspect-ratio:12/7;background:#fff;to
 <section><h2>وضعیت تخته</h2><div id="status">در انتظار اتصال امن…</div><p class="small">هر اتاق بر اساس مدرسه، کلاس و زنگ برنامه جدا می‌شود. بلیت WebSocket یک‌بارمصرف است.</p></section>
 <section><h2>شرکت‌کنندگان</h2><div id="participants"></div>
 <div id="permissionControls" hidden><select id="participantSelect" style="width:100%"></select><button id="grant" class="primary" style="width:100%;margin-top:7px">اجازهٔ نوشتن</button><button id="revoke" style="width:100%;margin-top:6px">لغو اجازهٔ نوشتن</button><button id="attendanceReport" style="width:100%;margin-top:8px">دریافت گزارش حضور و غیاب (CSV)</button><div id="attendanceStatus" class="small" aria-live="polite"></div></div></section>
+<section><h2>فایل‌های کلاس</h2><div id="sharedFiles" class="small">هنوز فایلی به اشتراک گذاشته نشده است.</div><div id="fileControls" hidden style="margin-top:8px"><input id="fileInput" type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.txt,.csv,.docx,.pptx,.xlsx" style="width:100%"><button id="uploadFile" class="primary" style="width:100%;margin-top:6px">بارگذاری و اشتراک فایل (حداکثر ۳۰ مگابایت)</button><div id="fileStatus" class="small" aria-live="polite"></div></div></section>
 <section><h2>صدا و تصویر کلاس</h2><div id="mediaStatus" class="small">در انتظار اتصال رسانه…</div><div id="mediaControls" style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0" hidden><button id="micToggle" class="primary">روشن‌کردن میکروفن</button><button id="cameraToggle">روشن‌کردن دوربین</button></div><div id="remoteMedia" style="display:grid;gap:8px"></div><p class="small">انتشار صدا و تصویر فقط برای دبیر مجاز است؛ دانش‌آموزان رسانهٔ دبیر را دریافت می‌کنند.</p></section>
 <section><h2>گفت‌وگوی کلاس</h2><div id="chatLog" aria-live="polite"></div><form id="chatForm" style="display:flex;gap:6px;margin-top:8px"><input id="chatText" maxlength="2000" placeholder="پیام کلاس…" style="min-width:0;flex:1"><button class="primary" type="submit">ارسال</button></form><p class="small">گفت‌وگو در این نسخه فقط تا زمان اتصال افراد حاضر در اتاق نگهداری می‌شود و آرشیو دائمی ندارد.</p></section>
 </aside>
@@ -59,7 +60,7 @@ const roomId=Number(query.get("room_id")||query.get("roomId")||0);
 const scheduleEntryId=Number(query.get("schedule_entry_id")||query.get("scheduleEntryId")||0);
 const activeRole=(sessionStorage.getItem("frahoosh_novin_role")||query.get("role")||"").toLowerCase();
 const endpoint=String(query.get("board")||"").replace(/\/$/,"");
-let client=null,sfuClient=null,teacherAudioStream=null,teacherCameraStream=null,subscriptionTimer=null,role="",canWrite=false,revision=0,state={pages:[{items:[]}],pageIndex:0},participants=[],draft=null;
+let client=null,sfuClient=null,teacherAudioStream=null,teacherCameraStream=null,subscriptionTimer=null,role="",canWrite=false,revision=0,state={pages:[{items:[]}],pageIndex:0},participants=[],sharedFiles=[],draft=null;
 const canvas=$("board"),ctx=canvas.getContext("2d");
 function status(s){$("status").textContent=s}
 function trustedEndpoint(){
@@ -88,7 +89,7 @@ function applyMessage(m){
  if(m.type==="participant.joined"){if(m.participant){const p={...m.participant,status:"active"};const i=participants.findIndex(x=>x.userId===p.userId);if(i>=0)participants[i]=p;else participants.push(p)}renderParticipants();status("شرکت‌کنندهٔ جدید وارد شد.")}
  if(m.type==="participant.left"){const p=participants.find(x=>x.userId===m.userId);if(p)p.status="offline";renderParticipants()}
  if(m.type==="permission.updated"){const p=participants.find(x=>x.userId===m.userId);if(p)p.canWrite=m.canWrite;if(m.userId===sessionUserId){canWrite=m.canWrite;updateTools()}renderParticipants()}
- if(m.type==="chat.message")addChat(m.message);
+ if(m.type==="chat.message")addChat(m.message);if(m.type==="file.shared"){if(m.file&&!sharedFiles.some(f=>f.file_id===m.file.file_id))sharedFiles.unshift(m.file);renderSharedFiles()}
  if(m.type==="error")status(m.message||"خطای تخته");
 }
 function updateMediaControls(){
@@ -138,7 +139,7 @@ $("cameraToggle").onclick=async()=>{
  }catch(e){$("mediaStatus").textContent=e.message||"فعال‌سازی دوربین ناموفق بود"}
 };
 let sessionUserId="";
-function updateTools(){const teacher=role==="teacher";$("permissionControls").hidden=!teacher;$("addPage").disabled=!teacher||state.pages.length>=15;$("clear").disabled=!teacher;$("undo").disabled=!teacher;$("tools").querySelectorAll("select,input,button").forEach(el=>{if(["addPage","clear"].includes(el.id))return;if(["prevPage","nextPage"].includes(el.id)){el.disabled=!teacher||(el.id==="prevPage"?state.pageIndex<=0:state.pageIndex>=state.pages.length-1);return}if(el.id==="undo"){el.disabled=!teacher;return}if(role==="student")el.disabled=!canWrite});if(!teacher&&!canWrite){$("tool").disabled=true;$("color").disabled=true;$("size").disabled=true;$("textValue").disabled=true}}
+function updateTools(){const teacher=role==="teacher";$("permissionControls").hidden=!teacher;$("fileControls").hidden=!teacher;$("addPage").disabled=!teacher||state.pages.length>=15;$("clear").disabled=!teacher;$("undo").disabled=!teacher;$("tools").querySelectorAll("select,input,button").forEach(el=>{if(["addPage","clear"].includes(el.id))return;if(["prevPage","nextPage"].includes(el.id)){el.disabled=!teacher||(el.id==="prevPage"?state.pageIndex<=0:state.pageIndex>=state.pages.length-1);return}if(el.id==="undo"){el.disabled=!teacher;return}if(role==="student")el.disabled=!canWrite});if(!teacher&&!canWrite){$("tool").disabled=true;$("color").disabled=true;$("size").disabled=true;$("textValue").disabled=true}}
 function renderParticipants(){
  $("participants").replaceChildren();$("participantSelect").replaceChildren();
  for(const p of participants){if(p.role!=="student")continue;const row=document.createElement("div");row.textContent=(p.displayName||"دانش‌آموز")+" · "+(p.status==="offline"?"آف":"فعال")+(p.canWrite?" · اجازهٔ نوشتن":" · فقط مشاهده");$("participants").append(row);
@@ -170,6 +171,45 @@ async function downloadAttendanceReport(){
  finally{button.disabled=false}
 }
 $("attendanceReport").addEventListener("click",downloadAttendanceReport);
+function renderSharedFiles(){
+ const container=$("sharedFiles");container.replaceChildren();
+ if(!sharedFiles.length){container.textContent="هنوز فایلی به اشتراک گذاشته نشده است.";return}
+ for(const file of sharedFiles){
+  const row=document.createElement("div");row.style.display="flex";row.style.justifyContent="space-between";row.style.alignItems="center";row.style.gap="8px";row.style.padding="6px 0";row.style.borderBottom="1px solid #e2e8f0";
+  const label=document.createElement("span");label.textContent=(file.file_name||"فایل")+" · "+(Number(file.size_bytes||0)/1048576).toFixed(1)+" مگابایت";label.style.overflowWrap="anywhere";
+  const button=document.createElement("button");button.textContent="دریافت";button.onclick=()=>downloadSharedFile(file);
+  row.append(label,button);container.append(row);
+ }
+}
+async function loadSharedFiles(){
+ try{
+  const response=await fetch(trustedEndpoint()+"/api/files/list",{method:"POST",headers:{"Authorization":"Bearer "+token(),"Content-Type":"application/json"},body:JSON.stringify({room_id:roomId,schedule_entry_id:scheduleEntryId}),cache:"no-store"});
+  const payload=await response.json().catch(()=>({}));if(!response.ok||payload.ok!==true)throw new Error(payload.error||"فهرست فایل‌ها دریافت نشد.");
+  sharedFiles=payload.files||[];renderSharedFiles();
+ }catch(error){$("fileStatus").textContent=error.message||"دریافت فهرست فایل‌ها ناموفق بود"}
+}
+async function downloadSharedFile(file){
+ try{
+  const url=trustedEndpoint()+"/api/files/"+encodeURIComponent(file.file_id)+"?room_id="+encodeURIComponent(roomId)+"&schedule_entry_id="+encodeURIComponent(scheduleEntryId);
+  const response=await fetch(url,{headers:{"Authorization":"Bearer "+token()},cache:"no-store"});
+  if(!response.ok){const payload=await response.json().catch(()=>({}));throw new Error(payload.error||"دریافت فایل ناموفق بود.")}
+  const blob=await response.blob();const objectUrl=URL.createObjectURL(blob);const link=document.createElement("a");
+  link.href=objectUrl;link.download=file.file_name||"class-file";document.body.append(link);link.click();link.remove();URL.revokeObjectURL(objectUrl);
+ }catch(error){$("fileStatus").textContent=error.message||"دریافت فایل ناموفق بود"}
+}
+$("uploadFile").addEventListener("click",async()=>{
+ const file=$("fileInput").files?.[0];if(!file){$("fileStatus").textContent="ابتدا یک فایل انتخاب کنید.";return}
+ if(file.size>30*1024*1024){$("fileStatus").textContent="حجم فایل نباید بیشتر از ۳۰ مگابایت باشد.";return}
+ const button=$("uploadFile");button.disabled=true;$("fileStatus").textContent="در حال بارگذاری امن فایل…";
+ try{
+  const form=new FormData();form.append("room_id",String(roomId));form.append("schedule_entry_id",String(scheduleEntryId));form.append("file",file);
+  const response=await fetch(trustedEndpoint()+"/api/files/upload",{method:"POST",headers:{"Authorization":"Bearer "+token()},body:form});
+  const payload=await response.json().catch(()=>({}));if(!response.ok||payload.ok!==true)throw new Error(payload.error||"بارگذاری فایل ناموفق بود.");
+  if(!sharedFiles.some(f=>f.file_id===payload.file.file_id))sharedFiles.unshift(payload.file);renderSharedFiles();$("fileInput").value="";
+  $("fileStatus").textContent="فایل برای افراد حاضر در همین کلاس به اشتراک گذاشته شد.";
+ }catch(error){$("fileStatus").textContent=error.message||"بارگذاری فایل ناموفق بود"}
+ finally{button.disabled=false}
+});
 function addChat(m){const el=document.createElement("div");el.className="chatmsg";const who=document.createElement("b");who.textContent=(m.role==="teacher"?"دبیر · ":"دانش‌آموز · ")+(m.displayName||"شرکت‌کننده");const body=document.createElement("span");body.textContent=m.text||"";el.append(who,body);$("chatLog").append(el);$("chatLog").scrollTop=$("chatLog").scrollHeight}
 function sendItem(item){if(!client?.send({type:"board.item.add",pageIndex:state.pageIndex,item})){status("اتصال تخته برقرار نیست؛ تغییر ارسال نشد.");return false}currentPage().items.push(item);render();return true}
 function point(e){const r=canvas.getBoundingClientRect();return{x:Math.max(0,Math.min(1200,(e.clientX-r.left)*1200/r.width)),y:Math.max(0,Math.min(700,(e.clientY-r.top)*700/r.height))}}
@@ -189,7 +229,7 @@ async function start(){
   const boardEndpoint=trustedEndpoint();
   client=new BoardCollaborationClient({endpoint:boardEndpoint,onStatus:status,onMessage:applyMessage});
   const result=await client.connect({accessToken:token(),roomId,scheduleEntryId,activeRole});
-  role=result.role||role;sessionUserId=result.profile?.user_id||"";status("تخته متصل است. مجوزها از فراهوش بررسی شده‌اند.");updateTools();await startMedia();
+  role=result.role||role;sessionUserId=result.profile?.user_id||"";status("تخته متصل است. مجوزها از فراهوش بررسی شده‌اند.");updateTools();await loadSharedFiles();await startMedia();
  }catch(e){status(e.message||"اتصال تخته برقرار نشد.")}
 }
 window.addEventListener("pagehide",()=>{client?.close();if(subscriptionTimer)clearInterval(subscriptionTimer);sfuClient?.leave().catch(()=>{});});
