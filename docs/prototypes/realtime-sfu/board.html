@@ -77,19 +77,19 @@ function drawItem(item){
 }
 function render(){ctx.clearRect(0,0,canvas.width,canvas.height);ctx.fillStyle="#fff";ctx.fillRect(0,0,canvas.width,canvas.height);for(const item of currentPage().items||[])drawItem(item);$("pageLabel").textContent="صفحه "+(state.pageIndex+1)+" از "+state.pages.length;$("prevPage").disabled=state.pageIndex<=0;$("nextPage").disabled=state.pageIndex>=state.pages.length-1}
 function applyMessage(m){
- if(m.type==="session.info"){role=m.role;canWrite=m.canWrite===true;$("roleLabel").textContent=role==="teacher"?"دبیر": "دانش‌آموز";updateTools()}
+ if(m.type==="session.info"){sessionUserId=m.userId||"";role=m.role;canWrite=m.canWrite===true;$("roleLabel").textContent=role==="teacher"?"دبیر": "دانش‌آموز";updateTools();renderParticipants()}
  if(m.type==="board.snapshot"){state=m.state||state;revision=m.revision||revision;render()}
  if(m.type==="board.item.add"){if(state.pages[m.pageIndex]){state.pages[m.pageIndex].items.push(m.item);revision=m.revision||revision;render()}}
  if(m.type==="board.page.add"){state=m.state;revision=m.revision||revision;render()}
  if(m.type==="board.page.clear"){if(state.pages[m.pageIndex])state.pages[m.pageIndex].items=[];revision=m.revision||revision;render()}
  if(m.type==="participants.snapshot"){participants=m.participants||[];renderParticipants()}
- if(m.type==="participant.joined"||m.type==="participant.left"){client?.send({type:"board.state.request"});if(m.type==="participant.joined")status("شرکت‌کنندهٔ جدید وارد شد.");}
+ if(m.type==="participant.joined"){if(m.participant&&!participants.some(p=>p.userId===m.participant.userId))participants.push(m.participant);renderParticipants();status("شرکت‌کنندهٔ جدید وارد شد.")}\n if(m.type==="participant.left"){participants=participants.filter(p=>p.userId!==m.userId);renderParticipants()}
  if(m.type==="permission.updated"){const p=participants.find(x=>x.userId===m.userId);if(p)p.canWrite=m.canWrite;if(m.userId===sessionUserId){canWrite=m.canWrite;updateTools()}renderParticipants()}
  if(m.type==="chat.message")addChat(m.message);
  if(m.type==="error")status(m.message||"خطای تخته");
 }
 let sessionUserId="";
-function updateTools(){const teacher=role==="teacher";$("permissionControls").hidden=!teacher;$("addPage").disabled=!teacher;$("clear").disabled=!teacher;$("undo").disabled=!teacher;$("tools").querySelectorAll("select,input,button").forEach(el=>{if(["addPage","clear","undo","prevPage","nextPage"].includes(el.id))return;if(role==="student")el.disabled=!canWrite});if(!teacher&&!canWrite){$("tool").disabled=true;$("color").disabled=true;$("size").disabled=true;$("textValue").disabled=true}}
+function updateTools(){const teacher=role==="teacher";$("permissionControls").hidden=!teacher;$("addPage").disabled=!teacher;$("clear").disabled=!teacher;$("undo").disabled=!teacher;$("tools").querySelectorAll("select,input,button").forEach(el=>{if(["addPage","clear","prevPage","nextPage"].includes(el.id))return;if(el.id==="undo"){el.disabled=!teacher;return}if(role==="student")el.disabled=!canWrite});if(!teacher&&!canWrite){$("tool").disabled=true;$("color").disabled=true;$("size").disabled=true;$("textValue").disabled=true}}
 function renderParticipants(){
  $("participants").replaceChildren();$("participantSelect").replaceChildren();
  for(const p of participants){const row=document.createElement("div");row.textContent=(p.role==="teacher"?"دبیر · ":"دانش‌آموز · ")+(p.displayName||"شرکت‌کننده")+(p.role==="student"?(p.canWrite?" · اجازهٔ نوشتن":" · فقط مشاهده"):"");$("participants").append(row);
