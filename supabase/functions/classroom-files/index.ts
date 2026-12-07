@@ -110,7 +110,7 @@ Deno.serve(async (req: Request) => {
     for (const object of objects ?? []) {
       if (!object?.name || object.id === null) continue;
       const objectPath = prefix + "/" + object.name;
-      const { data: signed, error: signedError } = await storage.createSignedUrl(objectPath, 3600, { download: true });
+      const { data: signed, error: signedError } = await storage.createSignedUrl(objectPath, 900, { download: true });
       if (signedError || !signed?.signedUrl) {
         console.error("classroom-files signed URL failed", signedError?.message ?? "missing signed URL");
         continue;
