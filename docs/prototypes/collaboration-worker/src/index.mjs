@@ -313,15 +313,19 @@ export class BoardRoom {
     const pair = new WebSocketPair();
     const [client, server] = Object.values(pair);
     this.ctx.acceptWebSocket(server);
-    server.serializeAttachment({
+    const session = {
       userId: ticketRow.user_id,
       role: ticketRow.role,
       canWrite: ticketRow.role === "teacher",
       rateWindow: [],
-    });
+    };
+    server.serializeAttachment(session);
 
+    server.send(JSON.stringify({ type: "session.info", userId: session.userId, role: session.role, canWrite: session.canWrite }));
+    server.send(JSON.stringify({ type: "participants.snapshot", participants: this.listParticipants() }));
     const current = getState(this.ctx.storage.sql);
     server.send(JSON.stringify({ type: "board.snapshot", revision: current.revision, state: current.state }));
+    this.broadcast({ type: "participant.joined", participant: { userId: session.userId, role: session.role, canWrite: session.canWrite } }, server);
     return new Response(null, {
       status: 101,
       webSocket: client,
@@ -457,6 +461,20 @@ export class BoardRoom {
     errorMessage(ws, "UNKNOWN_MESSAGE", "نوع پیام پشتیبانی نمی‌شود.", opId);
   }
 
+  listParticipants() {
+    const unique = new Map();
+    for (const socket of this.ctx.getWebSockets()) {
+      const session = socket.deserializeAttachment();
+      if (!session) continue;
+      unique.set(session.userId, {
+        userId: session.userId,
+        role: session.role,
+        canWrite: session.role === "teacher" || session.canWrite === true,
+      });
+    }
+    return [...unique.values()];
+  }
+
   broadcast(payload, except = null) {
     const serialized = JSON.stringify(payload);
     for (const socket of this.ctx.getWebSockets()) {
@@ -466,6 +484,14 @@ export class BoardRoom {
   }
 
   webSocketClose(ws, code, reason) {
+    const session = ws.deserializeAttachment();
+    if (session?.userId) {
+      const stillConnected = this.ctx.getWebSockets().some((socket) => {
+        if (socket === ws) return false;
+        return socket.deserializeAttachment()?.userId === session.userId;
+      });
+      if (!stillConnected) this.broadcast({ type: "participant.left", userId: session.userId });
+    }
     try { if (code !== 1006) ws.close(code, reason); } catch {}
   }
 
