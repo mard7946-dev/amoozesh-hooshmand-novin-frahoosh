@@ -102,6 +102,13 @@ describe("BoardRoom Durable Object", () => {
     });
 
     teacher.close();
+    expect(await nextMessage(student)).toMatchObject({
+      type: "permission.updated",
+      userId: "student-01",
+      canWrite: false,
+    });
+    student.send(JSON.stringify({ type: "board.item.add", pageIndex: 0, item, opId: "student-write-after-teacher-left" }));
+    expect(await nextMessage(student)).toMatchObject({ type: "error", code: "WRITE_FORBIDDEN" });
     student.close();
   });
 
