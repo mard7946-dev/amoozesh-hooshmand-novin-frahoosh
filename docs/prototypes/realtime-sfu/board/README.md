@@ -59,7 +59,7 @@ npx wrangler dev --port 8787
 
 ## صفحهٔ آزمایشی ترکیبی
 
-`../board.html` تختهٔ برداری همگام‌شده (قلم، پاک‌کن، خط، پیکان، مستطیل، متن)، انتخاب ضخامت قلم، پاک‌کردن کامل صفحه، مدیریت حداکثر ۱۵ صفحه، اجازه/لغو نوشتن دانش‌آموز، گفت‌وگوی زنده، میکروفن/دوربین دبیر، اشتراک فایل تا ۳۰ مگابایت و گزارش CSV حضور و غیاب را نمایش می‌دهد. برای بازکردن آن، پارامتر `board` باید نشانی HTTPS ریشهٔ Worker روی `workers.dev` باشد و `room_id`، `schedule_entry_id` و نشست معتبر فراهوش نیز لازم است. نمونه: `board.html?room_id=42&schedule_entry_id=99&role=teacher&board=https%3A%2F%2Fboard-worker.example.workers.dev&gateway=https%3A%2F%2Fsfu-worker.example.workers.dev`.
+`../board.html` تختهٔ برداری همگام‌شده (قلم، پاک‌کن، خط، پیکان، مستطیل، متن)، انتخاب ضخامت قلم، پاک‌کردن کامل صفحه، مدیریت حداکثر ۱۵ صفحه، اجازه/لغو نوشتن دانش‌آموز، گفت‌وگوی زنده، میکروفن/دوربین/اشتراک صفحهٔ دبیر، اشتراک فایل تا ۳۰ مگابایت و گزارش CSV حضور و غیاب را نمایش می‌دهد. برای بازکردن آن، پارامتر `board` باید نشانی HTTPS ریشهٔ Worker روی `workers.dev` باشد و `room_id`، `schedule_entry_id` و نشست معتبر فراهوش نیز لازم است. نمونه: `board.html?room_id=42&schedule_entry_id=99&role=teacher&board=https%3A%2F%2Fboard-worker.example.workers.dev&gateway=https%3A%2F%2Fsfu-worker.example.workers.dev`.
 
 ## وضعیت و محدودیت‌ها
 
