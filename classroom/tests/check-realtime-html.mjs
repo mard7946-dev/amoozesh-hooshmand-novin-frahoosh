@@ -48,9 +48,12 @@ assert.ok(html.includes("const schedule=Array.isArray(data.schedule)?data.schedu
 assert.ok(html.includes("room.weekday") && html.includes("room.period_label"), "weekly timetable day and period must be visible");
 assert.ok(html.includes("enterRoom(room,item.scheduleEntryId)"), "selected timetable entry id must be passed into classroom entry");
 assert.ok(classroomAuthorize.includes("scheduledToday") && classroomAuthorize.includes("isClassroomBellActive(period, clock)"), "server must enforce the scheduled weekday and fixed bell window");
+assert.ok(classroomAuthorize.includes("const schoolManager =") && classroomAuthorize.includes("(schoolManager || (enabledForDate && !explicitlyDisabled && scheduledToday && bellActive))") && cSafeManagerEntry(classroomAuthorize), "school managers may enter their own school rooms without timetable activation or bell-time restrictions");
+assert.ok(html.includes('?"manager":""') && html.includes('if(normalizedRole!=="manager")startBellTimer'), "manager classroom test sessions must not be treated as teacher/student bell-limited sessions");
 assert.ok(classroomAuthorize.includes("Number(entry.schedule_entry_id) === requestedEntryId"), "server must bind the requested room to the exact weekly schedule entry");
 assert.ok(!/livekit-client|LivekitClient|liveRoom/i.test(html), "active classroom page must not load or call LiveKit");
 assert.ok(!/createLiveKitParticipantToken|livekit/i.test(realtimeTokenFunction), "Jitsi authorization function must not depend on LiveKit");
+function cSafeManagerEntry(source){return source.includes("!matchingEntry.is_active && !schoolManager");}
 console.log("Validated " + inlineScripts + " inline script(s) in active classroom page.");
 
 assert.ok(html.includes('id="participantsPanel"') && html.includes('id="participantsList"') && html.includes('فعال') && html.includes('غیرفعال'), "all class participants must appear in one roster with active/inactive status");
