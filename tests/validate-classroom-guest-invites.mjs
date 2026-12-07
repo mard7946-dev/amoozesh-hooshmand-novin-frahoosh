@@ -61,6 +61,8 @@ assert.match(token, /role === "advisor" \|\| role\.includes\("مشاور"\)/);
 assert.match(hostLoginFunction, /\["manager","deputy","educational","executive","cultural"\]\.includes\(m\.role\)/);
 assert.match(hostLoginFunction, /\["manager","deputy","educational","executive","cultural"\]\.includes\(chosen\.role\)/);
 assert.match(managerPage, /ساخت لینک مهمان \(اعتبار ۳۰ روز\)/);
+assert.match(managerPage, /guestUrl\.searchParams\.set\("meeting_id",m\.id\)/, "guest invite must preserve the meeting ID so an authenticated host can continue into the same meeting");
+assert.match(managerPage, /guestUrl\.searchParams\.set\("join_code",m\.join_code\)/, "guest invite must preserve the host join code when a host signs in from the same link");
 assert.match(managerPage, /مدیریت لینک‌های مهمان/);
 assert.match(managerPage, /انقضای زودتر لینک/);
 assert.match(managerPage, /d\.invite_id/);
