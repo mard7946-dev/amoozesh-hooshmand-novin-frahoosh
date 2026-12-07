@@ -58,7 +58,8 @@ function enterRoom(room){
    boardUrl.searchParams.set('schedule_entry_id',String(room.schedule_entry_id));
    boardUrl.searchParams.set('role',profile.active_role||profile.role);
    boardUrl.searchParams.set('board','https://frahoosh-board-lab.mhmardaneh43.workers.dev');
-   window.open(boardUrl.toString(),'_blank','noopener');
+   const boardWindow=window.open(boardUrl.toString(),'_blank');
+   if(boardWindow)boardWindow.opener=null;
   });
   boardContent.append(boardButton);
  }
