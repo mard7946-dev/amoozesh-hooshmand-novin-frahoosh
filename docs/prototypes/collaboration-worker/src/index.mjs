@@ -148,6 +148,12 @@ function isFiniteCoordinate(value) {
   return typeof value === "number" && Number.isFinite(value) && Math.abs(value) <= 100_000;
 }
 
+export function canPerformMutation(session, type) {
+  if (type === "board.item.add") return session?.canWrite === true;
+  if (["board.page.add", "board.page.clear", "board.state.replace", "permission.set"].includes(type)) return session?.role === "teacher";
+  return type === "board.state.request" || type === "ping";
+}
+
 export function validateBoardItem(item) {
   if (!item || typeof item !== "object" || Array.isArray(item)) return false;
   if (!["path", "line", "arrow", "rect", "text", "image"].includes(item.type)) return false;
@@ -367,7 +373,7 @@ export class BoardRoom {
     }
 
     if (messageData.type === "board.item.add") {
-      if (!session.canWrite) return errorMessage(ws, "WRITE_FORBIDDEN", "اجازهٔ نوشتن روی تخته برای این حساب فعال نیست.", opId);
+      if (!canPerformMutation(session, "board.item.add")) return errorMessage(ws, "WRITE_FORBIDDEN", "اجازهٔ نوشتن روی تخته برای این حساب فعال نیست.", opId);
       const pageIndex = messageData.pageIndex;
       if (!Number.isInteger(pageIndex) || !validateBoardItem(messageData.item)) {
         return errorMessage(ws, "INVALID_BOARD_ITEM", "محتوای ارسالی تخته معتبر نیست.", opId);
@@ -389,7 +395,7 @@ export class BoardRoom {
     }
 
     if (messageData.type === "board.page.add") {
-      if (session.role !== "teacher") return errorMessage(ws, "TEACHER_ONLY", "افزودن صفحه فقط برای دبیر مجاز است.", opId);
+      if (!canPerformMutation(session, "board.page.add")) return errorMessage(ws, "TEACHER_ONLY", "افزودن صفحه فقط برای دبیر مجاز است.", opId);
       const current = getState(this.ctx.storage.sql);
       if (current.state.pages.length >= 100) return errorMessage(ws, "PAGE_LIMIT", "تعداد صفحه‌ها به سقف آزمایشی رسیده است.", opId);
       current.state.pages.push({ items: [] });
@@ -402,7 +408,7 @@ export class BoardRoom {
     }
 
     if (messageData.type === "board.page.clear") {
-      if (session.role !== "teacher") return errorMessage(ws, "TEACHER_ONLY", "پاک‌کردن صفحه فقط برای دبیر مجاز است.", opId);
+      if (!canPerformMutation(session, "board.page.clear")) return errorMessage(ws, "TEACHER_ONLY", "پاک‌کردن صفحه فقط برای دبیر مجاز است.", opId);
       const current = getState(this.ctx.storage.sql);
       const pageIndex = messageData.pageIndex;
       if (!Number.isInteger(pageIndex) || pageIndex < 0 || pageIndex >= current.state.pages.length) {
@@ -417,7 +423,7 @@ export class BoardRoom {
     }
 
     if (messageData.type === "board.state.replace") {
-      if (session.role !== "teacher") return errorMessage(ws, "TEACHER_ONLY", "بازنشانی یا بازگردانی کامل تخته فقط برای دبیر مجاز است.", opId);
+      if (!canPerformMutation(session, "board.state.replace")) return errorMessage(ws, "TEACHER_ONLY", "بازنشانی یا بازگردانی کامل تخته فقط برای دبیر مجاز است.", opId);
       if (!validateBoardState(messageData.state)) return errorMessage(ws, "INVALID_BOARD_STATE", "وضعیت جدید تخته معتبر نیست.", opId);
       const current = getState(this.ctx.storage.sql);
       const revision = current.revision + 1;
@@ -428,7 +434,7 @@ export class BoardRoom {
     }
 
     if (messageData.type === "permission.set") {
-      if (session.role !== "teacher") return errorMessage(ws, "TEACHER_ONLY", "تغییر مجوز نوشتن فقط برای دبیر مجاز است.", opId);
+      if (!canPerformMutation(session, "permission.set")) return errorMessage(ws, "TEACHER_ONLY", "تغییر مجوز نوشتن فقط برای دبیر مجاز است.", opId);
       if (typeof messageData.userId !== "string" || messageData.userId.length > 128 || typeof messageData.canWrite !== "boolean") {
         return errorMessage(ws, "INVALID_PERMISSION", "درخواست تغییر مجوز معتبر نیست.", opId);
       }
