@@ -104,7 +104,7 @@ main{max-width:1200px;margin:0 auto;padding:22px 14px;display:grid;gap:12px}
  </section>
  <section class="panel hidden" id="meetingPanel">
   <div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px">
-   <strong id="meetingTitle">کلاس زنده</strong><small id="meetingDetail"></small>
+   <strong id="meetingTitle">کلاس زنده</strong><small id="meetingDetail"></small><small id="bellCountdown" aria-live="polite"></small>
   </div>
   <section class="whiteboard-panel" aria-label="تخته آموزشی کلاس">
    <div class="whiteboard-heading"><strong>تخته آموزشی کلاس</strong><small id="boardPermission">در حال بررسی دسترسی…</small></div>
@@ -183,6 +183,9 @@ const BOARD_COLLAB_ENDPOINT="https://frahoosh-board-lab.mhmardaneh43.workers.dev
 let boardItems=[],boardPages=[[]],boardPageIndex=0,boardCanEdit=false,boardMode="pen",boardDrawing=false,boardCurrent=null,boardParticipants=[],boardShapeStart=null;
 const boardImageCache=new Map();
 let activeRoomId=0,activeScheduleEntryId=0,activeClassroomRole="",classRoster=[],remoteParticipantCount=0,jitsiParticipants=[];
+let bellCountdownTimer=null,bellRecheckTimer=null,bellDeadlineMs=0,bellClockOffsetMs=0,bellWarningShown=false,bellRoomId=0,bellScheduleEntryId=0,bellRole="";
+let attendanceSessionId="",attendanceRoomId=0,attendanceScheduleEntryId=0,attendanceRole="",attendanceHeartbeatTimer=null,attendanceAudioTimer=null,attendanceStarting=false,localJitsiParticipantId="",localAudioLevel=0;
+let activityBoardSeconds=0,activityAudioSeconds=0,activityBoardActions=0,activityFileUploads=0,activityFileOpens=0,activityFileDownloads=0,activityChatMessages=0,activityScreenShares=0;
 const guestSessionStorageKey=guestToken?"frahoosh_guest_session_"+guestToken.slice(0,16):"";
 function getGuestSessionId(){
  if(!guestSessionStorageKey)return "";
@@ -307,7 +310,7 @@ function setChatEnabled(enabled){
 function renderClassFiles(files){
  const list=$("classFilesList");list.replaceChildren();
  if(!Array.isArray(files)||!files.length){const empty=document.createElement("div");empty.className="class-files-empty";empty.textContent="هنوز فایلی برای این کلاس ارسال نشده است.";list.append(empty);return;}
- for(const file of files){const row=document.createElement("div");row.className="class-file";const details=document.createElement("div");details.style.minWidth="0";const link=document.createElement("a");link.href=String(file.signed_url||"#");link.target="_blank";link.rel="noopener noreferrer";link.download=String(file.name||"file");link.textContent=String(file.name||"فایل کلاس");const meta=document.createElement("small");const size=Number(file.size||0);meta.textContent=(size?((size/1048576).toLocaleString("fa-IR",{maximumFractionDigits:1})+" مگابایت · "):"")+String(file.created_at||"");details.append(link,meta);row.append(details);list.append(row);}
+ for(const file of files){const row=document.createElement("div");row.className="class-file";const details=document.createElement("div");details.style.minWidth="0";const link=document.createElement("a");link.href=String(file.signed_url||"#");link.target="_blank";link.rel="noopener noreferrer";link.download=String(file.name||"file");link.textContent=String(file.name||"فایل کلاس");link.addEventListener("click",()=>{if(attendanceRole==="teacher"){activityFileDownloads+=1;}});const meta=document.createElement("small");const size=Number(file.size||0);meta.textContent=(size?((size/1048576).toLocaleString("fa-IR",{maximumFractionDigits:1})+" مگابایت · "):"")+String(file.created_at||"");details.append(link,meta);row.append(details);list.append(row);}
 }
 async function classFilesRequest(action,file=null){
  if(!accessToken||!activeRoomId||!activeScheduleEntryId)throw new Error("نشست یا کلاس معتبر برای ارسال فایل موجود نیست.");
@@ -317,7 +320,7 @@ async function classFilesRequest(action,file=null){
  const response=await fetch(SUPABASE_URL+"/functions/v1/classroom-files",{method:"POST",headers,body,cache:"no-store"});const data=await response.json().catch(()=>({}));if(!response.ok||!data.ok)throw new Error(data.message||"عملیات فایل کلاس انجام نشد.");return data;
 }
 async function loadClassFiles(){if(!activeRoomId||!activeScheduleEntryId)return;$("classFilesStatus").textContent="در حال دریافت فهرست فایل‌ها…";try{const data=await classFilesRequest("list");renderClassFiles(data.files);$("classFilesStatus").textContent="فهرست فایل‌های همین کلاس به‌روز است.";}catch(error){$("classFilesStatus").textContent=error.message||"دریافت فهرست فایل‌ها ناموفق بود.";throw error;}}
-$("classFileUploadForm").addEventListener("submit",async event=>{event.preventDefault();const file=$("classFileInput").files?.[0];if(!file){$("classFilesStatus").textContent="ابتدا یک فایل انتخاب کنید.";return;}if(file.size>15*1024*1024){$("classFilesStatus").textContent="حجم فایل باید حداکثر ۱۵ مگابایت باشد.";return;}const send=$("classFileSend");send.disabled=true;$("classFilesStatus").textContent="در حال ارسال فایل به فضای خصوصی کلاس…";try{const data=await classFilesRequest("upload",file);$("classFileInput").value="";if(boardCollab)boardCollab.send({type:"chat.send",text:"📎 فایل جدید در بخش فایل‌های کلاس قرار گرفت: "+String(data.file?.name||file.name),opId:crypto.randomUUID()});await loadClassFiles();}catch(error){$("classFilesStatus").textContent=error.message||"ارسال فایل انجام نشد.";}finally{send.disabled=false;}});
+$("classFileUploadForm").addEventListener("submit",async event=>{event.preventDefault();const file=$("classFileInput").files?.[0];if(!file){$("classFilesStatus").textContent="ابتدا یک فایل انتخاب کنید.";return;}if(file.size>15*1024*1024){$("classFilesStatus").textContent="حجم فایل باید حداکثر ۱۵ مگابایت باشد.";return;}const send=$("classFileSend");send.disabled=true;$("classFilesStatus").textContent="در حال ارسال فایل به فضای خصوصی کلاس…";try{const data=await classFilesRequest("upload",file);if(attendanceRole==="teacher")activityFileUploads+=1;$("classFileInput").value="";if(boardCollab)boardCollab.send({type:"chat.send",text:"📎 فایل جدید در بخش فایل‌های کلاس قرار گرفت: "+String(data.file?.name||file.name),opId:crypto.randomUUID()});await loadClassFiles();}catch(error){$("classFilesStatus").textContent=error.message||"ارسال فایل انجام نشد.";}finally{send.disabled=false;}});
 $("classFilesRefresh").addEventListener("click",()=>loadClassFiles().catch(()=>{}));
 function canvasToCompactImage(source){
  let scale=Math.min(1,1400/Math.max(source.width,source.height));
@@ -531,6 +534,85 @@ async function postFunction(name,body){
  }
  return data;
 }
+function resetActivityCounters(){activityBoardSeconds=0;activityAudioSeconds=0;activityBoardActions=0;activityFileUploads=0;activityFileOpens=0;activityFileDownloads=0;activityChatMessages=0;activityScreenShares=0;}
+async function attendanceRequest(action,extra={},keepalive=false){
+ if(!accessToken||!attendanceSessionId)return null;
+ const response=await fetch(SUPABASE_URL+"/functions/v1/classroom-attendance",{method:"POST",headers:{apikey:SUPABASE_KEY,Authorization:"Bearer "+accessToken,"Content-Type":"application/json"},body:JSON.stringify({action,session_id:attendanceSessionId,room_id:attendanceRoomId,schedule_entry_id:attendanceScheduleEntryId,active_role:attendanceRole,...extra}),cache:"no-store",keepalive});
+ const data=await response.json().catch(()=>({}));if(!response.ok||!data.ok)throw new Error(data.message||"ثبت حضور انجام نشد.");return data;
+}
+function collectTeacherActivities(){
+ const events=[];
+ if(activityBoardSeconds)events.push({event_type:"board_connected",duration_seconds:Math.min(60,activityBoardSeconds)});
+ if(activityAudioSeconds)events.push({event_type:"audio_speaking",duration_seconds:Math.min(60,activityAudioSeconds)});
+ if(activityBoardActions)events.push({event_type:"board_action",event_count:Math.min(100,activityBoardActions)});
+ if(activityFileUploads)events.push({event_type:"file_upload",event_count:Math.min(100,activityFileUploads)});
+ if(activityFileOpens)events.push({event_type:"file_open",event_count:Math.min(100,activityFileOpens)});
+ if(activityFileDownloads)events.push({event_type:"file_download",event_count:Math.min(100,activityFileDownloads)});
+ if(activityChatMessages)events.push({event_type:"chat_message",event_count:Math.min(100,activityChatMessages)});
+ if(activityScreenShares)events.push({event_type:"screen_share",event_count:Math.min(100,activityScreenShares)});
+ return events;
+}
+async function beginAttendance(roomId,scheduleEntryId,role){
+ if(guestMode||!roomId||!scheduleEntryId||!["teacher","student"].includes(role)||attendanceSessionId||attendanceStarting)return;
+ attendanceStarting=true;attendanceRoomId=Number(roomId);attendanceScheduleEntryId=Number(scheduleEntryId);attendanceRole=role;attendanceSessionId=crypto.randomUUID();resetActivityCounters();
+ try{
+  await attendanceRequest("join");
+  if(attendanceRole==="teacher")attendanceAudioTimer=setInterval(()=>{if(micOn&&localAudioLevel>0.06)activityAudioSeconds+=1;},1000);
+  attendanceHeartbeatTimer=setInterval(async()=>{
+   if(!attendanceSessionId)return;
+   if(attendanceRole==="teacher"){
+    if(boardCollab?.socket?.readyState===WebSocket.OPEN)activityBoardSeconds+=20;
+   }
+   const activities=attendanceRole==="teacher"?collectTeacherActivities():[];
+   try{await attendanceRequest("heartbeat",{activities});resetActivityCounters();}
+   catch(error){$("status").textContent="ثبت پیوسته حضور موقتاً قطع شد؛ اتصال کلاس ادامه دارد.";}
+  },20000);
+ }catch(error){
+  attendanceSessionId="";attendanceRoomId=0;attendanceScheduleEntryId=0;attendanceRole="";
+  $("notice").textContent="اتصال کلاس برقرار است؛ ثبت دفتر حضور هنوز در دسترس نیست.";
+ }finally{attendanceStarting=false;}
+}
+async function closeAttendance(reason="normal_exit",keepalive=false){
+ if(attendanceHeartbeatTimer)clearInterval(attendanceHeartbeatTimer);attendanceHeartbeatTimer=null;
+ if(attendanceAudioTimer)clearInterval(attendanceAudioTimer);attendanceAudioTimer=null;
+ if(!attendanceSessionId){attendanceRoomId=0;attendanceScheduleEntryId=0;attendanceRole="";localJitsiParticipantId="";localAudioLevel=0;resetActivityCounters();return;}
+ try{await attendanceRequest("leave",{reason},keepalive);}catch(_){}
+ attendanceSessionId="";attendanceRoomId=0;attendanceScheduleEntryId=0;attendanceRole="";localJitsiParticipantId="";localAudioLevel=0;resetActivityCounters();
+}
+function instrumentBoardActivity(client){
+ if(!client||client.__frahooshActivityWrapped)return;
+ const send=client.send.bind(client);
+ client.send=(message)=>{
+  const sent=send(message);
+  if(sent&&attendanceRole==="teacher"){
+   if(["board.item.add","board.page.add","board.page.clear","board.state.clear"].includes(message?.type))activityBoardActions+=1;
+   if(message?.type==="chat.send")activityChatMessages+=1;
+  }
+  return sent;
+ };
+ client.__frahooshActivityWrapped=true;
+}
+function stopBellTimer(){if(bellCountdownTimer)clearInterval(bellCountdownTimer);if(bellRecheckTimer)clearInterval(bellRecheckTimer);bellCountdownTimer=null;bellRecheckTimer=null;bellDeadlineMs=0;bellClockOffsetMs=0;bellWarningShown=false;bellRoomId=0;bellScheduleEntryId=0;bellRole="";$("bellCountdown").textContent="";}
+function updateBellCountdown(){
+ if(!bellDeadlineMs)return;
+ const remaining=bellDeadlineMs-(Date.now()+bellClockOffsetMs);
+ if(remaining<=0){stopBellTimer();leaveRoom("bell-ended");return;}
+ const totalSeconds=Math.ceil(remaining/1000),minutesLeft=Math.floor(totalSeconds/60),secondsLeft=totalSeconds%60;
+ $("bellCountdown").textContent="زمان باقی‌مانده زنگ: "+String(minutesLeft).padStart(2,"0")+":"+String(secondsLeft).padStart(2,"0");
+ if(remaining<=5*60*1000&&!bellWarningShown){bellWarningShown=true;say("۵ دقیقه تا پایان زنگ باقی مانده است.");}
+}
+function startBellTimer(room,roomId,scheduleEntryId,role){
+ stopBellTimer();
+ const endAt=Date.parse(room?.bell_end_at||"");const serverNow=Date.parse(room?.server_now||"");
+ if(!Number.isFinite(endAt)||!Number.isFinite(serverNow))return;
+ bellDeadlineMs=endAt;bellClockOffsetMs=serverNow-Date.now();bellRoomId=Number(roomId);bellScheduleEntryId=Number(scheduleEntryId);bellRole=String(role||"");
+ updateBellCountdown();bellCountdownTimer=setInterval(updateBellCountdown,1000);
+ bellRecheckTimer=setInterval(async()=>{
+  if(!bellRoomId||!bellScheduleEntryId)return;
+  try{await postFunction("classroom-authorize",{room_id:bellRoomId,schedule_entry_id:bellScheduleEntryId,active_role:bellRole});}
+  catch(error){if(Date.now()+bellClockOffsetMs>=bellDeadlineMs){stopBellTimer();leaveRoom("bell-ended");}else $("bellCountdown").textContent="در حال تأیید زمان زنگ…";}
+ },20000);
+}
 function updateMeetingMediaVisibility(){const mount=$("meetingMount");if(mount)mount.classList.toggle("camera-active",cameraOn||remoteParticipantCount>0);}
 function returnToPanel(){if(window.frahooshReturnToPanel)window.frahooshReturnToPanel(profile?.role||activeRole||"teacher");else location.href="../index.html";}
 $("back").addEventListener("click",returnToPanel);
@@ -558,7 +640,7 @@ async function enterRoom(room,scheduleEntryId,adHoc=null){
   if(!guestMode&&!adHoc&&normalizedRole){
    const {BoardCollaborationClient}=await import("./collaboration-worker/src/client.mjs");
    boardCollab=new BoardCollaborationClient({endpoint:BOARD_COLLAB_ENDPOINT,onMessage:receiveBoardMessage,onStatus:message=>{$("boardPermission").textContent=message;}});
-   try{await boardCollab.connect({accessToken,roomId:Number(room.id),scheduleEntryId:Number(scheduleEntryId||0),activeRole:normalizedRole});setChatEnabled(true);updateBoardPageControls();}
+   try{await boardCollab.connect({accessToken,roomId:Number(room.id),scheduleEntryId:Number(scheduleEntryId||0),activeRole:normalizedRole});instrumentBoardActivity(boardCollab);setChatEnabled(true);updateBoardPageControls();}
    catch(boardError){boardCollab=null;$("boardPermission").textContent="اتصال تخته برقرار نشد: "+boardError.message;setChatEnabled(false);}
   }else {$("boardPermission").textContent="تختهٔ مشترک برای این نوع دعوت فعال نیست؛ رسانه برقرار می‌شود.";setChatEnabled(false);}
   const jitsiRoomName=String(credentials.room?.cloudflare_meeting_id||"");
@@ -583,6 +665,7 @@ async function enterRoom(room,scheduleEntryId,adHoc=null){
    }catch(error){isJitsiModerator=false;control.disabled=true;say("وضعیت میزبان و مجوز دوربین دانش‌آموزان از Jitsi دریافت نشد.");}
   };
   jitsiApi.addListener("videoConferenceJoined",event=>{
+   if(!guestMode&&!adHoc){startBellTimer(credentials.room,Number(room.id),Number(scheduleEntryId),normalizedRole);localJitsiParticipantId=String(event?.id||"");beginAttendance(Number(room.id),Number(scheduleEntryId),normalizedRole);}
    $("micToggle").disabled=false;const canUseCamera=normalizedRole==="teacher";cameraAllowed=canUseCamera;$("cameraToggle").disabled=!canUseCamera;$("cameraToggle").textContent=canUseCamera?"فعال‌کردن دوربین":normalizedRole==="student"?"منتظر اجازه دبیر":"دوربین برای این نقش غیرفعال است";$("studentCameraPermission").classList.toggle("hidden",normalizedRole!=="teacher");$("studentCameraPermission").disabled=!isJitsiModerator;const canShareScreen=Boolean(credentials.can_share_screen||normalizedRole==="teacher"||["manager","deputy","educational","executive"].includes(rawRole));
    $("screenToggle").disabled=!canShareScreen;
    $("meetingPanel").classList.remove("hidden");$("selector").classList.add("hidden");
@@ -609,10 +692,11 @@ async function enterRoom(room,scheduleEntryId,adHoc=null){
   });
   jitsiApi.addListener("participantJoined",event=>{remoteParticipantCount+=1;if(event?.id)jitsiParticipants=jitsiParticipants.filter(person=>person.id!==event.id).concat({id:event.id,displayName:event.displayName||event.formattedDisplayName||""});renderBoardParticipants();updateMeetingMediaVisibility();});
   jitsiApi.addListener("participantLeft",event=>{remoteParticipantCount=Math.max(0,remoteParticipantCount-1);if(event?.id)jitsiParticipants=jitsiParticipants.filter(person=>person.id!==event.id);renderBoardParticipants();updateMeetingMediaVisibility();});
-  jitsiApi.addListener("audioMuteStatusChanged",event=>{micOn=!event.muted;$("micToggle").textContent=micOn?"خاموش‌کردن میکروفن":"فعال‌کردن میکروفن";$("micToggle").classList.toggle("active",micOn);});
+  jitsiApi.addListener("audioLevelsChanged",event=>{if(String(event?.participantId||"")===localJitsiParticipantId)localAudioLevel=Number(event?.level||0);});
+  jitsiApi.addListener("audioMuteStatusChanged",event=>{micOn=!event.muted;if(event.muted)localAudioLevel=0;$("micToggle").textContent=micOn?"خاموش‌کردن میکروفن":"فعال‌کردن میکروفن";$("micToggle").classList.toggle("active",micOn);});
   jitsiApi.addListener("videoMuteStatusChanged",event=>{if(!cameraAllowed&&!event.muted){try{jitsiApi.executeCommand("toggleVideo");}catch(_){}return;}cameraOn=!event.muted;$("cameraToggle").textContent=cameraOn?"خاموش‌کردن دوربین":"فعال‌کردن دوربین";$("cameraToggle").classList.toggle("active",cameraOn);updateMeetingMediaVisibility();});
-  jitsiApi.addListener("screenSharingStatusChanged",event=>{screenOn=Boolean(event.on);$("screenToggle").textContent=screenOn?"توقف اشتراک صفحه":"اشتراک‌گذاری صفحه";$("screenToggle").classList.toggle("active",screenOn);});
-  jitsiApi.addListener("videoConferenceLeft",()=>{
+  jitsiApi.addListener("screenSharingStatusChanged",event=>{screenOn=Boolean(event.on);if(screenOn&&attendanceRole==="teacher")activityScreenShares+=1;$("screenToggle").textContent=screenOn?"توقف اشتراک صفحه":"اشتراک‌گذاری صفحه";$("screenToggle").classList.toggle("active",screenOn);});
+  jitsiApi.addListener("videoConferenceLeft",()=>{closeAttendance("normal_exit");
    if(boardCollab){boardCollab.close();boardCollab=null;}
    activeRoomId=0;activeScheduleEntryId=0;activeClassroomRole="";isJitsiModerator=false;studentVideoModerationEnabled=true;$("studentCameraPermission").classList.add("hidden");$("studentCameraPermission").disabled=true;classRoster=[];boardParticipants=[];remoteParticipantCount=0;jitsiParticipants=[];renderBoardParticipants();cameraOn=false;cameraAllowed=false;$("meetingMount").classList.remove("camera-active");$("classFilesPanel").classList.add("hidden");$("classFileInput").disabled=true;$("classFileSend").disabled=true;$("classFilesRefresh").disabled=true;$("classFilesList").replaceChildren();
    setBoardEditor(false);$("status").textContent="از جلسه خارج شدید.";
@@ -680,7 +764,8 @@ function bindHostLogin(){
   }catch(error){say(error.message||"ورود انجام نشد.");submit.disabled=false;}
  },{once:true});
 }
-async function leaveRoom(){
+async function leaveRoom(reason="manual"){
+ await closeAttendance(reason==="bell-ended"?"bell_ended":"normal_exit");stopBellTimer();
  if(jitsiApi){try{jitsiApi.executeCommand("hangup");jitsiApi.dispose();}catch(_){}jitsiApi=null;}
  if(boardCollab){boardCollab.close();boardCollab=null;}
  setChatEnabled(false);$("chatMessages").replaceChildren();
@@ -690,7 +775,7 @@ async function leaveRoom(){
  $("micToggle").textContent="فعال‌کردن میکروفن";$("cameraToggle").textContent="فعال‌کردن دوربین";$("screenToggle").textContent="اشتراک‌گذاری صفحه";
  $("micToggle").classList.remove("active");$("cameraToggle").classList.remove("active");$("screenToggle").classList.remove("active");
  $("meetingMount").replaceChildren();$("meetingPanel").classList.add("hidden");$("selector").classList.remove("hidden");
- say("از کلاس خارج شدید.");
+ say(reason==="bell-ended"?"زمان این زنگ به پایان رسید و اتصال کلاس بسته شد.":"از کلاس خارج شدید.");
 }
 $("leave").addEventListener("click",leaveRoom);
 async function boot(){
@@ -763,7 +848,7 @@ async function boot(){
   say(rooms.length.toLocaleString("fa-IR")+" زنگ از برنامه هفتگی نمایش داده شد؛ ورود فقط در زمان همان زنگ مجاز است.");
  }catch(error){if(error.serviceDisabled){showServiceUnavailable();return;}say(error.message||"بررسی نشست و مجوز کلاس انجام نشد.");}
 }
-window.addEventListener("beforeunload",()=>{try{jitsiApi?.dispose?.();boardCollab?.close?.();}catch(_){}});
+window.addEventListener("beforeunload",()=>{try{closeAttendance("browser_closed",true);jitsiApi?.dispose?.();boardCollab?.close?.();}catch(_){}});
 boot();
 </script>
 <script src="../panel-return.js?v=20261106-return"></script>
