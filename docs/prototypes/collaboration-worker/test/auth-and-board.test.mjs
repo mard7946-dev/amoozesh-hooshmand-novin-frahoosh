@@ -141,7 +141,7 @@ test("ticket endpoint delegates room access to Frahoosh schedule authorization",
       body: JSON.stringify({ room_id: 42, schedule_entry_id: 99, active_role: "teacher" }),
     }), envWithRoom);
     const payload = await response.json();
-    assert.equal(response.status, 200);
+    assert.equal(response.status, 200, JSON.stringify(payload));
     assert.equal(selectedRoom, payload.roomId);
     assert.match(selectedRoom, /^[A-Za-z0-9_-]{43}$/);
     assert.equal(receivedClaims.role, "teacher");
