@@ -97,37 +97,112 @@ test("only teachers can perform destructive board and permission actions", () =>
 });
 
 
-test("ticket endpoint verifies the token before routing to its isolated room", async () => {
-  const realNow = Math.floor(Date.now() / 1000);
-  const token = await makeToken({ iat: realNow, exp: realNow + 300 });
+test("ticket endpoint delegates room access to Frahoosh schedule authorization", async () => {
+  const originalFetch = globalThis.fetch;
   let selectedRoom = null;
+  let receivedClaims = null;
+  globalThis.fetch = async (url, options) => {
+    assert.equal(String(url), "https://frahoosh.example/functions/v1/classroom-authorize");
+    assert.equal(options.headers.Authorization, "Bearer supabase-user-session");
+    assert.equal(options.headers.apikey, "sb_publishable_test");
+    assert.deepEqual(JSON.parse(options.body), {
+      room_id: 42, schedule_entry_id: 99, active_role: "teacher",
+    });
+    return Response.json({
+      ok: true,
+      profile: { username: "teacher-01", display_name: "دبیر آزمایشی", role: "teacher" },
+      room: { id: 42, schedule_entry_id: 99, subject: "ریاضی", class_name: "۷/۱" },
+    });
+  };
   const envWithRoom = {
-    ...env,
     ALLOWED_ORIGINS: "https://prototype.example",
+    SUPABASE_URL: "https://frahoosh.example",
+    SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test",
     BOARD_ROOMS: {
       getByName(roomId) {
         selectedRoom = roomId;
         return {
           async fetch(request) {
-            const claims = JSON.parse(request.headers.get("X-Board-Verified-Claims"));
-            assert.equal(claims.userId, "teacher-001");
-            assert.equal(claims.role, "teacher");
+            receivedClaims = JSON.parse(request.headers.get("X-Board-Verified-Claims"));
             return Response.json({ ticket: "one-time-ticket", roomId });
           },
         };
       },
     },
   };
-  const response = await worker.fetch(new Request("https://collab.example/api/tickets", {
-    method: "POST",
-    headers: {
-      Authorization: "Bearer " + token,
-      Origin: "https://prototype.example",
-    },
-  }), envWithRoom);
-  assert.equal(response.status, 200);
-  assert.equal(selectedRoom, room);
-  assert.equal((await response.json()).ticket, "one-time-ticket");
+  try {
+    const response = await worker.fetch(new Request("https://collab.example/api/tickets", {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer supabase-user-session",
+        Origin: "https://prototype.example",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ room_id: 42, schedule_entry_id: 99, active_role: "teacher" }),
+    }), envWithRoom);
+    const payload = await response.json();
+    assert.equal(response.status, 200);
+    assert.equal(selectedRoom, payload.roomId);
+    assert.match(selectedRoom, /^[A-Za-z0-9_-]{43}$/);
+    assert.equal(receivedClaims.role, "teacher");
+    assert.equal(receivedClaims.displayName, "دبیر آزمایشی");
+    assert.equal(payload.room.schedule_entry_id, 99);
+    assert.equal(payload.ticket, "one-time-ticket");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("ticket endpoint rejects a schedule mismatch returned by the authorizer", async () => {
+  const originalFetch = globalThis.fetch;
+  let roomRequested = false;
+  globalThis.fetch = async () => Response.json({
+    ok: true,
+    profile: { role: "teacher" },
+    room: { id: 42, schedule_entry_id: 100 },
+  });
+  const envWithRoom = {
+    SUPABASE_URL: "https://frahoosh.example",
+    SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test",
+    BOARD_ROOMS: { getByName() { roomRequested = true; throw new Error("must not create a room"); } },
+  };
+  try {
+    const response = await worker.fetch(new Request("https://collab.example/api/tickets", {
+      method: "POST",
+      headers: { Authorization: "Bearer user-session", "Content-Type": "application/json" },
+      body: JSON.stringify({ room_id: 42, schedule_entry_id: 99 }),
+    }), envWithRoom);
+    assert.equal(response.status, 403);
+    assert.equal(roomRequested, false);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("ticket endpoint rejects roles other than teacher and student", async () => {
+  const originalFetch = globalThis.fetch;
+  let roomRequested = false;
+  globalThis.fetch = async () => Response.json({
+    ok: true,
+    profile: { role: "manager" },
+    room: { id: 42, schedule_entry_id: 99 },
+  });
+  const envWithRoom = {
+    SUPABASE_URL: "https://frahoosh.example",
+    SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test",
+    BOARD_ROOMS: { getByName() { roomRequested = true; throw new Error("must not create a room"); } },
+  };
+  try {
+    const response = await worker.fetch(new Request("https://collab.example/api/tickets", {
+      method: "POST",
+      headers: { Authorization: "Bearer user-session", "Content-Type": "application/json" },
+      body: JSON.stringify({ room_id: 42, schedule_entry_id: 99 }),
+    }), envWithRoom);
+    assert.equal(response.status, 403);
+    assert.equal(roomRequested, false);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });
 
 test("ticket endpoint rejects origins outside the explicit allowlist", async () => {
