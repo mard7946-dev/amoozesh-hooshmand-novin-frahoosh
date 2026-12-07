@@ -1,0 +1,11 @@
+{
+  "$schema":"node_modules/wrangler/config-schema.json",
+  "name":"frahoosh-realtime-sfu-prototype",
+  "main":"src/worker.mjs",
+  "compatibility_date":"2026-12-07",
+  "workers_dev":true,
+  "observability":{"enabled":true,"traces":{"enabled":true}},
+  "durable_objects":{"bindings":[{"name":"CLASSROOM_ROOMS","class_name":"ClassroomRoom"}]},
+  "migrations":[{"tag":"v1","new_sqlite_classes":["ClassroomRoom"]}],
+  "vars":{"APP_ORIGIN":"https://mard7946-dev.github.io"}
+}
