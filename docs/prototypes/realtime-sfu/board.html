@@ -83,7 +83,8 @@ function applyMessage(m){
  if(m.type==="board.page.add"){state=m.state;revision=m.revision||revision;render()}
  if(m.type==="board.page.clear"){if(state.pages[m.pageIndex])state.pages[m.pageIndex].items=[];revision=m.revision||revision;render()}
  if(m.type==="participants.snapshot"){participants=m.participants||[];renderParticipants()}
- if(m.type==="participant.joined"){if(m.participant&&!participants.some(p=>p.userId===m.participant.userId))participants.push(m.participant);renderParticipants();status("شرکت‌کنندهٔ جدید وارد شد.")}\n if(m.type==="participant.left"){participants=participants.filter(p=>p.userId!==m.userId);renderParticipants()}
+ if(m.type==="participant.joined"){if(m.participant&&!participants.some(p=>p.userId===m.participant.userId))participants.push(m.participant);renderParticipants();status("شرکت‌کنندهٔ جدید وارد شد.")}
+ if(m.type==="participant.left"){participants=participants.filter(p=>p.userId!==m.userId);renderParticipants()}
  if(m.type==="permission.updated"){const p=participants.find(x=>x.userId===m.userId);if(p)p.canWrite=m.canWrite;if(m.userId===sessionUserId){canWrite=m.canWrite;updateTools()}renderParticipants()}
  if(m.type==="chat.message")addChat(m.message);
  if(m.type==="error")status(m.message||"خطای تخته");
