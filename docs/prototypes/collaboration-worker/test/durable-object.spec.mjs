@@ -9,15 +9,15 @@ const userRoomId = (userId) => "room_" + userId.padEnd(20, "0");
 async function createTicket(stub, userId, role, tokenId = 'test-jti-' + crypto.randomUUID()) {
   const response = await stub.fetch(new Request("https://room.internal/ticket", {
     method: "POST",
-    headers: {
-      "X-Board-Verified-Claims": JSON.stringify({
-        userId,
-        role,
-        tokenId,
-        roomId: "room_" + userId.padEnd(20, "0"),
-        tokenExpiresAt: Date.now() + 60_000,
-      }),
-    },
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      userId,
+      displayName: userId,
+      role,
+      tokenId,
+      roomId: "room_" + userId.padEnd(20, "0"),
+      tokenExpiresAt: Date.now() + 60_000,
+    }),
   }));
   expect(response.status).toBe(200);
   return (await response.json()).ticket;
@@ -134,15 +134,15 @@ describe("BoardRoom Durable Object", () => {
     const ticketB = await createTicket(stubB, "teacher-b", "teacher");
     const duplicateToken = await stubA.fetch(new Request("https://room.internal/ticket", {
       method: "POST",
-      headers: {
-        "X-Board-Verified-Claims": JSON.stringify({
-          userId: "teacher-a",
-          role: "teacher",
-          tokenId: replayId,
-          roomId: userRoomId("teacher-a"),
-          tokenExpiresAt: Date.now() + 60_000,
-        }),
-      },
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        userId: "teacher-a",
+        displayName: "teacher-a",
+        role: "teacher",
+        tokenId: replayId,
+        roomId: userRoomId("teacher-a"),
+        tokenExpiresAt: Date.now() + 60_000,
+      }),
     }));
     expect(duplicateToken.status).toBe(409);
     const socket = await connect(stubA, ticketA);
