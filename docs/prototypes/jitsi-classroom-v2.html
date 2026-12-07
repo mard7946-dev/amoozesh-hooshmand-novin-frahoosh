@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>کلاس آزمایشی بزرگ | فراهوش نوین</title>
+<style>
+:root{color-scheme:light;--ink:#172033;--muted:#64748b;--line:#dbe3ee;--bg:#eef2f7;--teal:#0f766e;--gold:#f59e0b}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:Tahoma,Arial,sans-serif;color:var(--ink);background:var(--bg)}
+button,input,select{font:inherit}button{cursor:pointer;border:1px solid var(--line);border-radius:9px;padding:8px 11px;background:#fff;color:var(--ink);font-weight:700;min-height:38px}
+button.primary{background:var(--teal);color:white;border-color:var(--teal)}button.active{background:#d8f2ed;border-color:#0f766e;color:#115e59}button:disabled{opacity:.45;cursor:not-allowed}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;background:#fff;border-bottom:1px solid var(--line)}
+.brand{font-weight:800}.sub{font-size:12px;color:var(--muted);margin-top:4px}.topright{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.notice{margin:12px auto 0;max-width:1600px;padding:9px 13px;background:#fff8e6;border:1px solid #f1d28b;border-radius:10px;font-size:12px;line-height:1.8}
+main{max-width:1600px;margin:12px auto;padding:0 12px 18px}
+.schedule{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px;display:grid;grid-template-columns:1.1fr 1fr auto;gap:12px;align-items:end}
+.field label{display:block;font-size:12px;font-weight:700;margin-bottom:5px}.field input,.field select{width:100%;height:40px;border:1px solid #cbd5e1;border-radius:8px;padding:7px;background:white}
+.demoTag{font-size:11px;color:#92400e;background:#fff7ed;border:1px solid #fed7aa;border-radius:7px;padding:6px 8px;align-self:center}
+.workspace{display:grid;grid-template-columns:minmax(0,1fr) 0;gap:10px;transition:grid-template-columns .2s}
+.workspace.media-open{grid-template-columns:minmax(0,1fr) 330px}
+.boardbox{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden;min-width:0}
+.boardhead{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 11px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.boardtitle{font-weight:800;font-size:14px}.boardhint{font-size:11px;color:var(--muted);margin-top:4px}
+.tools{display:flex;align-items:center;gap:6px;padding:8px;border-bottom:1px solid var(--line);overflow-x:auto;white-space:nowrap;scrollbar-width:thin}
+.tools button{flex:0 0 auto;min-width:39px;padding:7px 9px}.tools .sep{height:27px;border-left:1px solid var(--line);margin:0 2px}
+.tools input[type=color]{width:34px;height:34px;border:0;padding:0;background:transparent;flex:0 0 auto}
+.tools input[type=range]{width:78px;flex:0 0 auto}.tools .small{font-size:11px;color:var(--muted)}
+.canvaswrap{position:relative;height:min(72vh,850px);min-height:470px;background:#e8edf3;overflow:hidden;touch-action:none}
+#board{display:block;width:100%;height:100%;background-color:#fff;touch-action:none;cursor:crosshair}
+.canvasstatus{position:absolute;bottom:9px;right:10px;background:#ffffffdf;border:1px solid var(--line);border-radius:8px;padding:5px 8px;font-size:11px;color:#475569;pointer-events:none}
+.pages{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-top:1px solid var(--line);flex-wrap:wrap}
+.pages .group{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.pagecount{font-size:12px;color:var(--muted)}
+.media{display:none;min-width:0;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.media-open .media{display:flex;flex-direction:column}
+.mediahead{padding:10px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;font-weight:800}
+#meeting{height:390px;min-height:280px;background:#e2e8f0}#meeting iframe{border:0}
+.mediacontrols{padding:9px;display:grid;grid-template-columns:1fr 1fr;gap:7px}.mediacontrols button{font-size:12px}
+#mediaStatus{font-size:11px;color:var(--muted);line-height:1.8;padding:0 10px 10px}
+.footerNote{font-size:11px;color:var(--muted);line-height:1.8;padding:9px 2px}
+@media(max-width:850px){.schedule{grid-template-columns:1fr 1fr}.workspace.media-open{grid-template-columns:1fr}.media{grid-column:1;max-height:360px}.media-open .media{display:flex}.canvaswrap{height:68vh;min-height:400px}#meeting{height:220px;min-height:180px}}
+@media(max-width:520px){.top{align-items:flex-start}.topright{justify-content:flex-end}.schedule{grid-template-columns:1fr}.canvaswrap{height:66vh;min-height:360px}.tools button{min-width:36px;padding:6px 8px}.tools input[type=range]{width:65px}.boardhead{align-items:flex-start}.workspace.media-open{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header class="top">
+ <div><div class="brand">فراهوش نوین | کلاس آزمایشی با تختهٔ بزرگ</div><div class="sub">نمونهٔ مستقل · بدون اتصال به حساب و برنامهٔ واقعی مدرسه</div></div>
+ <div class="topright"><span id="connectionBadge" class="demoTag">محیط آزمایشی محلی</span><button id="toggleMedia">نمایش پنل صدا و تصویر</button></div>
+</header>
+<div class="notice"><b>محدودیت مهم آزمایش:</b> کلاس‌ها و زنگ‌های این صفحه نمونه‌اند و از برنامهٔ هفتگی فراهوش خوانده نمی‌شوند. تخته در این نسخه روی همین دستگاه کار می‌کند و هنوز همگام‌سازی زنده یا مجوز امن نوشتن دانش‌آموز ندارد. برای اطلاعات واقعی دانش‌آموزان استفاده نکنید.</div>
+<main>
+ <section class="schedule" aria-label="انتخاب کلاس آزمایشی">
+  <div class="field"><label for="teacherName">نام نمایشی دبیر آزمایشی</label><input id="teacherName" maxlength="40" placeholder="نام نمایشی دلخواه"></div>
+  <div class="field"><label for="classSelect">کلاس و درس نمونه</label><select id="classSelect"><option value="demo-7-1-math">نمونهٔ ۷/۱ · ریاضی · زنگ نمونه</option><option value="demo-8-2-science">نمونهٔ ۸/۲ · علوم · زنگ نمونه</option><option value="demo-9-1-persian">نمونهٔ ۹/۱ · فارسی · زنگ نمونه</option></select></div>
+  <div class="field"><label>&nbsp;</label><button class="primary" id="enterClass">ورود به کلاس آزمایشی</button></div>
+  <div class="demoTag">زمان‌بندی و کلاس‌ها ساختگی‌اند؛ هیچ مجوز واقعی صادر نمی‌شود.</div>
+ </section>
+ <section class="workspace" id="workspace">
+  <div class="boardbox">
+   <div class="boardhead"><div><div class="boardtitle" id="lessonTitle">تختهٔ بزرگ کلاس</div><div class="boardhint">برای نوشتن از قلم استفاده کنید؛ با ابزار دست بوم را جابه‌جا و با چرخ ماوس/دو انگشت زوم کنید.</div></div><div class="group"><button id="fitBoard">نمایش کل بوم</button><button id="saveLocal">ذخیره روی همین دستگاه</button><button id="downloadPng">خروجی تصویر</button></div></div>
+   <div class="tools" role="toolbar" aria-label="ابزارهای تخته">
+    <button data-tool="pen" class="active" title="قلم">✎ قلم</button>
+    <button data-tool="eraser" title="پاک‌کن">پاک‌کن</button>
+    <button data-tool="pan" title="جابجایی بوم">دست</button>
+    <button data-tool="line" title="خط">خط</button>
+    <button data-tool="rect" title="مستطیل">مستطیل</button>
+    <button data-tool="arrow" title="پیکان">پیکان</button>
+    <button data-tool="text" title="متن">متن</button>
+    <span class="sep"></span><span class="small">رنگ</span><input id="color" type="color" value="#172033" aria-label="رنگ قلم">
+    <span class="small">اندازه</span><input id="size" type="range" min="1" max="36" value="4" aria-label="اندازه قلم"><output id="sizeValue" class="small">۴</output>
+    <span class="sep"></span><button id="undo">↶ بازگشت</button><button id="redo">↷ انجام دوباره</button><button id="clearBoard">پاک‌کردن صفحه</button>
+    <span class="sep"></span><label class="small" for="fileInput">افزودن PDF/تصویر</label><input id="fileInput" type="file" accept="image/*,application/pdf" style="max-width:145px;font-size:11px">
+   </div>
+   <div class="canvaswrap" id="canvaswrap"><canvas id="board" aria-label="تختهٔ نوشتاری آزمایشی"></canvas><div class="canvasstatus" id="zoomStatus">بزرگ‌نمایی ۱۰۰٪</div></div>
+   <div class="pages"><div class="group"><button id="prevPage">صفحهٔ قبل</button><span class="pagecount" id="pageCount">صفحه ۱ از ۱</span><button id="nextPage">صفحهٔ بعد</button><button id="addPage">صفحهٔ جدید +</button></div><div class="group"><span class="pagecount">ذخیرهٔ محلی: فقط همین مرورگر</span></div></div>
+  </div>
+  <aside class="media" id="mediaPanel">
+   <div class="mediahead"><span>پنل رسانهٔ کلاس</span><button id="hideMedia">بستن</button></div>
+   <div id="meeting" aria-label="جلسهٔ Jitsi آزمایشی"></div>
+   <div class="mediacontrols">
+    <button id="joinMeeting" class="primary">اتصال صدا و تصویر</button><button id="mic" disabled>روشن/خاموش میکروفون</button>
+    <button id="camera" disabled>روشن/خاموش دوربین</button><button id="share" disabled>اشتراک‌گذاری صفحه</button>
+    <button id="leaveMeeting" disabled>خروج از جلسه</button><button id="whiteboard" disabled>تختهٔ داخلی Jitsi</button>
+   </div>
+   <div id="mediaStatus" role="status">برای فعال‌کردن صدا و تصویر، پنل را باز کنید و به جلسهٔ آزمایشی متصل شوید. تختهٔ اصلی این صفحه مستقل از پنجرهٔ تماس است.</div>
+  </aside>
+ </section>
+ <p class="footerNote">این نمونه صرفاً رابط و ابزارهای محلی تخته را نشان می‌دهد. Jitsi از سرویس عمومی meet.jit.si استفاده می‌کند. اتصال چنددستگاهی تخته، احراز هویت، اتصال به جدول دبیران/برنامهٔ هفتگی، کنترل سمت سرور، ذخیرهٔ مرکزی و ظرفیت ۹ اتاق/۲۵۰ نفر در این نسخه پیاده‌سازی نشده‌اند. برای PDF، هر صفحه به تصویر تبدیل می‌شود؛ فایل‌های Office در این نسخه پشتیبانی نمی‌شوند.</p>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>
+(() => {
+ 'use strict';
+ const $=id=>document.getElementById(id), canvas=$('board'), ctx=canvas.getContext('2d'), wrap=$('canvaswrap');
+ let tool='pen', color='#172033', brush=4, zoom=1, panX=0, panY=0, drawing=false, active=null, pages=[{items:[]}], pageIndex=0, undoStack=[], redoStack=[], api=null;
+ const page=()=>pages[pageIndex], fa=n=>String(n).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[+d]);
+ function resize(){const r=wrap.getBoundingClientRect(),dpr=Math.max(1,Math.min(2,devicePixelRatio||1));canvas.width=Math.round(r.width*dpr);canvas.height=Math.round(r.height*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);draw();}
+ new ResizeObserver(resize).observe(wrap);
+ function screenToWorld(x,y){return{x:(x-panX)/zoom,y:(y-panY)/zoom}}
+ function drawItem(c,it){c.save();c.lineCap='round';c.lineJoin='round';c.strokeStyle=it.color||'#172033';c.fillStyle=it.color||'#172033';c.lineWidth=it.size||4;
+  if(it.type==='image'&&it.src){const im=new Image();im.onload=()=>draw();im.src=it.src;c.restore();return}
+  if(it.type==='path'){c.globalCompositeOperation=it.erase?'destination-out':'source-over';c.beginPath();(it.points||[]).forEach((p,i)=>i?c.lineTo(p.x,p.y):c.moveTo(p.x,p.y));c.stroke();}
+  else if(it.type==='line'||it.type==='arrow'){c.beginPath();c.moveTo(it.x1,it.y1);c.lineTo(it.x2,it.y2);c.stroke();if(it.type==='arrow'){const a=Math.atan2(it.y2-it.y1,it.x2-it.x1),h=14+it.size;c.beginPath();c.moveTo(it.x2,it.y2);c.lineTo(it.x2-h*Math.cos(a-.45),it.y2-h*Math.sin(a-.45));c.moveTo(it.x2,it.y2);c.lineTo(it.x2-h*Math.cos(a+.45),it.y2-h*Math.sin(a+.45));c.stroke();}}
+  else if(it.type==='rect'){c.strokeRect(it.x,it.y,it.w,it.h);}
+  else if(it.type==='text'){c.font=(it.fontSize||24)+'px Tahoma,Arial';c.fillText(it.text,it.x,it.y);}
+  c.restore();
+ }
+ function draw(){const w=canvas.clientWidth,h=canvas.clientHeight;ctx.clearRect(0,0,w,h);ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h);ctx.save();ctx.translate(panX,panY);ctx.scale(zoom,zoom);(page().items||[]).forEach(it=>drawItem(ctx,it));if(active)drawItem(ctx,active);ctx.restore();$('zoomStatus').textContent='بزرگ‌نمایی '+fa(Math.round(zoom*100))+'٪';$('pageCount').textContent='صفحه '+fa(pageIndex+1)+' از '+fa(pages.length);}
+ function snapshot(){undoStack.push(JSON.stringify(pages));if(undoStack.length>80)undoStack.shift();redoStack=[];}
+ function pointerDown(e){e.preventDefault();canvas.setPointerCapture(e.pointerId);const p=screenToWorld(e.offsetX,e.offsetY);drawing=true;
+  if(tool==='pan'){active={type:'pan',sx:e.clientX,sy:e.clientY,px:panX,py:panY};return}
+  snapshot();if(tool==='text'){const t=prompt('متن موردنظر را بنویسید:');if(t){page().items.push({type:'text',x:p.x,y:p.y,text:t.slice(0,500),color,size:brush,fontSize:Math.max(14,brush*6)});}drawing=false;draw();return}
+  if(tool==='pen'||tool==='eraser')active={type:'path',points:[p],color,size:brush,erase:tool==='eraser'};
+  else active={type:tool,x1:p.x,y1:p.y,x2:p.x,y2:p.y,x:p.x,y:p.y,w:0,h:0,color,size:brush};
+  draw();
+ }
+ function pointerMove(e){if(!drawing||!active)return;if(active.type==='pan'){panX=active.px+(e.clientX-active.sx);panY=active.py+(e.clientY-active.sy);draw();return}
+  const p=screenToWorld(e.offsetX,e.offsetY);if(active.type==='path')active.points.push(p);else{active.x2=p.x;active.y2=p.y;active.w=p.x-active.x;active.h=p.y-active.y;}draw();}
+ function pointerUp(){if(!drawing)return;drawing=false;if(active&&active.type!=='pan')page().items.push(active);active=null;draw();}
+ canvas.addEventListener('pointerdown',pointerDown);canvas.addEventListener('pointermove',pointerMove);canvas.addEventListener('pointerup',pointerUp);canvas.addEventListener('pointercancel',pointerUp);
+ canvas.addEventListener('wheel',e=>{e.preventDefault();const before=screenToWorld(e.offsetX,e.offsetY),factor=e.deltaY<0?1.12:.89;zoom=Math.max(.25,Math.min(4,zoom*factor));panX=e.offsetX-before.x*zoom;panY=e.offsetY-before.y*zoom;draw();},{passive:false});
+ document.querySelectorAll('[data-tool]').forEach(b=>b.addEventListener('click',()=>{tool=b.dataset.tool;document.querySelectorAll('[data-tool]').forEach(x=>x.classList.toggle('active',x===b));canvas.style.cursor=tool==='pan'?'grab':tool==='text'?'text':'crosshair';}));
+ $('color').addEventListener('input',e=>color=e.target.value);$('size').addEventListener('input',e=>{brush=+e.target.value;$('sizeValue').textContent=fa(brush);});
+ $('undo').onclick=()=>{if(!undoStack.length)return;redoStack.push(JSON.stringify(pages));pages=JSON.parse(undoStack.pop());draw();};
+ $('redo').onclick=()=>{if(!redoStack.length)return;undoStack.push(JSON.stringify(pages));pages=JSON.parse(redoStack.pop());draw();};
+ $('clearBoard').onclick=()=>{if(!confirm('محتوای همین صفحه پاک شود؟'))return;snapshot();page().items=[];draw();};
+ $('addPage').onclick=()=>{pages.splice(pageIndex+1,0,{items:[]});pageIndex++;undoStack=[];redoStack=[];draw();};
+ $('prevPage').onclick=()=>{pageIndex=Math.max(0,pageIndex-1);draw();};$('nextPage').onclick=()=>{pageIndex=Math.min(pages.length-1,pageIndex+1);draw();};
+ $('fitBoard').onclick=()=>{zoom=1;panX=0;panY=0;draw();};
+ $('saveLocal').onclick=()=>{try{localStorage.setItem('frahoosh-jitsi-board-v2',JSON.stringify({pages,pageIndex}));$('mediaStatus').textContent='تخته روی همین دستگاه ذخیره شد؛ این ذخیره‌سازی مرکزی یا اشتراکی نیست.';}catch(e){alert('فضای ذخیرهٔ مرورگر کافی نیست؛ خروجی تصویر بگیرید.');}};
+ try{const saved=localStorage.getItem('frahoosh-jitsi-board-v2');if(saved){const s=JSON.parse(saved);if(Array.isArray(s.pages)&&s.pages.length){pages=s.pages;pageIndex=Math.min(s.pageIndex||0,pages.length-1);}}}catch(_){}
+ $('downloadPng').onclick=()=>{const a=document.createElement('a');a.download='frahoosh-board-page-'+(pageIndex+1)+'.png';a.href=canvas.toDataURL('image/png');a.click();};
+ async function addImage(src){snapshot();page().items.push({type:'image',src});draw();}
+ $('fileInput').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{
+  if(f.type==='application/pdf'){if(!window.pdfjsLib)throw new Error('کتابخانهٔ PDF بارگذاری نشده است');pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';const pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise;for(let i=1;i<=pdf.numPages;i++){const pg=await pdf.getPage(i),vp=pg.getViewport({scale:1.5}),c=document.createElement('canvas');c.width=Math.min(1800,Math.ceil(vp.width));c.height=Math.ceil(c.width*vp.height/vp.width);await pg.render({canvasContext:c.getContext('2d'),viewport:pg.getViewport({scale:c.width/vp.width})}).promise;if(i>1){pages.splice(pageIndex+1,0,{items:[]});pageIndex++;}await addImage(c.toDataURL('image/jpeg',.88));}}
+  else if(f.type.startsWith('image/')){const url=await new Promise((ok,no)=>{const rd=new FileReader();rd.onload=()=>ok(rd.result);rd.onerror=no;rd.readAsDataURL(f);});await addImage(url);}else throw new Error('فقط PDF و تصویر پشتیبانی می‌شود');
+  $('mediaStatus').textContent='فایل به صفحهٔ تخته افزوده شد. نمایش و ذخیره فعلاً محلی است.';
+ }catch(err){alert('بارگذاری فایل انجام نشد: '+err.message);}finally{e.target.value='';}});
+ $('enterClass').onclick=()=>{const v=$('classSelect').selectedOptions[0].textContent;$('lessonTitle').textContent=v+' · محیط آزمایشی';$('connectionBadge').textContent='کلاس نمونه انتخاب شد';$('workspace').scrollIntoView({behavior:'smooth',block:'start'});};
+ function setMedia(open){$('workspace').classList.toggle('media-open',open);$('toggleMedia').textContent=open?'بستن پنل صدا و تصویر':'نمایش پنل صدا و تصویر';}
+ $('toggleMedia').onclick=()=>setMedia(!$('workspace').classList.contains('media-open'));$('hideMedia').onclick=()=>setMedia(false);
+ const setMediaStatus=s=>$('mediaStatus').textContent=s;
+ $('joinMeeting').onclick=()=>{const name=$('teacherName').value.trim();if(!name){setMediaStatus('ابتدا نام نمایشی آزمایشی را وارد کنید.');return;}if(api){setMediaStatus('اتصال از قبل برقرار است.');return;}if(!window.JitsiMeetExternalAPI){setMediaStatus('کتابخانهٔ Jitsi در دسترس نیست؛ اتصال اینترنت را بررسی کنید.');return;}
+  const room='frahoosh-board-lab-'+$('classSelect').value;
+  try{api=new JitsiMeetExternalAPI('meet.jit.si',{roomName:room,parentNode:$('meeting'),width:'100%',height:'100%',lang:'fa',userInfo:{displayName:name+' · دبیر آزمایشی'},configOverwrite:{startWithAudioMuted:true,startWithVideoMuted:true,prejoinConfig:{enabled:true},disableDeepLinking:true}});
+   api.addListener('videoConferenceJoined',()=>{$('mic').disabled=$('camera').disabled=$('share').disabled=$('leaveMeeting').disabled=$('whiteboard').disabled=false;$('joinMeeting').disabled=true;setMediaStatus('به جلسهٔ عمومی آزمایشی وصل شدید. تختهٔ اصلی این صفحه هنوز فقط محلی است.');});
+   api.addListener('videoConferenceLeft',resetMedia);api.addListener('readyToClose',resetMedia);api.addListener('errorOccurred',ev=>setMediaStatus('خطای Jitsi: '+(ev&&ev.message||'اتصال ناموفق')));
+   setMediaStatus('در حال اتصال به اتاق '+room+' ...');
+  }catch(err){api=null;setMediaStatus('ساخت جلسه ناموفق بود: '+err.message);}
+ };
+ function resetMedia(){if(api){api.dispose();api=null;}$('mic').disabled=$('camera').disabled=$('share').disabled=$('leaveMeeting').disabled=$('whiteboard').disabled=true;$('joinMeeting').disabled=false;setMediaStatus('از جلسه خارج شدید.');}
+ $('mic').onclick=()=>api&&api.executeCommand('toggleAudio');$('camera').onclick=()=>api&&api.executeCommand('toggleVideo');$('share').onclick=()=>api&&api.executeCommand('toggleShareScreen');$('whiteboard').onclick=()=>api&&api.executeCommand('toggleWhiteboard');$('leaveMeeting').onclick=()=>api&&api.executeCommand('hangup');
+ resize();
+})();
+</script>
+</body>
+</html>
