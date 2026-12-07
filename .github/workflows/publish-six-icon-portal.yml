@@ -46,6 +46,7 @@ on:
       - 'classroom.html'
       - 'classroom/index.html'
       - 'classroom/realtime.html'
+      - 'classroom/collaboration-worker/**'
       - 'classroom/assets/**'
       - 'classroom/schedule.html'
       - 'classroom/management.html'
@@ -104,6 +105,8 @@ jobs:
           mkdir -p _site/classroom
           cp classroom/index.html _site/classroom/index.html
           cp classroom/realtime.html _site/classroom/realtime.html
+          mkdir -p _site/classroom/collaboration-worker/src
+          cp classroom/collaboration-worker/src/client.mjs _site/classroom/collaboration-worker/src/client.mjs
           mkdir -p _site/classroom/assets
           cp classroom/assets/frahoosh-golden-brain.svg _site/classroom/assets/
           cp classroom/schedule.html _site/classroom/schedule.html
@@ -115,6 +118,7 @@ jobs:
           touch _site/.nojekyll
       - name: Verify weekly timetable builder assets
         run: |
+          test -s _site/classroom/collaboration-worker/src/client.mjs
           test -s _site/classroom/weekly-timetable-builder.html
           test -s _site/classroom/weekly-timetable-engine.js
           test -s _site/school-planning.html
