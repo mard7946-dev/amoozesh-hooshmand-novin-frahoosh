@@ -111,7 +111,7 @@ test("ticket endpoint delegates room access to Frahoosh schedule authorization",
     });
     return Response.json({
       ok: true,
-      profile: { username: "teacher-01", display_name: "دبیر آزمایشی", role: "teacher", tenant_school_id: "school-test-1" },
+      profile: { user_id: "auth-teacher-01", username: "teacher-01", display_name: "دبیر آزمایشی", role: "teacher", tenant_school_id: "school-test-1" },
       room: { id: 42, schedule_entry_id: 99, subject: "ریاضی", class_name: "۷/۱" },
     });
   };
