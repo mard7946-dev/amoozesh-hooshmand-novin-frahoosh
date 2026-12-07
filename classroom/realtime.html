@@ -205,10 +205,26 @@ function setBoardMode(mode){
 }
 function setBoardEditor(enabled){
  boardCanEdit=Boolean(enabled);
+ const isTeacher=boardRole==="teacher";
  $("boardTools").querySelectorAll("button,input").forEach(control=>control.disabled=!boardCanEdit);
- $("boardPermission").textContent=boardCanEdit?"ابزار نوشتن برای شما فعال است":"حالت مشاهده؛ ابزار نوشتن فقط برای دبیر و مدیر فعال است";
- $("boardNote").textContent=boardCanEdit?"با قلم روی تخته بکشید؛ پاک‌کن، متن، بازگردانی و پاک‌کردن تخته هم فعال است.":"تخته به‌صورت زنده نمایش داده می‌شود؛ برای نوشتن، دبیر یا مدیر باید وارد شود.";
+ if(!isTeacher){$("boardUndo").disabled=true;$("boardClear").disabled=true;}
+ $("boardPermission").textContent=boardCanEdit?(isTeacher?"ابزارهای تخته برای دبیر فعال است":"دبیر اجازهٔ نوشتن را برای شما فعال کرده است"):"حالت مشاهده؛ نوشتن فقط برای دبیر یا دانش‌آموز دارای مجوز فعال می‌شود";
+ $("boardNote").textContent=boardCanEdit?"قلم، پاک‌کن و متن فعال هستند؛ مدیریت تخته فقط در اختیار دبیر است.":"تخته به‌صورت زنده نمایش داده می‌شود؛ برای نوشتن باید مجوز دبیر فعال باشد.";
  boardCanvas.style.cursor=boardCanEdit?"crosshair":"default";
+ renderBoardParticipants();
+}
+function renderBoardParticipants(){
+ const panel=$("boardParticipants"),list=$("boardParticipantList");
+ panel.hidden=!(boardCollab&&boardRole==="teacher");list.replaceChildren();if(panel.hidden)return;
+ for(const person of boardParticipants){
+  const item=document.createElement("span");item.style.display="inline-flex";item.style.gap="6px";item.style.margin="3px";item.style.padding="4px 7px";item.style.border="1px solid #cbd5e1";item.style.borderRadius="7px";
+  const label=document.createElement("span");label.textContent=(person.role==="teacher"?"دبیر · ":"دانش‌آموز · ")+String(person.displayName||"شرکت‌کننده");item.append(label);
+  if(person.role==="student"){
+   const button=document.createElement("button");button.type="button";button.textContent=person.canWrite?"لغو اجازهٔ قلم":"اجازهٔ نوشتن";
+   button.addEventListener("click",()=>boardCollab?.send({type:"permission.set",userId:person.userId,canWrite:!person.canWrite,opId:crypto.randomUUID()}));item.append(button);
+  }
+  list.append(item);
+ }
 }
 function receiveBoardMessage(message){
  if(!message||typeof message!=="object")return;
