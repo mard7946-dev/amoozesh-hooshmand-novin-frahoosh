@@ -29,5 +29,7 @@ jobs:
           node-version: "22"
       - name: Check shared-board client syntax
         run: node --check classroom/collaboration-worker/src/client.mjs
+      - name: Test shared-board ticket and WebSocket client
+        run: node --test classroom/tests/board-client.test.mjs
       - name: Validate active classroom scripts and transport wiring
         run: node classroom/tests/check-realtime-html.mjs
