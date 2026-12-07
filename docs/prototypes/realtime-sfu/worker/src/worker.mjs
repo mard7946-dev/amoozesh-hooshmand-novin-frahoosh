@@ -68,7 +68,7 @@ export class ClassroomRoom {
     state.participants[participant.session_id]=participant;
     state.tracks[participant.session_id]=state.tracks[participant.session_id] ?? [];
     await this.state.storage.put("room-state",state);
-    return {ok:true,participants:Object.values(state.participants).map(({session_id,role,display_name})=>({session_id,role,display_name})),published_tracks:Object.values(state.tracks).flat()};
+    return {ok:true,participants:Object.values(state.participants).map(({role,display_name})=>({role,display_name})),published_tracks:Object.values(state.tracks).flat()};
   }
   async getParticipant(sessionId, identityHash) {
     const state=await this.snapshot();
@@ -81,7 +81,7 @@ export class ClassroomRoom {
     const participant=state.participants[sessionId];
     if(!participant || participant.expires_at<=Date.now() || participant.identity_hash!==identityHash) return {ok:false};
     if(participant.role!=="teacher") return {ok:false,reason:"publish_forbidden"};
-    const cleanTracks=tracks.map(t=>({track_name:t.track_name,mid:t.mid,session_id:sessionId}));
+    const cleanTracks=tracks.map(t=>({track_name:t.track_name,mid:t.mid}));
     const existing=state.tracks[sessionId] ?? [];
     const byName=new Map(existing.map(track=>[track.track_name,track]));
     for(const track of cleanTracks) byName.set(track.track_name,track);
@@ -133,7 +133,7 @@ export default {
         const capacity=await stub.listTracks();
         if(capacity.participants.length>=40) return fail("ظرفیت این کلاس تکمیل شده است.",429,headers);
         const sessionId=await new RealtimeSfuClient(env).createSession();
-        const participant={session_id:sessionId,identity_hash:identityHash,role:auth.role,display_name:clean(auth.profile.display_name)||auth.role,room_id:roomId,schedule_entry_id:scheduleId,active_role:auth.role,school_id:auth.profile.tenant_school_id,expires_at:Date.now()+3*60*60*1000};
+        const participant={session_id:sessionId,identity_hash:identityHash,role:auth.role,display_name:auth.role==="student"?"دانش‌آموز":(clean(auth.profile.display_name)||auth.role),room_id:roomId,schedule_entry_id:scheduleId,active_role:auth.role,school_id:auth.profile.tenant_school_id,expires_at:Date.now()+3*60*60*1000};
         const joined=await stub.join(participant);
         if(!joined.ok) return fail("ظرفیت این کلاس تکمیل شده است.",429,headers);
         return json({ok:true,session_id:sessionId,room_key:roomKey,room:{id:roomId,schedule_entry_id:scheduleId,title:auth.room.title,subject:auth.room.subject,class_name:auth.room.class_name},role:auth.role,participants:joined.participants,published_tracks:joined.published_tracks},200,headers);
@@ -159,9 +159,13 @@ export default {
       const sfu=new RealtimeSfuClient(env);
       if(url.pathname==="/api/tracks/new") {
         if(!Array.isArray(body.tracks)||!body.tracks.length||body.tracks.length>3) return fail("فهرست رسانه معتبر نیست.",400,headers);
+        if(!body.session_description || !["offer","answer"].includes(body.session_description.type) || typeof body.session_description.sdp!=="string" || body.session_description.sdp.length>100000) return fail("اطلاعات مذاکرهٔ رسانه معتبر نیست.",400,headers);
+        if(body.tracks.some(t=>!t || typeof t.mid!=="string" || t.mid.length>16 || typeof t.trackName!=="string" || t.trackName.length>80)) return fail("شناسهٔ رسانه معتبر نیست.",400,headers);
         const local=body.tracks.filter(t=>t?.location==="local");
         const remote=body.tracks.filter(t=>t?.location==="remote");
         if(local.length && participant.role!=="teacher") return fail("ارسال صدا و تصویر فقط با اجازهٔ دبیر امکان‌پذیر است.",403,headers);
+        const allowedTeacherTracks=new Set(["teacher-audio","teacher-camera","teacher-screen"]);
+        if(local.some(t=>!allowedTeacherTracks.has(t.trackName))) return fail("نوع رسانهٔ ارسالی در این کلاس مجاز نیست.",403,headers);
         if(local.length+remote.length!==body.tracks.length) return fail("نوع مسیر رسانه مجاز نیست.",400,headers);
         if(remote.length) {
           const state=await stub.listTracks();
