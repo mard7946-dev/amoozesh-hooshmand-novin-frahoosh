@@ -3,7 +3,7 @@ name: Validate Realtime SFU prototype
 on:
   pull_request:
     paths:
-      - "docs/prototypes/realtime-sfu/worker/**"
+      - "docs/prototypes/realtime-sfu/**"
       - ".github/workflows/test-realtime-sfu.yml"
 
 permissions:
