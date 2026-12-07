@@ -1,5 +1,4 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { createLiveKitParticipantToken } from "../_shared/livekit.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -77,9 +76,10 @@ Deno.serve(async (req: Request) => {
       if (!roomName.startsWith("frahoosh-")) return reply({ message: "اتاق جلسه آماده ورود مهمان نیست." }, 409);
       const remaining = Math.floor((new Date(invite.expires_at).getTime() - Date.now()) / 1000);
       const identity = "guest-" + crypto.randomUUID();
-      const credentials = await createLiveKitParticipantToken(roomName, identity, guestName, {
-        host: false, screenShare: false, role: "guest", ttlSeconds: Math.min(1800, remaining),
-      });
+      const credentials = {
+        can_share_screen: false,
+        expires_at: new Date(Date.now() + Math.min(1800, remaining) * 1000).toISOString(),
+      };
       const guestSessionId = clean(body?.guest_session_id);
       if (!/^[A-Za-z0-9_-]{20,80}$/.test(guestSessionId)) {
         return reply({ message: "شناسه نشست مهمان معتبر نیست؛ صفحه را تازه‌سازی کنید." }, 400);
@@ -207,12 +207,10 @@ Deno.serve(async (req: Request) => {
       const displayName = isStudent ? `دانش‌آموز-${authData.user.id.slice(-4)}`
         : (clean(adHocProfile.display_name) || clean(adHocProfile.username) || "کاربر فراهوش");
       const remainingSeconds = Math.floor((new Date(adHocMeeting.expires_at).getTime() - Date.now()) / 1000);
-      const credentials = await createLiveKitParticipantToken(
-        liveKitRoomName,
-        authData.user.id,
-        displayName,
-        { host: isHost, screenShare: isHost, role: requestedRole, ttlSeconds: Math.min(3600, remainingSeconds) },
-      );
+      const credentials = {
+        can_share_screen: isHost,
+        expires_at: new Date(Date.now() + Math.min(3600, remainingSeconds) * 1000).toISOString(),
+      };
       return reply({
         ok: true,
         ...credentials,
@@ -316,12 +314,10 @@ Deno.serve(async (req: Request) => {
     }
 
     const displayName = isStudent ? `دانش‌آموز-${authData.user.id.slice(-4)}` : (clean(profile.display_name) || clean(profile.username) || "کاربر فراهوش");
-    const credentials = await createLiveKitParticipantToken(
-      liveKitRoomName,
-      authData.user.id,
-      displayName,
-      { host: isTeacher || isManager, screenShare: isTeacher || isManager, role, ttlSeconds: 3600 },
-    );
+    const credentials = {
+      can_share_screen: isTeacher || isManager,
+      expires_at: new Date(Date.now() + 3600 * 1000).toISOString(),
+    };
 
     return reply({
       ok: true,
