@@ -4,7 +4,7 @@ const files = ["../jitsi-classroom-v2.html", "../../../classroom/realtime.html"]
 let checked = 0;
 for (const file of files) {
   const html = fs.readFileSync(file, "utf8");
-  for (const match of html.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/gi)) {
+  for (const match of html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)) {
     if (!match[1].trim()) continue;
     new Function(match[1]);
     checked += 1;
