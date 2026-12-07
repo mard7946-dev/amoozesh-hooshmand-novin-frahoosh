@@ -664,7 +664,7 @@ export default {
         if (!Number.isSafeInteger(onlineClassId) || onlineClassId < 1 || !Number.isSafeInteger(scheduleEntryId) || scheduleEntryId < 1) {
           return jsonResponse({ error: "کلاس و زنگ انتخاب‌شده معتبر نیست." }, 400, headers);
         }
-        const authResponse = await fetch(env.SUPABASE_URL.replace(/\\/+$/, "") + "/functions/v1/classroom-authorize", {
+        const authResponse = await fetch(env.SUPABASE_URL.replace(/\/+$/, "") + "/functions/v1/classroom-authorize", {
           method: "POST",
           headers: { "Content-Type": "application/json", "apikey": env.SUPABASE_PUBLISHABLE_KEY, "Authorization": "Bearer " + bearer },
           body: JSON.stringify({ room_id: onlineClassId, schedule_entry_id: scheduleEntryId, active_role: "teacher" }),
