@@ -5,13 +5,14 @@ import { describe, expect, it } from "vitest";
 const enc = new TextEncoder();
 const roomName = (prefix) => prefix + "-" + crypto.randomUUID().replace(/-/g, "");
 
-async function createTicket(stub, userId, role) {
+async function createTicket(stub, userId, role, tokenId = 'test-jti-' + crypto.randomUUID()) {
   const response = await stub.fetch(new Request("https://room.internal/ticket", {
     method: "POST",
     headers: {
       "X-Board-Verified-Claims": JSON.stringify({
         userId,
         role,
+        tokenId,
         roomId: "room_" + userId.padEnd(20, "0"),
         tokenExpiresAt: Date.now() + 60_000,
       }),
@@ -127,8 +128,22 @@ describe("BoardRoom Durable Object", () => {
     const stubA = env.BOARD_ROOMS.get(env.BOARD_ROOMS.idFromName(roomA));
     const stubB = env.BOARD_ROOMS.get(env.BOARD_ROOMS.idFromName(roomB));
 
-    const ticketA = await createTicket(stubA, "teacher-a", "teacher");
+    const replayId = "one-time-jti-" + crypto.randomUUID();
+    const ticketA = await createTicket(stubA, "teacher-a", "teacher", replayId);
     const ticketB = await createTicket(stubB, "teacher-b", "teacher");
+    const duplicateToken = await stubA.fetch(new Request("https://room.internal/ticket", {
+      method: "POST",
+      headers: {
+        "X-Board-Verified-Claims": JSON.stringify({
+          userId: "teacher-a",
+          role: "teacher",
+          tokenId: replayId,
+          roomId: "room_teacher-a000000000000000000",
+          tokenExpiresAt: Date.now() + 60_000,
+        }),
+      },
+    }));
+    expect(duplicateToken.status).toBe(409);
     const socket = await connect(stubA, ticketA);
 
     const reused = await stubA.fetch(new Request("https://room.internal/ws?ticket=" + encodeURIComponent(ticketA), {
