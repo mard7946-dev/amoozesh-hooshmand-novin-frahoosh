@@ -372,14 +372,14 @@ export class BoardRoom {
     this.ctx.storage.sql.exec("UPDATE attendance SET last_seen_at = ? WHERE user_id = ?", now, userId);
   }
 
-  recordAttendanceLeave(userId) {
+  recordAttendanceLeave(userId, now = Date.now()) {
     this.ctx.storage.sql.exec(
       `UPDATE attendance
-       SET last_leave_at = last_seen_at,
-           total_duration_ms = total_duration_ms + MAX(0, COALESCE(last_seen_at, active_since) - active_since),
+       SET last_leave_at = ?,
+           total_duration_ms = total_duration_ms + MAX(0, ? - active_since),
            active_since = NULL
        WHERE user_id = ? AND active_since IS NOT NULL`,
-      userId,
+      now, now, userId,
     );
   }
 
