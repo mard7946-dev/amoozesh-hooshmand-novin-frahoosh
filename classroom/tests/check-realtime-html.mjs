@@ -5,6 +5,7 @@ const html = fs.readFileSync(new URL("../realtime.html", import.meta.url), "utf8
 const realtimeTokenFunction = fs.readFileSync(new URL("../../supabase/functions/classroom-realtime-token/index.ts", import.meta.url), "utf8");
 const classroomAuthorize = fs.readFileSync(new URL("../../supabase/functions/classroom-authorize/index.ts", import.meta.url), "utf8");
 const classroomFiles = fs.readFileSync(new URL("../../supabase/functions/classroom-files/index.ts", import.meta.url), "utf8");
+const classroomFileStorageMigration = fs.readFileSync(new URL("../../supabase/migrations/20261207170000_classroom_file_sharing.sql", import.meta.url), "utf8");
 let inlineScripts = 0;
 for (const match of html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)) {
   if (!match[1].trim()) continue;
@@ -41,6 +42,7 @@ assert.ok(html.includes('id="classFilesPanel"') && html.includes('id="classFileU
 assert.ok(html.includes('/functions/v1/classroom-files') && html.includes('classFilesRequest("upload",file)') && html.includes('classFilesRequest("list")'), "file upload and listing must use the authenticated server endpoint");
 assert.ok(classroomFiles.includes("classroom-authorize") && classroomFiles.includes("tenant_school_id") && classroomFiles.includes("schedule_entry_id"), "file access must re-check school, room and exact weekly schedule authorization on the server");
 assert.ok(classroomFiles.includes("createSignedUrl") && classroomFiles.includes("classroom-board-files") && classroomFiles.includes("15 * 1024 * 1024"), "class files must stay private, use expiring download URLs and enforce a size limit");
+assert.ok(classroomFileStorageMigration.includes("15728640") && !classroomFileStorageMigration.includes("31457280"), "Storage bucket limit must match the 15 MiB enforced by the upload endpoint and UI");
 assert.ok(html.includes("#meetingMount.camera-active") && html.includes("cameraOn||remoteParticipantCount>0"), "the single Jitsi media area must expand for the teacher camera or a remote participant and never reserve separate video cards");
 assert.ok(html.includes("const schedule=Array.isArray(data.schedule)?data.schedule:[]"), "active classroom page must list weekly timetable entries");
 assert.ok(html.includes("room.weekday") && html.includes("room.period_label"), "weekly timetable day and period must be visible");
