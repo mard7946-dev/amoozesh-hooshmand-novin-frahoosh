@@ -560,7 +560,7 @@ async function enterRoom(room,scheduleEntryId,adHoc=null){
   const displayName=normalizedRole==="student"?String(profile?.display_name||"").trim():String(profile?.display_name||profile?.username||guestFullName||"شرکت‌کننده").trim().slice(0,80);if(normalizedRole==="student"&&(!displayName||!/\s/.test(displayName)))throw new Error("نام و نام خانوادگی شما با اطلاعات ثبت‌شده در فهرست کلاس همخوانی ندارد. لطفاً با معاون اجرایی مدرسه تماس بگیرید.");
   if(!window.JitsiMeetExternalAPI)throw new Error("کتابخانهٔ Jitsi بارگذاری نشد؛ اتصال اینترنت را بررسی کنید.");
   jitsiApi=new JitsiMeetExternalAPI("meet.jit.si",{roomName:jitsiRoomName,parentNode:$("meetingMount"),width:"100%",height:"100%",lang:"fa",userInfo:{displayName},configOverwrite:{startWithAudioMuted:true,startWithVideoMuted:true,toolbarButtons:["microphone","desktop","fullscreen","fodeviceselection","hangup","profile","chat","raisehand","videoquality","tileview","settings","shortcuts","help"],prejoinConfig:{enabled:true},disableDeepLinking:true,enableWelcomePage:false}});
-  jitsiApi.addListener("videoConferenceJoined",()=>{
+  jitsiApi.addListener("videoConferenceJoined",event=>{
    $("micToggle").disabled=false;const canUseCamera=normalizedRole==="teacher";cameraAllowed=canUseCamera;$("cameraToggle").disabled=!canUseCamera;$("cameraToggle").textContent=canUseCamera?"فعال‌کردن دوربین":"دوربین برای دانش‌آموز غیرفعال است";const canShareScreen=Boolean(credentials.can_share_screen||normalizedRole==="teacher"||["manager","deputy","educational","executive"].includes(rawRole));
    $("screenToggle").disabled=!canShareScreen;
    $("meetingPanel").classList.remove("hidden");$("selector").classList.add("hidden");
