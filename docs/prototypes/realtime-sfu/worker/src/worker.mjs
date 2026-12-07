@@ -142,31 +142,34 @@ export default {
         const identityHash=await digest(auth.bearer);
         const roomKey=await digest(String(auth.profile.tenant_school_id)+":"+roomId+":"+scheduleId);
         const stub=env.CLASSROOM_ROOMS.getByName(roomKey);
-        const reservationId="pending-"+crypto.randomUUID();
-        const participant={session_id:reservationId,identity_hash:identityHash,role:auth.role,display_name:auth.role==="student"?"دانش‌آموز":(clean(auth.profile.display_name)||auth.role),room_id:roomId,schedule_entry_id:scheduleId,active_role:auth.role,school_id:auth.profile.tenant_school_id,expires_at:Date.now()+3*60*60*1000};
+        const participantId=crypto.randomUUID();
+        const participant={participant_id:participantId,identity_hash:identityHash,role:auth.role,display_name:auth.role==="student"?"دانش‌آموز":(clean(auth.profile.display_name)||auth.role),room_id:roomId,schedule_entry_id:scheduleId,active_role:auth.role,school_id:auth.profile.tenant_school_id,expires_at:Date.now()+3*60*60*1000};
         const joined=await stub.join(participant);
         if(!joined.ok) return fail("ظرفیت این کلاس تکمیل شده است.",429,headers);
-        let sessionId;
+        let producerSessionId, consumerSessionId;
         try {
-          sessionId=await new RealtimeSfuClient(env).createSession();
+          const sfu=new RealtimeSfuClient(env);
+          producerSessionId=await sfu.createSession();
+          consumerSessionId=await sfu.createSession();
         } catch(error) {
-          await stub.leave(reservationId,identityHash);
+          await stub.leave(participantId,identityHash);
           throw error;
         }
-        const replaced=await stub.replaceSession(reservationId,sessionId,identityHash);
-        if(!replaced.ok) return fail("ساخت نشست رسانه‌ای کامل نشد؛ دوباره تلاش کنید.",502,headers);
+        const replaced=await stub.replaceSessions(participantId,producerSessionId,consumerSessionId,identityHash);
+        if(!replaced.ok) return fail("ساخت نشست‌های رسانه‌ای کامل نشد؛ دوباره تلاش کنید.",502,headers);
         const roomState=await stub.listTracks();
-        return json({ok:true,session_id:sessionId,room_key:roomKey,room:{id:roomId,schedule_entry_id:scheduleId,title:auth.room.title,subject:auth.room.subject,class_name:auth.room.class_name},role:auth.role,participants:roomState.participants,published_tracks:roomState.published_tracks},200,headers);
+        return json({ok:true,participant_id:participantId,producer_session_id:producerSessionId,consumer_session_id:consumerSessionId,room_key:roomKey,room:{id:roomId,schedule_entry_id:scheduleId,title:auth.room.title,subject:auth.room.subject,class_name:auth.room.class_name},role:auth.role,participants:roomState.participants,published_tracks:roomState.published_tracks},200,headers);
       }
       const bearer=clean(request.headers.get("Authorization")).replace(/^Bearer\s+/i,"");
       if(!bearer) return fail("ابتدا وارد سامانه شوید.",401,headers);
       const sessionId=clean(body.session_id);
+      const sessionKind=clean(body.session_kind);
       const roomKey=clean(body.room_key);
-      if(!/^[a-f0-9]{64}$/.test(roomKey)||!sessionId||sessionId.length>512) return fail("شناسهٔ نشست معتبر نیست.",400,headers);
+      if(!/^[a-f0-9]{64}$/.test(roomKey)||!sessionId||sessionId.length>512||!["producer","consumer"].includes(sessionKind)) return fail("شناسهٔ نشست معتبر نیست.",400,headers);
       const identityHash=await digest(bearer);
       const stub=env.CLASSROOM_ROOMS.getByName(roomKey);
       const participant=await stub.getParticipant(sessionId,identityHash);
-      if(!participant) return fail("نشست کلاس معتبر نیست یا پایان یافته است.",403,headers);
+      if(!participant || (sessionKind==="producer" && participant.producer_session_id!==sessionId) || (sessionKind==="consumer" && participant.consumer_session_id!==sessionId)) return fail("نشست کلاس معتبر نیست یا پایان یافته است.",403,headers);
       const currentAuthorization=await authorize(request,env,{
         room_id:participant.room_id,
         schedule_entry_id:participant.schedule_entry_id,
@@ -179,24 +182,25 @@ export default {
       const sfu=new RealtimeSfuClient(env);
       if(url.pathname==="/api/tracks/new") {
         if(!Array.isArray(body.tracks)||!body.tracks.length||body.tracks.length>3) return fail("فهرست رسانه معتبر نیست.",400,headers);
-        if(!body.session_description || !["offer","answer"].includes(body.session_description.type) || typeof body.session_description.sdp!=="string" || body.session_description.sdp.length>100000) return fail("اطلاعات مذاکرهٔ رسانه معتبر نیست.",400,headers);
         if(body.tracks.some(t=>!t || typeof t.mid!=="string" || t.mid.length>16 || typeof t.trackName!=="string" || t.trackName.length>80)) return fail("شناسهٔ رسانه معتبر نیست.",400,headers);
         const local=body.tracks.filter(t=>t?.location==="local");
         const remote=body.tracks.filter(t=>t?.location==="remote");
-        if(local.length && participant.role!=="teacher") return fail("ارسال صدا و تصویر فقط با اجازهٔ دبیر امکان‌پذیر است.",403,headers);
-        const allowedTeacherTracks=new Set(["teacher-audio","teacher-camera","teacher-screen"]);
-        if(local.some(t=>!allowedTeacherTracks.has(t.trackName))) return fail("نوع رسانهٔ ارسالی در این کلاس مجاز نیست.",403,headers);
-        if(local.length+remote.length!==body.tracks.length) return fail("نوع مسیر رسانه مجاز نیست.",400,headers);
-        if(remote.length) {
-          const state=await stub.listTracks();
-          const allowed=new Set(state.published_tracks.map(t=>t.track_name));
-          if(remote.some(t=>!allowed.has(t.trackName))) return fail("درخواست دریافت رسانهٔ منتشرنشده مجاز نیست.",403,headers);
-        }
-        const result=await sfu.addTracks(sessionId,{sessionDescription:body.session_description,tracks:body.tracks});
+        if(local.length+remote.length!==body.tracks.length || (local.length && remote.length)) return fail("نوع مسیر رسانه مجاز نیست.",400,headers);
         if(local.length) {
+          if(sessionKind!=="producer" || participant.role!=="teacher") return fail("ارسال صدا و تصویر فقط با اجازهٔ دبیر امکان‌پذیر است.",403,headers);
+          if(!body.session_description || body.session_description.type!=="offer" || typeof body.session_description.sdp!=="string" || body.session_description.sdp.length>100000) return fail("پیشنهاد اتصال رسانه معتبر نیست.",400,headers);
+          const allowedTeacherTracks=new Set(["teacher-audio","teacher-camera","teacher-screen"]);
+          if(local.some(t=>!allowedTeacherTracks.has(t.trackName))) return fail("نوع رسانهٔ ارسالی در این کلاس مجاز نیست.",403,headers);
+          const result=await sfu.addTracks(sessionId,{sessionDescription:body.session_description,tracks:local});
           const stored=await stub.recordTracks(sessionId,identityHash,local.map(t=>({track_name:t.trackName,mid:t.mid})));
           if(!stored.ok) return fail("ثبت مجوز انتشار رسانه انجام نشد.",403,headers);
+          return json({ok:true,...result},200,headers);
         }
+        if(sessionKind!=="consumer" || remote.some(t=>typeof t.sessionId!=="string" || !t.sessionId)) return fail("درخواست دریافت رسانه معتبر نیست.",400,headers);
+        const state=await stub.listTracks();
+        const allowed=new Map(state.published_tracks.map(t=>[t.track_name,t.producer_session_id]));
+        if(remote.some(t=>allowed.get(t.trackName)!==t.sessionId)) return fail("درخواست دریافت رسانهٔ منتشرنشده مجاز نیست.",403,headers);
+        const result=await sfu.addTracks(sessionId,{tracks:remote});
         return json({ok:true,...result},200,headers);
       }
       if(url.pathname==="/api/tracks/close") {
@@ -205,13 +209,14 @@ export default {
         return json({ok:true,...result},200,headers);
       }
       if(url.pathname==="/api/renegotiate") {
-        if(!body.session_description) return fail("اطلاعات مذاکرهٔ رسانه ناقص است.",400,headers);
+        if(sessionKind!=="consumer" || !body.session_description || body.session_description.type!=="answer" || typeof body.session_description.sdp!=="string") return fail("پاسخ مذاکرهٔ رسانه معتبر نیست.",400,headers);
         await sfu.renegotiate(sessionId,body.session_description);
         return json({ok:true},200,headers);
       }
       if(url.pathname==="/api/room-state") return json({ok:true,...await stub.listTracks()},200,headers);
       if(url.pathname==="/api/leave") {
-        await sfu.closeTracks(sessionId,Array.isArray(body.mids)?body.mids:[]);
+        await sfu.closeTracks(participant.producer_session_id,Array.isArray(body.producer_mids)?body.producer_mids:[]);
+        await sfu.closeTracks(participant.consumer_session_id,Array.isArray(body.consumer_mids)?body.consumer_mids:[]);
         await stub.leave(sessionId,identityHash);
         return json({ok:true},200,headers);
       }
