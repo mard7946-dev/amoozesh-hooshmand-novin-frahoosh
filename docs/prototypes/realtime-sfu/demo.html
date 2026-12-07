@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101827">
+<title>آزمایش کلاس SFU | فراهوش نوین</title>
+<style>
+:root{font-family:Tahoma,"Segoe UI",sans-serif;color:#172536;background:#eef2f7}
+*{box-sizing:border-box}body{margin:0}header{background:#14263a;color:#fff;padding:16px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+main{max-width:1100px;margin:20px auto;padding:0 14px;display:grid;gap:14px}.panel{background:#fff;border:1px solid #d6dee8;border-radius:14px;padding:16px;box-shadow:0 8px 26px #14263a0d}
+h1{font-size:18px;margin:0}h2{font-size:16px;margin:0 0 12px}.muted{color:#64748b;font-size:13px;line-height:1.9}
+.notice{background:#fff7df;border:1px solid #e8cf85;color:#614b14;border-radius:10px;padding:12px;line-height:1.9;font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}.media{background:#101827;border-radius:12px;min-height:180px;display:grid;place-items:center;overflow:hidden;color:#dce7f5}.media video{width:100%;max-height:420px;object-fit:contain}.controls{display:flex;gap:8px;flex-wrap:wrap}
+button{border:0;border-radius:9px;padding:11px 15px;font:inherit;background:#0d9488;color:#fff;cursor:pointer}button.secondary{background:#334155}button.danger{background:#a83245}button:disabled{opacity:.5;cursor:not-allowed}
+#status{font-size:13px;color:#0f766e;line-height:1.9;white-space:pre-wrap}#remote{display:grid;gap:12px}.remote-item{background:#101827;border-radius:12px;padding:8px;color:white}.remote-item video{width:100%;max-height:380px;object-fit:contain}.remote-item audio{width:100%}.remote-item small{display:block;padding:6px;color:#dce7f5}
+label{display:block;font-size:13px;color:#475569;margin:10px 0}input{width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px;margin-top:5px}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<header><h1>فراهوش نوین · نمونه آزمایشی اتصال SFU</h1><span id="roleLabel">در انتظار بررسی نشست</span></header>
+<main>
+<section class="notice"><b>محیط آزمایشی مستقل:</b> این صفحه جایگزین کلاس فعال فراهوش نیست. تا زمان استقرار Worker و تأیید امنیت و بار، از آن برای کلاس واقعی استفاده نکنید. این صفحه هیچ تغییری در LiveKit یا داده‌های مدرسه ایجاد نمی‌کند.</section>
+<section class="panel" id="entry">
+<h2>ورود به آزمایش</h2>
+<p class="muted">شناسهٔ کلاس و زنگ باید از مسیر مجاز فراهوش ارسال شده باشند. توکن ورود فقط از نشست فعلی مرورگر خوانده می‌شود و در این صفحه نمایش داده یا ذخیره نمی‌شود.</p>
+<div class="grid">
+<label>شناسه کلاس<input id="roomId" inputmode="numeric" readonly></label>
+<label>شناسه زنگ / برنامه<input id="scheduleId" inputmode="numeric" readonly></label>
+<label>نقش<input id="role" readonly></label>
+</div>
+<div class="controls"><button id="join">ورود به کلاس آزمایشی</button><button class="secondary" id="back">بازگشت</button></div>
+</section>
+<section class="panel hidden" id="classroom">
+<h2 id="classTitle">کلاس آزمایشی</h2>
+<p class="muted">صدای دبیر به‌صورت پیش‌فرض قابل انتشار است؛ دوربین و اشتراک صفحه اختیاری‌اند. دانش‌آموز فقط دریافت رسانهٔ دبیر را دارد.</p>
+<div class="controls" id="teacherControls">
+<button id="mic">فعال‌کردن میکروفن دبیر</button>
+<button id="camera" class="secondary">انتشار دوربین</button>
+<button id="screen" class="secondary">اشتراک صفحه</button>
+</div>
+<h2 style="margin-top:18px">رسانهٔ دریافتی کلاس</h2>
+<div id="remote" class="grid"></div>
+<div id="localPreview" class="grid"></div>
+<div class="controls" style="margin-top:14px"><button id="refresh" class="secondary">تازه‌سازی دریافت رسانه</button><button id="leave" class="danger">خروج از کلاس</button></div>
+</section>
+<section class="panel"><h2>وضعیت اتصال</h2><div id="status">برای شروع، نشست ورود را بررسی می‌کنیم.</div></section>
+</main>
+<script type="module">
+const $=id=>document.getElementById(id);
+const query=new URLSearchParams(location.search);
+const accessToken=sessionStorage.getItem("frahoosh_novin_access_token")||"";
+const roomId=Number(query.get("room_id")||query.get("roomId")||0);
+const scheduleEntryId=Number(query.get("schedule_entry_id")||query.get("scheduleEntryId")||0);
+const activeRole=(sessionStorage.getItem("frahoosh_novin_role")||query.get("role")||"").toLowerCase();
+const gatewayUrl=String(query.get("gateway")||"").replace(/\/$/,"");
+let client=null,pollHandle=null,joined=false;
+$("roomId").value=roomId||"—";$("scheduleId").value=scheduleEntryId||"—";$("role").value=activeRole||"—";
+$("roleLabel").textContent=activeRole==="teacher"?"دبیر":activeRole==="student"?"دانش‌آموز":"نشست نامشخص";
+function status(message){$("status").textContent=message}
+function requireEntry(){
+ if(!accessToken)throw new Error("نشست ورود فراهوش پیدا نشد؛ ابتدا از پنل مدرسه وارد شوید.");
+ if(!Number.isSafeInteger(roomId)||roomId<1||!Number.isSafeInteger(scheduleEntryId)||scheduleEntryId<1)throw new Error("شناسهٔ کلاس یا زنگ در نشانی صفحه معتبر نیست.");
+ if(!["teacher","student"].includes(activeRole))throw new Error("نقش این نشست برای آزمایش پشتیبانی نمی‌شود.");
+ if(!gatewayUrl||!/^https:\/\//i.test(gatewayUrl))throw new Error("نشانی Worker آزمایشی در پارامتر gateway تنظیم نشده است.");
+}
+function addRemoteTrack(track,stream){
+ const id=track.id||crypto.randomUUID();
+ if(document.querySelector('[data-track-id="'+CSS.escape(id)+'"]'))return;
+ const wrap=document.createElement("div");wrap.className="remote-item";wrap.dataset.trackId=id;
+ const label=document.createElement("small");label.textContent=track.kind==="audio"?"صدای کلاس":"تصویر / اشتراک صفحه";
+ let media;
+ if(track.kind==="video"){media=document.createElement("video");media.autoplay=true;media.playsInline=true;media.controls=false;}
+ else{media=document.createElement("audio");media.autoplay=true;media.controls=true;}
+ media.srcObject=stream;wrap.append(label,media);$("remote").append(wrap);
+ media.play().catch(()=>status("برای شنیدن صدای کلاس، پخش رسانه را در مرورگر مجاز کنید."));
+ track.addEventListener("ended",()=>wrap.remove(),{once:true});
+}
+async function refresh(){
+ if(!client)return;
+ const snapshot=await client.refreshSubscriptions();
+ status("متصل هستید · رسانه‌های منتشرشده: "+snapshot.published_tracks.length+" · دریافت خودکار فعال است.");
+}
+$("join").addEventListener("click",async()=>{
+ $("join").disabled=true;
+ try{
+  requireEntry();
+  const {FrahooshRealtimeClassClient}=await import("./worker/src/client.mjs");
+  client=new FrahooshRealtimeClassClient({
+   gatewayUrl,
+   getAccessToken:()=>sessionStorage.getItem("frahoosh_novin_access_token")||"",
+   onRemoteTrack:addRemoteTrack,
+   onConnectionState:(kind,state)=>status("اتصال "+(kind==="producer"?"ارسال":"دریافت")+": "+state)
+  });
+  const result=await client.join({roomId,scheduleEntryId,activeRole});
+  joined=true;$("entry").classList.add("hidden");$("classroom").classList.remove("hidden");
+  $("teacherControls").classList.toggle("hidden",result.role!=="teacher");
+  $("classTitle").textContent="کلاس "+(result.room?.title||result.room_id||roomId);
+  status("ورود مجاز انجام شد. در انتظار رسانهٔ دبیر…");
+  await refresh();
+  pollHandle=setInterval(()=>refresh().catch(error=>status("بازیابی رسانه: "+error.message)),2500);
+ }catch(error){status(error.message||"ورود به کلاس آزمایشی ناموفق بود.");$("join").disabled=false}
+});
+$("mic").addEventListener("click",async()=>{try{await client.startTeacherAudio();$("mic").disabled=true;$("mic").textContent="میکروفن فعال شد";status("صدای دبیر منتشر شد.")}catch(e){status(e.message)}});
+$("camera").addEventListener("click",async()=>{try{const stream=await client.publishCamera();const video=document.createElement("video");video.autoplay=true;video.muted=true;video.playsInline=true;video.srcObject=stream;$("localPreview").replaceChildren(video);status("دوربین دبیر منتشر شد.")}catch(e){status(e.message)}});
+$("screen").addEventListener("click",async()=>{try{const stream=await client.publishScreen();const video=document.createElement("video");video.autoplay=true;video.muted=true;video.playsInline=true;video.srcObject=stream;$("localPreview").replaceChildren(video);status("اشتراک صفحه منتشر شد.")}catch(e){status(e.message)}});
+$("refresh").addEventListener("click",()=>refresh().catch(e=>status(e.message)));
+async function leave(){
+ if(pollHandle)clearInterval(pollHandle);pollHandle=null;
+ if(client){try{await client.leave()}catch(e){status("خروج محلی انجام شد؛ پاک‌سازی سمت سرور کامل تأیید نشد: "+e.message)}}
+ client=null;joined=false;$("remote").replaceChildren();$("localPreview").replaceChildren();$("classroom").classList.add("hidden");$("entry").classList.remove("hidden");$("join").disabled=false;status("از کلاس آزمایشی خارج شدید.");
+}
+$("leave").addEventListener("click",leave);
+$("back").addEventListener("click",()=>{location.href="../index.html"});
+window.addEventListener("pagehide",()=>{if(pollHandle)clearInterval(pollHandle)});
+if(!accessToken||!roomId||!scheduleEntryId||!["teacher","student"].includes(activeRole)||!gatewayUrl){$("join").disabled=true;status("برای ورود، باید از نشست مجاز فراهوش و با پارامترهای room_id، schedule_entry_id و gateway به این صفحه هدایت شوید.")}
+</script>
+</body>
+</html>
