@@ -3,8 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "check": "node --check src/index.mjs && node --check src/client.mjs && node --check test/auth-and-board.test.mjs && node --check test/check-html.mjs",
-    "test": "node --test test/auth-and-board.test.mjs",
+    "check": "node --check src/index.mjs && node --check src/client.mjs && node --check test/auth-and-board.test.mjs && node --check test/client.test.mjs && node --check test/durable-object.spec.mjs && node --check test/check-html.mjs",
+    "test": "node --test test/*.test.mjs",
     "validate": "npm run check && node test/check-html.mjs && npm test"
   }
 }
