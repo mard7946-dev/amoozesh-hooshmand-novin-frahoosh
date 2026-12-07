@@ -98,13 +98,13 @@ function updateMediaControls(){
  $("cameraToggle").disabled=!teacher||!sfuClient;
 }
 async function startMedia(){
- const gateway=String(query.get("gateway")||"").replace(/\\/$/,"");
+ const gateway=String(query.get("gateway")||"").replace(/\/$/,"");
  if(!gateway){$("mediaStatus").textContent="نشانی درگاه رسانه در پارامتر gateway تنظیم نشده است؛ تخته و گفت‌وگو مستقل هستند.";return}
  try{
   const u=new URL(gateway);
   if(u.protocol!=="https:"||!u.hostname.endsWith(".workers.dev")||u.pathname!=="/")throw new Error("نشانی درگاه رسانه معتبر نیست.");
   sfuClient=new FrahooshRealtimeClassClient({
-   gatewayUrl:u.toString().replace(/\\/$/,""),getAccessToken:token,
+   gatewayUrl:u.toString().replace(/\/$/,""),getAccessToken:token,
    onRemoteTrack:(track,stream)=>{
     const media=document.createElement(track.kind==="video"?"video":"audio");
     media.autoplay=true;media.playsInline=true;media.controls=true;media.srcObject=stream;
