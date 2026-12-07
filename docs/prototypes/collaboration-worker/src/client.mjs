@@ -1,25 +1,55 @@
 export class BoardCollaborationClient {
-  constructor({ endpoint, onMessage = () => {}, onStatus = () => {} }) {
+  constructor({
+    endpoint,
+    onMessage = () => {},
+    onStatus = () => {},
+    requestTimeoutMs = 10_000,
+    connectTimeoutMs = 15_000,
+  }) {
     this.endpoint = String(endpoint || "").replace(/\/+$/, "");
     this.onMessage = onMessage;
     this.onStatus = onStatus;
+    this.requestTimeoutMs = requestTimeoutMs;
+    this.connectTimeoutMs = connectTimeoutMs;
     this.socket = null;
     this.roomId = null;
     this.closedByUser = false;
+    this.connecting = false;
   }
 
   async connect(roomToken) {
     if (!this.endpoint) throw new Error("نشانی سرویس تختهٔ مشترک تنظیم نشده است.");
     if (!roomToken || typeof roomToken !== "string") throw new Error("مجوز کوتاه‌عمر کلاس موجود نیست.");
+    if (this.connecting || (this.socket && this.socket.readyState < WebSocket.CLOSING)) {
+      throw new Error("اتصال تختهٔ مشترک از قبل برقرار است یا در حال برقراری است.");
+    }
 
+    this.connecting = true;
+    this.closedByUser = false;
     this.onStatus("در حال دریافت مجوز اتصال امن...");
-    const ticketResponse = await fetch(this.endpoint + "/api/tickets", {
-      method: "POST",
-      headers: { Authorization: "Bearer " + roomToken },
-      cache: "no-store",
-    });
-    const ticketPayload = await ticketResponse.json().catch(() => ({}));
-    if (!ticketResponse.ok) throw new Error(ticketPayload.error || "صدور بلیت اتصال ناموفق بود.");
+    let ticketPayload;
+    const controller = new AbortController();
+    const requestTimer = setTimeout(() => controller.abort(), this.requestTimeoutMs);
+    try {
+      const ticketResponse = await fetch(this.endpoint + "/api/tickets", {
+        method: "POST",
+        headers: { Authorization: "Bearer " + roomToken },
+        cache: "no-store",
+        signal: controller.signal,
+      });
+      ticketPayload = await ticketResponse.json().catch(() => ({}));
+      if (!ticketResponse.ok) throw new Error(ticketPayload.error || "صدور بلیت اتصال ناموفق بود.");
+      if (typeof ticketPayload.ticket !== "string" || !ticketPayload.ticket
+        || typeof ticketPayload.roomId !== "string" || !ticketPayload.roomId) {
+        throw new Error("پاسخ سرویس برای اتصال تخته ناقص است.");
+      }
+    } catch (error) {
+      if (error?.name === "AbortError") throw new Error("مهلت دریافت مجوز اتصال تخته به پایان رسید؛ دوباره تلاش کنید.");
+      if (error instanceof TypeError) throw new Error("ارتباط با سرویس تخته برقرار نشد؛ اتصال اینترنت و نشانی سرویس را بررسی کنید.");
+      throw error;
+    } finally {
+      clearTimeout(requestTimer);
+    }
 
     this.roomId = ticketPayload.roomId;
     const wsUrl = new URL(this.endpoint + "/api/rooms/" + encodeURIComponent(this.roomId) + "/ws");
@@ -27,30 +57,49 @@ export class BoardCollaborationClient {
     wsUrl.searchParams.set("ticket", ticketPayload.ticket);
 
     this.onStatus("در حال اتصال به اتاق امن تخته...");
-    await new Promise((resolve, reject) => {
-      const socket = new WebSocket(wsUrl, ["frahoosh-board-v1"]);
-      this.socket = socket;
-      let settled = false;
-      socket.addEventListener("open", () => {
-        settled = true;
-        this.onStatus("اتصال تختهٔ مشترک برقرار شد.");
-        this.send({ type: "board.state.request" });
-        resolve();
-      }, { once: true });
-      socket.addEventListener("message", (event) => {
-        let data;
-        try { data = JSON.parse(event.data); } catch { return; }
-        if (data.type === "error") this.onStatus(data.message || data.code || "خطای تختهٔ مشترک");
-        this.onMessage(data);
+    try {
+      await new Promise((resolve, reject) => {
+        const socket = new WebSocket(wsUrl, ["frahoosh-board-v1"]);
+        this.socket = socket;
+        let settled = false;
+        const finish = (error) => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(connectTimer);
+          if (error) {
+            if (this.socket === socket) this.socket = null;
+            try { socket.close(); } catch {}
+            reject(error);
+          } else {
+            this.onStatus("اتصال تختهٔ مشترک برقرار شد.");
+            this.send({ type: "board.state.request" });
+            resolve();
+          }
+        };
+        const connectTimer = setTimeout(
+          () => finish(new Error("مهلت اتصال WebSocket به پایان رسید؛ شبکه یا سرویس تخته پاسخ نمی‌دهد.")),
+          this.connectTimeoutMs,
+        );
+
+        socket.addEventListener("open", () => finish(), { once: true });
+        socket.addEventListener("message", (event) => {
+          let data;
+          try { data = JSON.parse(event.data); } catch { return; }
+          if (data.type === "error") this.onStatus(data.message || data.code || "خطای تختهٔ مشترک");
+          this.onMessage(data);
+        });
+        socket.addEventListener("close", (event) => {
+          this.onStatus("اتصال تخته قطع شد (" + event.code + ").");
+          if (!settled) finish(new Error("اتصال WebSocket برقرار نشد."));
+          if (this.socket === socket) this.socket = null;
+        });
+        socket.addEventListener("error", () => {
+          if (!settled) finish(new Error("خطای اتصال به سرویس تخته."));
+        });
       });
-      socket.addEventListener("close", (event) => {
-        this.onStatus("اتصال تخته قطع شد (" + event.code + ").");
-        if (!settled) reject(new Error("اتصال WebSocket برقرار نشد."));
-      });
-      socket.addEventListener("error", () => {
-        if (!settled) reject(new Error("خطای اتصال به سرویس تخته."));
-      });
-    });
+    } finally {
+      this.connecting = false;
+    }
     return { roomId: this.roomId };
   }
 
@@ -62,7 +111,9 @@ export class BoardCollaborationClient {
 
   close() {
     this.closedByUser = true;
-    if (this.socket && this.socket.readyState < WebSocket.CLOSING) this.socket.close(1000, "User left classroom");
+    if (this.socket && this.socket.readyState < WebSocket.CLOSING) {
+      this.socket.close(1000, "User left classroom");
+    }
     this.socket = null;
   }
 }
