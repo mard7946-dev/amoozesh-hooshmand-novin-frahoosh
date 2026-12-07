@@ -343,6 +343,9 @@ async function enterRoom(room,scheduleEntryId,adHoc=null){
   if(!sdk||!sdk.Room)throw new Error("کتابخانهٔ کلاس زنده بارگذاری نشد؛ صفحه را دوباره باز کنید.");
   if(!credentials.server_url||!credentials.token)throw new Error("اطلاعات اتصال امن کلاس از سرور دریافت نشد.");
   liveRoom=new sdk.Room({adaptiveStream:true,dynacast:true});
+  // Pre-warm LiveKit's signaling endpoint so region discovery and initial
+  // connection setup can begin before the room join handshake.
+  liveRoom.prepareConnection(credentials.server_url,credentials.token);
   bindRoomEvents(liveRoom);
   await liveRoom.connect(credentials.server_url,credentials.token);
   await liveRoom.localParticipant.setMicrophoneEnabled(false);
