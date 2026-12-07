@@ -256,4 +256,11 @@ test("validates board snapshots and page bounds", () => {
   assert.equal(validateBoardState({ pages: [], pageIndex: 0 }), false);
   assert.equal(validateBoardState({ pages: [{ items: [] }], pageIndex: 2 }), false);
 });
-\n\ntest("chat messages are trimmed, bounded, and stripped of control characters", () => {\n  assert.equal(sanitizeChatText("  سلام\\u0000 کلاس  "), "سلام کلاس");\n  assert.equal(sanitizeChatText("x".repeat(2200)).length, 2000);\n  assert.equal(sanitizeChatText("  "), "");\n  assert.equal(sanitizeChatText(null), "");\n});\n
+
+
+test("chat messages are trimmed, bounded, and stripped of control characters", () => {
+  assert.equal(sanitizeChatText("  سلام\u0000 کلاس  "), "سلام کلاس");
+  assert.equal(sanitizeChatText("x".repeat(2200)).length, 2000);
+  assert.equal(sanitizeChatText("  "), "");
+  assert.equal(sanitizeChatText(null), "");
+});
