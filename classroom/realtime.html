@@ -180,7 +180,8 @@ let profile=null,jitsiApi=null,boardCollab=null,boardRole="",boardUserId="",micO
 const BOARD_COLLAB_ENDPOINT="https://frahoosh-board-lab.mhmardaneh43.workers.dev";
 let boardItems=[],boardPages=[[]],boardPageIndex=0,boardCanEdit=false,boardMode="pen",boardDrawing=false,boardCurrent=null,boardParticipants=[],boardShapeStart=null;
 const boardImageCache=new Map();
-let activeRoomId=0,activeScheduleEntryId=0,activeClassroomRole="",classRoster=[],remoteParticipantCount=0,jitsiParticipants=[];\nlet bellCountdownTimer=null,bellRecheckTimer=null,bellDeadlineMs=0,bellClockOffsetMs=0,bellWarningShown=false,bellRoomId=0,bellScheduleEntryId=0,bellRole="";
+let activeRoomId=0,activeScheduleEntryId=0,activeClassroomRole="",classRoster=[],remoteParticipantCount=0,jitsiParticipants=[];
+let bellCountdownTimer=null,bellRecheckTimer=null,bellDeadlineMs=0,bellClockOffsetMs=0,bellWarningShown=false,bellRoomId=0,bellScheduleEntryId=0,bellRole="";
 const guestSessionStorageKey=guestToken?"frahoosh_guest_session_"+guestToken.slice(0,16):"";
 function getGuestSessionId(){
  if(!guestSessionStorageKey)return "";
@@ -598,7 +599,8 @@ async function enterRoom(room,scheduleEntryId,adHoc=null){
     control.textContent=enabled?"اجازه دوربین دانش‌آموزان":"محدودکردن دوربین دانش‌آموزان";
    }catch(error){isJitsiModerator=false;control.disabled=true;say("وضعیت میزبان و مجوز دوربین دانش‌آموزان از Jitsi دریافت نشد.");}
   };
-  jitsiApi.addListener("videoConferenceJoined",event=>{\n   if(!guestMode&&!adHoc)startBellTimer(credentials.room,Number(room.id),Number(scheduleEntryId),normalizedRole);
+  jitsiApi.addListener("videoConferenceJoined",event=>{
+   if(!guestMode&&!adHoc)startBellTimer(credentials.room,Number(room.id),Number(scheduleEntryId),normalizedRole);
    $("micToggle").disabled=false;const canUseCamera=normalizedRole==="teacher";cameraAllowed=canUseCamera;$("cameraToggle").disabled=!canUseCamera;$("cameraToggle").textContent=canUseCamera?"فعال‌کردن دوربین":normalizedRole==="student"?"منتظر اجازه دبیر":"دوربین برای این نقش غیرفعال است";$("studentCameraPermission").classList.toggle("hidden",normalizedRole!=="teacher");$("studentCameraPermission").disabled=!isJitsiModerator;const canShareScreen=Boolean(credentials.can_share_screen||normalizedRole==="teacher"||["manager","deputy","educational","executive"].includes(rawRole));
    $("screenToggle").disabled=!canShareScreen;
    $("meetingPanel").classList.remove("hidden");$("selector").classList.add("hidden");
@@ -696,7 +698,8 @@ function bindHostLogin(){
   }catch(error){say(error.message||"ورود انجام نشد.");submit.disabled=false;}
  },{once:true});
 }
-async function leaveRoom(reason="manual"){\n stopBellTimer();
+async function leaveRoom(reason="manual"){
+ stopBellTimer();
  if(jitsiApi){try{jitsiApi.executeCommand("hangup");jitsiApi.dispose();}catch(_){}jitsiApi=null;}
  if(boardCollab){boardCollab.close();boardCollab=null;}
  setChatEnabled(false);$("chatMessages").replaceChildren();

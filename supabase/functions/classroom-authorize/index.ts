@@ -238,7 +238,7 @@ Deno.serve(async (req: Request) => {
       const weekday = canonicalWeekday(entry.weekday);
       const activatedToday = isActivatedOnTehranDate(entry.activated_at, clock.date);
       const enabledForDate = isScheduleEntryEnabledForDate(entry.day_enabled, entry.activated_at, clock.date);
-      const scheduledToday = norm(weekday).replace(/\\s+/g, "") === norm(clock.weekday).replace(/\\s+/g, "");
+      const scheduledToday = norm(weekday).replace(/\s+/g, "") === norm(clock.weekday).replace(/\s+/g, "");
       const bellActive = bellWindow ? isClassroomBellActive(period, clock) : isScheduleSlotActive(weekday, startTime, endTime, clock);
       const active = Boolean(onlineServiceEnabled && room && enabledForDate && !explicitlyDisabled && scheduledToday && bellActive);
       return [{

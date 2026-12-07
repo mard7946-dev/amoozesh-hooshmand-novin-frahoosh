@@ -87,8 +87,8 @@ export function isClassroomBellActive(
 }
 
 export function tehranDateTimeToIso(date: string, time: string): string | null {
-  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)) return null;
-  const match = digits(clean(time)).match(/^(\\d{1,2}):(\\d{2})$/);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
+  const match = digits(clean(time)).match(/^(\d{1,2}):(\d{2})$/);
   if (!match) return null;
   const [year, month, day] = date.split("-").map(Number);
   const hour = Number(match[1]), minute = Number(match[2]);
