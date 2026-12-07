@@ -121,17 +121,19 @@ async function startMedia(){
 }
 $("micToggle").onclick=async()=>{
  try{
-  if(!teacherAudioStream)teacherAudioStream=await sfuClient.startTeacherAudio();
+  const starting=!teacherAudioStream;
+  if(starting)teacherAudioStream=await sfuClient.startTeacherAudio();
   const track=teacherAudioStream.getAudioTracks()[0];if(!track)throw new Error("میکروفن در دسترس نیست.");
-  track.enabled=!track.enabled;
+  track.enabled=starting?true:!track.enabled;
   $("micToggle").textContent=track.enabled?"بی‌صدا کردن میکروفن":"روشن‌کردن میکروفن";
  }catch(e){$("mediaStatus").textContent=e.message||"فعال‌سازی میکروفن ناموفق بود"}
 };
 $("cameraToggle").onclick=async()=>{
  try{
-  if(!teacherCameraStream)teacherCameraStream=await sfuClient.publishCamera();
+  const starting=!teacherCameraStream;
+  if(starting)teacherCameraStream=await sfuClient.publishCamera();
   const track=teacherCameraStream.getVideoTracks()[0];if(!track)throw new Error("دوربین در دسترس نیست.");
-  track.enabled=!track.enabled;
+  track.enabled=starting?true:!track.enabled;
   $("cameraToggle").textContent=track.enabled?"خاموش‌کردن دوربین":"روشن‌کردن دوربین";
  }catch(e){$("mediaStatus").textContent=e.message||"فعال‌سازی دوربین ناموفق بود"}
 };
