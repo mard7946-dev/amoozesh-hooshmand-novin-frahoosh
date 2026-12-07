@@ -299,13 +299,14 @@ Deno.serve(async (req: Request) => {
         user_id: accountByNationalCode.get(clean(student.national_code)) || null,
         display_name: clean([student.first_name, student.last_name].filter(Boolean).join(" "))
           || clean(student.full_name) || clean(student.name),
+        role: "student",
       })).filter((person: any) => person.display_name);
       const teacherDisplayName = clean(matchingEntry.teacher_name);
       if (teacherDisplayName) {
         const { data: teacherAccount } = matchingEntry.teacher_username
           ? await admin.from("account_settings").select("auth_user_id").eq("tenant_school_id", profile.tenant_school_id).eq("username", matchingEntry.teacher_username).maybeSingle()
           : { data: null };
-        classParticipants.unshift({ user_id: clean(teacherAccount?.auth_user_id) || null, display_name: teacherDisplayName });
+        classParticipants.unshift({ user_id: clean(teacherAccount?.auth_user_id) || null, display_name: teacherDisplayName, role: "teacher" });
       }
       const cloudflareMeetingId = await stableJitsiRoomName(
         String(profile.tenant_school_id),

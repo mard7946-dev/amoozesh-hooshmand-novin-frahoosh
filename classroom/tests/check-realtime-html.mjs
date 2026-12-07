@@ -57,3 +57,5 @@ assert.ok(html.includes("#meetingMount{position:relative;width:100%;height:1px")
 assert.ok(classroomAuthorize.includes("class_participants: classParticipants") && classroomAuthorize.includes('admin.from("students").select("*")'), "server must return the official roster for the exact scheduled class");
 assert.ok(realtimeTokenFunction.includes("authorization.profile?.display_name") && !realtimeTokenFunction.includes("دانش‌آموز-${authData.user.id.slice(-4)}"), "Jitsi display name must use the server-resolved official student name");
 assert.ok(html.includes('id="classFileUploadForm"') && html.includes('id="classFileSend"'), "classroom must provide a dedicated shared-file upload panel");
+
+assert.ok(html.includes('type:"permission.set"') && html.includes('boardRole==="teacher"&&person.role==="student"'), "teacher must retain the ability to grant or revoke whiteboard writing permission without adding extra participant cards");

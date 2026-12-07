@@ -406,7 +406,15 @@ function renderBoardParticipants(){
   const row=document.createElement("div");row.className="participant-roster-row";
   const label=document.createElement("span");label.className="participant-roster-name";label.textContent=name;
   const state=document.createElement("span");state.className="participant-roster-state "+(active?"active":"inactive");state.textContent=active?"فعال":"غیرفعال";
-  row.append(label,state);list.append(row);
+  row.append(label,state);
+  const livePerson=boardParticipants.find(person=>(person.userId&&person.userId===person.user_id)||person.userId&&person.userId===String(person.user_id)||normalizeParticipantName(person.displayName)===normalizeParticipantName(name));
+  if(boardRole==="teacher"&&person.role==="student"&&livePerson?.userId){
+   row.tabIndex=0;row.title=livePerson.canWrite?"برای لغو اجازهٔ نوشتن انتخاب کنید":"برای اجازهٔ نوشتن انتخاب کنید";row.style.cursor="pointer";
+   const togglePermission=()=>boardCollab?.send({type:"permission.set",userId:livePerson.userId,canWrite:!livePerson.canWrite,opId:crypto.randomUUID()});
+   row.addEventListener("click",togglePermission);
+   row.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();togglePermission();}});
+  }
+  list.append(row);
  }
 }
 function receiveBoardMessage(message){
