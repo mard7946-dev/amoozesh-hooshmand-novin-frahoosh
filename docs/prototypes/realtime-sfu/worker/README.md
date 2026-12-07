@@ -30,11 +30,15 @@ All `/api/*` requests require `Authorization: Bearer <Supabase access token>`.
 - Close/leave operations identify the session kind; leaving closes both producer and consumer tracks. The current Supabase bearer token is revalidated against the exact room and schedule on each operation.
 
 ## Not yet complete
-- No browser WebRTC client or classroom UI is connected yet; the gateway API is not a usable classroom by itself.
+- A browser WebRTC client module now handles separate producer/consumer PeerConnections, teacher audio publication, optional camera/screen publication, and remote subscription negotiation.
+- The browser module is not yet wired into the live classroom route; callers must periodically invoke `refreshSubscriptions()` to discover newly published teacher tracks.
 - No chat, collaborative whiteboard, teacher mute controls, student mic grant/revoke, screen-share UX, reconnect UI, or teacher/student classroom integration yet.
 - No 9-room / 250-participant load test has been performed.
 - No Worker deployment, SFU app creation, billing activation, or production secret setup has been performed.
 - The test suite is included; CI status must be green before treating this slice as verified.
+
+## Browser client
+Import `src/client.mjs`, construct `FrahooshRealtimeClassClient` with the deployed gateway URL and a callback that returns the current Supabase access token, then call `join({ roomId, scheduleEntryId, activeRole })`. Teachers can call `startTeacherAudio()` (audio-only default), `publishCamera()` or `publishScreen()`. Students call `refreshSubscriptions()` to receive teacher tracks. Attach received tracks to the classroom's media elements via `onRemoteTrack`. Call `leave()` on exit.
 
 ## Test
 Run `npm test` from this directory with Node 22.12+.
