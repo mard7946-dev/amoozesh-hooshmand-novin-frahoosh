@@ -63,7 +63,9 @@ function requireEntry(){
  if(!accessToken)throw new Error("نشست ورود فراهوش پیدا نشد؛ ابتدا از پنل مدرسه وارد شوید.");
  if(!Number.isSafeInteger(roomId)||roomId<1||!Number.isSafeInteger(scheduleEntryId)||scheduleEntryId<1)throw new Error("شناسهٔ کلاس یا زنگ در نشانی صفحه معتبر نیست.");
  if(!["teacher","student"].includes(activeRole))throw new Error("نقش این نشست برای آزمایش پشتیبانی نمی‌شود.");
- if(!gatewayUrl||!/^https:\/\//i.test(gatewayUrl))throw new Error("نشانی Worker آزمایشی در پارامتر gateway تنظیم نشده است.");
+ if(!gatewayUrl)throw new Error("نشانی Worker آزمایشی در پارامتر gateway تنظیم نشده است.");
+ const gateway=new URL(gatewayUrl);
+ if(gateway.protocol!=="https:"||!gateway.hostname.endsWith(".workers.dev")||gateway.username||gateway.password||gateway.pathname!=="/")throw new Error("برای جلوگیری از ارسال توکن ورود به دامنهٔ نامعتبر، فقط نشانی HTTPS ریشهٔ Worker در دامنهٔ workers.dev مجاز است.");
 }
 function addRemoteTrack(track,stream){
  const id=track.id||crypto.randomUUID();
