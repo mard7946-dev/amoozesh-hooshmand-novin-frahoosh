@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 
 const html = fs.readFileSync(new URL("../realtime.html", import.meta.url), "utf8");
 const realtimeTokenFunction = fs.readFileSync(new URL("../../supabase/functions/classroom-realtime-token/index.ts", import.meta.url), "utf8");
+const classroomAuthorize = fs.readFileSync(new URL("../../supabase/functions/classroom-authorize/index.ts", import.meta.url), "utf8");
 let inlineScripts = 0;
 for (const match of html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)) {
   if (!match[1].trim()) continue;
@@ -14,6 +15,11 @@ assert.ok(html.includes("https://meet.jit.si/external_api.js"), "Jitsi IFrame AP
 assert.ok(html.includes("frahoosh-board-lab.mhmardaneh43.workers.dev"), "shared-board Worker endpoint must be configured");
 assert.ok(html.includes("./collaboration-worker/src/client.mjs"), "shared-board client module must be loaded");
 assert.ok(html.includes('normalizedRole==="student"?"دانش‌آموز-"'), "student names must be pseudonymized in public Jitsi rooms");
+assert.ok(html.includes("const schedule=Array.isArray(data.schedule)?data.schedule:[]"), "active classroom page must list weekly timetable entries");
+assert.ok(html.includes("room.weekday") && html.includes("room.period_label"), "weekly timetable day and period must be visible");
+assert.ok(html.includes("enterRoom(room,item.scheduleEntryId)"), "selected timetable entry id must be passed into classroom entry");
+assert.ok(classroomAuthorize.includes("isScheduleSlotActive(weekday, startTime, endTime, clock)"), "server must enforce the active weekly timetable time slot");
+assert.ok(classroomAuthorize.includes("Number(entry.schedule_entry_id) === requestedEntryId"), "server must bind the requested room to the exact weekly schedule entry");
 assert.ok(!/livekit-client|LivekitClient|liveRoom/i.test(html), "active classroom page must not load or call LiveKit");
 assert.ok(!/createLiveKitParticipantToken|livekit/i.test(realtimeTokenFunction), "Jitsi authorization function must not depend on LiveKit");
 console.log("Validated " + inlineScripts + " inline script(s) in active classroom page.");
