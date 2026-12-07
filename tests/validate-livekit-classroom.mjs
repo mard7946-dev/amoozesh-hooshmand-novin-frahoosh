@@ -98,8 +98,8 @@ assert.match(attendanceMigration, /enable row level security/i);
 assert.match(attendanceMigration, /from anon, authenticated/i);
 
 assert.match(tokenFunction, /classroom-authorize/);
-assert.match(classroomAuthorizeFunction, /isScheduleSlotActive\(matchingEntry\.weekday, matchingEntry\.start_time, matchingEntry\.end_time, clock\)/, "Student room entry must be restricted to the scheduled Tehran-time window");
-assert.match(classroomAuthorizeFunction, /role === "student" && !isScheduleSlotActive/, "The time-window gate must apply to students without blocking staff entry");
+assert.doesNotMatch(classroomAuthorizeFunction, /isScheduleSlotActive\(matchingEntry\.weekday/, "Classroom entry must preserve the Dec 5 behavior and not be blocked by the exact wall-clock slot window");
+assert.match(classroomAuthorizeFunction, /if \(!matchingEntry\.is_active\)/, "Management-controlled schedule activation must still be enforced");
 assert.match(tokenFunction, /if \(!activeRoles\.has\(requestedRole\)\) \{/);
 assert.match(tokenFunction, /claim_classroom_meeting_host_slot/, "Ad-hoc meetings must reserve at most two host seats atomically");
 assert.match(tokenFunction, /requestedRole === "manager" && isMeetingCreator/, "The manager who created the meeting owns host seat one");
