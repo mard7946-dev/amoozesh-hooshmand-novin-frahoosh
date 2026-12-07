@@ -25,7 +25,8 @@ let profile=null, selectedRoom=null;
 const boardContent=document.getElementById('boardContent');
 function message(text){const n=document.createElement('div');n.className='msg';n.textContent=text;document.getElementById('chatlog').append(n);n.scrollIntoView({block:'end'});}
 function showGate(title, detail){boardContent.replaceChildren();const h=document.createElement('h2');h.textContent=title;const p=document.createElement('p');p.textContent=detail;boardContent.append(h,p);}
-async function authorize(roomId, scheduleEntryId){
+async function authorize(roomId){
+ const scheduleEntryId=arguments[1]||0;
  const response=await fetch(SUPABASE_URL+'/functions/v1/classroom-authorize',{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY,'Authorization':'Bearer '+token},body:JSON.stringify(roomId?{room_id:roomId,...(scheduleEntryId?{schedule_entry_id:Number(scheduleEntryId)}:{})}:{})});
  const data=await response.json().catch(()=>({}));
  if(!response.ok||!data.ok)throw new Error(data.message||'مجوز ورود به کلاس تأیید نشد.');
