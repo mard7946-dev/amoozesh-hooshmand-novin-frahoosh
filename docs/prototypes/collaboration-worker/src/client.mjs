@@ -17,9 +17,13 @@ export class BoardCollaborationClient {
     this.connecting = false;
   }
 
-  async connect(roomToken) {
+  async connect({ accessToken, roomId: onlineClassId, scheduleEntryId, activeRole = "" } = {}) {
     if (!this.endpoint) throw new Error("نشانی سرویس تختهٔ مشترک تنظیم نشده است.");
-    if (!roomToken || typeof roomToken !== "string") throw new Error("مجوز کوتاه‌عمر کلاس موجود نیست.");
+    if (!accessToken || typeof accessToken !== "string") throw new Error("نشست معتبر فراهوش موجود نیست.");
+    if (!Number.isSafeInteger(Number(onlineClassId)) || Number(onlineClassId) < 1
+      || !Number.isSafeInteger(Number(scheduleEntryId)) || Number(scheduleEntryId) < 1) {
+      throw new Error("کلاس و زنگ برنامهٔ هفتگی انتخاب نشده است.");
+    }
     if (this.connecting || (this.socket && this.socket.readyState < WebSocket.CLOSING)) {
       throw new Error("اتصال تختهٔ مشترک از قبل برقرار است یا در حال برقراری است.");
     }
@@ -33,7 +37,15 @@ export class BoardCollaborationClient {
     try {
       const ticketResponse = await fetch(this.endpoint + "/api/tickets", {
         method: "POST",
-        headers: { Authorization: "Bearer " + roomToken },
+        headers: {
+          Authorization: "Bearer " + accessToken,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          room_id: Number(onlineClassId),
+          schedule_entry_id: Number(scheduleEntryId),
+          ...(activeRole ? { active_role: activeRole } : {}),
+        }),
         cache: "no-store",
         signal: controller.signal,
       });
@@ -101,7 +113,7 @@ export class BoardCollaborationClient {
     } finally {
       this.connecting = false;
     }
-    return { roomId: this.roomId };
+    return { roomId: this.roomId, room: ticketPayload.room, profile: ticketPayload.profile, role: ticketPayload.role };
   }
 
   send(message) {
