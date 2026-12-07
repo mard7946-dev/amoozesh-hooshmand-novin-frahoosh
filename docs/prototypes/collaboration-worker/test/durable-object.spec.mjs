@@ -28,18 +28,26 @@ async function connect(stub, ticket) {
   expect(response.status).toBe(101);
   const socket = response.webSocket;
   expect(socket).toBeTruthy();
-  socket.accept();
-  return socket;
-}
-
-function nextMessage(socket) {
-  return new Promise((resolve, reject) => {
-    const timeout = setTimeout(() => reject(new Error("Timed out waiting for WebSocket message")), 3000);
-    socket.addEventListener("message", (event) => {
-      clearTimeout(timeout);
-      try { resolve(JSON.parse(event.data)); } catch (error) { reject(error); }
-    }, { once: true });
+  const queue = [];
+  const waiters = [];
+  socket.addEventListener("message", (event) => {
+    let value;
+    try { value = JSON.parse(event.data); } catch { value = event.data; }
+    const waiter = waiters.shift();
+    if (waiter) waiter(value);
+    else queue.push(value);
   });
+  socket.accept();
+  return {
+    socket,
+    nextMessage(label = "WebSocket message") {
+      if (queue.length) return Promise.resolve(queue.shift());
+      return new Promise((resolve, reject) => {
+        const timeout = setTimeout(() => reject(new Error("Timed out waiting for " + label)), 5000);
+        waiters.push((value) => { clearTimeout(timeout); resolve(value); });
+      });
+    },
+  };
 }
 
 describe("BoardRoom Durable Object", () => {
@@ -53,20 +61,20 @@ describe("BoardRoom Durable Object", () => {
     const teacher = await connect(stub, teacherTicket);
     const student = await connect(stub, studentTicket);
 
-    const teacherInfo = await nextMessage(teacher);
-    const teacherParticipants = await nextMessage(teacher);
-    const teacherSnapshot = await nextMessage(teacher);
+    const teacherInfo = await teacher.nextMessage();
+    const teacherParticipants = await teacher.nextMessage();
+    const teacherSnapshot = await teacher.nextMessage();
     expect(teacherInfo).toMatchObject({ type: "session.info", role: "teacher", canWrite: true });
     expect(teacherParticipants.type).toBe("participants.snapshot");
     expect(teacherSnapshot).toMatchObject({ type: "board.snapshot", revision: 0 });
 
-    const studentInfo = await nextMessage(student);
-    const studentParticipants = await nextMessage(student);
-    const studentSnapshot = await nextMessage(student);
+    const studentInfo = await student.nextMessage();
+    const studentParticipants = await student.nextMessage();
+    const studentSnapshot = await student.nextMessage();
     expect(studentInfo).toMatchObject({ type: "session.info", role: "student", canWrite: false });
     expect(studentParticipants.type).toBe("participants.snapshot");
     expect(studentSnapshot.type).toBe("board.snapshot");
-    expect(await nextMessage(teacher)).toMatchObject({ type: "participant.joined", participant: { userId: "student-01" } });
+    expect(await teacher.nextMessage()).toMatchObject({ type: "participant.joined", participant: { userId: "student-01" } });
 
     const item = {
       type: "path",
@@ -74,26 +82,26 @@ describe("BoardRoom Durable Object", () => {
       color: "#112233",
       size: 4,
     };
-    student.send(JSON.stringify({ type: "board.item.add", pageIndex: 0, item, opId: "student-write-1" }));
-    expect(await nextMessage(student)).toMatchObject({ type: "error", code: "WRITE_FORBIDDEN" });
+    student.socket.send(JSON.stringify({ type: "board.item.add", pageIndex: 0, item, opId: "student-write-1" }));
+    expect(await student.nextMessage()).toMatchObject({ type: "error", code: "WRITE_FORBIDDEN" });
 
-    teacher.send(JSON.stringify({
+    teacher.socket.send(JSON.stringify({
       type: "permission.set",
       userId: "student-01",
       canWrite: true,
       opId: "grant-student-1",
     }));
-    expect(await nextMessage(student)).toMatchObject({
+    expect(await student.nextMessage()).toMatchObject({
       type: "permission.updated",
       userId: "student-01",
       canWrite: true,
     });
-    expect(await nextMessage(teacher)).toMatchObject({ type: "permission.updated", userId: "student-01", canWrite: true });
-    expect(await nextMessage(teacher)).toMatchObject({ type: "ack", opId: "grant-student-1" });
+    expect(await teacher.nextMessage()).toMatchObject({ type: "permission.updated", userId: "student-01", canWrite: true });
+    expect(await teacher.nextMessage()).toMatchObject({ type: "ack", opId: "grant-student-1" });
 
-    student.send(JSON.stringify({ type: "board.item.add", pageIndex: 0, item, opId: "student-write-2" }));
-    expect(await nextMessage(student)).toMatchObject({ type: "ack", opId: "student-write-2", revision: 1 });
-    expect(await nextMessage(teacher)).toMatchObject({ type: "board.item.add", revision: 1, actorId: "student-01" });
+    student.socket.send(JSON.stringify({ type: "board.item.add", pageIndex: 0, item, opId: "student-write-2" }));
+    expect(await student.nextMessage()).toMatchObject({ type: "ack", opId: "student-write-2", revision: 1 });
+    expect(await teacher.nextMessage()).toMatchObject({ type: "board.item.add", revision: 1, actorId: "student-01" });
 
     await runInDurableObject(stub, async (_instance, state) => {
       const row = state.storage.sql.exec("SELECT revision, state_json FROM room_state WHERE id = 1").one();
@@ -101,16 +109,16 @@ describe("BoardRoom Durable Object", () => {
       expect(JSON.parse(row.state_json).pages[0].items).toHaveLength(1);
     });
 
-    teacher.close();
-    expect(await nextMessage(student)).toMatchObject({ type: "participant.left", userId: "teacher-01" });
-    expect(await nextMessage(student)).toMatchObject({
+    teacher.socket.close();
+    expect(await student.nextMessage()).toMatchObject({ type: "participant.left", userId: "teacher-01" });
+    expect(await student.nextMessage()).toMatchObject({
       type: "permission.updated",
       userId: "student-01",
       canWrite: false,
     });
-    student.send(JSON.stringify({ type: "board.item.add", pageIndex: 0, item, opId: "student-write-after-teacher-left" }));
-    expect(await nextMessage(student)).toMatchObject({ type: "error", code: "WRITE_FORBIDDEN" });
-    student.close();
+    student.socket.send(JSON.stringify({ type: "board.item.add", pageIndex: 0, item, opId: "student-write-after-teacher-left" }));
+    expect(await student.nextMessage()).toMatchObject({ type: "error", code: "WRITE_FORBIDDEN" });
+    student.socket.close();
   });
 
   it("keeps room snapshots isolated and consumes connection tickets once", async () => {
