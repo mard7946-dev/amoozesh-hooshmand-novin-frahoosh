@@ -14,6 +14,7 @@ assert.ok(inlineScripts > 0, "active classroom page must contain executable Java
 assert.ok(html.includes("https://meet.jit.si/external_api.js"), "Jitsi IFrame API must be loaded");
 assert.match(html, /startWithVideoMuted\s*:\s*true/, "student and all other participants must enter Jitsi with camera off by default");
 assert.ok(html.includes('const canUseCamera=normalizedRole==="teacher"') && html.includes('$("cameraToggle").disabled=!canUseCamera'), "only authenticated teachers may use the camera toggle; students keep camera disabled");
+assert.ok(html.includes('toolbarButtons:["microphone","desktop","fullscreen","fodeviceselection","hangup","profile","chat","raisehand","videoquality","tileview","settings","shortcuts","help"]'), "Jitsi built-in camera control must be hidden so students cannot bypass the role-specific camera button");
 assert.ok(html.includes('credentials.room?.cloudflare_meeting_id') && html.includes('شناسهٔ امن اتاق از سرور دریافت نشد'), "Jitsi must use a server-issued opaque room identifier rather than a client-computed public room name");
 assert.doesNotMatch(html, /roomScope|const digest=await crypto\.subtle\.digest/, "Jitsi room names must not be derived from predictable school, class and schedule identifiers");
 assert.ok(realtimeTokenFunction.includes("cloudflare_meeting_id: roomName") && realtimeTokenFunction.includes("cloudflare_meeting_id: meetingRoomName"), "guest, ad-hoc and scheduled classroom authorization must return the opaque room identifier");
