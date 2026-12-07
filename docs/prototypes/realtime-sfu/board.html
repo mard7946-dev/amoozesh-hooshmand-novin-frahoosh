@@ -183,14 +183,14 @@ function renderSharedFiles(){
 }
 async function loadSharedFiles(){
  try{
-  const response=await fetch(trustedEndpoint()+"/api/files/list",{method:"POST",headers:{"Authorization":"Bearer "+token(),"Content-Type":"application/json"},body:JSON.stringify({room_id:roomId,schedule_entry_id:scheduleEntryId}),cache:"no-store"});
+  const response=await fetch(trustedEndpoint()+"/api/files/list",{method:"POST",headers:{"Authorization":"Bearer "+token(),"Content-Type":"application/json"},body:JSON.stringify({room_id:roomId,schedule_entry_id:scheduleEntryId,active_role:activeRole}),cache:"no-store"});
   const payload=await response.json().catch(()=>({}));if(!response.ok||payload.ok!==true)throw new Error(payload.error||"فهرست فایل‌ها دریافت نشد.");
   sharedFiles=payload.files||[];renderSharedFiles();
  }catch(error){$("fileStatus").textContent=error.message||"دریافت فهرست فایل‌ها ناموفق بود"}
 }
 async function downloadSharedFile(file){
  try{
-  const url=trustedEndpoint()+"/api/files/"+encodeURIComponent(file.file_id)+"?room_id="+encodeURIComponent(roomId)+"&schedule_entry_id="+encodeURIComponent(scheduleEntryId);
+  const url=trustedEndpoint()+"/api/files/"+encodeURIComponent(file.file_id)+"?room_id="+encodeURIComponent(roomId)+"&schedule_entry_id="+encodeURIComponent(scheduleEntryId)+"&active_role="+encodeURIComponent(activeRole);
   const response=await fetch(url,{headers:{"Authorization":"Bearer "+token()},cache:"no-store"});
   if(!response.ok){const payload=await response.json().catch(()=>({}));throw new Error(payload.error||"دریافت فایل ناموفق بود.")}
   const blob=await response.blob();const objectUrl=URL.createObjectURL(blob);const link=document.createElement("a");
