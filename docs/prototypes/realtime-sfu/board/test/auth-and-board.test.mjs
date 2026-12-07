@@ -91,7 +91,7 @@ test("student tokens cannot self-grant write permission", async () => {
 test("only teachers can perform destructive board and permission actions", () => {
   const teacher = { role: "teacher", canWrite: true };
   const student = { role: "student", canWrite: true };
-  for (const action of ["board.page.add", "board.page.clear", "board.state.replace", "permission.set"]) {
+  for (const action of ["board.page.add", "board.page.select", "board.page.clear", "board.state.replace", "permission.set"]) {
     assert.equal(canPerformMutation(teacher, action), true);
     assert.equal(canPerformMutation(student, action), false);
   }
