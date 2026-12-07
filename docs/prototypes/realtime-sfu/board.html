@@ -157,10 +157,10 @@ async function downloadAttendanceReport(){
   const headers=["نام دانش‌آموز","وضعیت","اولین ورود","آخرین ورود","آخرین خروج","مدت حضور (دقیقه)","تعداد ورود"];
   const quote=value=>'"'+String(value??"").replace(/"/g,'""')+'"';
   const date=value=>value?new Intl.DateTimeFormat("fa-IR",{dateStyle:"short",timeStyle:"short",timeZone:"Asia/Tehran"}).format(new Date(Number(value))):"";
-  const csv="\\uFEFF"+[headers,...rows.map(r=>[
+  const csv="\uFEFF"+[headers,...rows.map(r=>[
    r.display_name,r.status==="active"?"فعال":"آف",date(r.first_join_at),date(r.last_join_at),date(r.last_leave_at),
    Math.round(Number(r.total_duration_ms||0)/60000),r.join_count
-  ])].map(row=>row.map(quote).join(",")).join("\\r\\n");
+  ])].map(row=>row.map(quote).join(",")).join("\r\n");
   const blob=new Blob([csv],{type:"text/csv;charset=utf-8"});
   const url=URL.createObjectURL(blob);const link=document.createElement("a");
   link.href=url;link.download="frahoosh-attendance-"+roomId+"-"+scheduleEntryId+".csv";
