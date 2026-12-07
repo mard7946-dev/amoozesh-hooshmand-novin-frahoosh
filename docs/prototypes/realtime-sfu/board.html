@@ -46,7 +46,7 @@ canvas{display:block;width:100%;height:auto;aspect-ratio:12/7;background:#fff;to
 <section><h2>شرکت‌کنندگان</h2><div id="participants"></div>
 <div id="permissionControls" hidden><select id="participantSelect" style="width:100%"></select><button id="grant" class="primary" style="width:100%;margin-top:7px">اجازهٔ نوشتن</button><button id="revoke" style="width:100%;margin-top:6px">لغو اجازهٔ نوشتن</button><button id="attendanceReport" style="width:100%;margin-top:8px">دریافت گزارش حضور و غیاب (CSV)</button><div id="attendanceStatus" class="small" aria-live="polite"></div></div></section>
 <section><h2>فایل‌های کلاس</h2><div id="sharedFiles" class="small">هنوز فایلی به اشتراک گذاشته نشده است.</div><div id="fileControls" hidden style="margin-top:8px"><input id="fileInput" type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.txt,.csv,.docx,.pptx,.xlsx" style="width:100%"><button id="uploadFile" class="primary" style="width:100%;margin-top:6px">بارگذاری و اشتراک فایل (حداکثر ۳۰ مگابایت)</button><div id="fileStatus" class="small" aria-live="polite"></div></div></section>
-<section><h2>صدا و تصویر کلاس</h2><div id="mediaStatus" class="small">در انتظار اتصال رسانه…</div><div id="mediaControls" style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0" hidden><button id="micToggle" class="primary">روشن‌کردن میکروفن</button><button id="cameraToggle">روشن‌کردن دوربین</button></div><div id="remoteMedia" style="display:grid;gap:8px"></div><p class="small">انتشار صدا و تصویر فقط برای دبیر مجاز است؛ دانش‌آموزان رسانهٔ دبیر را دریافت می‌کنند.</p></section>
+<section><h2>صدا و تصویر کلاس</h2><div id="mediaStatus" class="small">در انتظار اتصال رسانه…</div><div id="mediaControls" style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0" hidden><button id="micToggle" class="primary">روشن‌کردن میکروفن</button><button id="cameraToggle">روشن‌کردن دوربین</button><button id="screenToggle">اشتراک صفحه</button></div><div id="remoteMedia" style="display:grid;gap:8px"></div><p class="small">انتشار صدا و تصویر فقط برای دبیر مجاز است؛ دانش‌آموزان رسانهٔ دبیر را دریافت می‌کنند.</p></section>
 <section><h2>گفت‌وگوی کلاس</h2><div id="chatLog" aria-live="polite"></div><form id="chatForm" style="display:flex;gap:6px;margin-top:8px"><input id="chatText" maxlength="2000" placeholder="پیام کلاس…" style="min-width:0;flex:1"><button class="primary" type="submit">ارسال</button></form><p class="small">گفت‌وگو در این نسخه فقط تا زمان اتصال افراد حاضر در اتاق نگهداری می‌شود و آرشیو دائمی ندارد.</p></section>
 </aside>
 </main>
@@ -60,7 +60,7 @@ const roomId=Number(query.get("room_id")||query.get("roomId")||0);
 const scheduleEntryId=Number(query.get("schedule_entry_id")||query.get("scheduleEntryId")||0);
 const activeRole=(sessionStorage.getItem("frahoosh_novin_role")||query.get("role")||"").toLowerCase();
 const endpoint=String(query.get("board")||"").replace(/\/$/,"");
-let client=null,sfuClient=null,teacherAudioStream=null,teacherCameraStream=null,subscriptionTimer=null,role="",canWrite=false,revision=0,state={pages:[{items:[]}],pageIndex:0},participants=[],sharedFiles=[],draft=null;
+let client=null,sfuClient=null,teacherAudioStream=null,teacherCameraStream=null,teacherScreenStream=null,subscriptionTimer=null,role="",canWrite=false,revision=0,state={pages:[{items:[]}],pageIndex:0},participants=[],sharedFiles=[],draft=null;
 const canvas=$("board"),ctx=canvas.getContext("2d");
 function status(s){$("status").textContent=s}
 function trustedEndpoint(){
@@ -96,7 +96,7 @@ function updateMediaControls(){
  const teacher=role==="teacher";
  $("mediaControls").hidden=!teacher;
  $("micToggle").disabled=!teacher||!sfuClient;
- $("cameraToggle").disabled=!teacher||!sfuClient;
+ $("cameraToggle").disabled=!teacher||!sfuClient;$("screenToggle").disabled=!teacher||!sfuClient;
 }
 async function startMedia(){
  const gateway=String(query.get("gateway")||"").replace(/\/$/,"");
@@ -137,6 +137,17 @@ $("cameraToggle").onclick=async()=>{
   track.enabled=starting?true:!track.enabled;
   $("cameraToggle").textContent=track.enabled?"خاموش‌کردن دوربین":"روشن‌کردن دوربین";
  }catch(e){$("mediaStatus").textContent=e.message||"فعال‌سازی دوربین ناموفق بود"}
+};
+$("screenToggle").onclick=async()=>{
+ try{
+  if(!teacherScreenStream){
+   teacherScreenStream=await sfuClient.publishScreen();
+   teacherScreenStream.getVideoTracks()[0]?.addEventListener("ended",()=>{teacherScreenStream=null;$("screenToggle").textContent="اشتراک صفحه"},{once:true});
+   $("screenToggle").textContent="توقف اشتراک صفحه";
+  }else{
+   await sfuClient.stopScreenShare();teacherScreenStream=null;$("screenToggle").textContent="اشتراک صفحه";
+  }
+ }catch(e){$("mediaStatus").textContent=e.message||"اشتراک صفحه ناموفق بود"}
 };
 let sessionUserId="";
 function updateTools(){const teacher=role==="teacher";$("permissionControls").hidden=!teacher;$("fileControls").hidden=!teacher;$("addPage").disabled=!teacher||state.pages.length>=15;$("clear").disabled=!teacher;$("undo").disabled=!teacher;$("tools").querySelectorAll("select,input,button").forEach(el=>{if(["addPage","clear"].includes(el.id))return;if(["prevPage","nextPage"].includes(el.id)){el.disabled=!teacher||(el.id==="prevPage"?state.pageIndex<=0:state.pageIndex>=state.pages.length-1);return}if(el.id==="undo"){el.disabled=!teacher;return}if(role==="student")el.disabled=!canWrite});if(!teacher&&!canWrite){$("tool").disabled=true;$("color").disabled=true;$("size").disabled=true;$("textValue").disabled=true}}
