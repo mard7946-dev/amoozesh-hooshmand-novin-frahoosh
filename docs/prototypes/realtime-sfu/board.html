@@ -90,7 +90,7 @@ function applyMessage(m){
  if(m.type==="error")status(m.message||"خطای تخته");
 }
 let sessionUserId="";
-function updateTools(){const teacher=role==="teacher";$("permissionControls").hidden=!teacher;$("addPage").disabled=!teacher;$("clear").disabled=!teacher;$("undo").disabled=!teacher;$("tools").querySelectorAll("select,input,button").forEach(el=>{if(["addPage","clear"].includes(el.id))return;if(["prevPage","nextPage"].includes(el.id)){el.disabled=!teacher;return}if(el.id==="undo"){el.disabled=!teacher;return}if(role==="student")el.disabled=!canWrite});if(!teacher&&!canWrite){$("tool").disabled=true;$("color").disabled=true;$("size").disabled=true;$("textValue").disabled=true}}
+function updateTools(){const teacher=role==="teacher";$("permissionControls").hidden=!teacher;$("addPage").disabled=!teacher;$("clear").disabled=!teacher;$("undo").disabled=!teacher;$("tools").querySelectorAll("select,input,button").forEach(el=>{if(["addPage","clear"].includes(el.id))return;if(["prevPage","nextPage"].includes(el.id)){el.disabled=!teacher||(el.id==="prevPage"?state.pageIndex<=0:state.pageIndex>=state.pages.length-1);return}if(el.id==="undo"){el.disabled=!teacher;return}if(role==="student")el.disabled=!canWrite});if(!teacher&&!canWrite){$("tool").disabled=true;$("color").disabled=true;$("size").disabled=true;$("textValue").disabled=true}}
 function renderParticipants(){
  $("participants").replaceChildren();$("participantSelect").replaceChildren();
  for(const p of participants){const row=document.createElement("div");row.textContent=(p.role==="teacher"?"دبیر · ":"دانش‌آموز · ")+(p.displayName||"شرکت‌کننده")+(p.role==="student"?(p.canWrite?" · اجازهٔ نوشتن":" · فقط مشاهده"):"");$("participants").append(row);
