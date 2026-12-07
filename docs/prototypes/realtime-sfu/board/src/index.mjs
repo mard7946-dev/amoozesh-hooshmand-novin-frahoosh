@@ -155,7 +155,7 @@ export function sanitizeChatText(value) {
 
 export function canPerformMutation(session, type) {
   if (type === "board.item.add") return session?.canWrite === true;
-  if (["board.page.add", "board.page.clear", "board.state.replace", "permission.set"].includes(type)) return session?.role === "teacher";
+  if (["board.page.add", "board.page.select", "board.page.clear", "board.state.replace", "permission.set"].includes(type)) return session?.role === "teacher";
   return type === "board.state.request" || type === "ping";
 }
 
@@ -444,6 +444,21 @@ export class BoardRoom {
       const revision = current.revision + 1;
       persistState(this.ctx.storage.sql, current.state, revision);
       this.broadcast({ type: "board.page.add", state: current.state, revision, actorId: session.userId }, ws);
+      ws.send(JSON.stringify({ type: "ack", opId, revision }));
+      return;
+    }
+
+    if (messageData.type === "board.page.select") {
+      if (!canPerformMutation(session, "board.page.select")) return errorMessage(ws, "TEACHER_ONLY", "تغییر صفحه فقط برای دبیر مجاز است.", opId);
+      const current = getState(this.ctx.storage.sql);
+      const pageIndex = messageData.pageIndex;
+      if (!Number.isInteger(pageIndex) || pageIndex < 0 || pageIndex >= current.state.pages.length) {
+        return errorMessage(ws, "INVALID_PAGE", "صفحهٔ انتخاب‌شده وجود ندارد.", opId);
+      }
+      current.state.pageIndex = pageIndex;
+      const revision = current.revision + 1;
+      persistState(this.ctx.storage.sql, current.state, revision);
+      this.broadcast({ type: "board.snapshot", state: current.state, revision, actorId: session.userId }, ws);
       ws.send(JSON.stringify({ type: "ack", opId, revision }));
       return;
     }
