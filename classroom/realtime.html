@@ -449,31 +449,26 @@ async function boot(){
    if(!data.room)throw new Error("سرور مجوز این کلاس را تأیید نکرد؛ زنگ یا برنامه ممکن است غیرفعال شده باشد.");
    offerEntry(data.room,requestedScheduleEntryId);return;
   }
-  const role=String(profile.role||"").toLocaleLowerCase("fa");
-  const staffOrStudent=["teacher","دبیر","معلم","student","دانش‌آموز","دانش آموز"].includes(role);
-  let rooms=[];
-  if(staffOrStudent){
-   const schedule=Array.isArray(data.schedule)?data.schedule:[];
-   rooms=schedule.filter(entry=>Number(entry.id)>0&&Number(entry.schedule_entry_id)>0)
-    .map(entry=>({room:{id:entry.id,title:entry.title||entry.subject,subject:entry.subject,class_name:entry.class_name,teacher:entry.teacher,start_time:entry.start_time,end_time:entry.end_time},scheduleEntryId:entry.schedule_entry_id,entryActive:entry.is_active===true}));
-  }else{
-   rooms=(Array.isArray(data.rooms)?data.rooms:[]).filter(room=>!["inactive","disabled","cancelled","canceled","غیرفعال","لغو"].includes(String(room.status||"").toLowerCase()))
-    .map(room=>({room,scheduleEntryId:0}));
-  }
+  const schedule=Array.isArray(data.schedule)?data.schedule:[];
+  const rooms=schedule.filter(entry=>Number(entry.id)>0&&Number(entry.schedule_entry_id)>0)
+   .map(entry=>({
+    room:{id:entry.id,title:entry.title||entry.subject,subject:entry.subject,class_name:entry.class_name,teacher:entry.teacher,start_time:entry.start_time,end_time:entry.end_time,weekday:entry.weekday,period:entry.period,period_label:entry.period_label},
+    scheduleEntryId:entry.schedule_entry_id,entryActive:entry.is_active===true,
+   }));
   $("roomList").replaceChildren();
-  if(!rooms.length){say("در حال حاضر زنگ فعالی برای این حساب وجود ندارد. برنامهٔ روزانه و فعال‌سازی زنگ را در پنل مدیریت بررسی کنید.");return;}
+  if(!rooms.length){say("برای این حساب، زنگی در برنامه هفتگی مدرسه ثبت نشده است.");return;}
   for(const item of rooms){
    const room=item.room,button=document.createElement("button");button.className="room";
-   button.textContent=[room.start_time||"",room.title||room.subject,room.class_name,room.teacher].filter(Boolean).join(" · ");
+   button.textContent=[room.weekday,room.period_label,room.start_time&&room.end_time?room.start_time+" تا "+room.end_time:room.start_time||"",room.title||room.subject,room.class_name,room.teacher].filter(Boolean).join(" · ");
    if(!onlineServiceEnabled||item.entryActive===false){
     button.disabled=true;
-    button.title=!onlineServiceEnabled?"برنامه قابل مشاهده است؛ ورود به اتاق آنلاین طبق تنظیم مدیر کل غیرفعال است.":"این زنگ هنوز توسط مدیریت فعال نشده است.";
+    button.title=!onlineServiceEnabled?"برنامه قابل مشاهده است؛ ورود به کلاس آنلاین غیرفعال است.":"ورود فقط در زمان زنگ فعال و در روز فعال‌شده امکان‌پذیر است.";
    }else{
     button.addEventListener("click",()=>enterRoom(room,item.scheduleEntryId));
    }
    $("roomList").append(button);
   }
-  say(rooms.length.toLocaleString("fa-IR")+" کلاس مجاز برای ورود نمایش داده شد.");
+  say(rooms.length.toLocaleString("fa-IR")+" زنگ از برنامه هفتگی نمایش داده شد؛ ورود فقط در زمان همان زنگ مجاز است.");
  }catch(error){if(error.serviceDisabled){showServiceUnavailable();return;}say(error.message||"بررسی نشست و مجوز کلاس انجام نشد.");}
 }
 window.addEventListener("beforeunload",()=>{try{jitsiApi?.dispose?.();boardCollab?.close?.();}catch(_){}});
