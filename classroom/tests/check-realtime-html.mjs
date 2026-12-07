@@ -20,6 +20,9 @@ assert.ok(html.includes("فعال‌سازی هفتگی مدیریت برقرا�
 assert.ok(html.includes('id="boardLine"') && html.includes('id="boardRect"') && html.includes('id="boardEllipse"'), "shared whiteboard must expose line, rectangle, and ellipse tools");
 assert.ok(html.includes("function makeShapePoints") && html.includes('setBoardMode("ellipse")'), "whiteboard shape tools must serialize as shared paths");
 assert.ok(html.includes('id="boardAddPage"') && html.includes('id="boardPrevPage"') && html.includes('id="boardNextPage"'), "teacher must have multi-page whiteboard controls");
+assert.ok(html.includes('id="boardImportFile"') && html.includes("async function importBoardPdf") && html.includes("async function importBoardImage"), "teacher must be able to import PDF pages and images onto the shared board");
+assert.ok(html.includes("pdfjs-dist@4.10.38") && html.includes("canvasToCompactImage") && html.includes("src.length<=280000"), "PDF and image imports must be rasterized and compressed for the Durable Object state limit");
+assert.ok(html.includes('if(item.type==="image")return {...item}') && html.includes('item.type==="image"&&typeof item.src==="string"'), "shared image items must serialize and render for all participants");
 assert.ok(html.includes('type:"board.page.add"') && html.includes('type:"board.page.select"') && html.includes("function applyBoardState"), "multi-page state must use the shared Worker protocol");
 assert.ok(html.includes('type:"chat.send"') && html.includes('message.type==="chat.message"'), "class chat must send and render shared messages");
 assert.ok(html.includes("function bindHostLogin") && html.includes("clearGuestTokenFromUrl()"), "host login from a guest invite must bind the login handler and clear the guest token before redirect");
