@@ -1,0 +1,33 @@
+name: Validate Jitsi classroom integration
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "classroom/realtime.html"
+      - "classroom/collaboration-worker/**"
+      - "classroom/tests/**"
+      - ".github/workflows/validate-jitsi-classroom.yml"
+  push:
+    branches: [feature/jitsi-classroom-integration]
+    paths:
+      - "classroom/realtime.html"
+      - "classroom/collaboration-worker/**"
+      - "classroom/tests/**"
+      - ".github/workflows/validate-jitsi-classroom.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Check shared-board client syntax
+        run: node --check classroom/collaboration-worker/src/client.mjs
+      - name: Validate active classroom scripts and transport wiring
+        run: node classroom/tests/check-realtime-html.mjs
