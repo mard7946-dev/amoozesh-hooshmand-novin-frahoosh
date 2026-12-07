@@ -159,6 +159,7 @@ main{max-width:1200px;margin:0 auto;padding:22px 14px;display:grid;gap:12px}
   <div class="toolbar">
    <button id="micToggle" type="button">فعال‌کردن میکروفن</button>
    <button id="cameraToggle" type="button">فعال‌کردن دوربین</button>
+   <button id="studentCameraPermission" type="button" class="hidden" disabled>اجازه دوربین دانش‌آموزان</button>
    <button id="screenToggle" type="button">اشتراک‌گذاری صفحه</button>
    <button id="audioStart" type="button" class="hidden">فعال‌کردن پخش صدای کلاس</button>
    <button id="leave" class="leave" type="button">خروج از کلاس</button>
@@ -175,7 +176,7 @@ let guestMode=false;
 let activeRole=sessionStorage.getItem("frahoosh_novin_role")||new URLSearchParams(location.search).get("role")||"";
 const labels={manager:"مدیر",deputy:"معاون",teacher:"دبیر",student:"دانش‌آموز"};
 const $=id=>document.getElementById(id);
-let profile=null,jitsiApi=null,boardCollab=null,boardRole="",boardUserId="",micOn=false,cameraOn=false,screenOn=false,cameraAllowed=false;
+let profile=null,jitsiApi=null,boardCollab=null,boardRole="",boardUserId="",micOn=false,cameraOn=false,screenOn=false,cameraAllowed=false,isJitsiModerator=false,studentVideoModerationEnabled=true;
 const BOARD_COLLAB_ENDPOINT="https://frahoosh-board-lab.mhmardaneh43.workers.dev";
 let boardItems=[],boardPages=[[]],boardPageIndex=0,boardCanEdit=false,boardMode="pen",boardDrawing=false,boardCurrent=null,boardParticipants=[],boardShapeStart=null;
 const boardImageCache=new Map();
@@ -561,13 +562,30 @@ async function enterRoom(room,scheduleEntryId,adHoc=null){
   if(!window.JitsiMeetExternalAPI)throw new Error("کتابخانهٔ Jitsi بارگذاری نشد؛ اتصال اینترنت را بررسی کنید.");
   jitsiApi=new JitsiMeetExternalAPI("meet.jit.si",{roomName:jitsiRoomName,parentNode:$("meetingMount"),width:"100%",height:"100%",lang:"fa",userInfo:{displayName},configOverwrite:{startWithAudioMuted:true,startWithVideoMuted:true,toolbarButtons:["microphone","desktop","fullscreen","fodeviceselection","hangup","profile","chat","raisehand","videoquality","tileview","settings","shortcuts","help"],prejoinConfig:{enabled:true},disableDeepLinking:true,enableWelcomePage:false}});
   jitsiApi.addListener("videoConferenceJoined",event=>{
-   $("micToggle").disabled=false;const canUseCamera=normalizedRole==="teacher";cameraAllowed=canUseCamera;$("cameraToggle").disabled=!canUseCamera;$("cameraToggle").textContent=canUseCamera?"فعال‌کردن دوربین":"دوربین برای دانش‌آموز غیرفعال است";const canShareScreen=Boolean(credentials.can_share_screen||normalizedRole==="teacher"||["manager","deputy","educational","executive"].includes(rawRole));
+   $("micToggle").disabled=false;const canUseCamera=normalizedRole==="teacher";cameraAllowed=canUseCamera;$("cameraToggle").disabled=!canUseCamera;$("cameraToggle").textContent=canUseCamera?"فعال‌کردن دوربین":normalizedRole==="student"?"منتظر اجازه دبیر":"دوربین برای این نقش غیرفعال است";$("studentCameraPermission").classList.toggle("hidden",normalizedRole!=="teacher");$("studentCameraPermission").disabled=!isJitsiModerator;const canShareScreen=Boolean(credentials.can_share_screen||normalizedRole==="teacher"||["manager","deputy","educational","executive"].includes(rawRole));
    $("screenToggle").disabled=!canShareScreen;
    $("meetingPanel").classList.remove("hidden");$("selector").classList.add("hidden");
    $("status").textContent="اتصال رسانه برقرار شد · "+(labels[profile?.role]||profile?.role||"شرکت‌کننده");
    $("notice").textContent="اتصال از Jitsi عمومی برقرار است؛ اتاق به حساب مدرسه متصل نیست. لینک اتاق را بیرون از سامانه منتشر نکنید.";
    jitsiParticipants=[{id:event?.id||"self",displayName:profile?.display_name||""}];renderBoardParticipants();
    updateMeetingMediaVisibility();
+  });
+  jitsiApi.addListener("participantRoleChanged",async event=>{
+   isJitsiModerator=event?.role==="moderator";
+   if(normalizedRole!=="teacher")return;
+   const control=$("studentCameraPermission");control.disabled=!isJitsiModerator;
+   if(!isJitsiModerator){say("برای کنترل دوربین دانش‌آموزان، دبیر باید نخستین نفر وارد کلاس شود.");return;}
+   try{const enabled=await jitsiApi.isModerationOn("video");studentVideoModerationEnabled=enabled;if(!enabled)jitsiApi.executeCommand("toggleModeration",true,"video");control.textContent=enabled?"اجازه دوربین دانش‌آموزان":"محدودکردن دوربین دانش‌آموزان";}catch(error){control.disabled=true;say("وضعیت مجوز دوربین دانش‌آموزان از Jitsi دریافت نشد.");}
+  });
+  jitsiApi.addListener("moderationStatusChanged",event=>{
+   if(event?.mediaType!=="video")return;
+   studentVideoModerationEnabled=event.enabled===true;
+   if(normalizedRole==="student"){
+    cameraAllowed=!studentVideoModerationEnabled;$("cameraToggle").disabled=!cameraAllowed;
+    $("cameraToggle").textContent=cameraAllowed?"فعال‌کردن دوربین":"منتظر اجازه دبیر";
+    if(!cameraAllowed&&cameraOn){try{jitsiApi.executeCommand("toggleVideo");}catch(_){}}
+   }
+   if(normalizedRole==="teacher")$("studentCameraPermission").textContent=studentVideoModerationEnabled?"اجازه دوربین دانش‌آموزان":"محدودکردن دوربین دانش‌آموزان";
   });
   jitsiApi.addListener("participantJoined",event=>{remoteParticipantCount+=1;if(event?.id)jitsiParticipants=jitsiParticipants.filter(person=>person.id!==event.id).concat({id:event.id,displayName:event.displayName||event.formattedDisplayName||""});renderBoardParticipants();updateMeetingMediaVisibility();});
   jitsiApi.addListener("participantLeft",event=>{remoteParticipantCount=Math.max(0,remoteParticipantCount-1);if(event?.id)jitsiParticipants=jitsiParticipants.filter(person=>person.id!==event.id);renderBoardParticipants();updateMeetingMediaVisibility();});
@@ -576,7 +594,7 @@ async function enterRoom(room,scheduleEntryId,adHoc=null){
   jitsiApi.addListener("screenSharingStatusChanged",event=>{screenOn=Boolean(event.on);$("screenToggle").textContent=screenOn?"توقف اشتراک صفحه":"اشتراک‌گذاری صفحه";$("screenToggle").classList.toggle("active",screenOn);});
   jitsiApi.addListener("videoConferenceLeft",()=>{
    if(boardCollab){boardCollab.close();boardCollab=null;}
-   activeRoomId=0;activeScheduleEntryId=0;activeClassroomRole="";classRoster=[];boardParticipants=[];remoteParticipantCount=0;jitsiParticipants=[];renderBoardParticipants();cameraOn=false;cameraAllowed=false;$("meetingMount").classList.remove("camera-active");$("classFilesPanel").classList.add("hidden");$("classFileInput").disabled=true;$("classFileSend").disabled=true;$("classFilesRefresh").disabled=true;$("classFilesList").replaceChildren();
+   activeRoomId=0;activeScheduleEntryId=0;activeClassroomRole="";isJitsiModerator=false;studentVideoModerationEnabled=true;$("studentCameraPermission").classList.add("hidden");$("studentCameraPermission").disabled=true;classRoster=[];boardParticipants=[];remoteParticipantCount=0;jitsiParticipants=[];renderBoardParticipants();cameraOn=false;cameraAllowed=false;$("meetingMount").classList.remove("camera-active");$("classFilesPanel").classList.add("hidden");$("classFileInput").disabled=true;$("classFileSend").disabled=true;$("classFilesRefresh").disabled=true;$("classFilesList").replaceChildren();
    setBoardEditor(false);$("status").textContent="از جلسه خارج شدید.";
   });
   jitsiApi.addListener("errorOccurred",event=>say("خطای Jitsi: "+String(event?.message||"اتصال ناموفق")));
@@ -594,6 +612,16 @@ async function enterRoom(room,scheduleEntryId,adHoc=null){
 }
 $("micToggle").addEventListener("click",()=>{if(jitsiApi)jitsiApi.executeCommand("toggleAudio");});
 $("cameraToggle").addEventListener("click",()=>{if(jitsiApi&&cameraAllowed)jitsiApi.executeCommand("toggleVideo");});
+$("studentCameraPermission").addEventListener("click",async()=>{
+ if(!jitsiApi||!isJitsiModerator||activeClassroomRole!=="teacher")return;
+ const control=$("studentCameraPermission");control.disabled=true;
+ try{
+  const moderationEnabled=await jitsiApi.isModerationOn("video");
+  if(moderationEnabled){jitsiApi.executeCommand("toggleModeration",false,"video");say("اجازه روشن‌کردن دوربین برای دانش‌آموزان صادر شد.");}
+  else{jitsiApi.executeCommand("muteEveryone","video");jitsiApi.executeCommand("toggleModeration",true,"video");say("دوربین دانش‌آموزان بسته شد.");}
+ }catch(error){say("تغییر مجوز دوربین دانش‌آموزان انجام نشد؛ وضعیت میزبان Jitsi را بررسی کنید.");}
+ finally{control.disabled=!isJitsiModerator;}
+});
 $("screenToggle").addEventListener("click",()=>{if(jitsiApi)jitsiApi.executeCommand("toggleShareScreen");});
 function clearGuestTokenFromUrl(){
  const nextUrl=new URL(location.href);
@@ -637,7 +665,7 @@ async function leaveRoom(){
  if(boardCollab){boardCollab.close();boardCollab=null;}
  setChatEnabled(false);$("chatMessages").replaceChildren();
  $("roomList").querySelectorAll("button").forEach(button=>button.disabled=false);
- micOn=false;cameraOn=false;screenOn=false;cameraAllowed=false;activeRoomId=0;activeScheduleEntryId=0;activeClassroomRole="";$("meetingMount").classList.remove("camera-active");$("classFilesPanel").classList.add("hidden");$("classFilesList").replaceChildren();renderBoard();setBoardEditor(false);
+ micOn=false;cameraOn=false;screenOn=false;cameraAllowed=false;activeRoomId=0;activeScheduleEntryId=0;activeClassroomRole="";isJitsiModerator=false;studentVideoModerationEnabled=true;$("studentCameraPermission").classList.add("hidden");$("studentCameraPermission").disabled=true;$("meetingMount").classList.remove("camera-active");$("classFilesPanel").classList.add("hidden");$("classFilesList").replaceChildren();renderBoard();setBoardEditor(false);
  $("micToggle").disabled=true;$("cameraToggle").disabled=true;$("screenToggle").disabled=true;$("cameraToggle").textContent="فعال‌کردن دوربین";
  $("micToggle").textContent="فعال‌کردن میکروفن";$("cameraToggle").textContent="فعال‌کردن دوربین";$("screenToggle").textContent="اشتراک‌گذاری صفحه";
  $("micToggle").classList.remove("active");$("cameraToggle").classList.remove("active");$("screenToggle").classList.remove("active");
