@@ -572,7 +572,7 @@ export default {
           return jsonResponse({ error: "نقش انتخاب‌شده برای تخته معتبر نیست." }, 400, headers);
         }
 
-        const authResponse = await fetch(env.SUPABASE_URL.replace(/\\/+$/, "") + "/functions/v1/classroom-authorize", {
+        const authResponse = await fetch(env.SUPABASE_URL.replace(/\/+$/, "") + "/functions/v1/classroom-authorize", {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
