@@ -47,7 +47,7 @@ assert.ok(html.includes("#meetingMount.camera-active") && html.includes("cameraO
 assert.ok(html.includes("const schedule=Array.isArray(data.schedule)?data.schedule:[]"), "active classroom page must list weekly timetable entries");
 assert.ok(html.includes("room.weekday") && html.includes("room.period_label"), "weekly timetable day and period must be visible");
 assert.ok(html.includes("enterRoom(room,item.scheduleEntryId)"), "selected timetable entry id must be passed into classroom entry");
-assert.ok(classroomAuthorize.includes("scheduledToday") && !classroomAuthorize.includes("isScheduleSlotActive"), "server must allow entry outside bell hours while keeping the scheduled weekday restriction");
+assert.ok(classroomAuthorize.includes("scheduledToday") && classroomAuthorize.includes("isClassroomBellActive(period, clock)"), "server must enforce the scheduled weekday and fixed bell window");
 assert.ok(classroomAuthorize.includes("Number(entry.schedule_entry_id) === requestedEntryId"), "server must bind the requested room to the exact weekly schedule entry");
 assert.ok(!/livekit-client|LivekitClient|liveRoom/i.test(html), "active classroom page must not load or call LiveKit");
 assert.ok(!/createLiveKitParticipantToken|livekit/i.test(realtimeTokenFunction), "Jitsi authorization function must not depend on LiveKit");
