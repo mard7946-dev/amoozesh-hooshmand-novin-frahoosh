@@ -27,6 +27,6 @@ jobs:
         with:
           node-version: "22"
       - name: Install isolated test dependencies
-        run: npm install --no-audit --no-fund
+        run: npm install --no-audit --no-fund --legacy-peer-deps
       - name: Validate code, browser adapter and Durable Object behavior
         run: npm run validate
