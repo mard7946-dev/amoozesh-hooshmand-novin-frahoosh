@@ -1,0 +1,10 @@
+{
+  "name": "frahoosh-board-collaboration-prototype",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "node --check src/index.mjs && node --check src/client.mjs",
+    "test": "node --test test/*.test.mjs",
+    "validate": "npm run check && npm test"
+  }
+}
