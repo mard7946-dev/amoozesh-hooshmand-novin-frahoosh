@@ -12,6 +12,7 @@ for (const match of html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi))
 }
 assert.ok(inlineScripts > 0, "active classroom page must contain executable JavaScript");
 assert.ok(html.includes("https://meet.jit.si/external_api.js"), "Jitsi IFrame API must be loaded");
+assert.match(html, /startWithVideoMuted\s*:\s*true/, "student and all other participants must enter Jitsi with camera off by default");
 assert.ok(html.includes('credentials.room?.cloudflare_meeting_id') && html.includes('شناسهٔ امن اتاق از سرور دریافت نشد'), "Jitsi must use a server-issued opaque room identifier rather than a client-computed public room name");
 assert.doesNotMatch(html, /roomScope|const digest=await crypto\.subtle\.digest/, "Jitsi room names must not be derived from predictable school, class and schedule identifiers");
 assert.ok(realtimeTokenFunction.includes("cloudflare_meeting_id: roomName") && realtimeTokenFunction.includes("cloudflare_meeting_id: meetingRoomName"), "guest, ad-hoc and scheduled classroom authorization must return the opaque room identifier");
