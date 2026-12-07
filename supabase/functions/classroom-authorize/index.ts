@@ -9,6 +9,24 @@ const cors = {
 const reply = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
 const clean = (v: unknown) => String(v ?? "").replace(/[\u200c\u200f\u202a-\u202e]/g, "").trim();
+const stableJitsiRoomName = async (schoolId: string, roomId: number, secret: string) => {
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const signature = new Uint8Array(await crypto.subtle.sign(
+    "HMAC",
+    key,
+    new TextEncoder().encode(`frahoosh-jitsi-room:v1:${schoolId}:${roomId}`),
+  ));
+  let binary = "";
+  for (const byte of signature) binary += String.fromCharCode(byte);
+  const encoded = btoa(binary).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/g, "");
+  return "frahoosh-" + encoded;
+};
 const norm = (v: unknown) => clean(v).replace(/[۰-۹]/g, d => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)))
   .replace(/[٠-٩]/g, d => String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).toLocaleLowerCase("fa");
 const weekdays = ["شنبه", "یکشنبه", "دوشنبه", "سه‌شنبه", "چهارشنبه", "پنجشنبه", "جمعه"];
@@ -260,13 +278,18 @@ Deno.serve(async (req: Request) => {
       if (!matchingEntry.is_active) {
         return reply({ message: "ورود فقط به زنگ برنامه‌ریزی‌شدهٔ امروز و پس از فعال‌سازی آن امکان‌پذیر است." }, 403);
       }
+      const cloudflareMeetingId = await stableJitsiRoomName(
+        String(profile.tenant_school_id),
+        Number(room.id),
+        serviceKey,
+      );
       return reply({ ok: true, profile: {
         user_id: authData.user.id, username: clean(profile.username),
         display_name: role === "student" ? studentDisplayName : name,
         role, main_role: clean(profile.role), class_name: className,
         tenant_school_id: profile.tenant_school_id,
         active_role: role === "teacher" ? "teacher" : requestedRole || role,
-      }, room: { ...room, schedule_entry_id: requestedEntryId,
+      }, room: { ...room, cloudflare_meeting_id: cloudflareMeetingId, schedule_entry_id: requestedEntryId,
         weekday: matchingEntry.weekday, period: matchingEntry.period,
         start_time: matchingEntry.start_time, end_time: matchingEntry.end_time,
       } });
