@@ -44,6 +44,7 @@ export class BoardCollaborationClient {
         throw new Error("پاسخ سرویس برای اتصال تخته ناقص است.");
       }
     } catch (error) {
+      this.connecting = false;
       if (error?.name === "AbortError") throw new Error("مهلت دریافت مجوز اتصال تخته به پایان رسید؛ دوباره تلاش کنید.");
       if (error instanceof TypeError) throw new Error("ارتباط با سرویس تخته برقرار نشد؛ اتصال اینترنت و نشانی سرویس را بررسی کنید.");
       throw error;
