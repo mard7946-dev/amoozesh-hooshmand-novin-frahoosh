@@ -116,6 +116,22 @@ test("validates supported board items and rejects unsafe coordinates", () => {
   }), true);
 });
 
+
+test("accepts a bounded image item without pen-only fields", () => {
+  assert.equal(validateBoardItem({
+    type: "image",
+    src: "data:image/png;base64,AAAA",
+    width: 320,
+    height: 240,
+  }), true);
+  assert.equal(validateBoardItem({
+    type: "image",
+    src: "https://example.invalid/image.png",
+    width: 320,
+    height: 240,
+  }), false);
+});
+
 test("validates board snapshots and page bounds", () => {
   const state = { pages: [{ items: [] }, { items: [] }], pageIndex: 1 };
   assert.equal(validateBoardState(state), true);
