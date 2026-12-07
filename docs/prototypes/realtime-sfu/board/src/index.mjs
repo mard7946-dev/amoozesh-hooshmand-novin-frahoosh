@@ -9,6 +9,14 @@ const MAX_ROOM_CONNECTIONS = 80;
 const MAX_MESSAGES_PER_WINDOW = 100;
 const RATE_WINDOW_MS = 10_000;
 
+function tehranSessionDate(now = new Date()) {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "Asia/Tehran", year: "numeric", month: "2-digit", day: "2-digit",
+  }).formatToParts(now);
+  const value = (type) => parts.find((part) => part.type === type)?.value || "";
+  return value("year") + "-" + value("month") + "-" + value("day");
+}
+
 export class RoomAuthError extends Error {
   constructor(message, status = 401) {
     super(message);
@@ -734,7 +742,7 @@ async function authorizeSharedFileRequest(request, env, body, requiredRole = "")
   if (!schoolId) return { error: "شناسهٔ مدرسه در مجوز معتبر نیست.", status: 403 };
   const authUserId = String(authorization.profile?.user_id || "").trim();
   if (!authUserId) return { error: "شناسهٔ حساب تأییدشده موجود نیست.", status: 403 };
-  const roomId = await sha256Base64Url("frahoosh-board-v1:" + schoolId + ":" + scheduleEntryId + ":" + onlineClassId);
+  const roomId = await sha256Base64Url("frahoosh-board-v1:" + schoolId + ":" + tehranSessionDate() + ":" + scheduleEntryId + ":" + onlineClassId);
   const stableUserId = await sha256Base64Url("frahoosh-board-user-v1:" + schoolId + ":" + authUserId);
   const displayName = String(authorization.profile?.display_name || authorization.profile?.username || role)
     .replace(/[\u0000-\u001f\u007f\u200e\u200f\u202a-\u202e]/g, "")
@@ -880,7 +888,7 @@ export default {
         }
         const schoolId = String(authorization.profile?.tenant_school_id || "").trim();
         if (!schoolId) return jsonResponse({ error: "شناسهٔ مدرسه در مجوز معتبر نیست." }, 403, headers);
-        const roomId = await sha256Base64Url("frahoosh-board-v1:" + schoolId + ":" + scheduleEntryId + ":" + onlineClassId);
+        const roomId = await sha256Base64Url("frahoosh-board-v1:" + schoolId + ":" + tehranSessionDate() + ":" + scheduleEntryId + ":" + onlineClassId);
         const room = env.BOARD_ROOMS.getByName(roomId);
         const report = await room.fetch(new Request("https://board-room.internal/attendance", { method: "GET" }));
         const payload = await report.json().catch(() => ({}));
@@ -951,7 +959,7 @@ export default {
         const authenticatedUserId = String(authorization.profile?.user_id || "").trim();
         if (!authenticatedUserId) return jsonResponse({ error: "شناسهٔ حساب تأییدشده در مجوز کلاس موجود نیست." }, 403, headers);
         const stableUserId = await sha256Base64Url("frahoosh-board-user-v1:" + schoolId + ":" + authenticatedUserId);
-        const roomId = await sha256Base64Url("frahoosh-board-v1:" + schoolId + ":" + scheduleEntryId + ":" + onlineClassId);
+        const roomId = await sha256Base64Url("frahoosh-board-v1:" + schoolId + ":" + tehranSessionDate() + ":" + scheduleEntryId + ":" + onlineClassId);
         const displayName = String(authorization.profile?.display_name || authorization.profile?.username || role)
           .replace(/[\u0000-\u001f\u007f\u200e\u200f\u202a-\u202e]/g, "")
           .replace(/\s+/g, " ").trim().slice(0, 80) || role;
