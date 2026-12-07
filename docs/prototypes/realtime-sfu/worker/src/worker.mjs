@@ -95,6 +95,18 @@ export class ClassroomRoom {
     await this.state.storage.put("room-state",state);
     return {ok:true};
   }
+  async removeTracks(sessionId, identityHash, mids) {
+    const state=await this.snapshot();
+    const pair=Object.entries(state.participants).find(([,p]) =>
+      p && p.identity_hash===identityHash && p.producer_session_id===sessionId
+    );
+    if(!pair) return {ok:false};
+    const [participantId]=pair;
+    const remove=new Set(mids);
+    state.tracks[participantId]=(state.tracks[participantId] ?? []).filter(track=>!remove.has(track.mid));
+    await this.state.storage.put("room-state",state);
+    return {ok:true};
+  }
   async leave(sessionId, identityHash) {
     const state=await this.snapshot();
     const pair=Object.entries(state.participants).find(([,p]) =>
@@ -204,8 +216,9 @@ export default {
         return json({ok:true,...result},200,headers);
       }
       if(url.pathname==="/api/tracks/close") {
-        if(!Array.isArray(body.mids)||body.mids.length>3) return fail("فهرست رسانه معتبر نیست.",400,headers);
+        if(!Array.isArray(body.mids)||body.mids.length>3 || body.mids.some(mid=>typeof mid!=="string")) return fail("فهرست رسانه معتبر نیست.",400,headers);
         const result=await sfu.closeTracks(sessionId,body.mids);
+        if(sessionKind==="producer" && body.mids.length) await stub.removeTracks(sessionId,identityHash,body.mids);
         return json({ok:true,...result},200,headers);
       }
       if(url.pathname==="/api/renegotiate") {
