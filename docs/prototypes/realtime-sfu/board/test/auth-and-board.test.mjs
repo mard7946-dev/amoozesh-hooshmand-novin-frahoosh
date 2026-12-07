@@ -193,7 +193,7 @@ test("only an authorized teacher can upload a bounded file into the school-scope
     assert.equal(payload.ok, true);
     assert.equal(payload.file.file_name, "lesson.pdf");
     assert.equal(stored.length, 1);
-    assert.equal(stored[0].key, "school-hash-placeholder");
+    assert.match(stored[0].key, /^[A-Za-z0-9_-]{43}\\/[A-Za-z0-9_-]{43}\\/[0-9a-f-]{36}$/i);
     assert.match(roomKey, /^[A-Za-z0-9_-]{43}$/);
     assert.equal("object_key" in payload.file, false);
   } finally {
