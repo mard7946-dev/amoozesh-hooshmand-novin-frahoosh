@@ -49,7 +49,7 @@ main{max-width:1200px;margin:0 auto;padding:22px 14px;display:grid;gap:12px}
 .whiteboard-tools input[type=color]{width:38px;height:34px;margin:0;padding:2px}
 .whiteboard-tools input[type=range]{width:90px;margin:0;padding:0}
 .whiteboard-tools input[type=text]{width:150px;margin:0;padding:8px}
-#whiteboard{display:block;width:100%;height:min(72vh,720px);min-height:420px;background:#fff;border:1px solid #aeb8c4;border-radius:8px;touch-action:none;cursor:crosshair}
+#whiteboard{display:block;width:100%;height:min(72vh,720px);min-height:420px;background:#fff!important;color-scheme:light;border:1px solid #aeb8c4;border-radius:8px;touch-action:none;cursor:crosshair}
 .whiteboard-note{font-size:12px;color:#58677a;margin:7px 2px 0}
 .whiteboard-pages{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;margin:8px 0}
 .whiteboard-pages span{font-size:12px;color:#172536;font-weight:700}
@@ -227,7 +227,9 @@ window.addEventListener("resize",resizeBoard);
 window.addEventListener("orientationchange",()=>requestAnimationFrame(resizeBoard));
 function renderBoard(){
  if(!boardCtx)return;
- boardCtx.clearRect(0,0,boardCanvas.width,boardCanvas.height);
+ boardCtx.globalCompositeOperation="source-over";
+ boardCtx.fillStyle="#fff";
+ boardCtx.fillRect(0,0,boardCanvas.width,boardCanvas.height);
  for(const item of boardItems){
   if(item.type==="text"){
    boardCtx.globalCompositeOperation="source-over";boardCtx.fillStyle=item.color;
@@ -657,10 +659,10 @@ async function enterRoom(room,scheduleEntryId,adHoc=null){
   const rawRole=String(profile?.role||activeRole||"").toLocaleLowerCase("fa");
   const normalizedRole=["teacher","دبیر","معلم"].some(value=>rawRole.includes(value))?"teacher":["student","دانش‌آموز","دانش آموز"].some(value=>rawRole.includes(value))?"student":["manager","مدیر","مدیریت"].some(value=>rawRole.includes(value))?"manager":"";
   activeClassroomRole=normalizedRole;const canShareClassFiles=!guestMode&&!adHoc&&(normalizedRole==="teacher"||normalizedRole==="student"||normalizedRole==="manager");$("classFilesPanel").classList.toggle("hidden",!canShareClassFiles);$("classFileInput").disabled=!canShareClassFiles;$("classFileSend").disabled=!canShareClassFiles;$("classFilesRefresh").disabled=!canShareClassFiles;activeRoomId=canShareClassFiles?Number(room.id||credentials.room?.id||0):0;activeScheduleEntryId=canShareClassFiles?Number(scheduleEntryId||credentials.room?.schedule_entry_id||0):0;if(canShareClassFiles&&activeRoomId&&activeScheduleEntryId)loadClassFiles().catch(()=>{});
-  if(!guestMode&&(["teacher","manager"].includes(normalizedRole)||normalizedRole==="student"&&!adHoc)&&(!adHoc||adHoc.id&&adHoc.code)){
+  if(guestMode||(["teacher","manager"].includes(normalizedRole)||normalizedRole==="student"&&!adHoc)&&(!adHoc||adHoc.id&&adHoc.code)){
    const {BoardCollaborationClient}=await import("./collaboration-worker/src/client.mjs");
    boardCollab=new BoardCollaborationClient({endpoint:BOARD_COLLAB_ENDPOINT,onMessage:receiveBoardMessage,onStatus:message=>{$("boardPermission").textContent=message;}});
-   try{await boardCollab.connect({accessToken,roomId:Number(room.id),scheduleEntryId:Number(scheduleEntryId||0),activeRole:normalizedRole,meetingId:adHoc?.id||"",joinCode:adHoc?.code||""});instrumentBoardActivity(boardCollab);setChatEnabled(true);updateBoardPageControls();}
+   try{await boardCollab.connect(guestMode?{guestToken,guestName:guestFullName,guestSessionId,meetingId:String(credentials.room?.id||"")}:{accessToken,roomId:Number(room.id),scheduleEntryId:Number(scheduleEntryId||0),activeRole:normalizedRole,meetingId:adHoc?.id||"",joinCode:adHoc?.code||""});instrumentBoardActivity(boardCollab);setChatEnabled(true);updateBoardPageControls();}
    catch(boardError){boardCollab=null;$("boardPermission").textContent="اتصال تخته برقرار نشد: "+boardError.message;setChatEnabled(false);}
   }else {$("boardPermission").textContent="تختهٔ مشترک برای این نوع دعوت فعال نیست؛ رسانه برقرار می‌شود.";setChatEnabled(false);}
   $("meetingPanel").classList.remove("hidden");$("selector").classList.add("hidden");

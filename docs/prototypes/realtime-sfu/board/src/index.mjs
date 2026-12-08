@@ -415,7 +415,7 @@ export class BoardRoom {
       return jsonResponse({ error: "Invalid verified claims" }, 400);
     }
     if (!claims || !claims.userId || !claims.roomId || !claims.tokenId
-      || !["teacher", "student", "manager"].includes(claims.role)
+      || !["teacher", "student", "manager", "guest"].includes(claims.role)
       || !Number.isFinite(claims.tokenExpiresAt) || claims.tokenExpiresAt <= Date.now()) {
       return jsonResponse({ error: "Invalid verified claims" }, 400);
     }
@@ -900,16 +900,64 @@ export default {
 
     if (url.pathname === "/api/tickets" && request.method === "POST") {
       if (origin && !isAllowedOrigin(origin, env)) return jsonResponse({ error: "Origin not allowed" }, 403, headers);
+      try {
+      const body = await request.json().catch(() => ({}));
+      if (body?.guest_token) {
+        const guestToken = String(body.guest_token || "");
+        const guestName = String(body.guest_name || "").trim();
+        const guestSessionId = String(body.guest_session_id || "");
+        const meetingId = String(body.meeting_id || "").trim();
+        if (!/^[A-Za-z0-9_-]{43}$/.test(guestToken)
+          || !/^[0-9a-f-]{36}$/i.test(meetingId)
+          || !/^[A-Za-z0-9_-]{20,80}$/.test(guestSessionId)
+          || guestName.length < 3 || guestName.split(/\s+/).length < 2) {
+          return jsonResponse({ error: "اطلاعات دعوت مهمان برای تخته معتبر نیست." }, 400, headers);
+        }
+        if (!env.SUPABASE_URL || !env.SUPABASE_PUBLISHABLE_KEY) {
+          return jsonResponse({ error: "اتصال امن به سامانهٔ فراهوش تنظیم نشده است." }, 503, headers);
+        }
+        try {
+          const upstream = await fetch(env.SUPABASE_URL.replace(/\/+$/, "") + "/functions/v1/classroom-realtime-token", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", apikey: env.SUPABASE_PUBLISHABLE_KEY },
+            body: JSON.stringify({ guest_token: guestToken, guest_name: guestName, guest_session_id: guestSessionId }),
+          });
+          const authorization = await upstream.json().catch(() => ({}));
+          if (!upstream.ok || authorization?.ok !== true || authorization.profile?.role !== "guest" || String(authorization.room?.id || "") !== meetingId) {
+            return jsonResponse({ error: authorization?.message || "مجوز مهمان برای تخته تأیید نشد." }, upstream.status || 403, headers);
+          }
+          const schoolId = String(authorization.profile?.tenant_school_id || "").trim();
+          const roomName = String(authorization.room?.cloudflare_meeting_id || "").trim();
+          if (!schoolId || !/^frahoosh-[A-Za-z0-9_-]{20,128}$/.test(roomName)) {
+            return jsonResponse({ error: "هویت مدرسه یا اتاق امن مهمان معتبر نیست." }, 403, headers);
+          }
+          const stableUserId = await sha256Base64Url("frahoosh-board-guest-v1:" + schoolId + ":" + guestSessionId);
+          const roomId = await sha256Base64Url("frahoosh-board-ad-hoc-v1:" + schoolId + ":" + meetingId);
+          const claims = {
+            userId: stableUserId,
+            displayName: guestName.slice(0, 80),
+            role: "guest",
+            roomId,
+            tokenId: crypto.randomUUID(),
+            tokenExpiresAt: Date.now() + TICKET_TTL_MS,
+          };
+          const room = env.BOARD_ROOMS.getByName(roomId);
+          const ticketResponse = await room.fetch(new Request("https://board-room.internal/ticket", {
+            method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(claims),
+          }));
+          const ticketPayload = await ticketResponse.json().catch(() => ({}));
+          return jsonResponse({ ...ticketPayload, profile: { display_name: guestName, role: "guest" }, room: authorization.room, role: "guest" }, ticketResponse.status, headers);
+        } catch (error) {
+          return jsonResponse({ error: error instanceof Error ? error.message : "صدور بلیت تخته برای مهمان ناموفق بود." }, 503, headers);
+        }
+      }
       const authorizationHeader = request.headers.get("Authorization") || "";
       const bearer = authorizationHeader.match(/^Bearer ([A-Za-z0-9_.-]+)$/)?.[1];
       if (!bearer) return jsonResponse({ error: "نشست معتبر فراهوش لازم است." }, 401, headers);
       if (!env.SUPABASE_URL || !env.SUPABASE_PUBLISHABLE_KEY) {
         return jsonResponse({ error: "اتصال امن به سامانهٔ فراهوش تنظیم نشده است." }, 503, headers);
       }
-
-      try {
-        const body = await request.json().catch(() => ({}));
-        if (body?.meeting_id) {
+      if (body?.meeting_id) {
           const meetingId = String(body.meeting_id || "").trim();
           const joinCode = String(body.join_code || "").trim();
           const requestedRole = String(body.active_role || "").trim();

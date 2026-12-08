@@ -496,3 +496,62 @@ test("identical class and schedule IDs are isolated between school tenants", asy
     globalThis.fetch = originalFetch;
   }
 });
+
+
+test("guest invitation receives read-only access to the matching ad hoc board room", async () => {
+  const originalFetch = globalThis.fetch;
+  let selectedRoom = "";
+  let receivedClaims = null;
+  const meetingId = "123e4567-e89b-12d3-a456-426614174000";
+  const guestSessionId = "123e4567-e89b-12d3-a456-426614174001";
+  globalThis.fetch = async (url, options) => {
+    assert.equal(String(url), "https://frahoosh.example/functions/v1/classroom-realtime-token");
+    assert.equal(options.headers.Authorization, undefined);
+    assert.equal(options.headers.apikey, "sb_publishable_test");
+    assert.deepEqual(JSON.parse(options.body), {
+      guest_token: "g".repeat(43),
+      guest_name: "مهمان آزمایشی",
+      guest_session_id: guestSessionId,
+    });
+    return Response.json({
+      ok: true,
+      profile: { display_name: "مهمان آزمایشی", role: "guest", tenant_school_id: "school-a" },
+      room: { id: meetingId, cloudflare_meeting_id: "frahoosh-123456789012345678901234" },
+    });
+  };
+  const envWithRoom = {
+    ALLOWED_ORIGINS: "https://prototype.example",
+    SUPABASE_URL: "https://frahoosh.example",
+    SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test",
+    BOARD_ROOMS: {
+      getByName(roomId) {
+        selectedRoom = roomId;
+        return { async fetch(request) {
+          receivedClaims = await request.json();
+          return Response.json({ ticket: "guest-one-time-ticket", roomId });
+        } };
+      },
+    },
+  };
+  try {
+    const response = await worker.fetch(new Request("https://collab.example/api/tickets", {
+      method: "POST",
+      headers: { Origin: "https://prototype.example", "Content-Type": "application/json" },
+      body: JSON.stringify({
+        guest_token: "g".repeat(43), guest_name: "مهمان آزمایشی",
+        guest_session_id: guestSessionId, meeting_id: meetingId,
+      }),
+    }), envWithRoom);
+    const payload = await response.json();
+    assert.equal(response.status, 200, JSON.stringify(payload));
+    assert.match(selectedRoom, /^[A-Za-z0-9_-]{43}$/);
+    assert.equal(receivedClaims.role, "guest");
+    assert.equal(receivedClaims.displayName, "مهمان آزمایشی");
+    assert.equal(payload.profile.role, "guest");
+    assert.equal(payload.ticket, "guest-one-time-ticket");
+    assert.equal(canPerformMutation({ role: "guest", canWrite: false }, "board.item.add"), false);
+    assert.equal(canPerformMutation({ role: "guest", canWrite: false }, "board.page.clear"), false);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
