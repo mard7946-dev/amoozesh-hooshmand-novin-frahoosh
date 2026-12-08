@@ -794,8 +794,9 @@ async function enterRoom(room,scheduleEntryId,adHoc=null){
   $("meetingTitle").textContent=credentials.room?.title||room.title||room.subject||"کلاس آنلاین";
   $("meetingDetail").textContent=adHoc?"جلسه اختصاصی مدیریت · ورود با مجوز مدرسه":[credentials.room?.weekday||room.weekday,credentials.room?.period?"زنگ "+credentials.room.period:"",credentials.room?.start_time&&credentials.room?.end_time?credentials.room.start_time+" تا "+credentials.room.end_time:"",room.class_name,room.teacher].filter(Boolean).join(" · ");
   $("meetingPanel").classList.remove("hidden");$("selector").classList.add("hidden");
-  $("status").textContent="در حال در حال اتصال امن به LiveKit…";
-  $("notice").textContent="میکروفن و دوربین در ابتدا خاموش هستند. سرویس رسانه عمومی است و کنترل هویت مدرسه‌ای ندارد.";
+  $("status").textContent="در حال اتصال امن به LiveKit…";
+  $("notice").textContent="میکروفن و دوربین در ابتدا خاموش هستند؛ روشن‌کردن دوربین دانش‌آموز به اجازه دبیر وابسته است.";
+  await jitsiApi.connect();
  }catch(error){
   if(error.serviceDisabled){showServiceUnavailable();return;}
   say(error.message||"اتصال به کلاس انجام نشد.");buttons.forEach(button=>button.disabled=false);
