@@ -213,6 +213,12 @@ Deno.serve(async (req: Request) => {
         ok: true,
         ...credentials,
         expires_on: credentials.expires_at,
+        profile: {
+          user_id: authData.user.id,
+          tenant_school_id: adHocProfile.tenant_school_id,
+          display_name: displayName,
+          role: requestedRole,
+        },
         room: { id: adHocMeeting.id, cloudflare_meeting_id: meetingRoomName, title: adHocMeeting.title, subject: "جلسه اختصاصی", class_name: "", teacher: adHocProfile.display_name || adHocProfile.username || "مدیریت مدرسه" },
       });
     }
