@@ -1,4 +1,4 @@
-name: Validate Jitsi classroom integration
+name: Validate LiveKit classroom integration
 
 on:
   pull_request:
