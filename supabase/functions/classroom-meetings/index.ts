@@ -161,7 +161,7 @@ Deno.serve(async (req: Request) => {
       if (!Number.isInteger(duration) || duration < 15 || duration > 240) return reply({ message: "مدت جلسه باید بین ۱۵ تا ۲۴۰ دقیقه باشد." }, 400);
       if (!["all_school", "roles"].includes(audienceType)) return reply({ message: "مخاطبان جلسه معتبر نیستند." }, 400);
       if (audienceType === "roles" && !roles.length) return reply({ message: "حداقل یک گروه مخاطب انتخاب کنید." }, 400);
-      // Jitsi creates the conference lazily when the first authorized participant joins.
+      // LiveKit creates the media room when the first authorized participant requests a token.
       // Keep an opaque, school-scoped room key in the legacy-named database column.
       const meetingRoomName = `frahoosh-${schoolId.replace(/-/g, "")}-${crypto.randomUUID().replace(/-/g, "")}`;
       const expiresAt = new Date(Date.now() + duration * 60_000).toISOString();
