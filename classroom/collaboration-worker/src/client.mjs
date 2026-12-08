@@ -26,7 +26,7 @@ export class BoardCollaborationClient {
         || !/^[0-9a-f-]{36}$/i.test(String(meetingId))
         || !/^[A-Za-z0-9_-]{20,80}$/.test(String(guestSessionId))
         || String(guestName).trim().length < 3
-        || String(guestName).trim().split(/\\s+/).length < 2) {
+        || String(guestName).trim().split(/\s+/).length < 2) {
         throw new Error("اطلاعات دعوت مهمان برای اتصال تخته معتبر نیست.");
       }
     } else {
