@@ -145,6 +145,7 @@ Deno.serve(async (req: Request) => {
       if (meeting.status === "active" && !expired) {
         return reply({ message: "جلسه هنوز فعال است؛ ابتدا باید جلسه را پایان دهید یا تا زمان انقضا صبر کنید." }, 409);
       }
+      await deleteLiveKitRoom(clean(meeting.cloudflare_meeting_id));
       const { error: deleteError } = await admin.from("classroom_ad_hoc_meetings")
         .delete().eq("id", id).eq("tenant_school_id", schoolId);
       if (deleteError) throw deleteError;
@@ -199,7 +200,10 @@ Deno.serve(async (req: Request) => {
         .select("id,cloudflare_meeting_id,status").eq("id", id).eq("tenant_school_id", schoolId).maybeSingle();
       if (lookupError) throw lookupError;
       if (!meeting) return reply({ message: "جلسه پیدا نشد." }, 404);
-      if (meeting.status !== "active") return reply({ ok: true, already_ended: true });
+      if (meeting.status !== "active") {
+        await deleteLiveKitRoom(clean(meeting.cloudflare_meeting_id));
+        return reply({ ok: true, already_ended: true });
+      }
       // Mark the school-scoped meeting ended, then close its LiveKit room to disconnect participants.
       const { error } = await admin.from("classroom_ad_hoc_meetings")
         .update({ status: "ended", ended_at: new Date().toISOString() })
