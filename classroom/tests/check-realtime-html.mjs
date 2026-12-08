@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 
 const html = fs.readFileSync(new URL("../realtime.html", import.meta.url), "utf8");
 const realtimeTokenFunction = fs.readFileSync(new URL("../../supabase/functions/classroom-realtime-token/index.ts", import.meta.url), "utf8");
+const liveKitHelper = fs.readFileSync(new URL("../../supabase/functions/_shared/livekit.ts", import.meta.url), "utf8");
 const classroomAuthorize = fs.readFileSync(new URL("../../supabase/functions/classroom-authorize/index.ts", import.meta.url), "utf8");
 const classroomFiles = fs.readFileSync(new URL("../../supabase/functions/classroom-files/index.ts", import.meta.url), "utf8");
 const classroomFileStorageMigration = fs.readFileSync(new URL("../../supabase/migrations/20261207170000_classroom_file_sharing.sql", import.meta.url), "utf8");
@@ -13,13 +14,13 @@ for (const match of html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi))
   inlineScripts += 1;
 }
 assert.ok(inlineScripts > 0, "active classroom page must contain executable JavaScript");
-assert.ok(html.includes("https://meet.jit.si/external_api.js"), "Jitsi IFrame API must be loaded");
-assert.match(html, /startWithVideoMuted\s*:\s*true/, "student and all other participants must enter Jitsi with camera off by default");
+assert.ok(html.includes("livekit-client@2.23.0") && html.includes("new LiveKitClassroomClient") && html.includes("await this.room.connect"), "LiveKit client must connect using the server-issued participant token");
+assert.ok(html.includes("this.cameraAllowed=role===\"teacher\"||role===\"manager\"") && realtimeTokenFunction.includes("camera: isTeacher || isManager"), "student camera publishing must be disabled until teacher permission is granted");
 assert.ok(html.includes('const canUseCamera=normalizedRole==="teacher"') && html.includes('$("studentCameraPermission").classList.toggle("hidden",normalizedRole!=="teacher")'), "only the authenticated teacher sees the class-wide camera permission control; student camera starts locked");
-assert.ok(html.includes("moderationStatusChanged") && html.includes("participantRoleChanged") && html.includes("getRoomsInfo()") && html.includes('jitsiApi.executeCommand("toggleModeration",true,"video")') && html.includes('jitsiApi.executeCommand("toggleModeration",false,"video")') && html.includes('jitsiApi.executeCommand("muteEveryone","video")') && html.includes("cameraAllowed=!studentVideoModerationEnabled"), "teacher-controlled Jitsi video moderation must detect the local moderator, unlock student cameras only after explicit permission and mute them when permission is revoked");
-assert.ok(html.includes('toolbarButtons:["microphone","desktop","fullscreen","fodeviceselection","hangup","profile","chat","raisehand","videoquality","tileview","settings","shortcuts","help"]'), "Jitsi built-in camera control must be hidden so students cannot bypass the role-specific camera button");
-assert.ok(html.includes('credentials.room?.cloudflare_meeting_id') && html.includes('شناسهٔ امن اتاق از سرور دریافت نشد'), "Jitsi must use a server-issued opaque room identifier rather than a client-computed public room name");
-assert.doesNotMatch(html, /roomScope|const digest=await crypto\.subtle\.digest/, "Jitsi room names must not be derived from predictable school, class and schedule identifiers");
+assert.ok(html.includes("moderationStatusChanged") && html.includes("getRoomsInfo()") && html.includes("student_camera_permission") && html.includes("cameraAllowed=!studentVideoModerationEnabled") && realtimeTokenFunction.includes("setLiveKitCameraPermission"), "teacher-controlled camera permissions must be enforced by LiveKit server participant grants");
+assert.ok(html.includes("this.cameraAllowed") && html.includes("setCameraEnabled(enabled)") && html.includes("setMicrophoneEnabled(enabled)"), "LiveKit media controls must be role-gated and start disabled until a user explicitly enables them");
+assert.ok(html.includes('credentials.room?.cloudflare_meeting_id') && html.includes('شناسهٔ امن اتاق از سرور دریافت نشد'), "LiveKit must use a server-issued opaque room identifier rather than a client-computed public room name");
+assert.doesNotMatch(html, /roomScope|const digest=await crypto\.subtle\.digest/, "LiveKit room names must not be derived from predictable school, class and schedule identifiers");
 assert.ok(realtimeTokenFunction.includes("cloudflare_meeting_id: roomName") && realtimeTokenFunction.includes("cloudflare_meeting_id: meetingRoomName"), "guest, ad-hoc and scheduled classroom authorization must return the opaque room identifier");
 assert.ok(realtimeTokenFunction.includes('crypto.randomUUID().replace(/-/g, "")') && realtimeTokenFunction.includes('meetingRoomName === `frahoosh-${String(profile.tenant_school_id).replace(/-/g, "")}-class-${roomId}`'), "new and predictable legacy scheduled room identifiers must be rotated to random identifiers");
 assert.ok(html.includes("فعال‌سازی هفتگی مدیریت برقرار می‌ماند") && html.includes("تا زمان غیرفعال‌سازی مدیر ادامه دارد"), "classroom page must explain persistent weekly activation until manager disables it");
@@ -44,7 +45,7 @@ assert.ok(classroomFiles.includes("classroom-authorize") && classroomFiles.inclu
 assert.ok(classroomFiles.includes('const isManager = ["manager", "مدیر", "مدیریت"].includes(role)') && html.includes('normalizedRole==="manager"'), "school managers must have scoped access to classroom files while testing");
 assert.ok(classroomFiles.includes("createSignedUrl") && classroomFiles.includes("classroom-board-files") && classroomFiles.includes("15 * 1024 * 1024"), "class files must stay private, use expiring download URLs and enforce a size limit");
 assert.ok(classroomFileStorageMigration.includes("15728640") && !classroomFileStorageMigration.includes("31457280"), "Storage bucket limit must match the 15 MiB enforced by the upload endpoint and UI");
-assert.ok(html.includes("#meetingMount{position:relative!important") && html.includes("height:420px!important") && html.includes("pointer-events:auto!important") && html.includes("prejoinConfig:{enabled:true}") && html.includes("id=\"jitsiConnectPanel\""), "Jitsi must show a compact, interactive prejoin panel so participants explicitly connect before using Frahoosh microphone controls");
+assert.ok(html.includes("#meetingMount{position:relative!important") && html.includes("height:420px!important") && html.includes("pointer-events:auto!important") && html.includes("id=\"mediaConnectPanel\""), "LiveKit media must remain visible in a compact panel");
 assert.ok(html.includes("const schedule=Array.isArray(data.schedule)?data.schedule:[]"), "active classroom page must list weekly timetable entries");
 assert.ok(html.includes("room.weekday") && html.includes("room.period_label"), "weekly timetable day and period must be visible");
 assert.ok(html.includes("enterRoom(room,item.scheduleEntryId)"), "selected timetable entry id must be passed into classroom entry");
@@ -52,19 +53,19 @@ assert.ok(classroomAuthorize.includes("scheduledToday") && classroomAuthorize.in
 assert.ok(classroomAuthorize.includes("const schoolManager =") && classroomAuthorize.includes("(schoolManager || (enabledForDate && !explicitlyDisabled && scheduledToday && bellActive))") && cSafeManagerEntry(classroomAuthorize), "school managers may enter their own school rooms without timetable activation or bell-time restrictions");
 assert.ok(html.includes('?"manager":""') && html.includes('if(normalizedRole!=="manager")startBellTimer'), "manager classroom test sessions must not be treated as teacher/student bell-limited sessions");
 assert.ok(classroomAuthorize.includes("Number(entry.schedule_entry_id) === requestedEntryId"), "server must bind the requested room to the exact weekly schedule entry");
-assert.ok(!/livekit-client|LivekitClient|liveRoom/i.test(html), "active classroom page must not load or call LiveKit");
-assert.ok(!/createLiveKitParticipantToken|livekit/i.test(realtimeTokenFunction), "Jitsi authorization function must not depend on LiveKit");
+assert.ok(/livekit-client|LivekitClient|LiveKitClassroomClient/.test(html) && !/meet\.jit\.si|JitsiMeetExternalAPI/.test(html), "active classroom page must use LiveKit and not Jitsi");
+assert.ok(realtimeTokenFunction.includes("createLiveKitParticipantToken") && realtimeTokenFunction.includes("...credentials") && liveKitHelper.includes("server_url: getLiveKitWsUrl()"), "classroom authorization must return LiveKit credentials from the server");
 function cSafeManagerEntry(source){return source.includes("!matchingEntry.is_active && !schoolManager");}
 console.log("Validated " + inlineScripts + " inline script(s) in active classroom page.");
 
 assert.ok(html.includes('id="participantsPanel"') && html.includes('id="participantsList"') && html.includes('فعال') && html.includes('غیرفعال'), "all class participants must appear in one roster with active/inactive status");
 assert.ok(html.includes("function renderBoardParticipants") && html.includes("classRoster") && html.includes('message.type==="participant.left"'), "roster status must update from live collaboration presence while retaining inactive class members");
-assert.ok(html.includes("#meetingMount{position:relative!important") && html.includes("opacity:1!important") && html.includes("pointer-events:auto!important") && html.includes("height:420px!important"), "Jitsi iframe must remain visible and interactive in a compact panel so users can press its join control");
-assert.ok(html.includes("prejoinConfig:{enabled:true}") && html.includes("اتصال برقرار شد. حالا در صورت نیاز میکروفن خود را"), "participants must explicitly join through the compact Jitsi panel before Frahoosh prompts them to enable the microphone");
-assert.ok(html.indexOf('$("meetingPanel").classList.remove("hidden");$("selector").classList.add("hidden");') < html.indexOf('new JitsiMeetExternalAPI("meet.jit.si"'), "Jitsi iframe must be created only after its compact parent panel is visible so the iframe receives usable dimensions");
+assert.ok(html.includes("#meetingMount{position:relative!important") && html.includes("opacity:1!important") && html.includes("pointer-events:auto!important") && html.includes("height:420px!important"), "LiveKit media mount must remain visible and interactive in a compact panel");
+assert.ok(html.includes("await liveKitApi.connect()") && html.includes("اتصال برقرار شد. میکروفن را در صورت نیاز"), "participants must connect to LiveKit before media controls are enabled");
+assert.ok(html.includes("await liveKitApi.connect()") && html.includes("new LiveKitClassroomClient"), "LiveKit client must connect after setup and event handlers are registered");
 assert.ok(html.includes('normalizedRole==="student"&&!adHoc') && html.includes("new BoardCollaborationClient") && html.includes("boardCollab.connect"), "authenticated students must join the same read-only collaborative whiteboard as the teacher");
 assert.ok(classroomAuthorize.includes("class_participants: classParticipants") && classroomAuthorize.includes('admin.from("students").select("*")'), "server must return the official roster for the exact scheduled class");
-assert.ok(realtimeTokenFunction.includes("authorization.profile?.display_name") && !realtimeTokenFunction.includes("دانش‌آموز-${authData.user.id.slice(-4)}"), "Jitsi display name must use the server-resolved official student name");
+assert.ok(realtimeTokenFunction.includes("authorization.profile?.display_name") && !realtimeTokenFunction.includes("دانش‌آموز-${authData.user.id.slice(-4)}"), "LiveKit display name must use the server-resolved official student name");
 assert.ok(html.includes('id="classFileUploadForm"') && html.includes('id="classFileSend"'), "classroom must provide a dedicated shared-file upload panel");
 
 assert.ok(html.includes('type:"permission.set"') && html.includes('["teacher","manager"].includes(boardRole)&&person.role==="student"'), "managers and teachers must retain the ability to grant or revoke whiteboard writing permission without adding extra participant cards");

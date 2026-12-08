@@ -62,7 +62,7 @@ async function serverToken(): Promise<string> {
   return await signJwt({
     sub: "frahoosh-server",
     exp: now + 120,
-    video: { roomCreate: true },
+    video: { roomCreate: true, roomList: true, roomAdmin: true },
   });
 }
 
@@ -96,9 +96,9 @@ export async function createLiveKitRoom(roomName: string): Promise<void> {
   }
   await roomService("CreateRoom", {
     name: roomName,
-    empty_timeout: 600,
-    departure_timeout: 20,
-    max_participants: 1000,
+    empty_timeout: 86400,
+    departure_timeout: 60,
+    max_participants: 100,
   });
 }
 
@@ -115,7 +115,7 @@ export async function createLiveKitParticipantToken(
   roomName: string,
   identity: string,
   displayName: string,
-  options: { host?: boolean; screenShare?: boolean; ttlSeconds?: number; role?: string } = {},
+  options: { host?: boolean; screenShare?: boolean; camera?: boolean; ttlSeconds?: number; role?: string } = {},
 ): Promise<{ token: string; server_url: string; expires_at: string; can_share_screen: boolean }> {
   if (!roomName || !identity) throw new Error("اطلاعات ورود به اتاق کامل نیست.");
   const apiKey = clean(Deno.env.get("LIVEKIT_API_KEY"));
@@ -132,9 +132,9 @@ export async function createLiveKitParticipantToken(
     metadata: JSON.stringify({ role: clean(options.role).slice(0, 40) }),
     ttl: `${ttl}s`,
   });
-  const publishSources = options.screenShare
-    ? [TrackSource.CAMERA, TrackSource.MICROPHONE, TrackSource.SCREEN_SHARE]
-    : [TrackSource.CAMERA, TrackSource.MICROPHONE];
+  const publishSources = [TrackSource.MICROPHONE];
+  if (options.camera === true) publishSources.push(TrackSource.CAMERA);
+  if (options.screenShare === true) publishSources.push(TrackSource.SCREEN_SHARE);
   tokenBuilder.addGrant({
     roomJoin: true,
     room: roomName,
@@ -151,4 +151,24 @@ export async function createLiveKitParticipantToken(
     expires_at: new Date((now + ttl) * 1000).toISOString(),
     can_share_screen: Boolean(options.screenShare),
   };
+}
+
+export async function listLiveKitParticipants(roomName: string): Promise<any[]> {
+  const result = await roomService("ListParticipants", { room: roomName });
+  return Array.isArray(result?.participants) ? result.participants : [];
+}
+export async function setLiveKitCameraPermission(roomName: string, identity: string, allowed: boolean): Promise<void> {
+  if (!roomName || !identity) return;
+  await roomService("UpdateParticipant", {
+    room: roomName,
+    identity,
+    permission: {
+      canSubscribe: true,
+      canPublish: true,
+      canPublishData: false,
+      canPublishSources: allowed
+        ? ["MICROPHONE", "CAMERA"]
+        : ["MICROPHONE"],
+    },
+  });
 }

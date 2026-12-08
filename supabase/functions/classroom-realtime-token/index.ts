@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { createLiveKitRoom, createLiveKitParticipantToken, listLiveKitParticipants, setLiveKitCameraPermission } from "../_shared/livekit.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -76,10 +77,11 @@ Deno.serve(async (req: Request) => {
       if (!roomName.startsWith("frahoosh-")) return reply({ message: "اتاق جلسه آماده ورود مهمان نیست." }, 409);
       const remaining = Math.floor((new Date(invite.expires_at).getTime() - Date.now()) / 1000);
       const identity = "guest-" + crypto.randomUUID();
-      const credentials = {
-        can_share_screen: false,
-        expires_at: new Date(Date.now() + Math.min(1800, remaining) * 1000).toISOString(),
-      };
+      await createLiveKitRoom(roomName);
+      const credentials = await createLiveKitParticipantToken(
+        roomName, identity, guestName,
+        { host: false, screenShare: false, camera: false, role: "guest", ttlSeconds: Math.min(4 * 3600, remaining) },
+      );
       const guestSessionId = clean(body?.guest_session_id);
       if (!/^[A-Za-z0-9_-]{20,80}$/.test(guestSessionId)) {
         return reply({ message: "شناسه نشست مهمان معتبر نیست؛ صفحه را تازه‌سازی کنید." }, 400);
@@ -137,6 +139,41 @@ Deno.serve(async (req: Request) => {
         ? "این سرویس در زمان غیرحضوری فعال خواهد شد."
         : "این سرویس با خرید سرور بیرونی فعال خواهد شد.";
       return reply({ message: "این سرویس از دسترس خارج است. با پشتیبان تماس بگیرید.", service_disabled: true }, 403);
+    }
+
+    if (clean(body?.action) === "student_camera_permission") {
+      const roomId = Number(body?.room_id);
+      const scheduleEntryId = Number(body?.schedule_entry_id ?? 0);
+      const allowCamera = body?.allowed === true;
+      if (!Number.isInteger(roomId) || roomId < 1) return reply({ message: "شناسه کلاس معتبر نیست." }, 400);
+      const authResponse = await fetch(`${url}/functions/v1/classroom-authorize`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "apikey": PUBLISHABLE_KEY, "Authorization": `Bearer ${bearer}` },
+        body: JSON.stringify({ room_id: roomId, ...(scheduleEntryId > 0 ? { schedule_entry_id: scheduleEntryId } : {}), ...(body?.active_role ? { active_role: clean(body.active_role) } : {}) }),
+      });
+      const authorization = await authResponse.json().catch(() => ({}));
+      if (!authResponse.ok || !authorization?.ok || !authorization?.room) {
+        return reply({ message: authorization?.message || "مجوز مدیریت دوربین تأیید نشد." }, authResponse.status || 403);
+      }
+      const role = norm(authorization.profile?.role);
+      if (!["teacher", "دبیر", "معلم"].includes(role)) return reply({ message: "فقط دبیر کلاس می‌تواند مجوز دوربین دانش‌آموزان را تغییر دهد." }, 403);
+      const schoolId = clean(authorization.profile?.tenant_school_id);
+      if (!schoolId) return reply({ message: "مدرسه کلاس مشخص نیست." }, 403);
+      const { data: registry, error: registryError } = await admin.from("classroom_realtime_meetings")
+        .select("cloudflare_meeting_id").eq("tenant_school_id", schoolId).eq("online_class_id", roomId).maybeSingle();
+      if (registryError) throw registryError;
+      const roomName = clean(registry?.cloudflare_meeting_id);
+      if (!roomName.startsWith("frahoosh-")) return reply({ message: "اتاق رسانه کلاس هنوز آماده نیست." }, 409);
+      const participants = await listLiveKitParticipants(roomName);
+      let changed = 0;
+      for (const participant of participants) {
+        let metadata: any = {};
+        try { metadata = JSON.parse(String(participant?.metadata || "{}")); } catch { metadata = {}; }
+        if (norm(metadata?.role) !== "student") continue;
+        await setLiveKitCameraPermission(roomName, clean(participant?.identity), allowCamera);
+        changed += 1;
+      }
+      return reply({ ok: true, allowed: allowCamera, updated_students: changed, message: allowCamera ? "اجازه دوربین برای دانش‌آموزان حاضر صادر شد." : "دوربین دانش‌آموزان حاضر محدود شد." });
     }
 
     const adHocMeetingId = clean(body?.meeting_id);
@@ -205,10 +242,11 @@ Deno.serve(async (req: Request) => {
       }
       const displayName = clean(adHocProfile.display_name) || clean(adHocProfile.username) || "کاربر فراهوش";
       const remainingSeconds = Math.floor((new Date(adHocMeeting.expires_at).getTime() - Date.now()) / 1000);
-      const credentials = {
-        can_share_screen: isHost,
-        expires_at: new Date(Date.now() + Math.min(3600, remainingSeconds) * 1000).toISOString(),
-      };
+      await createLiveKitRoom(meetingRoomName);
+      const credentials = await createLiveKitParticipantToken(
+        meetingRoomName, authData.user.id, displayName,
+        { host: isHost, screenShare: isHost, camera: requestedRole === "teacher" || requestedRole === "manager", role: requestedRole, ttlSeconds: 4 * 3600 },
+      );
       return reply({
         ok: true,
         ...credentials,
@@ -316,18 +354,22 @@ Deno.serve(async (req: Request) => {
     }
 
     const displayName = clean(authorization.profile?.display_name) || clean(profile.display_name) || clean(profile.username) || "کاربر فراهوش";
-    const credentials = {
-      can_share_screen: isTeacher || isManager,
-      expires_at: new Date(Date.now() + 3600 * 1000).toISOString(),
-    };
+    await createLiveKitRoom(meetingRoomName);
+    const credentials = await createLiveKitParticipantToken(
+      meetingRoomName, authData.user.id, displayName,
+      { host: isTeacher || isManager, screenShare: isTeacher || isManager, camera: isTeacher || isManager, role, ttlSeconds: 4 * 3600 },
+    );
 
     return reply({
       ok: true,
       ...credentials,
       expires_on: credentials.expires_at,
+      profile: authorization.profile,
+      class_participants: authorization.class_participants ?? [],
       room: {
         id: room.id,
         cloudflare_meeting_id: meetingRoomName,
+        schedule_entry_id: scheduleEntryId,
         title: room.title,
         subject: room.subject,
         class_name: room.class_name,
