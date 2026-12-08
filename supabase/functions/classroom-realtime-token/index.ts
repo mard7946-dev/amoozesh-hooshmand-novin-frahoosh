@@ -80,7 +80,7 @@ Deno.serve(async (req: Request) => {
       await createLiveKitRoom(roomName);
       const credentials = await createLiveKitParticipantToken(
         roomName, identity, guestName,
-        { host: false, screenShare: false, camera: false, role: "guest", ttlSeconds: Math.min(1800, remaining) },
+        { host: false, screenShare: false, camera: false, role: "guest", ttlSeconds: Math.min(4 * 3600, remaining) },
       );
       const guestSessionId = clean(body?.guest_session_id);
       if (!/^[A-Za-z0-9_-]{20,80}$/.test(guestSessionId)) {
