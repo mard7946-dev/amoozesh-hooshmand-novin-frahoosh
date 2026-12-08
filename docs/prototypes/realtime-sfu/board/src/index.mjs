@@ -910,14 +910,14 @@ export default {
         if (!/^[A-Za-z0-9_-]{43}$/.test(guestToken)
           || !/^[0-9a-f-]{36}$/i.test(meetingId)
           || !/^[A-Za-z0-9_-]{20,80}$/.test(guestSessionId)
-          || guestName.length < 3 || guestName.split(/\\s+/).length < 2) {
+          || guestName.length < 3 || guestName.split(/\s+/).length < 2) {
           return jsonResponse({ error: "اطلاعات دعوت مهمان برای تخته معتبر نیست." }, 400, headers);
         }
         if (!env.SUPABASE_URL || !env.SUPABASE_PUBLISHABLE_KEY) {
           return jsonResponse({ error: "اتصال امن به سامانهٔ فراهوش تنظیم نشده است." }, 503, headers);
         }
         try {
-          const upstream = await fetch(env.SUPABASE_URL.replace(/\\/+$/, "") + "/functions/v1/classroom-realtime-token", {
+          const upstream = await fetch(env.SUPABASE_URL.replace(/\/+$/, "") + "/functions/v1/classroom-realtime-token", {
             method: "POST",
             headers: { "Content-Type": "application/json", apikey: env.SUPABASE_PUBLISHABLE_KEY },
             body: JSON.stringify({ guest_token: guestToken, guest_name: guestName, guest_session_id: guestSessionId }),
