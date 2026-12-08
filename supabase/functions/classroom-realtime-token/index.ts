@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { createLiveKitRoom, createLiveKitParticipantToken } from "../_shared/livekit.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -76,9 +77,15 @@ Deno.serve(async (req: Request) => {
       if (!roomName.startsWith("frahoosh-")) return reply({ message: "اتاق جلسه آماده ورود مهمان نیست." }, 409);
       const remaining = Math.floor((new Date(invite.expires_at).getTime() - Date.now()) / 1000);
       const identity = "guest-" + crypto.randomUUID();
+      const guestTtl = Math.max(60, Math.min(1800, remaining));
+      await createLiveKitRoom(roomName);
+      const livekit = await createLiveKitParticipantToken(roomName, identity, guestName, {
+        host: false, screenShare: false, ttlSeconds: guestTtl, role: "guest",
+      });
       const credentials = {
+        ...livekit,
         can_share_screen: false,
-        expires_at: new Date(Date.now() + Math.min(1800, remaining) * 1000).toISOString(),
+        expires_at: livekit.expires_at,
       };
       const guestSessionId = clean(body?.guest_session_id);
       if (!/^[A-Za-z0-9_-]{20,80}$/.test(guestSessionId)) {
@@ -205,9 +212,18 @@ Deno.serve(async (req: Request) => {
       }
       const displayName = clean(adHocProfile.display_name) || clean(adHocProfile.username) || "کاربر فراهوش";
       const remainingSeconds = Math.floor((new Date(adHocMeeting.expires_at).getTime() - Date.now()) / 1000);
+      const meetingTtl = Math.max(60, Math.min(3600, remainingSeconds));
+      await createLiveKitRoom(meetingRoomName);
+      const livekit = await createLiveKitParticipantToken(
+        meetingRoomName,
+        `user-${authData.user.id}`,
+        displayName,
+        { host: isHost, screenShare: isHost, ttlSeconds: meetingTtl, role: requestedRole },
+      );
       const credentials = {
+        ...livekit,
         can_share_screen: isHost,
-        expires_at: new Date(Date.now() + Math.min(3600, remainingSeconds) * 1000).toISOString(),
+        expires_at: livekit.expires_at,
       };
       return reply({
         ok: true,
@@ -316,9 +332,22 @@ Deno.serve(async (req: Request) => {
     }
 
     const displayName = clean(authorization.profile?.display_name) || clean(profile.display_name) || clean(profile.username) || "کاربر فراهوش";
+    await createLiveKitRoom(meetingRoomName);
+    const livekit = await createLiveKitParticipantToken(
+      meetingRoomName,
+      `user-${authData.user.id}`,
+      displayName,
+      {
+        host: isTeacher || isManager,
+        screenShare: isTeacher || isManager,
+        ttlSeconds: 3600,
+        role,
+      },
+    );
     const credentials = {
+      ...livekit,
       can_share_screen: isTeacher || isManager,
-      expires_at: new Date(Date.now() + 3600 * 1000).toISOString(),
+      expires_at: livekit.expires_at,
     };
 
     return reply({
