@@ -45,7 +45,7 @@ assert.ok(classroomAuthorize.includes("scheduledToday") && classroomAuthorize.in
 assert.ok(classroomAuthorize.includes("const schoolManager =") && classroomAuthorize.includes("(schoolManager || (enabledForDate && !explicitlyDisabled && scheduledToday && bellActive))") && cSafeManagerEntry(classroomAuthorize), "school managers may enter their own school rooms without timetable activation or bell-time restrictions");
 assert.ok(html.includes('?"manager":""') && html.includes('if(normalizedRole!=="manager")startBellTimer'), "manager classroom test sessions must not be treated as teacher/student bell-limited sessions");
 assert.ok(classroomAuthorize.includes("Number(entry.schedule_entry_id) === requestedEntryId"), "server must bind the requested room to the exact weekly schedule entry");
-assert.ok(!/livekit-client|LivekitClient|liveRoom/i.test(html), "active classroom page must not load or call LiveKit");
+assert.ok(!/JitsiMeetExternalAPI|meet\\.jit\\.si|jitsiApi/i.test(html), "active classroom page must not load or call Jitsi");
 function cSafeManagerEntry(source){return source.includes("!matchingEntry.is_active && !schoolManager");}
 console.log("Validated " + inlineScripts + " inline script(s) in active classroom page.");
 
