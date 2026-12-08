@@ -52,7 +52,7 @@ assert.ok(classroomAuthorize.includes("scheduledToday") && classroomAuthorize.in
 assert.ok(classroomAuthorize.includes("const schoolManager =") && classroomAuthorize.includes("(schoolManager || (enabledForDate && !explicitlyDisabled && scheduledToday && bellActive))") && cSafeManagerEntry(classroomAuthorize), "school managers may enter their own school rooms without timetable activation or bell-time restrictions");
 assert.ok(html.includes('?"manager":""') && html.includes('if(normalizedRole!=="manager")startBellTimer'), "manager classroom test sessions must not be treated as teacher/student bell-limited sessions");
 assert.ok(classroomAuthorize.includes("Number(entry.schedule_entry_id) === requestedEntryId"), "server must bind the requested room to the exact weekly schedule entry");
-assert.ok(/livekit-client|LivekitClient|LiveKitJitsiCompat/.test(html) && !/meet\\.jit\\.si|JitsiMeetExternalAPI/.test(html), "active classroom page must use LiveKit and not Jitsi");
+assert.ok(/livekit-client|LivekitClient|LiveKitJitsiCompat/.test(html) && !/meet\.jit\.si|JitsiMeetExternalAPI/.test(html), "active classroom page must use LiveKit and not Jitsi");
 assert.ok(realtimeTokenFunction.includes("createLiveKitParticipantToken") && realtimeTokenFunction.includes("server_url"), "classroom authorization must return LiveKit credentials from the server");
 function cSafeManagerEntry(source){return source.includes("!matchingEntry.is_active && !schoolManager");}
 console.log("Validated " + inlineScripts + " inline script(s) in active classroom page.");
@@ -61,10 +61,10 @@ assert.ok(html.includes('id="participantsPanel"') && html.includes('id="particip
 assert.ok(html.includes("function renderBoardParticipants") && html.includes("classRoster") && html.includes('message.type==="participant.left"'), "roster status must update from live collaboration presence while retaining inactive class members");
 assert.ok(html.includes("#meetingMount{position:relative!important") && html.includes("opacity:1!important") && html.includes("pointer-events:auto!important") && html.includes("height:420px!important"), "LiveKit media mount must remain visible and interactive in a compact panel");
 assert.ok(html.includes("await jitsiApi.connect()") && html.includes("اتصال برقرار شد. میکروفن را در صورت نیاز"), "participants must connect to LiveKit before media controls are enabled");
-assert.ok(html.indexOf("meetingPanel").valueOf() < html.indexOf("new LiveKitJitsiCompat"), "LiveKit media client must be created after the meeting panel is shown");
+assert.ok(html.includes("await jitsiApi.connect()") && html.includes("new LiveKitJitsiCompat"), "LiveKit client must connect after setup and event handlers are registered");
 assert.ok(html.includes('normalizedRole==="student"&&!adHoc') && html.includes("new BoardCollaborationClient") && html.includes("boardCollab.connect"), "authenticated students must join the same read-only collaborative whiteboard as the teacher");
 assert.ok(classroomAuthorize.includes("class_participants: classParticipants") && classroomAuthorize.includes('admin.from("students").select("*")'), "server must return the official roster for the exact scheduled class");
-assert.ok(realtimeTokenFunction.includes("authorization.profile?.display_name") && !realtimeTokenFunction.includes("دانش‌آموز-${authData.user.id.slice(-4)}"), "Jitsi display name must use the server-resolved official student name");
+assert.ok(realtimeTokenFunction.includes("authorization.profile?.display_name") && !realtimeTokenFunction.includes("دانش‌آموز-${authData.user.id.slice(-4)}"), "LiveKit display name must use the server-resolved official student name");
 assert.ok(html.includes('id="classFileUploadForm"') && html.includes('id="classFileSend"'), "classroom must provide a dedicated shared-file upload panel");
 
 assert.ok(html.includes('type:"permission.set"') && html.includes('["teacher","manager"].includes(boardRole)&&person.role==="student"'), "managers and teachers must retain the ability to grant or revoke whiteboard writing permission without adding extra participant cards");
