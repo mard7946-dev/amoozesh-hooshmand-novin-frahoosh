@@ -1,5 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { createLiveKitRoom, createLiveKitParticipantToken } from "../_shared/livekit.ts";
+import { createLiveKitRoom, createLiveKitParticipantToken, listLiveKitParticipants, setLiveKitCameraPermission } from "../_shared/livekit.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -126,6 +126,41 @@ Deno.serve(async (req: Request) => {
     const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
     const { data: authData, error: authError } = await admin.auth.getUser(bearer);
     if (authError || !authData.user) return reply({ message: "نشست معتبر نیست؛ دوباره وارد سامانه شوید." }, 401);
+
+    if (clean(body?.action) === "student_camera_permission") {
+      const roomId = Number(body?.room_id);
+      const scheduleEntryId = Number(body?.schedule_entry_id ?? 0);
+      const allowCamera = body?.allowed === true;
+      if (!Number.isInteger(roomId) || roomId < 1) return reply({ message: "شناسه کلاس معتبر نیست." }, 400);
+      const authResponse = await fetch(`${url}/functions/v1/classroom-authorize`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "apikey": PUBLISHABLE_KEY, "Authorization": `Bearer ${bearer}` },
+        body: JSON.stringify({ room_id: roomId, ...(scheduleEntryId > 0 ? { schedule_entry_id: scheduleEntryId } : {}), ...(body?.active_role ? { active_role: clean(body.active_role) } : {}) }),
+      });
+      const authorization = await authResponse.json().catch(() => ({}));
+      if (!authResponse.ok || !authorization?.ok || !authorization?.room) {
+        return reply({ message: authorization?.message || "مجوز مدیریت دوربین تأیید نشد." }, authResponse.status || 403);
+      }
+      const role = norm(authorization.profile?.role);
+      if (!["teacher", "دبیر", "معلم"].includes(role)) return reply({ message: "فقط دبیر کلاس می‌تواند مجوز دوربین دانش‌آموزان را تغییر دهد." }, 403);
+      const schoolId = clean(authorization.profile?.tenant_school_id);
+      if (!schoolId) return reply({ message: "مدرسه کلاس مشخص نیست." }, 403);
+      const { data: registry, error: registryError } = await admin.from("classroom_realtime_meetings")
+        .select("cloudflare_meeting_id").eq("tenant_school_id", schoolId).eq("online_class_id", roomId).maybeSingle();
+      if (registryError) throw registryError;
+      const roomName = clean(registry?.cloudflare_meeting_id);
+      if (!roomName.startsWith("frahoosh-")) return reply({ message: "اتاق رسانه کلاس هنوز آماده نیست." }, 409);
+      const participants = await listLiveKitParticipants(roomName);
+      let changed = 0;
+      for (const participant of participants) {
+        let metadata: any = {};
+        try { metadata = JSON.parse(String(participant?.metadata || "{}")); } catch { metadata = {}; }
+        if (norm(metadata?.role) !== "student") continue;
+        await setLiveKitCameraPermission(roomName, clean(participant?.identity), allowCamera);
+        changed += 1;
+      }
+      return reply({ ok: true, allowed: allowCamera, updated_students: changed, message: allowCamera ? "اجازه دوربین برای دانش‌آموزان حاضر صادر شد." : "دوربین دانش‌آموزان حاضر محدود شد." });
+    }
 
     const { data: classroomFlag, error: classroomFlagError } = await admin.from("platform_feature_flags")
       .select("enabled").eq("flag_key", "classroom_online_enabled").maybeSingle();
