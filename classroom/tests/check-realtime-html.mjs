@@ -77,6 +77,7 @@ assert.ok(html.includes('activityFileUploads') && html.includes('activityFileDow
 assert.ok(html.includes("activityAudioSeconds+=1") && !html.includes("activityAudioSeconds+=20"), "audio speaking duration must be accumulated once per second without heartbeat double counting");
 assert.ok(html.includes("activityFileDownloads+=1") && !html.includes("activityFileOpens+=1;activityFileDownloads+=1"), "file downloads must not be double-counted as both open and download");
 
-assert.match(html, /#roomList\s+\.room\{[^}]*background:#fff;[^}]*color:#172536/, "authorized classroom cards must use a light surface and readable dark text");
-assert.match(html, /\.whiteboard-tools button,\.whiteboard-pages button\{[^}]*background:#fff;[^}]*color:#172536/, "whiteboard controls must use high-contrast labels on light buttons");
-assert.match(html, /\.whiteboard-tools button\.active\{[^}]*color:#064e52/, "active whiteboard tool must remain distinguishable with readable text");
+assert.match(html, /#roomList\s+\.room\{[^}]*background:#1a2940;[^}]*color:#fff/, "authorized classroom cards must use dark surfaces and white readable text");
+assert.match(html, /#roomList \.room:disabled\{[^}]*background:#26384d;[^}]*color:#fff;[^}]*opacity:1/, "disabled classroom cards must retain full-opacity white text on a dark surface");
+assert.match(html, /\.whiteboard-tools button,\.whiteboard-pages button\{[^}]*background:#1a2940;[^}]*color:#fff/, "whiteboard controls must use dark buttons with white labels");
+assert.match(html, /\.whiteboard-tools button\.active\{[^}]*background:#075e63;[^}]*color:#fff/, "active whiteboard tool must remain distinguishable with white readable text");
