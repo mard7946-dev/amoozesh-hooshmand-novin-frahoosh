@@ -362,13 +362,14 @@ Deno.serve(async (req: Request) => {
       ok: true,
       ...credentials,
       expires_on: credentials.expires_at,
+      profile: authorization.profile,
+      class_participants: authorization.class_participants || [],
       room: {
+        ...room,
+        ...authorization.room,
         id: room.id,
         cloudflare_meeting_id: meetingRoomName,
-        title: room.title,
-        subject: room.subject,
-        class_name: room.class_name,
-        teacher: room.teacher,
+        schedule_entry_id: scheduleEntryId,
       },
     });
   } catch (error) {
