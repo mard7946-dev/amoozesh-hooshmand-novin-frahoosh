@@ -60,7 +60,8 @@ export function isScheduleSlotActive(
   if (dayKey(weekday) !== dayKey(clock.weekday)) return false;
   const start = minutes(startTime), end = minutes(endTime), current = minutes(clock.time);
   if (start === null || end === null || current === null || end <= start) return false;
-  return current >= start && current < end;
+  // Allow both teachers and students to enter up to two minutes before the scheduled bell.
+  return current >= Math.max(0, start - 2) && current < end;
 }
 
 
