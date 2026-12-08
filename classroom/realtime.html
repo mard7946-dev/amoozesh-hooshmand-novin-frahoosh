@@ -649,6 +649,7 @@ async function enterRoom(room,scheduleEntryId,adHoc=null){
    try{await boardCollab.connect({accessToken,roomId:Number(room.id),scheduleEntryId:Number(scheduleEntryId||0),activeRole:normalizedRole,meetingId:adHoc?.id||"",joinCode:adHoc?.code||""});instrumentBoardActivity(boardCollab);setChatEnabled(true);updateBoardPageControls();}
    catch(boardError){boardCollab=null;$("boardPermission").textContent="اتصال تخته برقرار نشد: "+boardError.message;setChatEnabled(false);}
   }else {$("boardPermission").textContent="تختهٔ مشترک برای این نوع دعوت فعال نیست؛ رسانه برقرار می‌شود.";setChatEnabled(false);}
+  $("meetingPanel").classList.remove("hidden");$("selector").classList.add("hidden");
   const jitsiRoomName=String(credentials.room?.cloudflare_meeting_id||"");
   $("meetingMount").classList.add("camera-active");
   if(!/^frahoosh-[A-Za-z0-9_-]{20,128}$/.test(jitsiRoomName))throw new Error("شناسهٔ امن اتاق از سرور دریافت نشد؛ ورود به جلسه متوقف شد.");
