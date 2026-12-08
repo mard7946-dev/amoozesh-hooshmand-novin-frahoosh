@@ -137,7 +137,7 @@ main{max-width:1200px;margin:0 auto;padding:22px 14px;display:grid;gap:12px}
     <button type="button" id="boardAddPage" disabled>افزودن صفحه</button>
    </div>
    <canvas id="whiteboard" aria-label="تخته سفید کلاس"></canvas>
-   <div class="whiteboard-note" id="boardNote">ابزارهای تخته برای دبیر فعال است؛ دبیر می‌تواند اجازهٔ نوشتن را به دانش‌آموزان بدهد.</div>
+   <div class="whiteboard-note" id="boardNote">ابزارهای تخته برای مدیر و دبیر فعال است؛ دبیر می‌تواند اجازهٔ نوشتن را به دانش‌آموزان بدهد.</div>
   </section>
   <section class="participant-roster" id="participantsPanel" aria-label="فهرست شرکت‌کنندگان">
    <details id="participantsDetails">
@@ -399,8 +399,8 @@ function setBoardEditor(enabled){
  const isTeacher=["teacher","manager"].includes(boardRole);
  $("boardTools").querySelectorAll("button,input").forEach(control=>control.disabled=!boardCanEdit);
  if(!isTeacher){$("boardUndo").disabled=true;$("boardClear").disabled=true;}
- $("boardPermission").textContent=boardCanEdit?(isTeacher?"ابزارهای تخته برای دبیر فعال است":"دبیر اجازهٔ نوشتن را برای شما فعال کرده است"):"حالت مشاهده؛ نوشتن فقط برای دبیر یا دانش‌آموز دارای مجوز فعال می‌شود";
- $("boardNote").textContent=boardCanEdit?"قلم، پاک‌کن و متن فعال هستند؛ مدیریت تخته فقط در اختیار دبیر است.":"تخته به‌صورت زنده نمایش داده می‌شود؛ برای نوشتن باید مجوز دبیر فعال باشد.";
+ $("boardPermission").textContent=boardCanEdit?(isTeacher?"ابزارهای تخته برای دبیر فعال است":"دبیر اجازهٔ نوشتن را برای شما فعال کرده است"):"حالت مشاهده؛ نوشتن فقط برای مدیر، دبیر یا دانش‌آموز دارای مجوز فعال می‌شود";
+ $("boardNote").textContent=boardCanEdit?"قلم، پاک‌کن و متن فعال هستند؛ مدیریت تخته فقط در اختیار مدیر و دبیر است.":"تخته به‌صورت زنده نمایش داده می‌شود؛ برای نوشتن باید مجوز مدیر یا دبیر فعال باشد.";
  boardCanvas.style.cursor=boardCanEdit?"crosshair":"default";
  updateBoardPageControls();
  renderBoardParticipants();
