@@ -22,9 +22,9 @@ const adHocMeetingTokenApi = readFileSync(new URL("../supabase/functions/classro
 const adHocMeetingMigration = readFileSync(new URL("../supabase/migrations/20261109000000_classroom_ad_hoc_meetings.sql", import.meta.url), "utf8");
 const realtimeMeetingPage = readFileSync(new URL("../classroom/realtime.html", import.meta.url), "utf8");
 
-assert.ok(realtimeMeetingPage.includes("https://meet.jit.si/external_api.js"), "Active classroom must use the Jitsi IFrame API");
-assert.ok(!/livekit|LiveKit/i.test(realtimeMeetingPage), "Active classroom client must not depend on LiveKit");
-assert.ok(!/livekit|LiveKit/i.test(adHocMeetingTokenApi), "Classroom authorization must not issue or depend on LiveKit credentials");
+assert.ok(realtimeMeetingPage.includes("livekit-client@2.23.0") && realtimeMeetingPage.includes("new LiveKitJitsiCompat"), "Active classroom must use LiveKit media transport");
+assert.ok(!/meet\\.jit\\.si|JitsiMeetExternalAPI/i.test(realtimeMeetingPage), "Active classroom client must not depend on Jitsi");
+assert.ok(adHocMeetingTokenApi.includes("createLiveKitParticipantToken") && adHocMeetingTokenApi.includes("server_url"), "Classroom authorization must issue server-side LiveKit credentials");
 const classroomHome = readFileSync(new URL("../classroom/index.html", import.meta.url), "utf8");
 
 assert.ok(["manager","deputy","teacher","parent","student","counselor"].every(role => landing.includes(`href="portal.html?step=login&role=${role}"`)), "Landing must route all six roles through the current authenticated portal login");
@@ -125,8 +125,8 @@ assert.ok(verificationUi.includes("ذخیره برای همه کلاس‌ها") 
 assert.ok(verificationMigration.includes("primary key (tenant_school_id, period)") && verificationMigration.includes("check1_position") && verificationMigration.includes("check2_position"), "Migration must persist two shared positions per school bell");
 
 assert.ok(adHocMeetingsApi.includes('action === "create"') && adHocMeetingsApi.includes('action === "list"') && adHocMeetingsApi.includes('action === "end"'), "Manager API must create, list, and end ad-hoc meetings");
-assert.ok(adHocMeetingsApi.includes("isManager(profile.role)") && adHocMeetingsApi.includes("const jitsiRoomName ="), "Only managers may create school-scoped Jitsi meetings");
-assert.ok(!/createLiveKitRoom|deleteLiveKitRoom|livekit/i.test(adHocMeetingsApi), "Meeting lifecycle must not depend on LiveKit");
+assert.ok(adHocMeetingsApi.includes("isManager(profile.role)") && adHocMeetingsApi.includes("const liveKitRoomName ="), "Only managers may create school-scoped LiveKit meetings");
+assert.ok(adHocMeetingsApi.includes("deleteLiveKitRoom") && adHocMeetingsApi.includes("LiveKit"), "Ad hoc meeting lifecycle must close its LiveKit room when ended");
 assert.ok(adHocMeetingMigration.includes("classroom_ad_hoc_meetings") && adHocMeetingMigration.includes("enable row level security") && adHocMeetingMigration.includes("revoke all"), "Ad-hoc meeting records must be protected behind server authorization");
 assert.ok(adHocMeetingTokenApi.includes('eq("join_code", joinCode)') && adHocMeetingTokenApi.includes("audience_roles") && adHocMeetingTokenApi.includes("expires_at"), "Ad-hoc meeting token issuance must validate link, audience, school, and expiry");
 assert.ok(realtimeMeetingPage.includes('query.get("meeting_id")') && realtimeMeetingPage.includes('query.get("join_code")') && realtimeMeetingPage.includes('meeting_id:adHoc.id'), "Realtime room must accept manager-issued meeting links");
