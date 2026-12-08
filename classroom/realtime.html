@@ -692,7 +692,7 @@ async function enterRoom(room,scheduleEntryId,adHoc=null){
   };
   livekitRoom.on(RoomEvent.TrackSubscribed,(track,publication,participant)=>attachTrack(track,participant));
   livekitRoom.on(RoomEvent.TrackUnsubscribed,track=>detachTrack(track));
-  livekitRoom.on(RoomEvent.ParticipantConnected,updateParticipants);
+  livekitRoom.on(RoomEvent.ParticipantConnected,async participant=>{updateParticipants();if(normalizedRole==="teacher"){try{const permission=new TextEncoder().encode(JSON.stringify({type:"camera_permission",allowed:!studentVideoModerationEnabled}));await livekitRoom.localParticipant.publishData(permission,{reliable:true,destinationIdentities:[participant.identity]});}catch(_){}}});
   livekitRoom.on(RoomEvent.ParticipantDisconnected,updateParticipants);
   livekitRoom.on(RoomEvent.Disconnected,()=>{
    closeAttendance("normal_exit");if(boardCollab){boardCollab.close();boardCollab=null;}
@@ -718,7 +718,7 @@ async function enterRoom(room,scheduleEntryId,adHoc=null){
   await livekitRoom.localParticipant.setCameraEnabled(false);
   if(!guestMode&&!adHoc){if(normalizedRole!=="manager")startBellTimer(credentials.room,Number(room.id),Number(scheduleEntryId),normalizedRole);if(normalizedRole!=="manager")beginAttendance(Number(room.id),Number(scheduleEntryId),normalizedRole);}
   $("micToggle").disabled=false;
-  const canUseCamera=["teacher","manager","deputy"].includes(normalizedRole);cameraAllowed=canUseCamera;
+  const canUseCamera=normalizedRole==="teacher"||Boolean(credentials.can_share_screen);cameraAllowed=canUseCamera;
   $("cameraToggle").disabled=!canUseCamera;$("cameraToggle").textContent=canUseCamera?"فعال‌کردن دوربین":normalizedRole==="student"?"منتظر اجازه دبیر":"دوربین برای این نقش غیرفعال است";
   $("studentCameraPermission").classList.toggle("hidden",normalizedRole!=="teacher");isTeacherHost=normalizedRole==="teacher";$("studentCameraPermission").disabled=!isTeacherHost;
   $("screenToggle").disabled=!Boolean(credentials.can_share_screen||canUseCamera);
