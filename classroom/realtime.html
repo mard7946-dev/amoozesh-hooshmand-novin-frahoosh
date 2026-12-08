@@ -29,7 +29,7 @@ main{max-width:1200px;margin:0 auto;padding:22px 14px;display:grid;gap:12px}
 #hostLogin{margin:2vh auto 0}
 @media(max-width:420px){.brand-title{font-size:23px}.brand-school{font-size:14px}.entry-actions{grid-template-columns:1fr}}
 #roomList{display:grid;gap:8px}.room{width:100%;text-align:right;line-height:1.8}
-#jitsiConnectPanel{margin:0 0 14px;background:#e8edf2;border:1px solid #c8d1dc;border-radius:12px;padding:10px;color:#172536}#jitsiConnectPanel strong{display:block;margin:0 0 5px}#jitsiConnectHint{font-size:12px;line-height:1.8;color:#526174;margin:0 0 8px}#meetingMount{position:relative!important;inset:auto!important;width:100%!important;height:420px!important;min-width:0!important;min-height:420px!important;opacity:1!important;overflow:hidden!important;border:1px solid #aeb8c4!important;border-radius:9px!important;padding:0!important;margin:0!important;pointer-events:auto!important;z-index:1!important;background:#172b3d!important}#meetingMount.camera-active{width:100%!important;height:420px!important;min-height:420px!important;opacity:1!important;pointer-events:auto!important}#meetingMount iframe{width:100%!important;height:100%!important;min-width:100%!important;min-height:420px!important;border:0!important;pointer-events:auto!important}
+#jitsiConnectPanel{margin:0 0 14px;background:#e8edf2;border:1px solid #c8d1dc;border-radius:12px;padding:10px;color:#172536}#jitsiConnectPanel strong{display:block;margin:0 0 5px}#jitsiConnectHint{font-size:12px;line-height:1.8;color:#526174;margin:0 0 8px}.livekit-video-tile{position:relative;min-width:0;min-height:110px;background:#0f172a;border:1px solid #53657b;border-radius:8px;overflow:hidden;display:flex;align-items:center;justify-content:center}.livekit-name{position:absolute;z-index:2;bottom:6px;right:8px;background:#101827d9;color:#fff;padding:3px 8px;border-radius:6px;font-size:11px}.livekit-track{display:block;max-width:100%;height:auto}#meetingMount{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:7px;align-content:start;overflow:auto!important}#meetingMount{position:relative!important;inset:auto!important;width:100%!important;height:420px!important;min-width:0!important;min-height:420px!important;opacity:1!important;overflow:hidden!important;border:1px solid #aeb8c4!important;border-radius:9px!important;padding:0!important;margin:0!important;pointer-events:auto!important;z-index:1!important;background:#172b3d!important}#meetingMount.camera-active{width:100%!important;height:420px!important;min-height:420px!important;opacity:1!important;pointer-events:auto!important}#meetingMount iframe{width:100%!important;height:100%!important;min-width:100%!important;min-height:420px!important;border:0!important;pointer-events:auto!important}
 .participant-roster{margin:10px 0;background:#e8edf2;border:1px solid #c8d1dc;border-radius:12px;padding:12px;color:#172536}.participant-roster details{width:100%}.participant-roster summary{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:42px;cursor:pointer;list-style:none;font-weight:700;user-select:none}.participant-roster summary::-webkit-details-marker{display:none}.participant-roster summary:after{content:"⌄";font-size:20px;line-height:1;color:#526174;transition:transform .15s ease}.participant-roster details[open] summary:after{transform:rotate(180deg)}.participant-roster-count{margin-right:auto;color:#526174;font-size:12px;font-weight:600}.participant-roster-list{margin-top:9px}
 .participant-roster-list{display:grid;gap:0;border:1px solid #d4dbe4;border-radius:9px;background:#fff;overflow:hidden}
 .participant-roster-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 11px;border-bottom:1px solid #e5eaf0}
@@ -69,7 +69,7 @@ main{max-width:1200px;margin:0 auto;padding:22px 14px;display:grid;gap:12px}
 .hidden{display:none!important}
 @media(max-width:640px){main{padding:8px}#whiteboard{height:58vh;min-height:320px}#meetingMount,#meetingMount.camera-active{height:420px!important;min-height:420px!important}.participant-roster-row{padding:8px}}
 </style>
-<script src="https://meet.jit.si/external_api.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/livekit-client@2.23.0/dist/livekit-client.umd.min.js"></script>
 </head>
 <body>
 <header>
@@ -112,7 +112,7 @@ main{max-width:1200px;margin:0 auto;padding:22px 14px;display:grid;gap:12px}
   <div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px">
    <strong id="meetingTitle">کلاس زنده</strong><small id="meetingDetail"></small><small id="bellCountdown" aria-live="polite"></small>
   </div>
-  <section id="jitsiConnectPanel" aria-label="اتصال صوت و تصویر کلاس"><strong>اتصال صوت و تصویر</strong><p id="jitsiConnectHint">ابتدا دکمهٔ «اتصال به کلاس» را در پنجرهٔ کوچک زیر بزنید. پس از برقراری اتصال، در صورت نیاز می‌توانید میکروفن را از دکمهٔ فراهوش روشن کنید.</p><div id="meetingMount" aria-label="پنجره کوچک اتصال Jitsi"></div></section>
+  <section id="jitsiConnectPanel" aria-label="اتصال صوت و تصویر کلاس"><strong>اتصال صوت و تصویر</strong><p id="jitsiConnectHint">ابتدا دکمهٔ «اتصال به کلاس» را در پنجرهٔ کوچک زیر بزنید. پس از برقراری اتصال، در صورت نیاز می‌توانید میکروفن را از دکمهٔ فراهوش روشن کنید.</p><div id="meetingMount" aria-label="پنجره رسانه LiveKit"></div></section>
   <section class="whiteboard-panel" aria-label="تخته آموزشی کلاس">
    <div class="whiteboard-heading"><strong>تخته آموزشی کلاس</strong><small id="boardPermission">در حال بررسی دسترسی…</small></div>
    <div class="whiteboard-tools" id="boardTools">
@@ -173,7 +173,7 @@ main{max-width:1200px;margin:0 auto;padding:22px 14px;display:grid;gap:12px}
    <button id="leave" class="leave" type="button">خروج از کلاس</button>
   </div>
  </section>
- <div class="notice" id="notice">رسانه از Jitsi عمومی و تختهٔ مشترک از سرویس امن فراهوش استفاده می‌کند. اتاق Jitsi عمومی است؛ لینک آن را بیرون از سامانه منتشر نکنید.</div>
+ <div class="notice" id="notice">رسانه کلاس با اتصال امن LiveKit و دسترسی مدرسه‌ای فراهوش برقرار می‌شود.</div>
 </main>
 <script>
 const SUPABASE_URL="https://gtmmllcxhdejwjjnyzrh.supabase.co";
@@ -644,6 +644,72 @@ function offerEntry(room,scheduleEntryId,adHoc=null){
  $("selector").classList.remove("hidden");
  say("برای ورود به جلسه، دکمهٔ زیر را بزنید.");
 }
+
+class LiveKitJitsiCompat {
+ constructor(credentials,displayName,role){
+  const LK=window.LivekitClient||window.LiveKitClient;
+  if(!LK?.Room)throw new Error("کتابخانه LiveKit بارگذاری نشد؛ اتصال اینترنت را بررسی کنید.");
+  this.LK=LK;this.credentials=credentials;this.role=role;this.listeners=new Map();this.moderationOn=true;
+  this.cameraAllowed=role==="teacher"||role==="manager";this.isHost=Boolean(credentials.can_share_screen);
+  this.room=new LK.Room({adaptiveStream:true,dynacast:true,stopLocalTrackOnUnpublish:true});
+  this.mount=$("meetingMount");
+  const E=LK.RoomEvent||{};
+  this.room.on(E.ParticipantConnected||"participantConnected",p=>{this.emit("participantJoined",{id:p.identity,displayName:p.name||p.identity});if(this.isHost)this.sendCameraState(p.identity).catch(()=>{});});
+  this.room.on(E.ParticipantDisconnected||"participantDisconnected",p=>{this.removeParticipantTracks(p.identity);this.emit("participantLeft",{id:p.identity});});
+  this.room.on(E.TrackSubscribed||"trackSubscribed",(track,publication,participant)=>this.attachTrack(track,participant));
+  this.room.on(E.TrackUnsubscribed||"trackUnsubscribed",(track,publication,participant)=>this.detachTrack(track,participant));
+  this.room.on(E.TrackMuted||"trackMuted",(publication,participant)=>this.trackMuteChanged(publication,participant,true));
+  this.room.on(E.TrackUnmuted||"trackUnmuted",(publication,participant)=>this.trackMuteChanged(publication,participant,false));
+  this.room.on(E.DataReceived||"dataReceived",(payload,participant)=>this.receiveData(payload,participant));
+  this.room.on(E.Disconnected||"disconnected",()=>this.emit("videoConferenceLeft"));
+  this.room.on(E.LocalTrackPublished||"localTrackPublished",(publication,participant)=>{if(participant?.identity===this.room.localParticipant.identity&&publication.track)this.attachTrack(publication.track,participant,true);});
+  this.room.on(E.LocalTrackUnpublished||"localTrackUnpublished",(publication,participant)=>{if(publication.track)this.detachTrack(publication.track,participant);});
+ }
+ addListener(name,callback){const list=this.listeners.get(name)||[];list.push(callback);this.listeners.set(name,list);}
+ emit(name,event={}){for(const fn of this.listeners.get(name)||[]){try{fn(event);}catch(error){console.error("LiveKit event handler",name,error);}}}
+ async connect(){await this.room.connect(this.credentials.server_url,this.credentials.token,{autoSubscribe:true});this.emit("videoConferenceJoined",{id:this.room.localParticipant.identity});this.emit("moderationStatusChanged",{mediaType:"video",enabled:!this.cameraAllowed});for(const p of this.room.remoteParticipants.values())this.emit("participantJoined",{id:p.identity,displayName:p.name||p.identity});try{await this.room.startAudio();}catch(_){}}
+ async executeCommand(command,...args){
+  try{
+   if(command==="hangup"){await this.room.disconnect();return;}
+   if(command==="toggleAudio"){const enabled=!this.room.localParticipant.isMicrophoneEnabled;await this.room.localParticipant.setMicrophoneEnabled(enabled);this.emit("audioMuteStatusChanged",{muted:!enabled});return;}
+   if(command==="toggleVideo"){if(!this.cameraAllowed){this.emit("errorOccurred",{message:"ابتدا دبیر باید اجازه روشن‌کردن دوربین را صادر کند."});return;}const enabled=!this.room.localParticipant.isCameraEnabled;await this.room.localParticipant.setCameraEnabled(enabled);this.emit("videoMuteStatusChanged",{muted:!enabled});return;}
+   if(command==="toggleShareScreen"){const enabled=!this.room.localParticipant.isScreenShareEnabled;await this.room.localParticipant.setScreenShareEnabled(enabled);this.emit("screenSharingStatusChanged",{on:enabled});return;}
+   if(command==="toggleModeration"){const restricted=args[0]===true;await this.updateCameraPermission(!restricted);return;}
+   if(command==="muteEveryone"&&args[0]==="video"){await this.updateCameraPermission(false);return;}
+  }catch(error){this.emit("errorOccurred",{message:error?.message||"عملیات رسانه انجام نشد."});throw error;}
+ }
+ async updateCameraPermission(allowed){
+  if(!this.isHost||this.role!=="teacher")throw new Error("فقط دبیر میزبان می‌تواند مجوز دوربین را تغییر دهد.");
+  const result=await postFunction("classroom-realtime-token",{action:"student_camera_permission",room_id:Number(activeRoomId),schedule_entry_id:Number(activeScheduleEntryId||0),active_role:activeClassroomRole,allowed});
+  this.cameraAllowed=this.role==="teacher"||this.role==="manager";this.moderationOn=!allowed;
+  const bytes=new TextEncoder().encode(JSON.stringify({type:"frahoosh-camera-permission",allowed}));
+  await this.room.localParticipant.publishData(bytes,{reliable:true,topic:"frahoosh-control"});
+  this.emit("moderationStatusChanged",{mediaType:"video",enabled:!allowed});
+  return result;
+ }
+ async sendCameraState(identity){
+  if(!this.isHost)return;
+  const bytes=new TextEncoder().encode(JSON.stringify({type:"frahoosh-camera-permission",allowed:!this.moderationOn}));
+  await this.room.localParticipant.publishData(bytes,{reliable:true,topic:"frahoosh-control",destinationIdentities:[identity]});
+ }
+ receiveData(payload,participant){
+  try{const data=JSON.parse(new TextDecoder().decode(payload));if(data.type==="frahoosh-camera-permission"&&this.role==="student"){this.cameraAllowed=data.allowed===true;this.emit("moderationStatusChanged",{mediaType:"video",enabled:!this.cameraAllowed});}}catch(_){}
+ }
+ async getRoomsInfo(){return {rooms:[{participants:[{id:this.room.localParticipant.identity,role:this.isHost?"moderator":"participant"}]}]};}
+ async isModerationOn(){return this.moderationOn;}
+ attachTrack(track,participant,isLocal=false){
+  if(!this.mount||!track)return;
+  const id=String(participant?.identity||"participant");
+  let tile=this.mount.querySelector('[data-livekit-id="'+CSS.escape(id)+'"]');
+  if(!tile){tile=document.createElement("div");tile.className="livekit-video-tile";tile.dataset.livekitId=id;this.mount.appendChild(tile);const label=document.createElement("span");label.className="livekit-name";label.textContent=participant?.name||id;tile.appendChild(label);}
+  const element=track.attach();element.autoplay=true;element.playsInline=true;element.classList.add("livekit-track");if(track.kind==="audio"){element.style.display="none";}else{element.style.width="100%";element.style.maxHeight="360px";element.style.objectFit="contain";element.muted=Boolean(isLocal);tile.insertBefore(element,tile.firstChild);}
+ }
+ detachTrack(track,participant){try{for(const el of track.detach()){el.remove();}}catch(_){}const id=String(participant?.identity||"");const tile=this.mount?.querySelector('[data-livekit-id="'+CSS.escape(id)+'"]');if(tile&&!tile.querySelector("video,audio"))tile.remove();}
+ removeParticipantTracks(identity){const tile=this.mount?.querySelector('[data-livekit-id="'+CSS.escape(String(identity))+'"]');if(tile)tile.remove();}
+ trackMuteChanged(publication,participant,muted){if(participant?.identity!==this.room.localParticipant.identity)return;const source=publication?.source;if(source==="microphone"||source===this.LK.Track?.Source?.Microphone)this.emit("audioMuteStatusChanged",{muted});if(source==="camera"||source===this.LK.Track?.Source?.Camera)this.emit("videoMuteStatusChanged",{muted});}
+ dispose(){try{this.room.disconnect();}catch(_){}this.mount?.replaceChildren();}
+}
+
 async function enterRoom(room,scheduleEntryId,adHoc=null){
  const buttons=$("roomList").querySelectorAll("button");buttons.forEach(button=>button.disabled=true);
  try{
@@ -668,8 +734,9 @@ async function enterRoom(room,scheduleEntryId,adHoc=null){
   $("meetingMount").classList.add("camera-active");
   if(!/^frahoosh-[A-Za-z0-9_-]{20,128}$/.test(jitsiRoomName))throw new Error("شناسهٔ امن اتاق از سرور دریافت نشد؛ ورود به جلسه متوقف شد.");
   const displayName=normalizedRole==="student"?String(profile?.display_name||"").trim():String(profile?.display_name||profile?.username||guestFullName||"شرکت‌کننده").trim().slice(0,80);if(normalizedRole==="student"&&(!displayName||!/\s/.test(displayName)))throw new Error("نام و نام خانوادگی شما با اطلاعات ثبت‌شده در فهرست کلاس همخوانی ندارد. لطفاً با معاون اجرایی مدرسه تماس بگیرید.");
-  if(!window.JitsiMeetExternalAPI)throw new Error("کتابخانهٔ Jitsi بارگذاری نشد؛ اتصال اینترنت را بررسی کنید.");
-  jitsiApi=new JitsiMeetExternalAPI("meet.jit.si",{roomName:jitsiRoomName,parentNode:$("meetingMount"),width:"100%",height:"100%",lang:"fa",userInfo:{displayName},configOverwrite:{startWithAudioMuted:true,startWithVideoMuted:true,toolbarButtons:["microphone","desktop","fullscreen","fodeviceselection","hangup","profile","chat","raisehand","videoquality","tileview","settings","shortcuts","help"],prejoinConfig:{enabled:true},disableDeepLinking:true,enableWelcomePage:false}});
+  if(!/^frahoosh-[A-Za-z0-9_-]{20,128}$/.test(jitsiRoomName))throw new Error("شناسه امن اتاق LiveKit از سرور دریافت نشد؛ ورود متوقف شد.");
+  if(!credentials.token||!credentials.server_url)throw new Error("توکن امن LiveKit از سرور دریافت نشد.");
+  jitsiApi=new LiveKitJitsiCompat(credentials,displayName,normalizedRole);
   const configureTeacherCameraModeration=async localParticipantId=>{
    if(normalizedRole!=="teacher"||!jitsiApi)return;
    const control=$("studentCameraPermission");
@@ -679,20 +746,20 @@ async function enterRoom(room,scheduleEntryId,adHoc=null){
     const localParticipant=participants.find(person=>person.id===localParticipantId);
     isJitsiModerator=localParticipant?.role==="moderator";
     control.disabled=!isJitsiModerator;
-    if(!isJitsiModerator){say("برای کنترل دوربین دانش‌آموزان، دبیر باید نخستین نفر وارد کلاس شود.");return;}
+    if(!isJitsiModerator){say("برای کنترل دوربین دانش‌آموزان، دبیر باید وارد کلاس شود.");return;}
     const enabled=await jitsiApi.isModerationOn("video");
     studentVideoModerationEnabled=enabled;
     if(!enabled)jitsiApi.executeCommand("toggleModeration",true,"video");
     control.textContent=enabled?"اجازه دوربین دانش‌آموزان":"محدودکردن دوربین دانش‌آموزان";
-   }catch(error){isJitsiModerator=false;control.disabled=true;say("وضعیت میزبان و مجوز دوربین دانش‌آموزان از Jitsi دریافت نشد.");}
+   }catch(error){isJitsiModerator=false;control.disabled=true;say("وضعیت میزبان و مجوز دوربین دانش‌آموزان از LiveKit دریافت نشد.");}
   };
   jitsiApi.addListener("videoConferenceJoined",event=>{
    if(!guestMode&&!adHoc){if(normalizedRole!=="manager")startBellTimer(credentials.room,Number(room.id),Number(scheduleEntryId),normalizedRole);localJitsiParticipantId=String(event?.id||"");if(normalizedRole!=="manager")beginAttendance(Number(room.id),Number(scheduleEntryId),normalizedRole);}
    $("micToggle").disabled=false;const canUseCamera=normalizedRole==="teacher";cameraAllowed=canUseCamera;$("cameraToggle").disabled=!canUseCamera;$("cameraToggle").textContent=canUseCamera?"فعال‌کردن دوربین":normalizedRole==="student"?"منتظر اجازه دبیر":"دوربین برای این نقش غیرفعال است";$("studentCameraPermission").classList.toggle("hidden",normalizedRole!=="teacher");$("studentCameraPermission").disabled=!isJitsiModerator;const canShareScreen=Boolean(credentials.can_share_screen||normalizedRole==="teacher"||["manager","deputy","educational","executive"].includes(rawRole));
    $("screenToggle").disabled=!canShareScreen;
    $("meetingPanel").classList.remove("hidden");$("selector").classList.add("hidden");
-   $("status").textContent="اتصال رسانه برقرار شد · "+(labels[profile?.role]||profile?.role||"شرکت‌کننده");
-   $("notice").textContent="اتصال برقرار شد؛ در صورت نیاز، میکروفن خود را از دکمهٔ فراهوش روشن کنید. دوربین در ابتدا خاموش است."; $("jitsiConnectHint").textContent="اتصال برقرار شد. حالا در صورت نیاز میکروفن خود را از دکمهٔ «فعال‌کردن میکروفن» روشن کنید.";
+   $("status").textContent="اتصال LiveKit برقرار شد · "+(labels[profile?.role]||profile?.role||"شرکت‌کننده");
+   $("notice").textContent="اتصال برقرار شد؛ میکروفن و دوربین خاموش هستند و دوربین دانش‌آموز فقط با اجازه دبیر فعال می‌شود."; $("jitsiConnectHint").textContent="اتصال برقرار شد. میکروفن را در صورت نیاز از کنترل فراهوش روشن کنید.";
    jitsiParticipants=[{id:event?.id||"self",displayName:profile?.display_name||""}];renderBoardParticipants();
    updateMeetingMediaVisibility();
    configureTeacherCameraModeration(event?.id);
@@ -723,11 +790,11 @@ async function enterRoom(room,scheduleEntryId,adHoc=null){
    activeRoomId=0;activeScheduleEntryId=0;activeClassroomRole="";isJitsiModerator=false;studentVideoModerationEnabled=true;$("studentCameraPermission").classList.add("hidden");$("studentCameraPermission").disabled=true;classRoster=[];boardParticipants=[];remoteParticipantCount=0;jitsiParticipants=[];renderBoardParticipants();cameraOn=false;cameraAllowed=false;$("meetingMount").classList.remove("camera-active");$("classFilesPanel").classList.add("hidden");$("classFileInput").disabled=true;$("classFileSend").disabled=true;$("classFilesRefresh").disabled=true;$("classFilesList").replaceChildren();
    setBoardEditor(false);$("status").textContent="از جلسه خارج شدید.";
   });
-  jitsiApi.addListener("errorOccurred",event=>say("خطای Jitsi: "+String(event?.message||"اتصال ناموفق")));
+  jitsiApi.addListener("errorOccurred",event=>say("خطای LiveKit: "+String(event?.message||"اتصال ناموفق")));
   $("meetingTitle").textContent=credentials.room?.title||room.title||room.subject||"کلاس آنلاین";
   $("meetingDetail").textContent=adHoc?"جلسه اختصاصی مدیریت · ورود با مجوز مدرسه":[credentials.room?.weekday||room.weekday,credentials.room?.period?"زنگ "+credentials.room.period:"",credentials.room?.start_time&&credentials.room?.end_time?credentials.room.start_time+" تا "+credentials.room.end_time:"",room.class_name,room.teacher].filter(Boolean).join(" · ");
   $("meetingPanel").classList.remove("hidden");$("selector").classList.add("hidden");
-  $("status").textContent="در حال اتصال به جلسهٔ Jitsi…";
+  $("status").textContent="در حال در حال اتصال امن به LiveKit…";
   $("notice").textContent="میکروفن و دوربین در ابتدا خاموش هستند. سرویس رسانه عمومی است و کنترل هویت مدرسه‌ای ندارد.";
  }catch(error){
   if(error.serviceDisabled){showServiceUnavailable();return;}
@@ -745,7 +812,7 @@ $("studentCameraPermission").addEventListener("click",async()=>{
   const moderationEnabled=await jitsiApi.isModerationOn("video");
   if(moderationEnabled){jitsiApi.executeCommand("toggleModeration",false,"video");say("اجازه روشن‌کردن دوربین برای دانش‌آموزان صادر شد.");}
   else{jitsiApi.executeCommand("muteEveryone","video");jitsiApi.executeCommand("toggleModeration",true,"video");say("دوربین دانش‌آموزان بسته شد.");}
- }catch(error){say("تغییر مجوز دوربین دانش‌آموزان انجام نشد؛ وضعیت میزبان Jitsi را بررسی کنید.");}
+ }catch(error){say("تغییر مجوز دوربین دانش‌آموزان انجام نشد؛ اتصال LiveKit را بررسی کنید.");}
  finally{control.disabled=!isJitsiModerator;}
 });
 $("screenToggle").addEventListener("click",()=>{if(jitsiApi)jitsiApi.executeCommand("toggleShareScreen");});
@@ -788,7 +855,7 @@ function bindHostLogin(){
 }
 async function leaveRoom(reason="manual"){
  await closeAttendance(reason==="bell-ended"?"bell_ended":"normal_exit");stopBellTimer();
- if(jitsiApi){try{jitsiApi.executeCommand("hangup");jitsiApi.dispose();}catch(_){}jitsiApi=null;}
+ if(jitsiApi){try{jitsiApi.dispose();}catch(_){}jitsiApi=null;}
  if(boardCollab){boardCollab.close();boardCollab=null;}
  setChatEnabled(false);$("chatMessages").replaceChildren();
  $("roomList").querySelectorAll("button").forEach(button=>button.disabled=false);
@@ -796,7 +863,7 @@ async function leaveRoom(reason="manual"){
  $("micToggle").disabled=true;$("cameraToggle").disabled=true;$("screenToggle").disabled=true;$("cameraToggle").textContent="فعال‌کردن دوربین";
  $("micToggle").textContent="فعال‌کردن میکروفن";$("cameraToggle").textContent="فعال‌کردن دوربین";$("screenToggle").textContent="اشتراک‌گذاری صفحه";
  $("micToggle").classList.remove("active");$("cameraToggle").classList.remove("active");$("screenToggle").classList.remove("active");
- $("meetingMount").replaceChildren();$("jitsiConnectHint").textContent="ابتدا دکمهٔ «اتصال به کلاس» را در پنجرهٔ کوچک Jitsi بزنید؛ پس از اتصال، میکروفن در صورت نیاز از کنترل فراهوش روشن می‌شود.";$("meetingPanel").classList.add("hidden");$("selector").classList.remove("hidden");
+ $("meetingMount").replaceChildren();$("jitsiConnectHint").textContent="ابتدا دکمهٔ «اتصال به کلاس» را در پنجرهٔ رسانه کلاس بزنید؛ پس از اتصال، میکروفن در صورت نیاز از کنترل فراهوش روشن می‌شود.";$("meetingPanel").classList.add("hidden");$("selector").classList.remove("hidden");
  say(reason==="bell-ended"?"زمان این زنگ به پایان رسید و اتصال کلاس بسته شد.":"از کلاس خارج شدید.");
 }
 $("leave").addEventListener("click",leaveRoom);
