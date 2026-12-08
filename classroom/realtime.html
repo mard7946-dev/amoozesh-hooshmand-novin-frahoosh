@@ -262,9 +262,9 @@ function fromWorkerBoardItem(item){
 function updateBoardPageControls(){
  const total=boardPages.length;
  $("boardPageLabel").textContent="صفحه "+(boardPageIndex+1).toLocaleString("fa-IR")+" از "+total.toLocaleString("fa-IR");
- $("boardPrevPage").disabled=boardRole!=="teacher"||boardPageIndex<=0;
- $("boardNextPage").disabled=boardRole!=="teacher"||boardPageIndex>=total-1;
- $("boardAddPage").disabled=boardRole!=="teacher"||total>=15||!boardCollab;
+ $("boardPrevPage").disabled=!["teacher","manager"].includes(boardRole)||boardPageIndex<=0;
+ $("boardNextPage").disabled=!["teacher","manager"].includes(boardRole)||boardPageIndex>=total-1;
+ $("boardAddPage").disabled=!["teacher","manager"].includes(boardRole)||total>=15||!boardCollab;
 }
 function applyBoardState(state){
  if(!state||!Array.isArray(state.pages))return;
@@ -289,12 +289,12 @@ function sendBoardMessage(message){
  }
 }
 function selectBoardPage(index){
- if(boardRole!=="teacher"||!boardCollab||!Number.isInteger(index)||index<0||index>=boardPages.length)return;
+ if(!["teacher","manager"].includes(boardRole)||!boardCollab||!Number.isInteger(index)||index<0||index>=boardPages.length)return;
  if(!boardCollab.send({type:"board.page.select",pageIndex:index,opId:crypto.randomUUID()}))return;
  boardPageIndex=index;boardItems=boardPages[index];renderBoard();updateBoardPageControls();
 }
 function addBoardPage(){
- if(boardRole!=="teacher"||!boardCollab||boardPages.length>=15)return;
+ if(!["teacher","manager"].includes(boardRole)||!boardCollab||boardPages.length>=15)return;
  if(!boardCollab.send({type:"board.page.add",opId:crypto.randomUUID()}))return;
  boardPages.push([]);boardPageIndex=boardPages.length-1;boardItems=boardPages[boardPageIndex];renderBoard();updateBoardPageControls();
 }
