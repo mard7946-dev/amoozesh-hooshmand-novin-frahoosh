@@ -22,7 +22,7 @@ const adHocMeetingTokenApi = readFileSync(new URL("../supabase/functions/classro
 const adHocMeetingMigration = readFileSync(new URL("../supabase/migrations/20261109000000_classroom_ad_hoc_meetings.sql", import.meta.url), "utf8");
 const realtimeMeetingPage = readFileSync(new URL("../classroom/realtime.html", import.meta.url), "utf8");
 
-assert.ok(realtimeMeetingPage.includes("livekit-client@2.23.0") && realtimeMeetingPage.includes("new LiveKitJitsiCompat"), "Active classroom must use LiveKit media transport");
+assert.ok(realtimeMeetingPage.includes("livekit-client@2.23.0") && realtimeMeetingPage.includes("new LiveKitClassroomClient"), "Active classroom must use LiveKit media transport");
 assert.ok(!/meet\.jit\.si|JitsiMeetExternalAPI/i.test(realtimeMeetingPage), "Active classroom client must not depend on Jitsi");
 assert.ok(adHocMeetingTokenApi.includes("createLiveKitParticipantToken") && adHocMeetingTokenApi.includes("server_url"), "Classroom authorization must issue server-side LiveKit credentials");
 const classroomHome = readFileSync(new URL("../classroom/index.html", import.meta.url), "utf8");
