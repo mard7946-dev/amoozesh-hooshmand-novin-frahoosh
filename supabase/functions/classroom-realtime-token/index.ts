@@ -335,9 +335,9 @@ Deno.serve(async (req: Request) => {
 
     const displayName = clean(authorization.profile?.display_name) || clean(profile.display_name) || clean(profile.username) || "کاربر فراهوش";
     const bellEndAt = Date.parse(room?.bell_end_at || "");
-    const bellRemainingSeconds = Number.isFinite(bellEndAt)
-      ? Math.floor((bellEndAt - Date.now()) / 1000)
-      : 3600;
+    const bellRemainingSeconds = isManager
+      ? 3600
+      : Number.isFinite(bellEndAt) ? Math.floor((bellEndAt - Date.now()) / 1000) : 3600;
     if (bellRemainingSeconds < 60) return reply({ message: "زمان باقی‌مانده زنگ برای ورود به کلاس کافی نیست." }, 410);
     const classTtl = Math.min(3600, bellRemainingSeconds);
     await createLiveKitRoom(meetingRoomName);
