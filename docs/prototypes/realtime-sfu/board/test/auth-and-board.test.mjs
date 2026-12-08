@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   canPerformMutation,
+  MAX_MESSAGES_PER_WINDOW,
   isValidRoomId,
   validateBoardItem,
   validateBoardState,
@@ -554,4 +555,9 @@ test("guest invitation receives read-only access to the matching ad hoc board ro
   } finally {
     globalThis.fetch = originalFetch;
   }
+});
+
+
+test("allows sustained live whiteboard strokes without a restrictive 10-second message cap", () => {
+  assert.equal(MAX_MESSAGES_PER_WINDOW, 300);
 });
