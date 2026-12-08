@@ -29,7 +29,7 @@ main{max-width:1200px;margin:0 auto;padding:22px 14px;display:grid;gap:12px}
 #hostLogin{margin:2vh auto 0}
 @media(max-width:420px){.brand-title{font-size:23px}.brand-school{font-size:14px}.entry-actions{grid-template-columns:1fr}}
 #roomList{display:grid;gap:8px}.room{width:100%;text-align:right;line-height:1.8}
-#meetingMount{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;min-width:100vw!important;min-height:100vh!important;min-height:100dvh!important;opacity:.01!important;overflow:hidden!important;border:0!important;padding:0!important;margin:0!important;pointer-events:none!important;z-index:0!important}#meetingMount.camera-active{width:100vw!important;height:100vh!important;height:100dvh!important;min-height:100dvh!important;opacity:.01!important;pointer-events:none!important}#meetingMount iframe{width:100%!important;height:100%!important;min-width:100%!important;min-height:100%!important;border:0!important;pointer-events:none!important}
+#jitsiConnectPanel{margin:0 0 14px;background:#e8edf2;border:1px solid #c8d1dc;border-radius:12px;padding:10px;color:#172536}#jitsiConnectPanel strong{display:block;margin:0 0 5px}#jitsiConnectHint{font-size:12px;line-height:1.8;color:#526174;margin:0 0 8px}#meetingMount{position:relative!important;inset:auto!important;width:100%!important;height:220px!important;min-width:0!important;min-height:220px!important;opacity:1!important;overflow:hidden!important;border:1px solid #aeb8c4!important;border-radius:9px!important;padding:0!important;margin:0!important;pointer-events:auto!important;z-index:1!important;background:#172b3d!important}#meetingMount.camera-active{width:100%!important;height:220px!important;min-height:220px!important;opacity:1!important;pointer-events:auto!important}#meetingMount iframe{width:100%!important;height:100%!important;min-width:100%!important;min-height:220px!important;border:0!important;pointer-events:auto!important}
 .participant-roster{margin:10px 0;background:#e8edf2;border:1px solid #c8d1dc;border-radius:12px;padding:12px;color:#172536}.participant-roster details{width:100%}.participant-roster summary{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:42px;cursor:pointer;list-style:none;font-weight:700;user-select:none}.participant-roster summary::-webkit-details-marker{display:none}.participant-roster summary:after{content:"⌄";font-size:20px;line-height:1;color:#526174;transition:transform .15s ease}.participant-roster details[open] summary:after{transform:rotate(180deg)}.participant-roster-count{margin-right:auto;color:#526174;font-size:12px;font-weight:600}.participant-roster-list{margin-top:9px}
 .participant-roster-list{display:grid;gap:0;border:1px solid #d4dbe4;border-radius:9px;background:#fff;overflow:hidden}
 .participant-roster-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 11px;border-bottom:1px solid #e5eaf0}
@@ -67,7 +67,7 @@ main{max-width:1200px;margin:0 auto;padding:22px 14px;display:grid;gap:12px}
 .toolbar button.leave{background:#54232b;border-color:#a94b58}
 .notice{padding:12px;border:1px solid #7b6534;border-radius:10px;background:#302817;color:#ffe7a8;line-height:1.9}
 .hidden{display:none!important}
-@media(max-width:640px){main{padding:8px}#whiteboard{height:58vh;min-height:320px}#meetingMount.camera-active{height:min(38vh,300px);min-height:160px}.participant-roster-row{padding:8px}}
+@media(max-width:640px){main{padding:8px}#whiteboard{height:58vh;min-height:320px}#meetingMount,#meetingMount.camera-active{height:210px!important;min-height:210px!important}.participant-roster-row{padding:8px}}
 </style>
 <script src="https://meet.jit.si/external_api.js"></script>
 </head>
@@ -112,6 +112,7 @@ main{max-width:1200px;margin:0 auto;padding:22px 14px;display:grid;gap:12px}
   <div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px">
    <strong id="meetingTitle">کلاس زنده</strong><small id="meetingDetail"></small><small id="bellCountdown" aria-live="polite"></small>
   </div>
+  <section id="jitsiConnectPanel" aria-label="اتصال صوت و تصویر کلاس"><strong>اتصال صوت و تصویر</strong><p id="jitsiConnectHint">ابتدا دکمهٔ «اتصال به کلاس» را در پنجرهٔ کوچک زیر بزنید. پس از برقراری اتصال، در صورت نیاز می‌توانید میکروفن را از دکمهٔ فراهوش روشن کنید.</p><div id="meetingMount" aria-label="پنجره کوچک اتصال Jitsi"></div></section>
   <section class="whiteboard-panel" aria-label="تخته آموزشی کلاس">
    <div class="whiteboard-heading"><strong>تخته آموزشی کلاس</strong><small id="boardPermission">در حال بررسی دسترسی…</small></div>
    <div class="whiteboard-tools" id="boardTools">
@@ -145,8 +146,7 @@ main{max-width:1200px;margin:0 auto;padding:22px 14px;display:grid;gap:12px}
     <div id="participantsList" class="participant-roster-list" aria-live="polite"><div class="class-files-empty">پس از ورود به کلاس، فهرست نمایش داده می‌شود.</div></div>
    </details>
   </section>
-  <div id="meetingMount" aria-label="فضای مشترک تصویر شرکت‌کنندگان"></div>
-  <section class="chat-panel" id="classChatPanel" aria-label="گفت‌وگوی کلاس">
+    <section class="chat-panel" id="classChatPanel" aria-label="گفت‌وگوی کلاس">
    <div class="whiteboard-heading"><strong>گفت‌وگوی کلاس</strong><small id="chatStatus">پس از اتصال تخته فعال می‌شود</small></div>
    <div id="chatMessages" class="chat-messages" role="log" aria-live="polite"><div class="whiteboard-note">پیام‌های کلاس اینجا نمایش داده می‌شوند.</div></div>
    <form id="chatForm" class="chat-form">
@@ -165,7 +165,7 @@ main{max-width:1200px;margin:0 auto;padding:22px 14px;display:grid;gap:12px}
    <div class="whiteboard-note">حداکثر حجم هر فایل ۱۵ مگابایت است. فایل‌ها فقط برای اعضای مجاز همین کلاس قابل دریافت‌اند.</div>
   </section>
   <div class="toolbar">
-   <button id="micToggle" type="button">فعال‌کردن میکروفن</button>
+   <button id="micToggle" type="button" disabled>فعال‌کردن میکروفن</button>
    <button id="cameraToggle" type="button">فعال‌کردن دوربین</button>
    <button id="studentCameraPermission" type="button" class="hidden" disabled>اجازه دوربین دانش‌آموزان</button>
    <button id="screenToggle" type="button">اشتراک‌گذاری صفحه</button>
@@ -654,7 +654,7 @@ async function enterRoom(room,scheduleEntryId,adHoc=null){
   if(!/^frahoosh-[A-Za-z0-9_-]{20,128}$/.test(jitsiRoomName))throw new Error("شناسهٔ امن اتاق از سرور دریافت نشد؛ ورود به جلسه متوقف شد.");
   const displayName=normalizedRole==="student"?String(profile?.display_name||"").trim():String(profile?.display_name||profile?.username||guestFullName||"شرکت‌کننده").trim().slice(0,80);if(normalizedRole==="student"&&(!displayName||!/\s/.test(displayName)))throw new Error("نام و نام خانوادگی شما با اطلاعات ثبت‌شده در فهرست کلاس همخوانی ندارد. لطفاً با معاون اجرایی مدرسه تماس بگیرید.");
   if(!window.JitsiMeetExternalAPI)throw new Error("کتابخانهٔ Jitsi بارگذاری نشد؛ اتصال اینترنت را بررسی کنید.");
-  jitsiApi=new JitsiMeetExternalAPI("meet.jit.si",{roomName:jitsiRoomName,parentNode:$("meetingMount"),width:"100%",height:"100%",lang:"fa",userInfo:{displayName},configOverwrite:{startWithAudioMuted:true,startWithVideoMuted:true,toolbarButtons:["microphone","desktop","fullscreen","fodeviceselection","hangup","profile","chat","raisehand","videoquality","tileview","settings","shortcuts","help"],prejoinConfig:{enabled:false},disableDeepLinking:true,enableWelcomePage:false}});
+  jitsiApi=new JitsiMeetExternalAPI("meet.jit.si",{roomName:jitsiRoomName,parentNode:$("meetingMount"),width:"100%",height:"100%",lang:"fa",userInfo:{displayName},configOverwrite:{startWithAudioMuted:true,startWithVideoMuted:true,toolbarButtons:["microphone","desktop","fullscreen","fodeviceselection","hangup","profile","chat","raisehand","videoquality","tileview","settings","shortcuts","help"],prejoinConfig:{enabled:true},disableDeepLinking:true,enableWelcomePage:false}});
   const configureTeacherCameraModeration=async localParticipantId=>{
    if(normalizedRole!=="teacher"||!jitsiApi)return;
    const control=$("studentCameraPermission");
@@ -677,7 +677,7 @@ async function enterRoom(room,scheduleEntryId,adHoc=null){
    $("screenToggle").disabled=!canShareScreen;
    $("meetingPanel").classList.remove("hidden");$("selector").classList.add("hidden");
    $("status").textContent="اتصال رسانه برقرار شد · "+(labels[profile?.role]||profile?.role||"شرکت‌کننده");
-   $("notice").textContent="اتصال از Jitsi عمومی برقرار است؛ اتاق به حساب مدرسه متصل نیست. لینک اتاق را بیرون از سامانه منتشر نکنید.";
+   $("notice").textContent="اتصال برقرار شد؛ در صورت نیاز، میکروفن خود را از دکمهٔ فراهوش روشن کنید. دوربین در ابتدا خاموش است."; $("jitsiConnectHint").textContent="اتصال برقرار شد. حالا در صورت نیاز میکروفن خود را از دکمهٔ «فعال‌کردن میکروفن» روشن کنید.";
    jitsiParticipants=[{id:event?.id||"self",displayName:profile?.display_name||""}];renderBoardParticipants();
    updateMeetingMediaVisibility();
    configureTeacherCameraModeration(event?.id);
@@ -781,7 +781,7 @@ async function leaveRoom(reason="manual"){
  $("micToggle").disabled=true;$("cameraToggle").disabled=true;$("screenToggle").disabled=true;$("cameraToggle").textContent="فعال‌کردن دوربین";
  $("micToggle").textContent="فعال‌کردن میکروفن";$("cameraToggle").textContent="فعال‌کردن دوربین";$("screenToggle").textContent="اشتراک‌گذاری صفحه";
  $("micToggle").classList.remove("active");$("cameraToggle").classList.remove("active");$("screenToggle").classList.remove("active");
- $("meetingMount").replaceChildren();$("meetingPanel").classList.add("hidden");$("selector").classList.remove("hidden");
+ $("meetingMount").replaceChildren();$("jitsiConnectHint").textContent="ابتدا دکمهٔ «اتصال به کلاس» را در پنجرهٔ کوچک Jitsi بزنید؛ پس از اتصال، میکروفن در صورت نیاز از کنترل فراهوش روشن می‌شود.";$("meetingPanel").classList.add("hidden");$("selector").classList.remove("hidden");
  say(reason==="bell-ended"?"زمان این زنگ به پایان رسید و اتصال کلاس بسته شد.":"از کلاس خارج شدید.");
 }
 $("leave").addEventListener("click",leaveRoom);
