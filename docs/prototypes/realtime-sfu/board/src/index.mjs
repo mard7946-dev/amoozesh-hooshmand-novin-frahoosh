@@ -923,7 +923,7 @@ export default {
             body: JSON.stringify({ guest_token: guestToken, guest_name: guestName, guest_session_id: guestSessionId }),
           });
           const authorization = await upstream.json().catch(() => ({}));
-          if (!upstream.ok || authorization?.ok !== true || String(authorization.room?.id || "") !== meetingId) {
+          if (!upstream.ok || authorization?.ok !== true || authorization.profile?.role !== "guest" || String(authorization.room?.id || "") !== meetingId) {
             return jsonResponse({ error: authorization?.message || "مجوز مهمان برای تخته تأیید نشد." }, upstream.status || 403, headers);
           }
           const schoolId = String(authorization.profile?.tenant_school_id || "").trim();
