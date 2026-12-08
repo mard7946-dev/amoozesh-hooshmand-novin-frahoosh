@@ -34,5 +34,10 @@ jobs:
         run: node --check classroom/collaboration-worker/src/client.mjs
       - name: Test shared-board ticket and WebSocket client
         run: node --test classroom/tests/board-client.test.mjs
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check LiveKit token function and shared media helper
+        run: deno check supabase/functions/classroom-realtime-token/index.ts
       - name: Validate active classroom scripts and transport wiring
         run: node classroom/tests/check-realtime-html.mjs
