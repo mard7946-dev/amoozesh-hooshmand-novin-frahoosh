@@ -652,7 +652,7 @@ async function enterRoom(room,scheduleEntryId,adHoc=null){
   let credentials;
   if(guestMode)credentials=await postFunction("classroom-realtime-token",{guest_token:guestToken,guest_name:guestFullName,guest_session_id:guestSessionId});
   else if(adHoc)credentials=await postFunction("classroom-realtime-token",{meeting_id:adHoc.id,join_code:adHoc.code,active_role:activeRole});
-  else credentials=await postFunction("classroom-authorize",{room_id:Number(room.id),schedule_entry_id:Number(scheduleEntryId||0),active_role:activeRole});
+  else credentials=await postFunction("classroom-realtime-token",{room_id:Number(room.id),schedule_entry_id:Number(scheduleEntryId||0),active_role:activeRole});
   profile=credentials.profile||profile;classRoster=Array.isArray(credentials.class_participants)?credentials.class_participants:[];renderBoardParticipants();renderBoard();setBoardEditor(false);setChatEnabled(false);
   const rawRole=String(profile?.role||activeRole||"").toLocaleLowerCase("fa");
   const normalizedRole=["teacher","دبیر","معلم"].some(value=>rawRole.includes(value))?"teacher":["student","دانش‌آموز","دانش آموز"].some(value=>rawRole.includes(value))?"student":["manager","مدیر","مدیریت"].some(value=>rawRole.includes(value))?"manager":"";
