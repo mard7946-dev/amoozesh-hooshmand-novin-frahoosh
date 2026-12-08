@@ -152,3 +152,23 @@ export async function createLiveKitParticipantToken(
     can_share_screen: Boolean(options.screenShare),
   };
 }
+
+export async function listLiveKitParticipants(roomName: string): Promise<any[]> {
+  const result = await roomService("ListParticipants", { room: roomName });
+  return Array.isArray(result?.participants) ? result.participants : [];
+}
+export async function setLiveKitCameraPermission(roomName: string, identity: string, allowed: boolean): Promise<void> {
+  if (!roomName || !identity) return;
+  await roomService("UpdateParticipant", {
+    room: roomName,
+    identity,
+    permission: {
+      canSubscribe: true,
+      canPublish: true,
+      canPublishData: false,
+      canPublishSources: allowed
+        ? ["MICROPHONE", "CAMERA"]
+        : ["MICROPHONE"],
+    },
+  });
+}
