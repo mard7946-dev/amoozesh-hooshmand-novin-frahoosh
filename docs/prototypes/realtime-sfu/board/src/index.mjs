@@ -913,6 +913,9 @@ export default {
           || guestName.length < 3 || guestName.split(/\\s+/).length < 2) {
           return jsonResponse({ error: "اطلاعات دعوت مهمان برای تخته معتبر نیست." }, 400, headers);
         }
+        if (!env.SUPABASE_URL || !env.SUPABASE_PUBLISHABLE_KEY) {
+          return jsonResponse({ error: "اتصال امن به سامانهٔ فراهوش تنظیم نشده است." }, 503, headers);
+        }
         try {
           const upstream = await fetch(env.SUPABASE_URL.replace(/\\/+$/, "") + "/functions/v1/classroom-realtime-token", {
             method: "POST",
