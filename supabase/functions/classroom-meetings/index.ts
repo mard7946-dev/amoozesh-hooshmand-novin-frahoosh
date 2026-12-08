@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { deleteLiveKitRoom } from "../_shared/livekit.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -161,9 +162,9 @@ Deno.serve(async (req: Request) => {
       if (!Number.isInteger(duration) || duration < 15 || duration > 240) return reply({ message: "مدت جلسه باید بین ۱۵ تا ۲۴۰ دقیقه باشد." }, 400);
       if (!["all_school", "roles"].includes(audienceType)) return reply({ message: "مخاطبان جلسه معتبر نیستند." }, 400);
       if (audienceType === "roles" && !roles.length) return reply({ message: "حداقل یک گروه مخاطب انتخاب کنید." }, 400);
-      // Jitsi creates the conference lazily when the first authorized participant joins.
+      // LiveKit creates the media room lazily when the first authorized participant joins.
       // Keep an opaque, school-scoped room key in the legacy-named database column.
-      const jitsiRoomName = `frahoosh-${schoolId.replace(/-/g, "")}-${crypto.randomUUID().replace(/-/g, "")}`;
+      const liveKitRoomName = `frahoosh-${schoolId.replace(/-/g, "")}-${crypto.randomUUID().replace(/-/g, "")}`;
       const expiresAt = new Date(Date.now() + duration * 60_000).toISOString();
       const { data, error } = await admin.from("classroom_ad_hoc_meetings").insert({
         tenant_school_id: schoolId,
@@ -172,8 +173,8 @@ Deno.serve(async (req: Request) => {
         description,
         audience_type: audienceType,
         audience_roles: audienceType === "roles" ? roles : [],
-        // Legacy column name retained for compatibility; it stores an opaque Jitsi room key.
-        cloudflare_meeting_id: jitsiRoomName,
+        // Legacy column name retained for compatibility; it stores an opaque LiveKit room key.
+        cloudflare_meeting_id: liveKitRoomName,
         expires_at: expiresAt,
         status: "active",
       }).select("id,title,description,audience_type,audience_roles,join_code,status,expires_at,created_at").single();
@@ -199,12 +200,12 @@ Deno.serve(async (req: Request) => {
       if (lookupError) throw lookupError;
       if (!meeting) return reply({ message: "جلسه پیدا نشد." }, 404);
       if (meeting.status !== "active") return reply({ ok: true, already_ended: true });
-      // Jitsi conferences are ephemeral; marking the school-scoped meeting ended
-      // blocks further authorization even if a participant still has the room URL.
+      // Mark the school-scoped meeting ended, then close its LiveKit room to disconnect participants.
       const { error } = await admin.from("classroom_ad_hoc_meetings")
         .update({ status: "ended", ended_at: new Date().toISOString() })
         .eq("id", id).eq("tenant_school_id", schoolId).eq("status", "active");
       if (error) throw error;
+      await deleteLiveKitRoom(clean(meeting.cloudflare_meeting_id));
       return reply({ ok: true });
     }
 
