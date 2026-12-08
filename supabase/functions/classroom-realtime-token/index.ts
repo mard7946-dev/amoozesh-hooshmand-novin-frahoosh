@@ -76,6 +76,7 @@ Deno.serve(async (req: Request) => {
       const roomName = clean(meeting.cloudflare_meeting_id);
       if (!roomName.startsWith("frahoosh-")) return reply({ message: "اتاق جلسه آماده ورود مهمان نیست." }, 409);
       const remaining = Math.floor((new Date(invite.expires_at).getTime() - Date.now()) / 1000);
+      if (remaining < 60) return reply({ message: "اعتبار لینک مهمان برای ورود کافی نیست." }, 410);
       const identity = "guest-" + crypto.randomUUID();
       const guestSessionId = clean(body?.guest_session_id);
       if (!/^[A-Za-z0-9_-]{20,80}$/.test(guestSessionId)) {
@@ -212,7 +213,8 @@ Deno.serve(async (req: Request) => {
       }
       const displayName = clean(adHocProfile.display_name) || clean(adHocProfile.username) || "کاربر فراهوش";
       const remainingSeconds = Math.floor((new Date(adHocMeeting.expires_at).getTime() - Date.now()) / 1000);
-      const meetingTtl = Math.max(60, Math.min(3600, remainingSeconds));
+      if (remainingSeconds < 60) return reply({ message: "زمان باقی‌مانده جلسه برای ورود کافی نیست." }, 410);
+      const meetingTtl = Math.min(3600, remainingSeconds);
       await createLiveKitRoom(meetingRoomName);
       const livekit = await createLiveKitParticipantToken(
         meetingRoomName,
@@ -332,6 +334,12 @@ Deno.serve(async (req: Request) => {
     }
 
     const displayName = clean(authorization.profile?.display_name) || clean(profile.display_name) || clean(profile.username) || "کاربر فراهوش";
+    const bellEndAt = Date.parse(room?.bell_end_at || "");
+    const bellRemainingSeconds = Number.isFinite(bellEndAt)
+      ? Math.floor((bellEndAt - Date.now()) / 1000)
+      : 3600;
+    if (bellRemainingSeconds < 60) return reply({ message: "زمان باقی‌مانده زنگ برای ورود به کلاس کافی نیست." }, 410);
+    const classTtl = Math.min(3600, bellRemainingSeconds);
     await createLiveKitRoom(meetingRoomName);
     const livekit = await createLiveKitParticipantToken(
       meetingRoomName,
@@ -340,7 +348,7 @@ Deno.serve(async (req: Request) => {
       {
         host: isTeacher || isManager,
         screenShare: isTeacher || isManager,
-        ttlSeconds: 3600,
+        ttlSeconds: classTtl,
         role,
       },
     );
