@@ -29,7 +29,7 @@ assert.match(reusableSessionMigration, /for update/i);
 assert.match(reusableSessionMigration, /v_existing/i);
 assert.match(reusableSessionMigration, /use_count = use_count \+ 1/i);
 assert.match(reusableSessionMigration, /set use_count = 0[\s\S]*meeting\.status = 'active'/i);
-assert.match(token, /can_share_screen: false/);
+assert.match(token, /screenShare: false/);
 assert.match(token, /profile: \{ display_name: guestName, role: "guest" \}/);
 assert.match(token, /auth\.getUser\(bearer\)/);
 assert.match(meetings, /if \(action === "guest_link"\)/);
