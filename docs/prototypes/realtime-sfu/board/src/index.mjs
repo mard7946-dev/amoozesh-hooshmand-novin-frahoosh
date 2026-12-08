@@ -917,7 +917,7 @@ export default {
             || !["teacher", "manager"].includes(requestedRole)) {
             return jsonResponse({ error: "شناسه یا مجوز جلسه اختصاصی معتبر نیست." }, 400, headers);
           }
-          const upstream = await fetch(env.SUPABASE_URL.replace(/\\/+$/, "") + "/functions/v1/classroom-realtime-token", {
+          const upstream = await fetch(env.SUPABASE_URL.replace(/\/+$/, "") + "/functions/v1/classroom-realtime-token", {
             method: "POST",
             headers: { "Content-Type": "application/json", apikey: env.SUPABASE_PUBLISHABLE_KEY, Authorization: "Bearer " + bearer },
             body: JSON.stringify({ meeting_id: meetingId, join_code: joinCode, active_role: requestedRole }),
@@ -939,8 +939,8 @@ export default {
           const stableUserId = await sha256Base64Url("frahoosh-board-user-v1:" + schoolId + ":" + authUserId);
           const roomId = await sha256Base64Url("frahoosh-board-ad-hoc-v1:" + schoolId + ":" + meetingId);
           const displayName = String(authorization.profile?.display_name || role)
-            .replace(/[\\u0000-\\u001f\\u007f\\u200e\\u200f\\u202a-\\u202e]/g, "")
-            .replace(/\\s+/g, " ").trim().slice(0, 80) || role;
+            .replace(/[\u0000-\u001f\u007f\u200e\u200f\u202a-\u202e]/g, "")
+            .replace(/\s+/g, " ").trim().slice(0, 80) || role;
           const claims = { userId: stableUserId, displayName, role, roomId, tokenId: crypto.randomUUID(), tokenExpiresAt: Date.now() + TICKET_TTL_MS };
           const room = env.BOARD_ROOMS.getByName(roomId);
           const ticketResponse = await room.fetch(new Request("https://board-room.internal/ticket", {
