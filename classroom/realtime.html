@@ -693,7 +693,7 @@ async function enterRoom(room,scheduleEntryId,adHoc=null){
   livekitRoom.on(RoomEvent.TrackSubscribed,(track,publication,participant)=>attachTrack(track,participant));
   livekitRoom.on(RoomEvent.TrackUnsubscribed,track=>detachTrack(track));
   livekitRoom.on(RoomEvent.ParticipantConnected,async participant=>{updateParticipants();if(normalizedRole==="teacher"){try{const permission=new TextEncoder().encode(JSON.stringify({type:"camera_permission",allowed:!studentVideoModerationEnabled}));await livekitRoom.localParticipant.publishData(permission,{reliable:true,destinationIdentities:[participant.identity]});}catch(_){}}});
-  livekitRoom.on(RoomEvent.ParticipantDisconnected,updateParticipants);
+  livekitRoom.on(RoomEvent.ParticipantDisconnected,participant=>{updateParticipants();if(normalizedRole==="student"&&String(participant.metadata||"").includes('"role":"teacher"')){cameraAllowed=false;$("cameraToggle").disabled=true;$("cameraToggle").textContent="منتظر اجازه دبیر";if(cameraOn)livekitRoom.localParticipant.setCameraEnabled(false).catch(()=>{});}});
   livekitRoom.on(RoomEvent.Disconnected,()=>{
    closeAttendance("normal_exit");if(boardCollab){boardCollab.close();boardCollab=null;}
    activeRoomId=0;activeScheduleEntryId=0;activeClassroomRole="";
