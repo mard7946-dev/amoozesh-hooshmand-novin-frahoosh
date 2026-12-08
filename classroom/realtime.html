@@ -661,8 +661,9 @@ class LiveKitJitsiCompat {
   this.room.on(E.TrackMuted||"trackMuted",(publication,participant)=>this.trackMuteChanged(publication,participant,true));
   this.room.on(E.TrackUnmuted||"trackUnmuted",(publication,participant)=>this.trackMuteChanged(publication,participant,false));
   this.room.on(E.DataReceived||"dataReceived",(payload,participant)=>this.receiveData(payload,participant));
+  this.room.on(E.ActiveSpeakersChanged||"activeSpeakersChanged",participants=>{const active=participants.some(p=>p.identity===this.room.localParticipant.identity);this.emit("audioLevelsChanged",{participantId:this.room.localParticipant.identity,level:active?0.5:0});});
   this.room.on(E.Disconnected||"disconnected",()=>this.emit("videoConferenceLeft"));
-  this.room.on(E.LocalTrackPublished||"localTrackPublished",(publication,participant)=>{if(participant?.identity===this.room.localParticipant.identity&&publication.track)this.attachTrack(publication.track,participant,true);});
+  this.room.on(E.LocalTrackPublished||"localTrackPublished",(publication,participant)=>{if(participant?.identity===this.room.localParticipant.identity&&publication.track&&publication.track.kind!=="audio")this.attachTrack(publication.track,participant,true);});
   this.room.on(E.LocalTrackUnpublished||"localTrackUnpublished",(publication,participant)=>{if(publication.track)this.detachTrack(publication.track,participant);});
  }
  addListener(name,callback){const list=this.listeners.get(name)||[];list.push(callback);this.listeners.set(name,list);}
@@ -675,7 +676,7 @@ class LiveKitJitsiCompat {
    if(command==="toggleVideo"){if(!this.cameraAllowed){this.emit("errorOccurred",{message:"ابتدا دبیر باید اجازه روشن‌کردن دوربین را صادر کند."});return;}const enabled=!this.room.localParticipant.isCameraEnabled;await this.room.localParticipant.setCameraEnabled(enabled);this.emit("videoMuteStatusChanged",{muted:!enabled});return;}
    if(command==="toggleShareScreen"){const enabled=!this.room.localParticipant.isScreenShareEnabled;await this.room.localParticipant.setScreenShareEnabled(enabled);this.emit("screenSharingStatusChanged",{on:enabled});return;}
    if(command==="toggleModeration"){const restricted=args[0]===true;await this.updateCameraPermission(!restricted);return;}
-   if(command==="muteEveryone"&&args[0]==="video"){await this.updateCameraPermission(false);return;}
+   if(command==="muteEveryone"&&args[0]==="video"){return;}
   }catch(error){this.emit("errorOccurred",{message:error?.message||"عملیات رسانه انجام نشد."});throw error;}
  }
  async syncCameraPermission(){if(!this.isHost||this.role!=="teacher")return;await postFunction("classroom-realtime-token",{action:"student_camera_permission",room_id:Number(activeRoomId),schedule_entry_id:Number(activeScheduleEntryId||0),active_role:activeClassroomRole,allowed:!this.moderationOn});}
@@ -812,8 +813,8 @@ $("studentCameraPermission").addEventListener("click",async()=>{
  const control=$("studentCameraPermission");control.disabled=true;
  try{
   const moderationEnabled=await jitsiApi.isModerationOn("video");
-  if(moderationEnabled){jitsiApi.executeCommand("toggleModeration",false,"video");say("اجازه روشن‌کردن دوربین برای دانش‌آموزان صادر شد.");}
-  else{jitsiApi.executeCommand("muteEveryone","video");jitsiApi.executeCommand("toggleModeration",true,"video");say("دوربین دانش‌آموزان بسته شد.");}
+  if(moderationEnabled){await jitsiApi.executeCommand("toggleModeration",false,"video");say("اجازه روشن‌کردن دوربین برای دانش‌آموزان صادر شد.");}
+  else{await jitsiApi.executeCommand("toggleModeration",true,"video");say("دوربین دانش‌آموزان بسته شد.");}
  }catch(error){say("تغییر مجوز دوربین دانش‌آموزان انجام نشد؛ اتصال LiveKit را بررسی کنید.");}
  finally{control.disabled=!isJitsiModerator;}
 });
