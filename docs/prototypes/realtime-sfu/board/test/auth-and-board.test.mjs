@@ -74,7 +74,15 @@ test("rejects expired and overlong tokens", async () => {
 test("rejects wrong audience, invalid room IDs and unsupported roles", async () => {
   await assert.rejects(() => makeToken({ aud: "other-app" }).then((t) => verifyRoomToken(t, env, now)), /issuer or audience/i);
   await assert.rejects(() => makeToken({ room: "class-7-1" }).then((t) => verifyRoomToken(t, env, now)), /room identifier/i);
-  await assert.rejects(() => makeToken({ role: "manager" }).then((t) => verifyRoomToken(t, env, now)), /role/i);
+  await assert.rejects(() => makeToken({ role: "parent" }).then((t) => verifyRoomToken(t, env, now)), /role/i);
+});
+
+test("manager tokens are accepted and receive board write authority", async () => {
+  const token = await makeToken({ role: "manager", sub: "manager-001" });
+  const claims = await verifyRoomToken(token, env, now);
+  assert.equal(claims.role, "manager");
+  assert.equal(canPerformMutation({ role: claims.role, canWrite: true }, "board.item.add"), true);
+  assert.equal(canPerformMutation({ role: claims.role, canWrite: true }, "board.page.clear"), true);
 });
 
 test("student tokens cannot self-grant write permission", async () => {
@@ -90,13 +98,68 @@ test("student tokens cannot self-grant write permission", async () => {
 
 test("only teachers can perform destructive board and permission actions", () => {
   const teacher = { role: "teacher", canWrite: true };
+  const manager = { role: "manager", canWrite: true };
   const student = { role: "student", canWrite: true };
   for (const action of ["board.page.add", "board.page.select", "board.page.clear", "board.state.replace", "permission.set"]) {
     assert.equal(canPerformMutation(teacher, action), true);
+    assert.equal(canPerformMutation(manager, action), true);
     assert.equal(canPerformMutation(student, action), false);
   }
 });
 
+
+test("ticket endpoint authorizes manager access to an ad hoc meeting through the realtime token function", async () => {
+  const originalFetch = globalThis.fetch;
+  let selectedRoom = "";
+  let ticketClaims = null;
+  const meetingId = "123e4567-e89b-12d3-a456-426614174000";
+  globalThis.fetch = async (url, options) => {
+    assert.equal(String(url), "https://frahoosh.example/functions/v1/classroom-realtime-token");
+    assert.equal(options.headers.Authorization, "Bearer manager-session");
+    assert.deepEqual(JSON.parse(options.body), {
+      meeting_id: meetingId, join_code: "secure-join-code", active_role: "manager",
+    });
+    return Response.json({
+      ok: true,
+      profile: { user_id: "auth-manager-01", tenant_school_id: "school-a", display_name: "مدیر مدرسه", role: "manager" },
+      room: { id: meetingId, cloudflare_meeting_id: "frahoosh-123456789012345678901234" },
+    });
+  };
+  const envWithRoom = {
+    ALLOWED_ORIGINS: "https://prototype.example",
+    SUPABASE_URL: "https://frahoosh.example",
+    SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test",
+    BOARD_ROOMS: {
+      getByName(roomId) {
+        selectedRoom = roomId;
+        return { async fetch(request) {
+          ticketClaims = await request.json();
+          return Response.json({ ticket: "one-time-ticket", roomId });
+        } };
+      },
+    },
+  };
+  try {
+    const response = await worker.fetch(new Request("https://collab.example/api/tickets", {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer manager-session",
+        Origin: "https://prototype.example",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ meeting_id: meetingId, join_code: "secure-join-code", active_role: "manager" }),
+    }), envWithRoom);
+    const payload = await response.json();
+    assert.equal(response.status, 200, JSON.stringify(payload));
+    assert.match(selectedRoom, /^[A-Za-z0-9_-]{43}$/);
+    assert.equal(ticketClaims.role, "manager");
+    assert.equal(ticketClaims.displayName, "مدیر مدرسه");
+    assert.equal(payload.profile.role, "manager");
+    assert.equal(payload.ticket, "one-time-ticket");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
 
 test("ticket endpoint delegates room access to Frahoosh schedule authorization", async () => {
   const originalFetch = globalThis.fetch;

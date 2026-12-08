@@ -137,7 +137,7 @@ main{max-width:1200px;margin:0 auto;padding:22px 14px;display:grid;gap:12px}
     <button type="button" id="boardAddPage" disabled>افزودن صفحه</button>
    </div>
    <canvas id="whiteboard" aria-label="تخته سفید کلاس"></canvas>
-   <div class="whiteboard-note" id="boardNote">ابزارهای تخته برای دبیر فعال است؛ دبیر می‌تواند اجازهٔ نوشتن را به دانش‌آموزان بدهد.</div>
+   <div class="whiteboard-note" id="boardNote">ابزارهای تخته برای مدیر و دبیر فعال است؛ دبیر می‌تواند اجازهٔ نوشتن را به دانش‌آموزان بدهد.</div>
   </section>
   <section class="participant-roster" id="participantsPanel" aria-label="فهرست شرکت‌کنندگان">
    <details id="participantsDetails">
@@ -262,9 +262,9 @@ function fromWorkerBoardItem(item){
 function updateBoardPageControls(){
  const total=boardPages.length;
  $("boardPageLabel").textContent="صفحه "+(boardPageIndex+1).toLocaleString("fa-IR")+" از "+total.toLocaleString("fa-IR");
- $("boardPrevPage").disabled=boardRole!=="teacher"||boardPageIndex<=0;
- $("boardNextPage").disabled=boardRole!=="teacher"||boardPageIndex>=total-1;
- $("boardAddPage").disabled=boardRole!=="teacher"||total>=15||!boardCollab;
+ $("boardPrevPage").disabled=!["teacher","manager"].includes(boardRole)||boardPageIndex<=0;
+ $("boardNextPage").disabled=!["teacher","manager"].includes(boardRole)||boardPageIndex>=total-1;
+ $("boardAddPage").disabled=!["teacher","manager"].includes(boardRole)||total>=15||!boardCollab;
 }
 function applyBoardState(state){
  if(!state||!Array.isArray(state.pages))return;
@@ -289,12 +289,12 @@ function sendBoardMessage(message){
  }
 }
 function selectBoardPage(index){
- if(boardRole!=="teacher"||!boardCollab||!Number.isInteger(index)||index<0||index>=boardPages.length)return;
+ if(!["teacher","manager"].includes(boardRole)||!boardCollab||!Number.isInteger(index)||index<0||index>=boardPages.length)return;
  if(!boardCollab.send({type:"board.page.select",pageIndex:index,opId:crypto.randomUUID()}))return;
  boardPageIndex=index;boardItems=boardPages[index];renderBoard();updateBoardPageControls();
 }
 function addBoardPage(){
- if(boardRole!=="teacher"||!boardCollab||boardPages.length>=15)return;
+ if(!["teacher","manager"].includes(boardRole)||!boardCollab||boardPages.length>=15)return;
  if(!boardCollab.send({type:"board.page.add",opId:crypto.randomUUID()}))return;
  boardPages.push([]);boardPageIndex=boardPages.length-1;boardItems=boardPages[boardPageIndex];renderBoard();updateBoardPageControls();
 }
@@ -396,11 +396,11 @@ function setBoardMode(mode){
 }
 function setBoardEditor(enabled){
  boardCanEdit=Boolean(enabled);
- const isTeacher=boardRole==="teacher";
+ const isTeacher=["teacher","manager"].includes(boardRole);
  $("boardTools").querySelectorAll("button,input").forEach(control=>control.disabled=!boardCanEdit);
  if(!isTeacher){$("boardUndo").disabled=true;$("boardClear").disabled=true;}
- $("boardPermission").textContent=boardCanEdit?(isTeacher?"ابزارهای تخته برای دبیر فعال است":"دبیر اجازهٔ نوشتن را برای شما فعال کرده است"):"حالت مشاهده؛ نوشتن فقط برای دبیر یا دانش‌آموز دارای مجوز فعال می‌شود";
- $("boardNote").textContent=boardCanEdit?"قلم، پاک‌کن و متن فعال هستند؛ مدیریت تخته فقط در اختیار دبیر است.":"تخته به‌صورت زنده نمایش داده می‌شود؛ برای نوشتن باید مجوز دبیر فعال باشد.";
+ $("boardPermission").textContent=boardCanEdit?(isTeacher?"ابزارهای تخته برای دبیر فعال است":"دبیر اجازهٔ نوشتن را برای شما فعال کرده است"):"حالت مشاهده؛ نوشتن فقط برای مدیر، دبیر یا دانش‌آموز دارای مجوز فعال می‌شود";
+ $("boardNote").textContent=boardCanEdit?"قلم، پاک‌کن و متن فعال هستند؛ مدیریت تخته فقط در اختیار مدیر و دبیر است.":"تخته به‌صورت زنده نمایش داده می‌شود؛ برای نوشتن باید مجوز مدیر یا دبیر فعال باشد.";
  boardCanvas.style.cursor=boardCanEdit?"crosshair":"default";
  updateBoardPageControls();
  renderBoardParticipants();
@@ -422,7 +422,7 @@ function renderBoardParticipants(){
   if(active)activeCount+=1;
   row.append(label,state);
   const livePerson=boardParticipants.find(participant=>(person.user_id&&String(participant.userId)===String(person.user_id))||normalizeParticipantName(participant.displayName)===normalizeParticipantName(name));
-  if(boardRole==="teacher"&&person.role==="student"&&livePerson?.userId){
+  if(["teacher","manager"].includes(boardRole)&&person.role==="student"&&livePerson?.userId){
    row.tabIndex=0;row.title=livePerson.canWrite?"برای لغو اجازهٔ نوشتن انتخاب کنید":"برای اجازهٔ نوشتن انتخاب کنید";row.style.cursor="pointer";
    const togglePermission=()=>boardCollab?.send({type:"permission.set",userId:livePerson.userId,canWrite:!livePerson.canWrite,opId:crypto.randomUUID()});
    row.addEventListener("click",togglePermission);
@@ -436,7 +436,7 @@ function receiveBoardMessage(message){
  if(!message||typeof message!=="object")return;
  if(message.type==="session.info"){
   boardRole=String(message.role||"");boardUserId=String(message.userId||"");
-  setBoardEditor(boardRole==="teacher"||message.canWrite===true);return;
+  setBoardEditor(["teacher","manager"].includes(boardRole)||message.canWrite===true);return;
  }
  if(message.type==="participants.snapshot"){boardParticipants=Array.isArray(message.participants)?message.participants:[];renderBoardParticipants();return;}
  if(message.type==="participant.joined"){if(message.participant&&!boardParticipants.some(person=>person.userId===message.participant.userId))boardParticipants.push(message.participant);renderBoardParticipants();return;}
@@ -458,7 +458,7 @@ function receiveBoardMessage(message){
  if(message.type==="chat.message"&&message.message){renderChatMessage(message.message);if(String(message.message.text||"").startsWith("📎"))loadClassFiles().catch(()=>{});return;}
  if(message.type==="permission.updated"){
   boardParticipants=boardParticipants.map(person=>person.userId===message.userId?{...person,canWrite:message.canWrite}:person);
-  if(message.userId===boardUserId)setBoardEditor(boardRole==="teacher"||message.canWrite===true);
+  if(message.userId===boardUserId)setBoardEditor(["teacher","manager"].includes(boardRole)||message.canWrite===true);
   renderBoardParticipants();return;
  }
  if(message.type==="error"){say(message.message||"خطای تختهٔ مشترک");if(boardCollab)boardCollab.send({type:"board.state.request"});}
@@ -619,7 +619,7 @@ function startBellTimer(room,roomId,scheduleEntryId,role){
   catch(error){if(Date.now()+bellClockOffsetMs>=bellDeadlineMs){stopBellTimer();leaveRoom("bell-ended");}else $("bellCountdown").textContent="در حال تأیید زمان زنگ…";}
  },20000);
 }
-function updateMeetingMediaVisibility(){const mount=$("meetingMount");if(mount)mount.classList.toggle("camera-active",cameraOn||remoteParticipantCount>0);}
+function updateMeetingMediaVisibility(){const mount=$("meetingMount");if(mount)mount.classList.toggle("camera-active",cameraOn||remoteParticipantCount>0||Boolean(jitsiApi));}
 function returnToPanel(){if(window.frahooshReturnToPanel)window.frahooshReturnToPanel(profile?.role||activeRole||"teacher");else location.href="../index.html";}
 $("back").addEventListener("click",returnToPanel);
 function offerEntry(room,scheduleEntryId,adHoc=null){
@@ -643,13 +643,14 @@ async function enterRoom(room,scheduleEntryId,adHoc=null){
   const rawRole=String(profile?.role||activeRole||"").toLocaleLowerCase("fa");
   const normalizedRole=["teacher","دبیر","معلم"].some(value=>rawRole.includes(value))?"teacher":["student","دانش‌آموز","دانش آموز"].some(value=>rawRole.includes(value))?"student":["manager","مدیر","مدیریت"].some(value=>rawRole.includes(value))?"manager":"";
   activeClassroomRole=normalizedRole;const canShareClassFiles=!guestMode&&!adHoc&&(normalizedRole==="teacher"||normalizedRole==="student"||normalizedRole==="manager");$("classFilesPanel").classList.toggle("hidden",!canShareClassFiles);$("classFileInput").disabled=!canShareClassFiles;$("classFileSend").disabled=!canShareClassFiles;$("classFilesRefresh").disabled=!canShareClassFiles;activeRoomId=canShareClassFiles?Number(room.id||credentials.room?.id||0):0;activeScheduleEntryId=canShareClassFiles?Number(scheduleEntryId||credentials.room?.schedule_entry_id||0):0;if(canShareClassFiles&&activeRoomId&&activeScheduleEntryId)loadClassFiles().catch(()=>{});
-  if(!guestMode&&!adHoc&&normalizedRole){
+  if(!guestMode&&(normalizedRole==="teacher"||normalizedRole==="manager")&&(!adHoc||adHoc.id&&adHoc.code)){
    const {BoardCollaborationClient}=await import("./collaboration-worker/src/client.mjs");
    boardCollab=new BoardCollaborationClient({endpoint:BOARD_COLLAB_ENDPOINT,onMessage:receiveBoardMessage,onStatus:message=>{$("boardPermission").textContent=message;}});
-   try{await boardCollab.connect({accessToken,roomId:Number(room.id),scheduleEntryId:Number(scheduleEntryId||0),activeRole:normalizedRole});instrumentBoardActivity(boardCollab);setChatEnabled(true);updateBoardPageControls();}
+   try{await boardCollab.connect({accessToken,roomId:Number(room.id),scheduleEntryId:Number(scheduleEntryId||0),activeRole:normalizedRole,meetingId:adHoc?.id||"",joinCode:adHoc?.code||""});instrumentBoardActivity(boardCollab);setChatEnabled(true);updateBoardPageControls();}
    catch(boardError){boardCollab=null;$("boardPermission").textContent="اتصال تخته برقرار نشد: "+boardError.message;setChatEnabled(false);}
   }else {$("boardPermission").textContent="تختهٔ مشترک برای این نوع دعوت فعال نیست؛ رسانه برقرار می‌شود.";setChatEnabled(false);}
   const jitsiRoomName=String(credentials.room?.cloudflare_meeting_id||"");
+  $("meetingMount").classList.add("camera-active");
   if(!/^frahoosh-[A-Za-z0-9_-]{20,128}$/.test(jitsiRoomName))throw new Error("شناسهٔ امن اتاق از سرور دریافت نشد؛ ورود به جلسه متوقف شد.");
   const displayName=normalizedRole==="student"?String(profile?.display_name||"").trim():String(profile?.display_name||profile?.username||guestFullName||"شرکت‌کننده").trim().slice(0,80);if(normalizedRole==="student"&&(!displayName||!/\s/.test(displayName)))throw new Error("نام و نام خانوادگی شما با اطلاعات ثبت‌شده در فهرست کلاس همخوانی ندارد. لطفاً با معاون اجرایی مدرسه تماس بگیرید.");
   if(!window.JitsiMeetExternalAPI)throw new Error("کتابخانهٔ Jitsi بارگذاری نشد؛ اتصال اینترنت را بررسی کنید.");

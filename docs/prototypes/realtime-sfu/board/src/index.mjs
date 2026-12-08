@@ -98,7 +98,7 @@ export async function verifyRoomToken(token, env, nowMs = Date.now()) {
     throw new RoomAuthError("Invalid room token subject");
   }
   if (!isValidRoomId(claims.room)) throw new RoomAuthError("Invalid room identifier");
-  if (claims.role !== "teacher" && claims.role !== "student") throw new RoomAuthError("Unsupported classroom role", 403);
+  if (!["teacher", "student", "manager"].includes(claims.role)) throw new RoomAuthError("Unsupported classroom role", 403);
   if (!Number.isInteger(claims.iat) || !Number.isInteger(claims.exp)) throw new RoomAuthError("Invalid room token time claims");
   if (claims.iat > now + 30 || claims.exp <= now || claims.exp - claims.iat > MAX_TOKEN_TTL_SECONDS) {
     throw new RoomAuthError("Room token has expired or has an invalid lifetime");
@@ -163,7 +163,7 @@ export function sanitizeChatText(value) {
 
 export function canPerformMutation(session, type) {
   if (type === "board.item.add") return session?.canWrite === true;
-  if (["board.page.add", "board.page.select", "board.page.clear", "board.state.replace", "permission.set"].includes(type)) return session?.role === "teacher";
+  if (["board.page.add", "board.page.select", "board.page.clear", "board.state.replace", "permission.set"].includes(type)) return ["teacher", "manager"].includes(session?.role);
   return type === "board.state.request" || type === "ping";
 }
 
@@ -415,7 +415,7 @@ export class BoardRoom {
       return jsonResponse({ error: "Invalid verified claims" }, 400);
     }
     if (!claims || !claims.userId || !claims.roomId || !claims.tokenId
-      || !["teacher", "student"].includes(claims.role)
+      || !["teacher", "student", "manager"].includes(claims.role)
       || !Number.isFinite(claims.tokenExpiresAt) || claims.tokenExpiresAt <= Date.now()) {
       return jsonResponse({ error: "Invalid verified claims" }, 400);
     }
@@ -474,7 +474,7 @@ export class BoardRoom {
       userId: ticketRow.user_id,
       role: ticketRow.role,
       displayName: ticketRow.display_name || ticketRow.user_id,
-      canWrite: ticketRow.role === "teacher",
+      canWrite: ticketRow.role === "teacher" || ticketRow.role === "manager",
       rateWindow: [],
     };
     server.serializeAttachment(session);
@@ -664,7 +664,7 @@ export class BoardRoom {
         userId: session.userId,
         role: session.role,
         displayName: session.displayName || session.userId,
-        canWrite: session.role === "teacher" || session.canWrite === true,
+        canWrite: ["teacher", "manager"].includes(session.role) || session.canWrite === true,
         status: "active",
       });
     }
@@ -693,8 +693,8 @@ export class BoardRoom {
       }
     }
 
-    if (session?.role === "teacher" && !remaining.some((socket) =>
-      socket.deserializeAttachment()?.role === "teacher"
+    if (["teacher", "manager"].includes(session?.role) && !remaining.some((socket) =>
+      ["teacher", "manager"].includes(socket.deserializeAttachment()?.role)
     )) {
       for (const socket of remaining) {
         const attachment = socket.deserializeAttachment();
@@ -909,6 +909,48 @@ export default {
 
       try {
         const body = await request.json().catch(() => ({}));
+        if (body?.meeting_id) {
+          const meetingId = String(body.meeting_id || "").trim();
+          const joinCode = String(body.join_code || "").trim();
+          const requestedRole = String(body.active_role || "").trim();
+          if (!/^[0-9a-f-]{36}$/i.test(meetingId) || joinCode.length < 6
+            || !["teacher", "manager"].includes(requestedRole)) {
+            return jsonResponse({ error: "شناسه یا مجوز جلسه اختصاصی معتبر نیست." }, 400, headers);
+          }
+          const upstream = await fetch(env.SUPABASE_URL.replace(/\/+$/, "") + "/functions/v1/classroom-realtime-token", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", apikey: env.SUPABASE_PUBLISHABLE_KEY, Authorization: "Bearer " + bearer },
+            body: JSON.stringify({ meeting_id: meetingId, join_code: joinCode, active_role: requestedRole }),
+          });
+          const authorization = await upstream.json().catch(() => ({}));
+          if (!upstream.ok || authorization?.ok !== true || String(authorization.room?.id) !== meetingId) {
+            return jsonResponse({ error: authorization?.message || "مجوز جلسه اختصاصی تأیید نشد." }, upstream.status || 403, headers);
+          }
+          const role = String(authorization.profile?.role || "").trim().toLocaleLowerCase("fa");
+          if (role !== requestedRole || !["teacher", "manager"].includes(role)) {
+            return jsonResponse({ error: "فقط مدیر و دبیر مجاز به استفاده از تخته این جلسه هستند." }, 403, headers);
+          }
+          const schoolId = String(authorization.profile?.tenant_school_id || "").trim();
+          const authUserId = String(authorization.profile?.user_id || "").trim();
+          const roomName = String(authorization.room?.cloudflare_meeting_id || "").trim();
+          if (!schoolId || !authUserId || !/^frahoosh-[A-Za-z0-9_-]{20,128}$/.test(roomName)) {
+            return jsonResponse({ error: "هویت مدرسه یا اتاق امن جلسه معتبر نیست." }, 403, headers);
+          }
+          const stableUserId = await sha256Base64Url("frahoosh-board-user-v1:" + schoolId + ":" + authUserId);
+          const roomId = await sha256Base64Url("frahoosh-board-ad-hoc-v1:" + schoolId + ":" + meetingId);
+          const displayName = String(authorization.profile?.display_name || role)
+            .replace(/[\u0000-\u001f\u007f\u200e\u200f\u202a-\u202e]/g, "")
+            .replace(/\s+/g, " ").trim().slice(0, 80) || role;
+          const claims = { userId: stableUserId, displayName, role, roomId, tokenId: crypto.randomUUID(), tokenExpiresAt: Date.now() + TICKET_TTL_MS };
+          const room = env.BOARD_ROOMS.getByName(roomId);
+          const ticketResponse = await room.fetch(new Request("https://board-room.internal/ticket", {
+            method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(claims),
+          }));
+          const ticketPayload = await ticketResponse.json().catch(() => ({}));
+          return jsonResponse({
+            ...ticketPayload, profile: { display_name: displayName, role }, room: authorization.room, role,
+          }, ticketResponse.status, headers);
+        }
         const onlineClassId = Number(body.room_id);
         const scheduleEntryId = Number(body.schedule_entry_id);
         if (!Number.isSafeInteger(onlineClassId) || onlineClassId < 1
