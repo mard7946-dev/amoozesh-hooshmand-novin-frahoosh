@@ -208,9 +208,23 @@ function getGuestSessionId(){
 const guestSessionId=guestToken?getGuestSessionId():"";
 const boardCanvas=$("whiteboard"),boardCtx=boardCanvas.getContext("2d");
 function resizeBoard(){
- const width=Math.max(280,boardCanvas.clientWidth||640);
- boardCanvas.width=width;boardCanvas.height=480;renderBoard();
+ const measuredWidth=Math.round(boardCanvas.getBoundingClientRect().width||boardCanvas.clientWidth||0);
+ if(measuredWidth<=0)return;
+ const width=Math.max(280,measuredWidth);
+ const height=480;
+ if(boardCanvas.width!==width||boardCanvas.height!==height){
+  boardCanvas.width=width;boardCanvas.height=height;
+ }
+ renderBoard();
 }
+// The classroom panel starts hidden. Measure the canvas again as soon as it
+// becomes visible so its drawing buffer matches the real mobile/desktop width.
+const boardResizeObserver=typeof ResizeObserver==="function"
+ ?new ResizeObserver(entries=>{if(entries.some(entry=>entry.contentRect.width>0))resizeBoard();})
+ :null;
+if(boardResizeObserver)boardResizeObserver.observe(boardCanvas);
+window.addEventListener("resize",resizeBoard);
+window.addEventListener("orientationchange",()=>requestAnimationFrame(resizeBoard));
 function renderBoard(){
  if(!boardCtx)return;
  boardCtx.clearRect(0,0,boardCanvas.width,boardCanvas.height);
