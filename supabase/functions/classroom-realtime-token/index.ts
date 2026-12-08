@@ -364,9 +364,12 @@ Deno.serve(async (req: Request) => {
       ok: true,
       ...credentials,
       expires_on: credentials.expires_at,
+      profile: authorization.profile,
+      class_participants: authorization.class_participants ?? [],
       room: {
         id: room.id,
         cloudflare_meeting_id: meetingRoomName,
+        schedule_entry_id: scheduleEntryId,
         title: room.title,
         subject: room.subject,
         class_name: room.class_name,
