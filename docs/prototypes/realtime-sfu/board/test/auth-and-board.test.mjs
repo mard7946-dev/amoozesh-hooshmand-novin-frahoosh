@@ -74,7 +74,15 @@ test("rejects expired and overlong tokens", async () => {
 test("rejects wrong audience, invalid room IDs and unsupported roles", async () => {
   await assert.rejects(() => makeToken({ aud: "other-app" }).then((t) => verifyRoomToken(t, env, now)), /issuer or audience/i);
   await assert.rejects(() => makeToken({ room: "class-7-1" }).then((t) => verifyRoomToken(t, env, now)), /room identifier/i);
-  await assert.rejects(() => makeToken({ role: "manager" }).then((t) => verifyRoomToken(t, env, now)), /role/i);
+  await assert.rejects(() => makeToken({ role: "parent" }).then((t) => verifyRoomToken(t, env, now)), /role/i);
+});
+
+test("manager tokens are accepted and receive board write authority", async () => {
+  const token = await makeToken({ role: "manager", sub: "manager-001" });
+  const claims = await verifyRoomToken(token, env, now);
+  assert.equal(claims.role, "manager");
+  assert.equal(canPerformMutation({ role: claims.role, canWrite: true }, "board.item.add"), true);
+  assert.equal(canPerformMutation({ role: claims.role, canWrite: true }, "board.page.clear"), true);
 });
 
 test("student tokens cannot self-grant write permission", async () => {
@@ -90,9 +98,11 @@ test("student tokens cannot self-grant write permission", async () => {
 
 test("only teachers can perform destructive board and permission actions", () => {
   const teacher = { role: "teacher", canWrite: true };
+  const manager = { role: "manager", canWrite: true };
   const student = { role: "student", canWrite: true };
   for (const action of ["board.page.add", "board.page.select", "board.page.clear", "board.state.replace", "permission.set"]) {
     assert.equal(canPerformMutation(teacher, action), true);
+    assert.equal(canPerformMutation(manager, action), true);
     assert.equal(canPerformMutation(student, action), false);
   }
 });
