@@ -29,7 +29,7 @@ main{max-width:1200px;margin:0 auto;padding:22px 14px;display:grid;gap:12px}
 #hostLogin{margin:2vh auto 0}
 @media(max-width:420px){.brand-title{font-size:23px}.brand-school{font-size:14px}.entry-actions{grid-template-columns:1fr}}
 #roomList{display:grid;gap:8px}.room{width:100%;text-align:right;line-height:1.8}
-#mediaConnectPanel{margin:0 0 14px;background:#e8edf2;border:1px solid #c8d1dc;border-radius:12px;padding:10px;color:#172536}#mediaConnectPanel strong{display:block;margin:0 0 5px}#mediaConnectHint{font-size:12px;line-height:1.8;color:#526174;margin:0 0 8px}#meetingMount{position:relative!important;inset:auto!important;width:100%!important;height:420px!important;min-width:0!important;min-height:420px!important;opacity:1!important;overflow:hidden!important;border:1px solid #aeb8c4!important;border-radius:9px!important;padding:0!important;margin:0!important;pointer-events:auto!important;z-index:1!important;background:#172b3d!important}#meetingMount.camera-active{width:100%!important;height:420px!important;min-height:420px!important;opacity:1!important;pointer-events:auto!important}#meetingMount iframe{width:100%!important;height:100%!important;min-width:100%!important;min-height:420px!important;border:0!important;pointer-events:auto!important}
+#mediaConnectPanel{margin:0 0 14px;background:#e8edf2;border:1px solid #c8d1dc;border-radius:12px;padding:10px;color:#172536}#mediaConnectPanel strong{display:block;margin:0 0 5px}#mediaConnectHint{font-size:12px;line-height:1.8;color:#526174;margin:0 0 8px}#meetingMount{position:relative!important;inset:auto!important;display:flex!important;flex-wrap:wrap!important;align-content:flex-start!important;align-items:flex-start!important;justify-content:flex-start!important;gap:8px!important;width:100%!important;height:auto!important;min-width:0!important;min-height:4.5cm!important;max-height:32vh!important;opacity:1!important;overflow:auto!important;border:1px solid #aeb8c4!important;border-radius:9px!important;padding:8px!important;margin:0!important;pointer-events:auto!important;z-index:1!important;background:#172b3d!important}#meetingMount.camera-active{width:100%!important;height:auto!important;min-height:4.5cm!important;opacity:1!important;pointer-events:auto!important}#meetingMount .livekit-video-tile{display:block!important;flex:0 0 4cm!important;width:4cm!important;height:4cm!important;max-width:42vw!important;max-height:42vw!important;aspect-ratio:1/1!important;object-fit:cover!important;background:#081522!important;border:1px solid #52657b!important;border-radius:9px!important;margin:0!important}#meetingMount iframe{width:100%!important;height:100%!important;min-width:100%!important;min-height:4.5cm!important;border:0!important;pointer-events:auto!important}
 .participant-roster{margin:10px 0;background:#e8edf2;border:1px solid #c8d1dc;border-radius:12px;padding:12px;color:#172536}.participant-roster details{width:100%}.participant-roster summary{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:42px;cursor:pointer;list-style:none;font-weight:700;user-select:none}.participant-roster summary::-webkit-details-marker{display:none}.participant-roster summary:after{content:"⌄";font-size:20px;line-height:1;color:#526174;transition:transform .15s ease}.participant-roster details[open] summary:after{transform:rotate(180deg)}.participant-roster-count{margin-right:auto;color:#526174;font-size:12px;font-weight:600}.participant-roster-list{margin-top:9px}
 .participant-roster-list{display:grid;gap:0;border:1px solid #d4dbe4;border-radius:9px;background:#fff;overflow:hidden}
 .participant-roster-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 11px;border-bottom:1px solid #e5eaf0}
@@ -67,7 +67,7 @@ main{max-width:1200px;margin:0 auto;padding:22px 14px;display:grid;gap:12px}
 .toolbar button.leave{background:#54232b;border-color:#a94b58}
 .notice{padding:12px;border:1px solid #7b6534;border-radius:10px;background:#302817;color:#ffe7a8;line-height:1.9}
 .hidden{display:none!important}
-@media(max-width:640px){main{padding:8px}#whiteboard{height:58vh;min-height:320px}#meetingMount,#meetingMount.camera-active{height:420px!important;min-height:420px!important}.participant-roster-row{padding:8px}}
+@media(max-width:640px){main{padding:8px}#whiteboard{height:58vh;min-height:320px}#meetingMount,#meetingMount.camera-active{height:auto!important;min-height:4.5cm!important;max-height:32vh!important}.participant-roster-row{padding:8px}}
 </style>
 
 </head>
@@ -675,7 +675,7 @@ async function enterRoom(room,scheduleEntryId,adHoc=null){
   const mount=$("meetingMount");mount.replaceChildren();mount.classList.add("camera-active");
   const attachTrack=(track,participant)=>{
    const element=track.attach();element.autoplay=true;
-   if(track.kind==="video"){element.playsInline=true;element.style.cssText="width:min(100%,520px);max-height:360px;object-fit:contain;background:#081522;border-radius:10px;margin:6px";}
+   if(track.kind==="video"){element.playsInline=true;element.classList.add("livekit-video-tile");}
    else{element.style.display="none";}
    element.dataset.participant=participant.identity;mount.appendChild(element);
   };
