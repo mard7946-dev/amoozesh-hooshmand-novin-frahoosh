@@ -24,7 +24,7 @@ const realtimeMeetingPage = readFileSync(new URL("../classroom/realtime.html", i
 
 assert.ok(realtimeMeetingPage.includes("livekit-client@2.23.0") && realtimeMeetingPage.includes("new LiveKitClassroomClient"), "Active classroom must use LiveKit media transport");
 assert.ok(!/meet\.jit\.si|JitsiMeetExternalAPI/i.test(realtimeMeetingPage), "Active classroom client must not depend on Jitsi");
-assert.ok(adHocMeetingTokenApi.includes("createLiveKitParticipantToken") && adHocMeetingTokenApi.includes("server_url"), "Classroom authorization must issue server-side LiveKit credentials");
+assert.ok(adHocMeetingTokenApi.includes("createLiveKitParticipantToken") && adHocMeetingTokenApi.includes("...credentials"), "Classroom authorization must issue server-side LiveKit credentials");
 const classroomHome = readFileSync(new URL("../classroom/index.html", import.meta.url), "utf8");
 
 assert.ok(["manager","deputy","teacher","parent","student","counselor"].every(role => landing.includes(`href="portal.html?step=login&role=${role}"`)), "Landing must route all six roles through the current authenticated portal login");
