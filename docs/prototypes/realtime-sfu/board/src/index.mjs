@@ -6,7 +6,7 @@ const TICKET_TTL_MS = 90_000;
 const MAX_MESSAGE_BYTES = 1_000_000;
 const MAX_STATE_BYTES = 5_000_000;
 const MAX_ROOM_CONNECTIONS = 80;
-const MAX_MESSAGES_PER_WINDOW = 100;
+export const MAX_MESSAGES_PER_WINDOW = 300;
 const RATE_WINDOW_MS = 10_000;
 
 function tehranSessionDate(now = new Date()) {
