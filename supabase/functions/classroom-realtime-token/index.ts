@@ -104,7 +104,7 @@ Deno.serve(async (req: Request) => {
       };
       return reply({
         ok: true, ...credentials, expires_on: credentials.expires_at,
-        profile: { display_name: guestName, role: "guest" },
+        profile: { display_name: guestName, role: "guest", tenant_school_id: invite.tenant_school_id },
         room: { id: meeting.id, cloudflare_meeting_id: roomName, title: meeting.title, subject: "جلسه آزمایشی", class_name: "", teacher: "مدیریت مدرسه" },
       });
     } catch (error) {
