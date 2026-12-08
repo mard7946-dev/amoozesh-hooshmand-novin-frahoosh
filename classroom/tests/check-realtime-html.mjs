@@ -79,5 +79,6 @@ assert.ok(html.includes("setMicrophoneEnabled(false)") && html.includes("setCame
 assert.ok(html.includes("setScreenShareEnabled(!screenOn)") && html.includes("publishData(payload,{reliable:true})"), "LiveKit screen sharing and teacher camera-permission signaling must be wired");
 assert.ok(realtimeTokenFunction.includes('import { createLiveKitRoom, createLiveKitParticipantToken }') && (realtimeTokenFunction.match(/createLiveKitParticipantToken/g)||[]).length===4, "all three authorization paths must issue LiveKit participant tokens");
 assert.ok(realtimeTokenFunction.includes("await createLiveKitRoom(roomName)") && realtimeTokenFunction.includes("await createLiveKitRoom(meetingRoomName)"), "authorized LiveKit rooms must be created or safely reused before issuing tokens");
+assert.ok(realtimeTokenFunction.includes("const classTtl = Math.min(3600, bellRemainingSeconds)") && realtimeTokenFunction.includes("if (remainingSeconds < 60)") && realtimeTokenFunction.includes("if (remaining < 60)"), "LiveKit tokens must never outlive their scheduled bell or invitation validity window");
 
 assert.match(html, /\.whiteboard-tools button\.active\{[^}]*background:#075e63;[^}]*color:#fff/, "active whiteboard tool must remain distinguishable with white readable text");
