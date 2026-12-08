@@ -163,7 +163,7 @@ Deno.serve(async (req: Request) => {
       if (audienceType === "roles" && !roles.length) return reply({ message: "حداقل یک گروه مخاطب انتخاب کنید." }, 400);
       // Jitsi creates the conference lazily when the first authorized participant joins.
       // Keep an opaque, school-scoped room key in the legacy-named database column.
-      const jitsiRoomName = `frahoosh-${schoolId.replace(/-/g, "")}-${crypto.randomUUID().replace(/-/g, "")}`;
+      const meetingRoomName = `frahoosh-${schoolId.replace(/-/g, "")}-${crypto.randomUUID().replace(/-/g, "")}`;
       const expiresAt = new Date(Date.now() + duration * 60_000).toISOString();
       const { data, error } = await admin.from("classroom_ad_hoc_meetings").insert({
         tenant_school_id: schoolId,
@@ -172,8 +172,8 @@ Deno.serve(async (req: Request) => {
         description,
         audience_type: audienceType,
         audience_roles: audienceType === "roles" ? roles : [],
-        // Legacy column name retained for compatibility; it stores an opaque Jitsi room key.
-        cloudflare_meeting_id: jitsiRoomName,
+        // Legacy column name retained for compatibility; it stores an opaque media room key.
+        cloudflare_meeting_id: meetingRoomName,
         expires_at: expiresAt,
         status: "active",
       }).select("id,title,description,audience_type,audience_roles,join_code,status,expires_at,created_at").single();
@@ -199,7 +199,7 @@ Deno.serve(async (req: Request) => {
       if (lookupError) throw lookupError;
       if (!meeting) return reply({ message: "جلسه پیدا نشد." }, 404);
       if (meeting.status !== "active") return reply({ ok: true, already_ended: true });
-      // Jitsi conferences are ephemeral; marking the school-scoped meeting ended
+      // LiveKit rooms are managed by the media provider; marking the school-scoped meeting ended
       // blocks further authorization even if a participant still has the room URL.
       const { error } = await admin.from("classroom_ad_hoc_meetings")
         .update({ status: "ended", ended_at: new Date().toISOString() })
