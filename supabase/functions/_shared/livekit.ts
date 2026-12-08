@@ -62,7 +62,7 @@ async function serverToken(): Promise<string> {
   return await signJwt({
     sub: "frahoosh-server",
     exp: now + 120,
-    video: { roomCreate: true },
+    video: { roomCreate: true, roomList: true, roomAdmin: true },
   });
 }
 
