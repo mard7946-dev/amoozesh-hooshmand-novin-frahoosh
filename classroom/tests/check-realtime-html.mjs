@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 
 const html = fs.readFileSync(new URL("../realtime.html", import.meta.url), "utf8");
 const realtimeTokenFunction = fs.readFileSync(new URL("../../supabase/functions/classroom-realtime-token/index.ts", import.meta.url), "utf8");
+const liveKitHelper = fs.readFileSync(new URL("../../supabase/functions/_shared/livekit.ts", import.meta.url), "utf8");
 const classroomAuthorize = fs.readFileSync(new URL("../../supabase/functions/classroom-authorize/index.ts", import.meta.url), "utf8");
 const classroomFiles = fs.readFileSync(new URL("../../supabase/functions/classroom-files/index.ts", import.meta.url), "utf8");
 const classroomFileStorageMigration = fs.readFileSync(new URL("../../supabase/migrations/20261207170000_classroom_file_sharing.sql", import.meta.url), "utf8");
@@ -53,7 +54,7 @@ assert.ok(classroomAuthorize.includes("const schoolManager =") && classroomAutho
 assert.ok(html.includes('?"manager":""') && html.includes('if(normalizedRole!=="manager")startBellTimer'), "manager classroom test sessions must not be treated as teacher/student bell-limited sessions");
 assert.ok(classroomAuthorize.includes("Number(entry.schedule_entry_id) === requestedEntryId"), "server must bind the requested room to the exact weekly schedule entry");
 assert.ok(/livekit-client|LivekitClient|LiveKitClassroomClient/.test(html) && !/meet\.jit\.si|JitsiMeetExternalAPI/.test(html), "active classroom page must use LiveKit and not Jitsi");
-assert.ok(realtimeTokenFunction.includes("createLiveKitParticipantToken") && realtimeTokenFunction.includes("server_url"), "classroom authorization must return LiveKit credentials from the server");
+assert.ok(realtimeTokenFunction.includes("createLiveKitParticipantToken") && realtimeTokenFunction.includes("...credentials") && liveKitHelper.includes("server_url: getLiveKitWsUrl()"), "classroom authorization must return LiveKit credentials from the server");
 function cSafeManagerEntry(source){return source.includes("!matchingEntry.is_active && !schoolManager");}
 console.log("Validated " + inlineScripts + " inline script(s) in active classroom page.");
 
