@@ -84,7 +84,8 @@ export function isClassroomBellActive(
   const current = minutes(clock.time);
   if (!window || current === null) return false;
   const start = minutes(window.start), end = minutes(window.end);
-  return start !== null && end !== null && current >= start && current < end;
+  // Keep the same two-minute early-entry grace period for fixed bell windows.
+  return start !== null && end !== null && current >= Math.max(0, start - 2) && current < end;
 }
 
 export function tehranDateTimeToIso(date: string, time: string): string | null {
