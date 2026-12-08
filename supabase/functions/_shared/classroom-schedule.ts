@@ -60,7 +60,8 @@ export function isScheduleSlotActive(
   if (dayKey(weekday) !== dayKey(clock.weekday)) return false;
   const start = minutes(startTime), end = minutes(endTime), current = minutes(clock.time);
   if (start === null || end === null || current === null || end <= start) return false;
-  return current >= start && current < end;
+  // Allow both teachers and students to enter up to two minutes before the scheduled bell.
+  return current >= Math.max(0, start - 2) && current < end;
 }
 
 
@@ -83,7 +84,8 @@ export function isClassroomBellActive(
   const current = minutes(clock.time);
   if (!window || current === null) return false;
   const start = minutes(window.start), end = minutes(window.end);
-  return start !== null && end !== null && current >= start && current < end;
+  // Keep the same two-minute early-entry grace period for fixed bell windows.
+  return start !== null && end !== null && current >= Math.max(0, start - 2) && current < end;
 }
 
 export function tehranDateTimeToIso(date: string, time: string): string | null {

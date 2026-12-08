@@ -4,6 +4,10 @@ import { getTehranClock, getClassroomBellWindow, isClassroomBellActive, tehranDa
 Deno.test("schedule slot is active at its start boundary", () => {
   if (!isScheduleSlotActive("چهارشنبه", "08:00", "08:45", { weekday: "چهارشنبه", time: "08:00" })) throw new Error("Start boundary should be active");
 });
+Deno.test("schedule slot allows entry two minutes before start but not earlier", () => {
+  if (!isScheduleSlotActive("چهارشنبه", "08:00", "08:45", { weekday: "چهارشنبه", time: "07:58" })) throw new Error("Two-minute early access should be active");
+  if (isScheduleSlotActive("چهارشنبه", "08:00", "08:45", { weekday: "چهارشنبه", time: "07:57" })) throw new Error("Access earlier than two minutes must remain inactive");
+});
 Deno.test("schedule slot is inactive at its end boundary", () => {
   if (isScheduleSlotActive("چهارشنبه", "08:00", "08:45", { weekday: "چهارشنبه", time: "08:45" })) throw new Error("End boundary should be inactive");
 });
@@ -74,6 +78,10 @@ Deno.test("fixed classroom bell windows match the approved Tehran timetable", ()
 Deno.test("classroom bell permits late arrival but denies access at the exact end", () => {
   if (!isClassroomBellActive(1, { weekday: "دوشنبه", time: "13:40" })) throw new Error("Late arrival during bell must be allowed");
   if (isClassroomBellActive(1, { weekday: "دوشنبه", time: "14:20" })) throw new Error("Bell end must be exclusive");
+});
+Deno.test("fixed classroom bell allows entry two minutes early but not three minutes early", () => {
+  if (!isClassroomBellActive(1, { weekday: "دوشنبه", time: "13:28" })) throw new Error("Two-minute early access should be active");
+  if (isClassroomBellActive(1, { weekday: "دوشنبه", time: "13:27" })) throw new Error("Three-minute early access must remain inactive");
 });
 Deno.test("Tehran wall-clock bell end converts to an absolute timestamp", () => {
   const value = tehranDateTimeToIso("2026-12-07", "14:20");
