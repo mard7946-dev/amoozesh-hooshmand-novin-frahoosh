@@ -654,7 +654,7 @@ class LiveKitJitsiCompat {
   this.room=new LK.Room({adaptiveStream:true,dynacast:true,stopLocalTrackOnUnpublish:true});
   this.mount=$("meetingMount");
   const E=LK.RoomEvent||{};
-  this.room.on(E.ParticipantConnected||"participantConnected",p=>{this.emit("participantJoined",{id:p.identity,displayName:p.name||p.identity});if(this.isHost)this.sendCameraState(p.identity).catch(()=>{});});
+  this.room.on(E.ParticipantConnected||"participantConnected",p=>{this.emit("participantJoined",{id:p.identity,displayName:p.name||p.identity});if(this.isHost)this.syncCameraPermission().then(()=>this.sendCameraState(p.identity)).catch(error=>this.emit("errorOccurred",{message:error?.message||"همگام‌سازی مجوز دوربین انجام نشد."}));});
   this.room.on(E.ParticipantDisconnected||"participantDisconnected",p=>{this.removeParticipantTracks(p.identity);this.emit("participantLeft",{id:p.identity});});
   this.room.on(E.TrackSubscribed||"trackSubscribed",(track,publication,participant)=>this.attachTrack(track,participant));
   this.room.on(E.TrackUnsubscribed||"trackUnsubscribed",(track,publication,participant)=>this.detachTrack(track,participant));
@@ -667,7 +667,7 @@ class LiveKitJitsiCompat {
  }
  addListener(name,callback){const list=this.listeners.get(name)||[];list.push(callback);this.listeners.set(name,list);}
  emit(name,event={}){for(const fn of this.listeners.get(name)||[]){try{fn(event);}catch(error){console.error("LiveKit event handler",name,error);}}}
- async connect(){await this.room.connect(this.credentials.server_url,this.credentials.token,{autoSubscribe:true});this.emit("videoConferenceJoined",{id:this.room.localParticipant.identity});this.emit("moderationStatusChanged",{mediaType:"video",enabled:!this.cameraAllowed});for(const p of this.room.remoteParticipants.values())this.emit("participantJoined",{id:p.identity,displayName:p.name||p.identity});try{await this.room.startAudio();}catch(_){}}
+ async connect(){await this.room.connect(this.credentials.server_url,this.credentials.token,{autoSubscribe:true});this.emit("videoConferenceJoined",{id:this.room.localParticipant.identity});this.emit("moderationStatusChanged",{mediaType:"video",enabled:!this.cameraAllowed});for(const p of this.room.remoteParticipants.values()){this.emit("participantJoined",{id:p.identity,displayName:p.name||p.identity});if(this.isHost)this.sendCameraState(p.identity).catch(()=>{});}if(this.isHost)this.syncCameraPermission().catch(()=>{});try{await this.room.startAudio();}catch(_){}}
  async executeCommand(command,...args){
   try{
    if(command==="hangup"){await this.room.disconnect();return;}
@@ -678,6 +678,7 @@ class LiveKitJitsiCompat {
    if(command==="muteEveryone"&&args[0]==="video"){await this.updateCameraPermission(false);return;}
   }catch(error){this.emit("errorOccurred",{message:error?.message||"عملیات رسانه انجام نشد."});throw error;}
  }
+ async syncCameraPermission(){if(!this.isHost||this.role!=="teacher")return;await postFunction("classroom-realtime-token",{action:"student_camera_permission",room_id:Number(activeRoomId),schedule_entry_id:Number(activeScheduleEntryId||0),active_role:activeClassroomRole,allowed:!this.moderationOn});}
  async updateCameraPermission(allowed){
   if(!this.isHost||this.role!=="teacher")throw new Error("فقط دبیر میزبان می‌تواند مجوز دوربین را تغییر دهد.");
   const result=await postFunction("classroom-realtime-token",{action:"student_camera_permission",room_id:Number(activeRoomId),schedule_entry_id:Number(activeScheduleEntryId||0),active_role:activeClassroomRole,allowed});
@@ -702,7 +703,7 @@ class LiveKitJitsiCompat {
   const id=String(participant?.identity||"participant");
   let tile=this.mount.querySelector('[data-livekit-id="'+CSS.escape(id)+'"]');
   if(!tile){tile=document.createElement("div");tile.className="livekit-video-tile";tile.dataset.livekitId=id;this.mount.appendChild(tile);const label=document.createElement("span");label.className="livekit-name";label.textContent=participant?.name||id;tile.appendChild(label);}
-  const element=track.attach();element.autoplay=true;element.playsInline=true;element.classList.add("livekit-track");if(track.kind==="audio"){element.style.display="none";}else{element.style.width="100%";element.style.maxHeight="360px";element.style.objectFit="contain";element.muted=Boolean(isLocal);tile.insertBefore(element,tile.firstChild);}
+  const element=track.attach();element.autoplay=true;element.playsInline=true;element.classList.add("livekit-track");if(track.kind==="audio"){element.style.display="none";tile.appendChild(element);}else{element.style.width="100%";element.style.maxHeight="360px";element.style.objectFit="contain";element.muted=Boolean(isLocal);tile.insertBefore(element,tile.firstChild);}
  }
  detachTrack(track,participant){try{for(const el of track.detach()){el.remove();}}catch(_){}const id=String(participant?.identity||"");const tile=this.mount?.querySelector('[data-livekit-id="'+CSS.escape(id)+'"]');if(tile&&!tile.querySelector("video,audio"))tile.remove();}
  removeParticipantTracks(identity){const tile=this.mount?.querySelector('[data-livekit-id="'+CSS.escape(String(identity))+'"]');if(tile)tile.remove();}
