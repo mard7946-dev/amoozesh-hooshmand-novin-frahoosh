@@ -711,7 +711,7 @@ async function enterRoom(room,scheduleEntryId,adHoc=null){
    }}catch(_){}
   });
   livekitRoom.on(RoomEvent.LocalTrackPublished,(publication,participant)=>{if(participant===livekitRoom.localParticipant&&publication.track)attachTrack(publication.track,participant);updateParticipants();});
-  livekitRoom.on(RoomEvent.LocalTrackUnpublished,updateParticipants);
+  livekitRoom.on(RoomEvent.LocalTrackUnpublished,(publication)=>{if(publication.track)detachTrack(publication.track);updateParticipants();});
   await livekitRoom.connect(credentials.server_url,credentials.token,{autoSubscribe:true});
   await livekitRoom.localParticipant.setMicrophoneEnabled(false);
   await livekitRoom.localParticipant.setCameraEnabled(false);
