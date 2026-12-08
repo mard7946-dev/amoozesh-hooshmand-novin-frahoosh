@@ -30,7 +30,7 @@ assert.match(reusableSessionMigration, /v_existing/i);
 assert.match(reusableSessionMigration, /use_count = use_count \+ 1/i);
 assert.match(reusableSessionMigration, /set use_count = 0[\s\S]*meeting\.status = 'active'/i);
 assert.match(token, /can_share_screen: false/);
-assert.match(token, /profile: \{ display_name: guestName, role: "guest" \}/);
+assert.match(token, /profile: \{ display_name: guestName, role: "guest", tenant_school_id: invite\.tenant_school_id \}/);
 assert.match(token, /auth\.getUser\(bearer\)/);
 assert.match(meetings, /if \(action === "guest_link"\)/);
 assert.match(meetings, /max_uses: 10, use_count: 0/);
