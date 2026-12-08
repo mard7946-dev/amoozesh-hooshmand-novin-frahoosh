@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { createLiveKitRoom, createLiveKitParticipantToken } from "../_shared/livekit.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -205,10 +206,11 @@ Deno.serve(async (req: Request) => {
       }
       const displayName = clean(adHocProfile.display_name) || clean(adHocProfile.username) || "کاربر فراهوش";
       const remainingSeconds = Math.floor((new Date(adHocMeeting.expires_at).getTime() - Date.now()) / 1000);
-      const credentials = {
-        can_share_screen: isHost,
-        expires_at: new Date(Date.now() + Math.min(3600, remainingSeconds) * 1000).toISOString(),
-      };
+      await createLiveKitRoom(meetingRoomName);
+      const credentials = await createLiveKitParticipantToken(
+        meetingRoomName, authData.user.id, displayName,
+        { host: isHost, screenShare: isHost, camera: requestedRole === "teacher" || requestedRole === "manager", role: requestedRole, ttlSeconds: 4 * 3600 },
+      );
       return reply({
         ok: true,
         ...credentials,
@@ -316,10 +318,11 @@ Deno.serve(async (req: Request) => {
     }
 
     const displayName = clean(authorization.profile?.display_name) || clean(profile.display_name) || clean(profile.username) || "کاربر فراهوش";
-    const credentials = {
-      can_share_screen: isTeacher || isManager,
-      expires_at: new Date(Date.now() + 3600 * 1000).toISOString(),
-    };
+    await createLiveKitRoom(meetingRoomName);
+    const credentials = await createLiveKitParticipantToken(
+      meetingRoomName, authData.user.id, displayName,
+      { host: isTeacher || isManager, screenShare: isTeacher || isManager, camera: isTeacher || isManager, role, ttlSeconds: 4 * 3600 },
+    );
 
     return reply({
       ok: true,
