@@ -17,12 +17,14 @@ export class BoardCollaborationClient {
     this.connecting = false;
   }
 
-  async connect({ accessToken, roomId: onlineClassId, scheduleEntryId, activeRole = "" } = {}) {
+  async connect({ accessToken, roomId: onlineClassId, scheduleEntryId, activeRole = "", meetingId = "", joinCode = "" } = {}) {
     if (!this.endpoint) throw new Error("نشانی سرویس تختهٔ مشترک تنظیم نشده است.");
     if (!accessToken || typeof accessToken !== "string") throw new Error("نشست معتبر فراهوش موجود نیست.");
-    if (!Number.isSafeInteger(Number(onlineClassId)) || Number(onlineClassId) < 1
-      || !Number.isSafeInteger(Number(scheduleEntryId)) || Number(scheduleEntryId) < 1) {
-      throw new Error("کلاس و زنگ برنامهٔ هفتگی انتخاب نشده است.");
+    const adHoc = Boolean(meetingId && joinCode);
+    if (adHoc ? !/^[0-9a-f-]{36}$/i.test(String(meetingId)) || String(joinCode).length < 6
+      : !Number.isSafeInteger(Number(onlineClassId)) || Number(onlineClassId) < 1
+        || !Number.isSafeInteger(Number(scheduleEntryId)) || Number(scheduleEntryId) < 1) {
+      throw new Error("شناسهٔ جلسه یا کلاس و زنگ برنامهٔ هفتگی معتبر نیست.");
     }
     if (this.connecting || (this.socket && this.socket.readyState < WebSocket.CLOSING)) {
       throw new Error("اتصال تختهٔ مشترک از قبل برقرار است یا در حال برقراری است.");
@@ -41,11 +43,9 @@ export class BoardCollaborationClient {
           Authorization: "Bearer " + accessToken,
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({
-          room_id: Number(onlineClassId),
-          schedule_entry_id: Number(scheduleEntryId),
-          ...(activeRole ? { active_role: activeRole } : {}),
-        }),
+        body: JSON.stringify(adHoc
+          ? { meeting_id: String(meetingId), join_code: String(joinCode), ...(activeRole ? { active_role: activeRole } : {}) }
+          : { room_id: Number(onlineClassId), schedule_entry_id: Number(scheduleEntryId), ...(activeRole ? { active_role: activeRole } : {}) }),
         cache: "no-store",
         signal: controller.signal,
       });
