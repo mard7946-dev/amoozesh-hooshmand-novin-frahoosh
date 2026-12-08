@@ -44,7 +44,7 @@ assert.ok(classroomFiles.includes("classroom-authorize") && classroomFiles.inclu
 assert.ok(classroomFiles.includes('const isManager = ["manager", "مدیر", "مدیریت"].includes(role)') && html.includes('normalizedRole==="manager"'), "school managers must have scoped access to classroom files while testing");
 assert.ok(classroomFiles.includes("createSignedUrl") && classroomFiles.includes("classroom-board-files") && classroomFiles.includes("15 * 1024 * 1024"), "class files must stay private, use expiring download URLs and enforce a size limit");
 assert.ok(classroomFileStorageMigration.includes("15728640") && !classroomFileStorageMigration.includes("31457280"), "Storage bucket limit must match the 15 MiB enforced by the upload endpoint and UI");
-assert.ok(html.includes("#meetingMount.camera-active") && html.includes("cameraOn||remoteParticipantCount>0"), "the single Jitsi media area must expand for the teacher camera or a remote participant and never reserve separate video cards");
+assert.ok(html.includes("#meetingMount{position:fixed!important") && html.includes("#meetingMount.camera-active{width:1px!important") && html.includes("prejoinConfig:{enabled:false}"), "Jitsi must auto-join without showing its prejoin/host-connection screen or exposing its iframe");
 assert.ok(html.includes("const schedule=Array.isArray(data.schedule)?data.schedule:[]"), "active classroom page must list weekly timetable entries");
 assert.ok(html.includes("room.weekday") && html.includes("room.period_label"), "weekly timetable day and period must be visible");
 assert.ok(html.includes("enterRoom(room,item.scheduleEntryId)"), "selected timetable entry id must be passed into classroom entry");
@@ -59,7 +59,9 @@ console.log("Validated " + inlineScripts + " inline script(s) in active classroo
 
 assert.ok(html.includes('id="participantsPanel"') && html.includes('id="participantsList"') && html.includes('فعال') && html.includes('غیرفعال'), "all class participants must appear in one roster with active/inactive status");
 assert.ok(html.includes("function renderBoardParticipants") && html.includes("classRoster") && html.includes('message.type==="participant.left"'), "roster status must update from live collaboration presence while retaining inactive class members");
-assert.ok(html.includes("#meetingMount{position:relative;width:100%;height:1px") && html.includes("#meetingMount.camera-active{height:min(48vh,420px)"), "video area must collapse when no video is active and expand in place when a camera or remote participant is active");
+assert.ok(html.includes("#meetingMount{position:fixed!important") && html.includes("clip-path:inset(50%)!important") && html.includes("pointer-events:none!important"), "Jitsi iframe must remain mounted but visually and interactively covered");
+assert.ok(html.includes("prejoinConfig:{enabled:false}"), "participants must not need to press Jitsi host/connect controls before entering");
+assert.ok(html.includes('normalizedRole==="student"&&!adHoc') && html.includes("new BoardCollaborationClient") && html.includes("boardCollab.connect"), "authenticated students must join the same read-only collaborative whiteboard as the teacher");
 assert.ok(classroomAuthorize.includes("class_participants: classParticipants") && classroomAuthorize.includes('admin.from("students").select("*")'), "server must return the official roster for the exact scheduled class");
 assert.ok(realtimeTokenFunction.includes("authorization.profile?.display_name") && !realtimeTokenFunction.includes("دانش‌آموز-${authData.user.id.slice(-4)}"), "Jitsi display name must use the server-resolved official student name");
 assert.ok(html.includes('id="classFileUploadForm"') && html.includes('id="classFileSend"'), "classroom must provide a dedicated shared-file upload panel");
