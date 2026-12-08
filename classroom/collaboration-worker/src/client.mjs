@@ -17,14 +17,25 @@ export class BoardCollaborationClient {
     this.connecting = false;
   }
 
-  async connect({ accessToken, roomId: onlineClassId, scheduleEntryId, activeRole = "", meetingId = "", joinCode = "" } = {}) {
+  async connect({ accessToken, roomId: onlineClassId, scheduleEntryId, activeRole = "", meetingId = "", joinCode = "", guestToken = "", guestName = "", guestSessionId = "" } = {}) {
     if (!this.endpoint) throw new Error("نشانی سرویس تختهٔ مشترک تنظیم نشده است.");
-    if (!accessToken || typeof accessToken !== "string") throw new Error("نشست معتبر فراهوش موجود نیست.");
-    const adHoc = Boolean(meetingId && joinCode);
-    if (adHoc ? !/^[0-9a-f-]{36}$/i.test(String(meetingId)) || String(joinCode).length < 6
-      : !Number.isSafeInteger(Number(onlineClassId)) || Number(onlineClassId) < 1
-        || !Number.isSafeInteger(Number(scheduleEntryId)) || Number(scheduleEntryId) < 1) {
-      throw new Error("شناسهٔ جلسه یا کلاس و زنگ برنامهٔ هفتگی معتبر نیست.");
+    const guest = Boolean(guestToken);
+    const adHoc = Boolean(meetingId && joinCode && !guest);
+    if (guest) {
+      if (!/^[A-Za-z0-9_-]{43}$/.test(String(guestToken))
+        || !/^[0-9a-f-]{36}$/i.test(String(meetingId))
+        || !/^[A-Za-z0-9_-]{20,80}$/.test(String(guestSessionId))
+        || String(guestName).trim().length < 3
+        || String(guestName).trim().split(/\\s+/).length < 2) {
+        throw new Error("اطلاعات دعوت مهمان برای اتصال تخته معتبر نیست.");
+      }
+    } else {
+      if (!accessToken || typeof accessToken !== "string") throw new Error("نشست معتبر فراهوش موجود نیست.");
+      if (adHoc ? !/^[0-9a-f-]{36}$/i.test(String(meetingId)) || String(joinCode).length < 6
+        : !Number.isSafeInteger(Number(onlineClassId)) || Number(onlineClassId) < 1
+          || !Number.isSafeInteger(Number(scheduleEntryId)) || Number(scheduleEntryId) < 1) {
+        throw new Error("شناسهٔ جلسه یا کلاس و زنگ برنامهٔ هفتگی معتبر نیست.");
+      }
     }
     if (this.connecting || (this.socket && this.socket.readyState < WebSocket.CLOSING)) {
       throw new Error("اتصال تختهٔ مشترک از قبل برقرار است یا در حال برقراری است.");
@@ -40,12 +51,14 @@ export class BoardCollaborationClient {
       const ticketResponse = await fetch(this.endpoint + "/api/tickets", {
         method: "POST",
         headers: {
-          Authorization: "Bearer " + accessToken,
           "Content-Type": "application/json",
+          ...(!guest ? { Authorization: "Bearer " + accessToken } : {}),
         },
-        body: JSON.stringify(adHoc
-          ? { meeting_id: String(meetingId), join_code: String(joinCode), ...(activeRole ? { active_role: activeRole } : {}) }
-          : { room_id: Number(onlineClassId), schedule_entry_id: Number(scheduleEntryId), ...(activeRole ? { active_role: activeRole } : {}) }),
+        body: JSON.stringify(guest
+          ? { guest_token: String(guestToken), guest_name: String(guestName).trim(), guest_session_id: String(guestSessionId), meeting_id: String(meetingId) }
+          : adHoc
+            ? { meeting_id: String(meetingId), join_code: String(joinCode), ...(activeRole ? { active_role: activeRole } : {}) }
+            : { room_id: Number(onlineClassId), schedule_entry_id: Number(scheduleEntryId), ...(activeRole ? { active_role: activeRole } : {}) }),
         cache: "no-store",
         signal: controller.signal,
       });
