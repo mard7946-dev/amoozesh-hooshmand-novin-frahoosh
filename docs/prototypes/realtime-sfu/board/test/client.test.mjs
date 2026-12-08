@@ -118,3 +118,43 @@ test("reports a WebSocket timeout and closes the pending socket", async () => {
     FakeWebSocket.autoOpen = true;
   }
 });
+
+
+test("connects invited guests to the shared board without a school login session", async () => {
+  FakeWebSocket.instances = [];
+  FakeWebSocket.autoOpen = true;
+  globalThis.WebSocket = FakeWebSocket;
+  globalThis.fetch = async (_url, options) => {
+    assert.equal(options.headers.Authorization, undefined);
+    assert.deepEqual(JSON.parse(options.body), {
+      guest_token: "g".repeat(43),
+      guest_name: "مهمان آزمایشی",
+      guest_session_id: "123e4567-e89b-12d3-a456-426614174001",
+      meeting_id: "123e4567-e89b-12d3-a456-426614174000",
+    });
+    return Response.json({
+      ticket: "guest-one-time-ticket",
+      roomId: "guest_board_room_12345678901234567890",
+      role: "guest",
+    });
+  };
+  try {
+    const client = new BoardCollaborationClient({
+      endpoint: "https://board.example",
+      connectTimeoutMs: 100,
+    });
+    const result = await client.connect({
+      guestToken: "g".repeat(43),
+      guestName: "مهمان آزمایشی",
+      guestSessionId: "123e4567-e89b-12d3-a456-426614174001",
+      meetingId: "123e4567-e89b-12d3-a456-426614174000",
+    });
+    assert.equal(result.role, "guest");
+    assert.equal(FakeWebSocket.instances.length, 1);
+    assert.deepEqual(JSON.parse(FakeWebSocket.instances[0].sent[0]), { type: "board.state.request" });
+    client.close();
+  } finally {
+    globalThis.fetch = originalFetch;
+    globalThis.WebSocket = originalWebSocket;
+  }
+});
