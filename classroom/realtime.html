@@ -29,7 +29,7 @@ main{max-width:1200px;margin:0 auto;padding:22px 14px;display:grid;gap:12px}
 #hostLogin{margin:2vh auto 0}
 @media(max-width:420px){.brand-title{font-size:23px}.brand-school{font-size:14px}.entry-actions{grid-template-columns:1fr}}
 #roomList{display:grid;gap:8px}.room{width:100%;text-align:right;line-height:1.8}
-#meetingMount{position:relative;width:100%;height:min(48vh,420px);min-height:180px;opacity:1;overflow:hidden;border:1px solid #6c7b8d;border-radius:12px;background:#111827;box-shadow:0 12px 34px #06132155;padding:0;margin:12px 0;pointer-events:auto}#meetingMount iframe{width:100%!important;height:100%!important;border:0}
+#meetingMount{position:relative;width:100%;height:1px;min-height:1px;opacity:0;overflow:hidden;border:0;border-radius:12px;background:#111827;box-shadow:none;padding:0;transition:height .2s ease,opacity .2s ease;margin:0;pointer-events:none}#meetingMount.camera-active{height:min(48vh,420px);min-height:180px;opacity:1;border:1px solid #6c7b8d;box-shadow:0 12px 34px #06132155;margin:12px 0;pointer-events:auto}#meetingMount iframe{width:100%!important;height:100%!important;border:0}
 .participant-roster{margin:10px 0;background:#e8edf2;border:1px solid #c8d1dc;border-radius:12px;padding:12px;color:#172536}.participant-roster details{width:100%}.participant-roster summary{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:42px;cursor:pointer;list-style:none;font-weight:700;user-select:none}.participant-roster summary::-webkit-details-marker{display:none}.participant-roster summary:after{content:"⌄";font-size:20px;line-height:1;color:#526174;transition:transform .15s ease}.participant-roster details[open] summary:after{transform:rotate(180deg)}.participant-roster-count{margin-right:auto;color:#526174;font-size:12px;font-weight:600}.participant-roster-list{margin-top:9px}
 .participant-roster-list{display:grid;gap:0;border:1px solid #d4dbe4;border-radius:9px;background:#fff;overflow:hidden}
 .participant-roster-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 11px;border-bottom:1px solid #e5eaf0}
@@ -619,7 +619,7 @@ function startBellTimer(room,roomId,scheduleEntryId,role){
   catch(error){if(Date.now()+bellClockOffsetMs>=bellDeadlineMs){stopBellTimer();leaveRoom("bell-ended");}else $("bellCountdown").textContent="در حال تأیید زمان زنگ…";}
  },20000);
 }
-function updateMeetingMediaVisibility(){const mount=$("meetingMount");if(mount)mount.classList.toggle("camera-active",Boolean(jitsiApi));}
+function updateMeetingMediaVisibility(){const mount=$("meetingMount");if(mount)mount.classList.toggle("camera-active",cameraOn||remoteParticipantCount>0||Boolean(jitsiApi));}
 function returnToPanel(){if(window.frahooshReturnToPanel)window.frahooshReturnToPanel(profile?.role||activeRole||"teacher");else location.href="../index.html";}
 $("back").addEventListener("click",returnToPanel);
 function offerEntry(room,scheduleEntryId,adHoc=null){
