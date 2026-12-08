@@ -77,10 +77,11 @@ Deno.serve(async (req: Request) => {
       if (!roomName.startsWith("frahoosh-")) return reply({ message: "اتاق جلسه آماده ورود مهمان نیست." }, 409);
       const remaining = Math.floor((new Date(invite.expires_at).getTime() - Date.now()) / 1000);
       const identity = "guest-" + crypto.randomUUID();
-      const credentials = {
-        can_share_screen: false,
-        expires_at: new Date(Date.now() + Math.min(1800, remaining) * 1000).toISOString(),
-      };
+      await createLiveKitRoom(roomName);
+      const credentials = await createLiveKitParticipantToken(
+        roomName, identity, guestName,
+        { host: false, screenShare: false, camera: false, role: "guest", ttlSeconds: Math.min(1800, remaining) },
+      );
       const guestSessionId = clean(body?.guest_session_id);
       if (!/^[A-Za-z0-9_-]{20,80}$/.test(guestSessionId)) {
         return reply({ message: "شناسه نشست مهمان معتبر نیست؛ صفحه را تازه‌سازی کنید." }, 400);
