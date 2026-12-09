@@ -632,7 +632,11 @@ function startBellTimer(room,roomId,scheduleEntryId,role){
  bellRecheckTimer=setInterval(async()=>{
   if(!bellRoomId||!bellScheduleEntryId)return;
   try{await postFunction("classroom-authorize",{room_id:bellRoomId,schedule_entry_id:bellScheduleEntryId,active_role:bellRole});}
-  catch(error){if(Date.now()+bellClockOffsetMs>=bellDeadlineMs){stopBellTimer();leaveRoom("bell-ended");}else $("bellCountdown").textContent="در حال تأیید زمان زنگ…";}
+   catch(error){
+    if(error.serviceDisabled){stopBellTimer();await leaveRoom("service-disabled");showServiceUnavailable();return;}
+    if(Date.now()+bellClockOffsetMs>=bellDeadlineMs){stopBellTimer();leaveRoom("bell-ended");}
+    else $("bellCountdown").textContent="در حال تأیید زمان زنگ…";
+   }
  },20000);
 }
 function updateMeetingMediaVisibility(){const mount=$("meetingMount");if(mount)mount.classList.toggle("camera-active",cameraOn||remoteParticipantCount>0||Boolean(livekitRoom));}
