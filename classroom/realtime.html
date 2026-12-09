@@ -772,7 +772,7 @@ async function enterRoom(room,scheduleEntryId,adHoc=null){
     if(!cameraAllowed&&cameraOn)livekitRoom.localParticipant.setCameraEnabled(false).catch(()=>{});
    }}catch(_){}
   });
-  livekitRoom.on(RoomEvent.LocalTrackPublished,(publication,participant)=>{if(participant===livekitRoom.localParticipant&&publication.track)attachTrack(publication.track,participant);updateParticipants();});
+  livekitRoom.on(RoomEvent.LocalTrackPublished,(publication,participant)=>{if(participant===livekitRoom.localParticipant&&publication.track?.kind==="video")attachTrack(publication.track,participant);updateParticipants();});
   livekitRoom.on(RoomEvent.ActiveSpeakersChanged,()=>{localAudioLevel=Number(livekitRoom.localParticipant.audioLevel||0);});
   livekitRoom.on(RoomEvent.LocalTrackUnpublished,(publication)=>{if(publication.track)detachTrack(publication.track);updateParticipants();});
   let mediaConnectTimer;
