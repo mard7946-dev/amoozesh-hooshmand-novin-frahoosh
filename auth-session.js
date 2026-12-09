@@ -21,6 +21,10 @@
         sessionStorage.setItem(ACCESS_KEY, data.access_token);
         sessionStorage.setItem(REFRESH_KEY, data.refresh_token);
         if (data.expires_at) sessionStorage.setItem("frahoosh_novin_token_expires_at", String(data.expires_at));
+        // Keep pages that hold long-lived Realtime connections in sync with the rotated token.
+        window.dispatchEvent(new CustomEvent("frahoosh:session-refreshed", {
+          detail: { access_token: data.access_token }
+        }));
         return true;
       } catch (_) { return false; }
       finally { refreshPromise = null; }
