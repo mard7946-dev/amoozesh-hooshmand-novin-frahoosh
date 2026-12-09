@@ -28,7 +28,7 @@ jobs:
 
       - name: Install Durable Object test dependencies
         working-directory: docs/prototypes/realtime-sfu/board
-        run: npm install --no-save --package-lock=false vitest@^4.1.0 @cloudflare/vitest-plugin
+        run: npm install --package-lock=false --no-audit --no-fund
 
       - name: Run Durable Object integration tests
         working-directory: docs/prototypes/realtime-sfu/board
