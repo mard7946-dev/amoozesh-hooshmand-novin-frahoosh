@@ -101,14 +101,25 @@ describe("BoardRoom Durable Object", () => {
     expect(await teacher.nextMessage()).toMatchObject({ type: "permission.updated", userId: "student-01", canWrite: true });
     expect(await teacher.nextMessage()).toMatchObject({ type: "ack", opId: "grant-student-1" });
 
-    student.socket.send(JSON.stringify({ type: "board.item.add", pageIndex: 0, item, opId: "student-write-2" }));
+    const boardOperation = { type: "board.item.add", pageIndex: 0, item, opId: "student-write-2" };
+    student.socket.send(JSON.stringify(boardOperation));
     expect(await student.nextMessage()).toMatchObject({ type: "ack", opId: "student-write-2", revision: 1 });
     expect(await teacher.nextMessage()).toMatchObject({ type: "board.item.add", revision: 1, actorId: "student-01" });
+
+    // A retry with the same operation ID must acknowledge the original write without duplicating it.
+    student.socket.send(JSON.stringify(boardOperation));
+    expect(await student.nextMessage()).toMatchObject({ type: "ack", opId: "student-write-2", revision: 1 });
 
     await runInDurableObject(stub, async (_instance, state) => {
       const row = state.storage.sql.exec("SELECT revision, state_json FROM room_state WHERE id = 1").one();
       expect(row.revision).toBe(1);
       expect(JSON.parse(row.state_json).pages[0].items).toHaveLength(1);
+      const processed = state.storage.sql.exec(
+        "SELECT message_type FROM processed_operations WHERE user_id = ? AND op_id = ?",
+        "student-01",
+        "student-write-2",
+      ).one();
+      expect(processed.message_type).toBe("board.item.add");
     });
 
     teacher.socket.close();
