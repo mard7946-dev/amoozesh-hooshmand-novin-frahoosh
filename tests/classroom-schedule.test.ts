@@ -91,7 +91,7 @@ Deno.test("Tehran wall-clock bell end converts to an absolute timestamp", () => 
 });
 
 Deno.test("school manager cannot bypass a disabled school classroom toggle", () => {
-  if (canEnterOnlineClass(true, false, true)) throw new Error("School managers must respect the school classroom toggle");
+  if (canEnterOnlineClass(true, false)) throw new Error("School managers must respect the school classroom toggle");
 });
 Deno.test("global emergency shutdown blocks school manager entry", () => {
   if (canEnterOnlineClass(false, true)) throw new Error("Global emergency shutdown must block managers too");
