@@ -9,6 +9,8 @@ on:
       - "classroom/tests/**"
       - "supabase/functions/classroom-realtime-token/**"
       - "supabase/functions/classroom-authorize/**"
+      - "supabase/functions/classroom-media-control/**"
+      - "supabase/functions/_shared/livekit.ts"
       - ".github/workflows/validate-jitsi-classroom.yml"
   push:
     branches: [feature/jitsi-classroom-integration]
@@ -17,6 +19,8 @@ on:
       - "classroom/collaboration-worker/**"
       - "classroom/tests/**"
       - "supabase/functions/classroom-realtime-token/**"
+      - "supabase/functions/classroom-media-control/**"
+      - "supabase/functions/_shared/livekit.ts"
       - ".github/workflows/validate-jitsi-classroom.yml"
 
 permissions:
@@ -39,5 +43,7 @@ jobs:
           deno-version: v2.x
       - name: Type-check LiveKit token function and shared media helper
         run: deno check supabase/functions/classroom-realtime-token/index.ts
+      - name: Type-check secure classroom media controls
+        run: deno check supabase/functions/classroom-media-control/index.ts
       - name: Validate active classroom scripts and transport wiring
         run: node classroom/tests/check-realtime-html.mjs
