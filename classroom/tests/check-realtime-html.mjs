@@ -97,7 +97,7 @@ assert.ok(html.includes('postFunction("classroom-media-control"') && html.includ
 
 assert.match(html, /\.whiteboard-tools button\.active\{[^}]*background:#075e63;[^}]*color:#fff/, "active whiteboard tool must remain distinguishable with white readable text");
 
-assert.ok(html.includes('id="lowBandwidthToggle"') && html.includes('id="lowBandwidthToggle").addEventListener("click"'), "classroom must expose a manual low-bandwidth mode control");
+assert.ok(html.includes('id="lowBandwidthToggle"') && html.includes('$("lowBandwidthToggle").addEventListener("click"'), "classroom must expose a manual low-bandwidth mode control");
 assert.ok(html.includes("RoomEvent.ConnectionQualityChanged") && html.includes('quality==="poor"||quality==="lost"') && html.includes('quality==="good"||quality==="excellent"'), "LiveKit local connection quality must automatically enable low-bandwidth mode and recover after stable quality");
 assert.ok(html.includes('publication.setSubscribed(!next)') && html.includes('publication.setSubscribed(false)'), "low-bandwidth mode must stop remote video subscriptions and prevent newly published video from consuming bandwidth");
 assert.ok(html.includes('await livekitRoom.localParticipant.setCameraEnabled(false)') && html.includes("صدای کلاس و تخته حفظ می‌شوند"), "low-bandwidth mode must stop local camera while preserving audio and shared-board transport");
