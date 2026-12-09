@@ -348,6 +348,7 @@ Deno.serve(async (req: Request) => {
       {
         host: isTeacher || isManager,
         screenShare: isTeacher || isManager,
+        camera: isTeacher || isManager,
         ttlSeconds: classTtl,
         role,
       },
