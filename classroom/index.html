@@ -90,7 +90,7 @@ async function attendanceRequest(action,room,reason=''){
  return data;
 }
 async function startClassroomAttendance(room){
- if(!['student','teacher'].includes(String(profile?.role||'').toLowerCase())||!Number(room?.schedule_entry_id)||!Number(room?.id))return;
+ if(!['student','teacher','دانش‌آموز','دانش آموز','دبیر','معلم'].includes(String(profile?.role||'').toLowerCase())||!Number(room?.schedule_entry_id)||!Number(room?.id))return;
  if(attendanceHeartbeatTimer)clearInterval(attendanceHeartbeatTimer);
  attendanceSessionId=crypto.randomUUID();attendanceClosing=false;
  try{
