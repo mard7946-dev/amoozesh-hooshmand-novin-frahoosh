@@ -796,7 +796,32 @@ async function enterRoom(room,scheduleEntryId,adHoc=null){
 }
 $("lowBandwidthToggle").addEventListener("click",async()=>{lowBandwidthAuto=false;if(lowBandwidthRecoveryTimer)clearTimeout(lowBandwidthRecoveryTimer);lowBandwidthRecoveryTimer=null;await applyLowBandwidthMode(!lowBandwidthMode);});
 $("audioStart").addEventListener("click",async()=>{if(!livekitRoom)return;const control=$("audioStart");control.disabled=true;try{await livekitRoom.startAudio();control.classList.add("hidden");$("mediaConnectHint").textContent="پخش صدای کلاس فعال شد.";}catch(error){control.disabled=false;say("پخش صدای کلاس فعال نشد؛ دوباره دکمه را لمس کنید.");}});
-$("micToggle").addEventListener("click",()=>{if(livekitRoom)livekitRoom.localParticipant.setMicrophoneEnabled(!micOn).then(enabled=>{micOn=enabled;$("micToggle").textContent=micOn?"خاموش‌کردن میکروفن":"فعال‌کردن میکروفن";$("micToggle").classList.toggle("active",micOn);}).catch(()=>say("فعال‌سازی میکروفن انجام نشد."));});
+function syncMicrophoneButton(){
+ if(!livekitRoom)return;
+ micOn=Boolean(livekitRoom.localParticipant.isMicrophoneEnabled);
+ const control=$("micToggle");
+ control.textContent=micOn?"خاموش‌کردن میکروفن":"فعال‌کردن میکروفن";
+ control.classList.toggle("active",micOn);
+}
+$("micToggle").addEventListener("click",async()=>{
+ if(!livekitRoom)return;
+ const control=$("micToggle"),participant=livekitRoom.localParticipant;
+ const requested=!Boolean(participant.isMicrophoneEnabled);
+ control.disabled=true;
+ try{
+  await participant.setMicrophoneEnabled(requested);
+  syncMicrophoneButton();
+  if(Boolean(participant.isMicrophoneEnabled)!==requested)throw new Error("وضعیت میکروفن پس از درخواست تغییر نکرد.");
+  $("mediaConnectHint").textContent=requested?"میکروفن شما فعال است؛ برای صحبت‌کردن آماده‌اید.":"میکروفن شما خاموش است.";
+ }catch(error){
+  syncMicrophoneButton();
+  const detail=String(error?.message||participant.lastMicrophoneError?.message||"مجوز میکروفن یا دستگاه ورودی در دسترس نیست.").slice(0,220);
+  $("mediaConnectHint").textContent="میکروفن فعال نشد: "+detail;
+  say("فعال‌سازی میکروفن ناموفق بود: "+detail);
+ }finally{
+  control.disabled=!livekitRoom;
+ }
+});
 $("cameraToggle").addEventListener("click",()=>{if(livekitRoom&&cameraAllowed)livekitRoom.localParticipant.setCameraEnabled(!cameraOn).then(enabled=>{cameraOn=enabled;$("cameraToggle").textContent=cameraOn?"خاموش‌کردن دوربین":"فعال‌کردن دوربین";$("cameraToggle").classList.toggle("active",cameraOn);}).catch(()=>say("فعال‌سازی دوربین انجام نشد."));});
 $("studentCameraPermission").addEventListener("click",async()=>{
  if(!livekitRoom||!isTeacherHost||!["teacher","manager"].includes(activeClassroomRole))return;
