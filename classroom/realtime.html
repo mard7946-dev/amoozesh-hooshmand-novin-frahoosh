@@ -798,9 +798,9 @@ async function enterRoom(room,scheduleEntryId,adHoc=null){
 
  }catch(error){
   if(error.serviceDisabled){showServiceUnavailable();return;}
-  say(error.message||"اتصال به کلاس انجام نشد.");buttons.forEach(button=>button.disabled=false);
-  if(livekitRoom){try{livekitRoom.disconnect();}catch(_){}livekitRoom=null;}
-  if(boardCollab){boardCollab.close();boardCollab=null;}
+  const message=error.message||"اتصال به کلاس انجام نشد.";
+  await leaveRoom("connection-lost");
+  say(message);
  }
 }
 $("lowBandwidthToggle").addEventListener("click",async()=>{lowBandwidthAuto=false;if(lowBandwidthRecoveryTimer)clearTimeout(lowBandwidthRecoveryTimer);lowBandwidthRecoveryTimer=null;await applyLowBandwidthMode(!lowBandwidthMode);});
