@@ -106,6 +106,7 @@ Deno.serve(async (req: Request) => {
       return respond({ message: "بررسی مدرسه انجام نشد؛ دوباره تلاش کنید." }, 503);
     }
     if (!selectedSchool) {
+      console.warn("login-by-username rejected", JSON.stringify({ stage: "school_not_found", role: requestedRole }));
       return respond({ message: "نام کاربری یا رمز عبور صحیح نیست؛ کد مدرسه را بررسی کنید." }, 401);
     }
     selectedSchoolId = selectedSchool.id;
@@ -196,11 +197,13 @@ Deno.serve(async (req: Request) => {
 
   // Avoid trying multiple accounts for one input, and never disclose whether a username exists.
   if (emails.size !== 1) {
+    console.warn("login-by-username rejected", JSON.stringify({ stage: emails.size === 0 ? "account_not_found" : "ambiguous_account", role: requestedRole || null, candidate_count: emails.size }));
     return respond({ message: "نام کاربری یا رمز عبور صحیح نیست؛ شماره را همان‌طور که مدیر ثبت کرده وارد کنید." }, 401);
   }
   const email = [...emails][0];
   const { data, error } = await auth.auth.signInWithPassword({ email, password });
   if (error || !data.session || !data.user) {
+    console.warn("login-by-username rejected", JSON.stringify({ stage: "password_auth_failed", role: requestedRole || null, auth_error_code: error?.code ?? null }));
     return respond({ message: "نام کاربری یا رمز عبور صحیح نیست؛ شماره را همان‌طور که مدیر ثبت کرده وارد کنید." }, 401);
   }
 
