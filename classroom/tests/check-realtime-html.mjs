@@ -129,7 +129,7 @@ assert.ok(html.includes('@media(max-width:900px){') && html.includes('inset:58px
 assert.ok(html.includes('id="boardPen" class="active icon-only"') && html.includes('title="قلم">🖋️</button>'), "primary whiteboard tools must use the requested compact pen icon instead of a visible text label");
 assert.ok(html.includes('id="boardEraser" class="icon-only"') && html.includes('title="پاک‌کن">🧹</button>') && html.includes('id="boardUndo" class="icon-only"'), "eraser and undo controls must use the requested icons while preserving accessible labels");
 assert.ok(html.includes('<summary aria-label="ابزارهای بیشتر" title="ابزارهای بیشتر">⋯</summary>') && html.includes('id="boardClear" class="icon-only"'), "advanced tools and destructive action must remain compact and accessible");
-assert.ok(html.includes('.whiteboard-tools .icon-only{width:38px;') && html.includes('display:inline-flex;align-items:center;justify-content:center'), "icon controls must have consistent touch-friendly dimensions on mobile");
+assert.ok(html.includes('.whiteboard-tools .icon-only{flex:0 0 40px;width:40px;height:40px;min-width:40px;') && html.includes('display:inline-flex;align-items:center;justify-content:center'), "icon controls must have consistent touch-friendly dimensions on mobile");
 
 
 assert.ok(html.includes('position:fixed;top:0;left:0;right:0;height:54px') && html.includes('position:fixed;left:0;right:0;bottom:0;height:calc(70px + env(safe-area-inset-bottom))'), "mobile whiteboard controls must use independent fixed top and bottom toolbars");
