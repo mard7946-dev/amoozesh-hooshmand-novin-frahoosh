@@ -103,6 +103,7 @@ const roles=[
 const rolesRoot=document.getElementById('roles'),modules=document.getElementById('modules');
 let selectedRole=roles[0];
 let portalAuthToken='';
+window.addEventListener('frahoosh:session-refreshed',event=>{if(event.detail?.access_token)portalAuthToken=event.detail.access_token;});
 let portalAuthUserRole='';
 let portalAuthProfileRole=sessionStorage.getItem('frahoosh_novin_profile_role')||'';
 // Share the active, in-memory login session only with another same-origin tab
@@ -412,7 +413,7 @@ async function restorePanelOrShowEntry(){
     }
    }
   }
-  if(savedToken&&!savedSchoolId){sessionStorage.removeItem('frahoosh_novin_access_token');sessionStorage.removeItem('frahoosh_novin_role');sessionStorage.removeItem('frahoosh_novin_school_id');sessionStorage.removeItem('frahoosh_novin_school_name');restoreNotice='نشست قبلی فاقد شناسه مدرسه بود؛ برای جلوگیری از نمایش اطلاعات مدرسهٔ اشتباه، لطفاً دوباره وارد شوید.';}
+  if(savedToken&&!savedSchoolId){sessionStorage.removeItem('frahoosh_novin_access_token');sessionStorage.removeItem('frahoosh_novin_refresh_token');sessionStorage.removeItem('frahoosh_novin_token_expires_at');sessionStorage.removeItem('frahoosh_novin_role');sessionStorage.removeItem('frahoosh_novin_school_id');sessionStorage.removeItem('frahoosh_novin_school_name');restoreNotice='نشست قبلی فاقد شناسه مدرسه بود؛ برای جلوگیری از نمایش اطلاعات مدرسهٔ اشتباه، لطفاً دوباره وارد شوید.';}
  }
  if(step==='home'||!initial){showStep('home');return;}
  render(initial.id);
