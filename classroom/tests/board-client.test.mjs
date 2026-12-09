@@ -169,3 +169,31 @@ test("requests a fresh one-time ticket and reconnects after an unexpected socket
     globalThis.WebSocket = originalWebSocket;
   }
 });
+
+
+test("retries a transient initial ticket failure before reporting the board unavailable", async () => {
+  FakeWebSocket.instances = [];
+  FakeWebSocket.autoOpen = true;
+  globalThis.WebSocket = FakeWebSocket;
+  let attempts = 0;
+  globalThis.fetch = async () => {
+    attempts += 1;
+    if (attempts === 1) return Response.json({ error: "temporary service issue" }, { status: 503 });
+    return Response.json({ ticket: "retry-ticket", roomId: "room_12345678901234567890" });
+  };
+  try {
+    const client = new BoardCollaborationClient({
+      endpoint: "https://board.example",
+      connectTimeoutMs: 100,
+      initialRetryDelayMs: 1,
+      maxInitialConnectAttempts: 3,
+    });
+    await client.connect({ accessToken: "supabase-user-session", roomId: 42, scheduleEntryId: 99, activeRole: "teacher" });
+    assert.equal(attempts, 2);
+    assert.equal(FakeWebSocket.instances.length, 1);
+    client.close();
+  } finally {
+    globalThis.fetch = originalFetch;
+    globalThis.WebSocket = originalWebSocket;
+  }
+});
