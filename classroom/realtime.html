@@ -144,6 +144,45 @@ main{max-width:1440px;padding:16px;gap:12px}
  .board-extra-tools label{gap:4px}
 }
 
+
+/* نسخهٔ موبایل افقی: تختهٔ تمام‌صفحه با دو نوار مستقل و ثابت */
+@media(max-width:900px) and (orientation:landscape){
+ html,body{width:100%;height:100%;min-height:100%;overflow:hidden}
+ body:has(#meetingPanel:not(.hidden)) main{position:fixed;inset:0;width:100%;height:100dvh;max-width:none;margin:0;padding:0;overflow:hidden}
+ #meetingPanel:not(.hidden){position:fixed;inset:0;width:100%;height:100dvh;display:block;overflow:hidden;padding:0;border:0;border-radius:0;background:#101827}
+ #meetingPanel>div:first-child{position:fixed;top:3px;left:10px;right:10px;height:24px;z-index:20;display:flex;justify-content:space-between;pointer-events:none;color:#fff}
+ .whiteboard-panel{position:fixed;inset:58px 0 76px;margin:0;padding:0;border:0;border-radius:0;background:#cbd1da;overflow:hidden;display:flex;flex-direction:column;min-height:0;max-height:none}
+ .whiteboard-heading{display:none}
+ .whiteboard-tools{position:fixed;top:0;left:0;right:0;height:54px;z-index:40;display:flex;align-items:center;justify-content:center;overflow:visible;padding:6px 10px;margin:0;background:#fff;border-bottom:1px solid #dce2e9;box-shadow:0 3px 14px #0f172a20}
+ .board-quick-tools{width:100%;height:100%;display:flex;align-items:center;justify-content:center;gap:clamp(5px,1vw,12px);overflow-x:auto;overflow-y:visible;scrollbar-width:none}
+ .whiteboard-tools .icon-only{flex:0 0 42px;width:42px;height:42px;min-width:42px;padding:0;border:0;border-radius:12px;background:#f1f4f8;color:#172536;font-size:21px;box-shadow:0 1px 4px #0f172a16}
+ .whiteboard-tools .icon-only.active{background:#101827;color:#fff;box-shadow:0 3px 9px #0f172a35}
+ .tool-control{flex:0 0 auto;display:flex!important;align-items:center;gap:4px;padding:0 7px!important;height:40px;border:1px solid #e0e5eb;border-radius:12px;background:#f8fafc;color:#172536!important;font-size:18px!important}
+ .tool-control input[type=range]{width:clamp(48px,7vw,84px);height:26px;margin:0}
+ .tool-control input[type=color]{width:27px;height:27px;margin:0;padding:0;border:0;background:transparent}
+ .board-more-tools{position:relative;flex:none}
+ .board-more-tools summary{width:40px;height:40px;display:grid;place-items:center;padding:0;border:1px solid #dce2e9;border-radius:12px;background:#f8fafc;color:#172536;font-size:23px}
+ .board-extra-tools{position:absolute;top:46px;right:0;z-index:60;display:flex;flex-wrap:wrap;min-width:190px;max-width:70vw;padding:10px;background:#fff;box-shadow:0 8px 24px #0f172a30}
+ .whiteboard-pages{position:fixed;bottom:80px;left:50%;transform:translateX(-50%);z-index:25;display:flex;align-items:center;gap:7px;margin:0;padding:4px 9px;background:#ffffffed;border:1px solid #dce2e9;border-radius:12px;box-shadow:0 2px 10px #0f172a18}
+ .whiteboard-pages button{padding:5px 8px;font-size:11px}
+ #whiteboard{flex:1 1 auto;width:100%;height:100%;min-height:0;max-height:none;border:0;border-radius:0;touch-action:none}
+ .whiteboard-note{display:none}
+ #meetingPanel>.toolbar{position:fixed;left:0;right:0;bottom:0;height:76px;z-index:50;display:flex;align-items:center;justify-content:center;flex-wrap:nowrap;gap:clamp(4px,.8vw,10px);overflow-x:auto;overflow-y:hidden;margin:0;padding:7px max(8px,env(safe-area-inset-right)) calc(7px + env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));background:#101827;border:0;border-radius:0;box-shadow:0 -4px 18px #0f172a30;scrollbar-width:none}
+ #meetingPanel>.toolbar button{flex:0 0 43px;width:43px;height:43px;padding:0;border:0;border-radius:14px;background:#344256;color:#fff;font-size:21px;display:inline-flex;align-items:center;justify-content:center}
+ #meetingPanel>.toolbar button.active{background:#fff;color:#101827}
+ #meetingPanel>.toolbar button.leave{background:#e11d2e;color:#fff}
+ #meetingPanel>.toolbar button:focus-visible::after,.whiteboard-tools button:focus-visible::after{content:attr(title);position:fixed;z-index:100;top:58px;left:50%;transform:translateX(-50%);padding:7px 12px;border-radius:8px;background:#101827;color:#fff;font-size:12px;white-space:nowrap;box-shadow:0 4px 14px #0003}
+ #mediaConnectPanel{position:fixed;top:60px;right:8px;z-index:30;width:104px;max-height:92px;overflow:hidden;margin:0;padding:4px;border:1px solid #ffffff55;border-radius:12px;background:#172536dd;color:#fff}
+ #mediaConnectPanel>strong,#mediaConnectHint{display:none}
+ #meetingMount,#meetingMount.camera-active{width:100%!important;height:78px!important;min-height:78px!important;max-height:78px!important;padding:2px!important;border:0!important;background:transparent!important}
+ #meetingMount .livekit-video-tile{width:68px!important;height:68px!important;max-width:68px!important;max-height:68px!important;margin:auto!important}
+ #participantsPanel,#classChatPanel,#classFilesPanel{position:fixed;z-index:70;left:8px;right:8px;bottom:82px;max-height:55dvh;overflow:auto;box-shadow:0 8px 28px #0f172a35}
+ #participantsPanel.hidden,#classChatPanel.hidden,#classFilesPanel.hidden{display:none!important}
+}
+@media(max-width:900px) and (orientation:portrait){
+ #meetingPanel:not(.hidden){overflow:visible}
+}
+
 </style>
 
 <script src="../auth-session.js"></script></head>
@@ -191,28 +230,28 @@ main{max-width:1440px;padding:16px;gap:12px}
   <section id="mediaConnectPanel" aria-label="اتصال صوت و تصویر کلاس"><strong>اتصال صوت و تصویر</strong><p id="mediaConnectHint">پس از تأیید مجوز ورود، اتصال صوت و تصویر به‌صورت خودکار برقرار می‌شود. میکروفن و دوربین در ابتدا خاموش هستند.</p><div id="meetingMount" aria-label="پنجرهٔ رسانهٔ کلاس"></div></section>
   <section class="whiteboard-panel" aria-label="تخته آموزشی کلاس">
    <div class="whiteboard-heading"><strong>تخته آموزشی کلاس</strong><small id="boardPermission">در حال بررسی دسترسی…</small></div>
-   <div class="whiteboard-tools" id="boardTools" aria-label="ابزارهای تخته">
+   <div class="whiteboard-tools" id="boardTools" aria-label="نوار ابزار ثابت تخته">
     <div class="board-quick-tools">
-     <button type="button" id="boardPen" class="active icon-only" aria-label="قلم" title="قلم">🖊️</button>
-     <button type="button" id="boardEraser" class="icon-only" aria-label="پاک‌کن" title="پاک‌کن">🧽</button>
+     <button type="button" id="boardPen" class="active icon-only" aria-label="قلم" title="قلم">🖋️</button>
+     <label class="tool-control" title="اندازه قلم" aria-label="اندازه قلم">🖍️<input id="boardSize" type="range" min="1" max="18" value="4" aria-label="اندازه قلم"></label>
+     <label class="tool-control color-control" title="رنگ قلم" aria-label="رنگ قلم">🎨<input id="boardColor" type="color" value="#172536" aria-label="رنگ قلم"></label>
+     <button type="button" id="boardEraser" class="icon-only" aria-label="پاک‌کن" title="پاک‌کن">🧹</button>
      <button type="button" id="boardText" class="icon-only" aria-label="نوشتن متن" title="نوشتن متن">🔤</button>
      <button type="button" id="boardUndo" class="icon-only" aria-label="بازگردانی آخرین تغییر" title="بازگردانی">↶</button>
+     <button type="button" id="boardImportFile" class="icon-only" aria-label="ورود تصویر یا PDF" title="ورود تصویر یا PDF">📝</button>
+     <input type="file" id="boardImportInput" accept="application/pdf,image/png,image/jpeg,image/webp" hidden>
+     <button type="button" id="boardClear" class="icon-only" aria-label="پاک‌کردن کل صفحه" title="پاک‌کردن کل صفحه">🗑️</button>
+     <details class="board-more-tools" id="boardMoreTools">
+      <summary aria-label="ابزارهای بیشتر" title="ابزارهای بیشتر">⋯</summary>
+      <div class="board-extra-tools">
+       <button type="button" id="boardLine" class="icon-only" aria-label="خط" title="خط">📏</button>
+       <button type="button" id="boardRect" class="icon-only" aria-label="مستطیل" title="مستطیل">▭</button>
+       <button type="button" id="boardEllipse" class="icon-only" aria-label="بیضی" title="بیضی">◯</button>
+       <label title="اندازه متن" aria-label="اندازه متن">🔠<input id="boardFontSize" type="range" min="12" max="36" value="20" aria-label="اندازه متن"></label>
+       <input id="boardTextValue" type="text" maxlength="120" placeholder="متن برای درج روی تخته" aria-label="متن تخته">
+      </div>
+     </details>
     </div>
-    <details class="board-more-tools">
-     <summary aria-label="ابزارهای بیشتر" title="ابزارهای بیشتر">⋯</summary>
-     <div class="board-extra-tools">
-      <button type="button" id="boardLine" class="icon-only" aria-label="خط" title="خط">📏</button>
-      <button type="button" id="boardRect" class="icon-only" aria-label="مستطیل" title="مستطیل">▭</button>
-      <button type="button" id="boardEllipse" class="icon-only" aria-label="بیضی" title="بیضی">◯</button>
-      <label title="رنگ قلم" aria-label="رنگ قلم">🎨 <input id="boardColor" type="color" value="#172536" aria-label="رنگ قلم"></label>
-      <label title="ضخامت قلم" aria-label="ضخامت قلم">↔ <input id="boardSize" type="range" min="1" max="18" value="4" aria-label="ضخامت قلم"></label>
-      <label title="اندازه متن" aria-label="اندازه متن">🔠 <input id="boardFontSize" type="range" min="12" max="36" value="20" aria-label="اندازه متن"></label>
-      <input id="boardTextValue" type="text" maxlength="120" placeholder="متن برای درج روی تخته" aria-label="متن تخته">
-      <button type="button" id="boardImportFile" class="icon-only" aria-label="افزودن تصویر یا PDF" title="افزودن تصویر یا PDF">🖼️</button>
-      <input type="file" id="boardImportInput" accept="application/pdf,image/png,image/jpeg,image/webp" hidden>
-      <button type="button" id="boardClear" class="icon-only" aria-label="پاک‌کردن تخته" title="پاک‌کردن تخته">🗑️</button>
-     </div>
-    </details>
    </div>
    <div class="whiteboard-pages" aria-label="مدیریت صفحات تخته">
     <button type="button" id="boardPrevPage" disabled>صفحه قبل</button>
@@ -247,14 +286,20 @@ main{max-width:1440px;padding:16px;gap:12px}
    <div id="classFilesList" class="class-files-list" aria-live="polite"><div class="class-files-empty">پس از اتصال به کلاس، فایل‌های اشتراکی اینجا نمایش داده می‌شوند.</div></div>
    <div class="whiteboard-note">حداکثر حجم هر فایل ۱۵ مگابایت است. فایل‌ها فقط برای اعضای مجاز همین کلاس قابل دریافت‌اند.</div>
   </section>
-  <div class="toolbar">
-   <button id="lowBandwidthToggle" type="button" class="hidden">حالت اینترنت ضعیف</button>
-   <button id="micToggle" type="button" disabled>فعال‌کردن میکروفن</button>
-   <button id="cameraToggle" type="button">فعال‌کردن دوربین</button>
-   <button id="studentCameraPermission" type="button" class="hidden" disabled>اجازه دوربین دانش‌آموزان</button>
-   <button id="screenToggle" type="button">اشتراک‌گذاری صفحه</button>
-   <button id="audioStart" type="button" class="hidden">فعال‌کردن پخش صدای کلاس</button>
-   <button id="leave" class="leave" type="button">خروج از کلاس</button>
+  <div class="toolbar" aria-label="نوار ابزار ثابت کلاس">
+   <button id="boardImportShortcut" type="button" aria-label="فایل و PDF" title="فایل و PDF">📎</button>
+   <button id="boardSavePng" type="button" aria-label="ذخیره صفحه" title="ذخیره صفحه">💾</button>
+   <button id="boardRosterToggle" type="button" aria-label="اسامی دانش‌آموزان" title="اسامی دانش‌آموزان">🧑‍🧒‍🧒</button>
+   <button id="boardPermissionToggle" type="button" aria-label="مجوزهای نوشتن دانش‌آموزان" title="مجوزهای نوشتن دانش‌آموزان">🔐</button>
+   <button id="boardFilesToggle" type="button" aria-label="فایل‌های کلاس" title="فایل‌های کلاس">📁</button>
+   <button id="boardSettingsToggle" type="button" aria-label="تنظیمات تخته" title="تنظیمات تخته">⚙️</button>
+   <button id="lowBandwidthToggle" type="button" class="hidden" aria-label="اینترنت ضعیف" title="اینترنت ضعیف">🐢</button>
+   <button id="micToggle" type="button" disabled aria-label="میکروفن" title="میکروفن">🎤</button>
+   <button id="cameraToggle" type="button" aria-label="دوربین" title="دوربین">📹</button>
+   <button id="studentCameraPermission" type="button" class="hidden" disabled aria-label="مجوز دوربین دانش‌آموزان" title="مجوز دوربین دانش‌آموزان">🎥</button>
+   <button id="screenToggle" type="button" aria-label="اشتراک‌گذاری صفحه" title="اشتراک‌گذاری صفحه">🖥️</button>
+   <button id="audioStart" type="button" class="hidden" aria-label="فعال‌کردن صدای کلاس" title="فعال‌کردن صدای کلاس">🔊</button>
+   <button id="leave" class="leave" type="button" aria-label="خروج از کلاس" title="خروج از کلاس">🚪</button>
   </div>
  </section>
  <div class="notice" id="notice">رسانهٔ کلاس از سرویس امن LiveKit و تختهٔ مشترک از زیرساخت فراهوش استفاده می‌کند.</div>
@@ -942,6 +987,19 @@ $("studentCameraPermission").addEventListener("click",async()=>{
  finally{control.disabled=!isTeacherHost;}
 });
 $("screenToggle").addEventListener("click",async()=>{if(!livekitRoom)return;try{screenOn=await livekitRoom.localParticipant.setScreenShareEnabled(!screenOn);$("screenToggle").textContent=screenOn?"توقف اشتراک صفحه":"اشتراک‌گذاری صفحه";$("screenToggle").classList.toggle("active",screenOn);if(screenOn&&attendanceRole==="teacher")activityScreenShares+=1;}catch(_){say("اشتراک‌گذاری صفحه انجام نشد.");}});
+
+function saveWhiteboardPage(){
+ const canvas=$("whiteboard");if(!canvas)return;
+ try{const link=document.createElement("a");link.download="frahoosh-classroom-page-"+(boardPageIndex+1)+".png";link.href=canvas.toDataURL("image/png");link.click();say("تصویر صفحهٔ تخته ذخیره شد.");}
+ catch(error){say("ذخیرهٔ تصویر تخته انجام نشد؛ دوباره تلاش کنید.");}
+}
+$("boardImportShortcut").addEventListener("click",()=> $("boardImportFile").click());
+$("boardSavePng").addEventListener("click",saveWhiteboardPage);
+$("boardRosterToggle").addEventListener("click",()=>{$("participantsPanel").classList.toggle("hidden");$("participantsDetails").open=true;});
+$("boardPermissionToggle").addEventListener("click",()=>{$("participantsPanel").classList.remove("hidden");$("participantsDetails").open=true;say("برای تغییر مجوز نوشتن، نام دانش‌آموز را از فهرست لمس کنید.");});
+$("boardFilesToggle").addEventListener("click",()=>{$("classFilesPanel").classList.toggle("hidden");});
+$("boardSettingsToggle").addEventListener("click",()=>{$("boardMoreTools").open=!$("boardMoreTools").open;});
+
 function clearGuestTokenFromUrl(){
  const nextUrl=new URL(location.href);
  nextUrl.searchParams.delete("guest_token");
