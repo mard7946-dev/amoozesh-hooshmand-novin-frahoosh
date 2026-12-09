@@ -190,7 +190,7 @@ let boardItems=[],boardPages=[[]],boardPageIndex=0,boardCanEdit=false,boardMode=
 const boardImageCache=new Map();
 let activeRoomId=0,activeScheduleEntryId=0,activeClassroomRole="",classRoster=[],remoteParticipantCount=0,mediaParticipants=[];
 let bellCountdownTimer=null,bellRecheckTimer=null,bellDeadlineMs=0,bellClockOffsetMs=0,bellWarningShown=false,bellRoomId=0,bellScheduleEntryId=0,bellRole="";
-let attendanceSessionId="",attendanceRoomId=0,attendanceScheduleEntryId=0,attendanceRole="",attendanceHeartbeatTimer=null,attendanceAudioTimer=null,attendanceStarting=false,localMediaParticipantId="",localAudioLevel=0;
+let attendanceSessionId="",attendanceRoomId=0,attendanceScheduleEntryId=0,attendanceRole="",attendanceHeartbeatTimer=null,attendanceAudioTimer=null,attendanceJoinRetryTimer=null,attendanceStarting=false,localMediaParticipantId="",localAudioLevel=0;
 let activityBoardSeconds=0,activityAudioSeconds=0,activityBoardActions=0,activityFileUploads=0,activityFileOpens=0,activityFileDownloads=0,activityChatMessages=0,activityScreenShares=0;
 const guestSessionStorageKey=guestToken?"frahoosh_guest_session_"+guestToken.slice(0,16):"";
 function getGuestSessionId(){
@@ -575,10 +575,11 @@ function collectTeacherActivities(){
  return events;
 }
 async function beginAttendance(roomId,scheduleEntryId,role){
- if(guestMode||!roomId||!scheduleEntryId||!["teacher","student"].includes(role)||attendanceSessionId||attendanceStarting)return;
- attendanceStarting=true;attendanceRoomId=Number(roomId);attendanceScheduleEntryId=Number(scheduleEntryId);attendanceRole=role;attendanceSessionId=crypto.randomUUID();resetActivityCounters();
+ if(guestMode||!roomId||!scheduleEntryId||!["teacher","student"].includes(role)||attendanceHeartbeatTimer||attendanceStarting)return;
+ attendanceStarting=true;attendanceRoomId=Number(roomId);attendanceScheduleEntryId=Number(scheduleEntryId);attendanceRole=role;if(!attendanceSessionId)attendanceSessionId=crypto.randomUUID();resetActivityCounters();
  try{
   await attendanceRequest("join");
+  if(attendanceJoinRetryTimer)clearTimeout(attendanceJoinRetryTimer);attendanceJoinRetryTimer=null;
   if(attendanceRole==="teacher")attendanceAudioTimer=setInterval(()=>{if(micOn&&localAudioLevel>0.06)activityAudioSeconds+=1;},1000);
   attendanceHeartbeatTimer=setInterval(async()=>{
    if(!attendanceSessionId)return;
@@ -590,11 +591,12 @@ async function beginAttendance(roomId,scheduleEntryId,role){
    catch(error){$("status").textContent="ثبت پیوسته حضور موقتاً قطع شد؛ اتصال کلاس ادامه دارد.";}
   },20000);
  }catch(error){
-  attendanceSessionId="";attendanceRoomId=0;attendanceScheduleEntryId=0;attendanceRole="";
-  $("notice").textContent="اتصال کلاس برقرار است؛ ثبت دفتر حضور هنوز در دسترس نیست.";
+  $("notice").textContent="اتصال کلاس برقرار است؛ ثبت دفتر حضور موقتاً قطع شده و تلاش مجدد خودکار انجام می‌شود.";
+  if(!attendanceJoinRetryTimer)attendanceJoinRetryTimer=setTimeout(()=>{attendanceJoinRetryTimer=null;beginAttendance(attendanceRoomId,attendanceScheduleEntryId,attendanceRole);},5000);
  }finally{attendanceStarting=false;}
 }
 async function closeAttendance(reason="normal_exit",keepalive=false){
+ if(attendanceJoinRetryTimer)clearTimeout(attendanceJoinRetryTimer);attendanceJoinRetryTimer=null;
  if(attendanceHeartbeatTimer)clearInterval(attendanceHeartbeatTimer);attendanceHeartbeatTimer=null;
  if(attendanceAudioTimer)clearInterval(attendanceAudioTimer);attendanceAudioTimer=null;
  if(!attendanceSessionId){attendanceRoomId=0;attendanceScheduleEntryId=0;attendanceRole="";localMediaParticipantId="";localAudioLevel=0;resetActivityCounters();return;}
@@ -632,7 +634,11 @@ function startBellTimer(room,roomId,scheduleEntryId,role){
  bellRecheckTimer=setInterval(async()=>{
   if(!bellRoomId||!bellScheduleEntryId)return;
   try{await postFunction("classroom-authorize",{room_id:bellRoomId,schedule_entry_id:bellScheduleEntryId,active_role:bellRole});}
-  catch(error){if(Date.now()+bellClockOffsetMs>=bellDeadlineMs){stopBellTimer();leaveRoom("bell-ended");}else $("bellCountdown").textContent="در حال تأیید زمان زنگ…";}
+   catch(error){
+    if(error.serviceDisabled){stopBellTimer();await leaveRoom("service-disabled");showServiceUnavailable();return;}
+    if(Date.now()+bellClockOffsetMs>=bellDeadlineMs){stopBellTimer();leaveRoom("bell-ended");}
+    else $("bellCountdown").textContent="در حال تأیید زمان زنگ…";
+   }
  },20000);
 }
 function updateMeetingMediaVisibility(){const mount=$("meetingMount");if(mount)mount.classList.toggle("camera-active",cameraOn||remoteParticipantCount>0||Boolean(livekitRoom));}
@@ -688,14 +694,29 @@ async function enterRoom(room,scheduleEntryId,adHoc=null){
    remoteParticipantCount=livekitRoom.remoteParticipants.size;renderBoardParticipants();updateMeetingMediaVisibility();
   };
   const configureTeacherCameraModeration=()=>{
-   if(normalizedRole!=="teacher"||!livekitRoom)return;
+   if(!["teacher","manager"].includes(normalizedRole)||!livekitRoom)return;
    $("studentCameraPermission").disabled=false;
    $("studentCameraPermission").textContent=studentVideoModerationEnabled?"اجازه دوربین دانش‌آموزان":"محدودکردن دوربین دانش‌آموزان";
   };
+  livekitRoom.on(RoomEvent.Reconnecting,()=>{$("status").textContent="ارتباط رسانه ناپایدار شد؛ در حال اتصال مجدد…";$("mediaConnectHint").textContent="اتصال LiveKit در حال بازیابی است؛ لطفاً صفحه را نبندید.";});
+  livekitRoom.on(RoomEvent.Reconnected,()=>{$("status").textContent="اتصال رسانه دوباره برقرار شد.";$("mediaConnectHint").textContent="اتصال صوت و تصویر بازیابی شد.";updateParticipants();});
+  livekitRoom.on(RoomEvent.AudioPlaybackStatusChanged,()=>{const needsGesture=!livekitRoom.canPlaybackAudio;$("audioStart").classList.toggle("hidden",!needsGesture);$("audioStart").disabled=!needsGesture;if(needsGesture){$("mediaConnectHint").textContent="برای شنیدن صدای کلاس، یک بار دکمهٔ «فعال‌کردن پخش صدای کلاس» را لمس کنید.";$("audioStart").classList.remove("hidden");}});
+  livekitRoom.on(RoomEvent.MediaDevicesError,error=>{const message=String(error?.message||"مجوز یا دستگاه میکروفون/دوربین در دسترس نیست.");$("mediaConnectHint").textContent=message;say(message);});
+  livekitRoom.on(RoomEvent.TrackSubscriptionFailed,(trackSid,participant)=>say("دریافت رسانهٔ "+(participant?.name||"یکی از شرکت‌کنندگان")+" ناموفق بود؛ اتصال شبکه را بررسی کنید."));
   livekitRoom.on(RoomEvent.TrackSubscribed,(track,publication,participant)=>attachTrack(track,participant));
   livekitRoom.on(RoomEvent.TrackUnsubscribed,track=>detachTrack(track));
-  livekitRoom.on(RoomEvent.ParticipantConnected,async participant=>{updateParticipants();if(normalizedRole==="teacher"){try{const permission=new TextEncoder().encode(JSON.stringify({type:"camera_permission",allowed:!studentVideoModerationEnabled}));await livekitRoom.localParticipant.publishData(permission,{reliable:true,destinationIdentities:[participant.identity]});}catch(_){}}});
-  livekitRoom.on(RoomEvent.ParticipantDisconnected,participant=>{updateParticipants();if(normalizedRole==="student"&&String(participant.metadata||"").includes('"role":"teacher"')){cameraAllowed=false;$("cameraToggle").disabled=true;$("cameraToggle").textContent="منتظر اجازه دبیر";if(cameraOn)livekitRoom.localParticipant.setCameraEnabled(false).catch(()=>{});}});
+  livekitRoom.on(RoomEvent.ParticipantConnected,async participant=>{
+   updateParticipants();
+   if(!["teacher","manager"].includes(normalizedRole))return;
+   const targetUserId=String(participant.identity||"").startsWith("user-")?String(participant.identity).slice(5):"";
+   const isRosterStudent=classRoster.some(person=>person.role==="student"&&String(person.user_id||"")===targetUserId);
+   if(isRosterStudent&&!studentVideoModerationEnabled){
+    try{await postFunction("classroom-media-control",{room_id:Number(room.id),schedule_entry_id:Number(scheduleEntryId),active_role:normalizedRole,target_user_id:targetUserId,allowed:true});}
+    catch(_){say("اعطای مجوز دوربین به دانش‌آموز تازه‌وارد انجام نشد؛ مدیر یا دبیر باید دوباره اجازه را صادر کند.");}
+   }
+   try{const permission=new TextEncoder().encode(JSON.stringify({type:"camera_permission",allowed:!studentVideoModerationEnabled}));await livekitRoom.localParticipant.publishData(permission,{reliable:true,destinationIdentities:[participant.identity]});}catch(_){}
+  });
+  livekitRoom.on(RoomEvent.ParticipantDisconnected,participant=>{updateParticipants();if(normalizedRole==="student"&&(String(participant.metadata||"").includes('"role":"teacher"')||String(participant.metadata||"").includes('"role":"manager"'))){cameraAllowed=false;$("cameraToggle").disabled=true;$("cameraToggle").textContent="منتظر اجازه دبیر";if(cameraOn)livekitRoom.localParticipant.setCameraEnabled(false).catch(()=>{});}});
   livekitRoom.on(RoomEvent.Disconnected,()=>{
    closeAttendance("normal_exit");if(boardCollab){boardCollab.close();boardCollab=null;}
    activeRoomId=0;activeScheduleEntryId=0;activeClassroomRole="";
@@ -715,14 +736,17 @@ async function enterRoom(room,scheduleEntryId,adHoc=null){
   livekitRoom.on(RoomEvent.LocalTrackPublished,(publication,participant)=>{if(participant===livekitRoom.localParticipant&&publication.track)attachTrack(publication.track,participant);updateParticipants();});
   livekitRoom.on(RoomEvent.ActiveSpeakersChanged,()=>{localAudioLevel=Number(livekitRoom.localParticipant.audioLevel||0);});
   livekitRoom.on(RoomEvent.LocalTrackUnpublished,(publication)=>{if(publication.track)detachTrack(publication.track);updateParticipants();});
-  await livekitRoom.connect(credentials.server_url,credentials.token,{autoSubscribe:true});
+  let mediaConnectTimer;
+  try{
+   await Promise.race([livekitRoom.connect(credentials.server_url,credentials.token,{autoSubscribe:true}),new Promise((_,reject)=>{mediaConnectTimer=setTimeout(()=>reject(new Error("مهلت اتصال رسانه به پایان رسید؛ شبکه و مجوز میکروفون/دوربین را بررسی و دوباره تلاش کنید.")),25000);})]);
+  }finally{clearTimeout(mediaConnectTimer);}
   await livekitRoom.localParticipant.setMicrophoneEnabled(false);
   await livekitRoom.localParticipant.setCameraEnabled(false);
   if(!guestMode&&!adHoc){if(normalizedRole!=="manager")startBellTimer(credentials.room,Number(room.id),Number(scheduleEntryId),normalizedRole);if(normalizedRole!=="manager")beginAttendance(Number(room.id),Number(scheduleEntryId),normalizedRole);}
   $("micToggle").disabled=false;
   const canUseCamera=normalizedRole==="teacher"||Boolean(credentials.can_share_screen);cameraAllowed=canUseCamera;
   $("cameraToggle").disabled=!canUseCamera;$("cameraToggle").textContent=canUseCamera?"فعال‌کردن دوربین":normalizedRole==="student"?"منتظر اجازه دبیر":"دوربین برای این نقش غیرفعال است";
-  $("studentCameraPermission").classList.toggle("hidden",normalizedRole!=="teacher");isTeacherHost=normalizedRole==="teacher";$("studentCameraPermission").disabled=!isTeacherHost;
+  $("studentCameraPermission").classList.toggle("hidden",!["teacher","manager"].includes(normalizedRole));isTeacherHost=["teacher","manager"].includes(normalizedRole);$("studentCameraPermission").disabled=!isTeacherHost;
   $("screenToggle").disabled=!Boolean(credentials.can_share_screen||canUseCamera);
   $("status").textContent="اتصال رسانه برقرار شد · "+(labels[profile?.role]||profile?.role||"شرکت‌کننده");
   $("notice").textContent="اتصال برقرار شد؛ میکروفن و دوربین در ابتدا خاموش هستند.";
@@ -731,7 +755,8 @@ async function enterRoom(room,scheduleEntryId,adHoc=null){
   $("meetingTitle").textContent=credentials.room?.title||room.title||room.subject||"کلاس آنلاین";
   $("meetingDetail").textContent=adHoc?"جلسه اختصاصی مدیریت · ورود با مجوز مدرسه":[credentials.room?.weekday||room.weekday,credentials.room?.period?"زنگ "+credentials.room.period:"",credentials.room?.start_time&&credentials.room?.end_time?credentials.room.start_time+" تا "+credentials.room.end_time:"",room.class_name,room.teacher].filter(Boolean).join(" · ");
   $("meetingPanel").classList.remove("hidden");$("selector").classList.add("hidden");
-  $("status").textContent="در حال اتصال به جلسهٔ LiveKit…";$("notice").textContent="میکروفن و دوربین در ابتدا خاموش هستند.";
+  if(!livekitRoom.canPlaybackAudio){$("audioStart").classList.remove("hidden");$("audioStart").disabled=false;}
+  $("status").textContent="اتصال رسانه برقرار شد · کلاس آماده است";$("notice").textContent="اتصال برقرار شد؛ میکروفن و دوربین در ابتدا خاموش هستند.";
 
  }catch(error){
   if(error.serviceDisabled){showServiceUnavailable();return;}
@@ -740,18 +765,21 @@ async function enterRoom(room,scheduleEntryId,adHoc=null){
   if(boardCollab){boardCollab.close();boardCollab=null;}
  }
 }
+$("audioStart").addEventListener("click",async()=>{if(!livekitRoom)return;const control=$("audioStart");control.disabled=true;try{await livekitRoom.startAudio();control.classList.add("hidden");$("mediaConnectHint").textContent="پخش صدای کلاس فعال شد.";}catch(error){control.disabled=false;say("پخش صدای کلاس فعال نشد؛ دوباره دکمه را لمس کنید.");}});
 $("micToggle").addEventListener("click",()=>{if(livekitRoom)livekitRoom.localParticipant.setMicrophoneEnabled(!micOn).then(enabled=>{micOn=enabled;$("micToggle").textContent=micOn?"خاموش‌کردن میکروفن":"فعال‌کردن میکروفن";$("micToggle").classList.toggle("active",micOn);}).catch(()=>say("فعال‌سازی میکروفن انجام نشد."));});
 $("cameraToggle").addEventListener("click",()=>{if(livekitRoom&&cameraAllowed)livekitRoom.localParticipant.setCameraEnabled(!cameraOn).then(enabled=>{cameraOn=enabled;$("cameraToggle").textContent=cameraOn?"خاموش‌کردن دوربین":"فعال‌کردن دوربین";$("cameraToggle").classList.toggle("active",cameraOn);}).catch(()=>say("فعال‌سازی دوربین انجام نشد."));});
 $("studentCameraPermission").addEventListener("click",async()=>{
- if(!livekitRoom||!isTeacherHost||activeClassroomRole!=="teacher")return;
+ if(!livekitRoom||!isTeacherHost||!["teacher","manager"].includes(activeClassroomRole))return;
  const control=$("studentCameraPermission");control.disabled=true;
+ const allowed=studentVideoModerationEnabled;
  try{
-  studentVideoModerationEnabled=!studentVideoModerationEnabled;
-  const payload=new TextEncoder().encode(JSON.stringify({type:"camera_permission",allowed:!studentVideoModerationEnabled}));
+  await postFunction("classroom-media-control",{room_id:activeRoomId,schedule_entry_id:activeScheduleEntryId,active_role:activeClassroomRole,allowed});
+  studentVideoModerationEnabled=!allowed;
+  const payload=new TextEncoder().encode(JSON.stringify({type:"camera_permission",allowed}));
   await livekitRoom.localParticipant.publishData(payload,{reliable:true});
   control.textContent=studentVideoModerationEnabled?"اجازه دوربین دانش‌آموزان":"محدودکردن دوربین دانش‌آموزان";
-  say(studentVideoModerationEnabled?"اجازه روشن‌کردن دوربین دانش‌آموزان صادر شد.":"اجازه دوربین دانش‌آموزان لغو شد.");
- }catch(error){say("تغییر مجوز دوربین دانش‌آموزان انجام نشد.");}
+  say(allowed?"اجازهٔ دوربین دانش‌آموزان از سمت سرور صادر شد.":"مجوز دوربین دانش‌آموزان از سمت سرور لغو شد.");
+ }catch(error){say(error.message||"تغییر مجوز دوربین دانش‌آموزان انجام نشد.");}
  finally{control.disabled=!isTeacherHost;}
 });
 $("screenToggle").addEventListener("click",async()=>{if(!livekitRoom)return;try{screenOn=await livekitRoom.localParticipant.setScreenShareEnabled(!screenOn);$("screenToggle").textContent=screenOn?"توقف اشتراک صفحه":"اشتراک‌گذاری صفحه";$("screenToggle").classList.toggle("active",screenOn);if(screenOn&&attendanceRole==="teacher")activityScreenShares+=1;}catch(_){say("اشتراک‌گذاری صفحه انجام نشد.");}});
@@ -793,7 +821,7 @@ function bindHostLogin(){
  },{once:true});
 }
 async function leaveRoom(reason="manual"){
- await closeAttendance(reason==="bell-ended"?"bell_ended":"normal_exit");stopBellTimer();
+ await closeAttendance(reason==="bell-ended"?"bell_ended":"normal_exit");stopBellTimer();$("audioStart").classList.add("hidden");$("audioStart").disabled=false;
  if(livekitRoom){try{livekitRoom.disconnect();}catch(_){}livekitRoom=null;}
  if(boardCollab){boardCollab.close();boardCollab=null;}
  setChatEnabled(false);$("chatMessages").replaceChildren();

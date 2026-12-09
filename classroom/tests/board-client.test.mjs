@@ -118,3 +118,82 @@ test("reports a WebSocket timeout and closes the pending socket", async () => {
     FakeWebSocket.autoOpen = true;
   }
 });
+
+
+test("tracks operation acknowledgements and clears pending timers", async () => {
+  FakeWebSocket.instances = [];
+  FakeWebSocket.autoOpen = true;
+  globalThis.WebSocket = FakeWebSocket;
+  globalThis.fetch = async () => Response.json({ ticket: "ack-ticket", roomId: "room_12345678901234567890" });
+  try {
+    const client = new BoardCollaborationClient({ endpoint: "https://board.example", connectTimeoutMs: 100, ackTimeoutMs: 1000 });
+    await client.connect({ accessToken: "supabase-user-session", roomId: 42, scheduleEntryId: 99, activeRole: "teacher" });
+    const socket = FakeWebSocket.instances[0];
+    assert.equal(client.send({ type: "chat.send", text: "hello", opId: "operation-ack-1" }), true);
+    assert.equal(client.pendingOps.has("operation-ack-1"), true);
+    socket.dispatchEvent(new MessageEvent("message", { data: JSON.stringify({ type: "ack", opId: "operation-ack-1", revision: 1 }) }));
+    assert.equal(client.pendingOps.has("operation-ack-1"), false);
+    client.close();
+  } finally {
+    globalThis.fetch = originalFetch;
+    globalThis.WebSocket = originalWebSocket;
+  }
+});
+
+test("requests a fresh one-time ticket and reconnects after an unexpected socket close", async () => {
+  FakeWebSocket.instances = [];
+  FakeWebSocket.autoOpen = true;
+  globalThis.WebSocket = FakeWebSocket;
+  let ticketCount = 0;
+  globalThis.fetch = async () => Response.json({
+    ticket: "reconnect-ticket-" + (++ticketCount),
+    roomId: "room_12345678901234567890",
+  });
+  try {
+    const client = new BoardCollaborationClient({
+      endpoint: "https://board.example",
+      connectTimeoutMs: 100,
+      reconnectBaseDelayMs: 5,
+      maxReconnectAttempts: 2,
+    });
+    await client.connect({ accessToken: "supabase-user-session", roomId: 42, scheduleEntryId: 99, activeRole: "teacher" });
+    FakeWebSocket.instances[0].close(1006);
+    await new Promise(resolve => setTimeout(resolve, 40));
+    assert.equal(ticketCount, 2, "reconnect must obtain a new one-time ticket");
+    assert.equal(FakeWebSocket.instances.length, 2);
+    assert.equal(FakeWebSocket.instances[1].readyState, FakeWebSocket.OPEN);
+    assert.deepEqual(JSON.parse(FakeWebSocket.instances[1].sent[0]), { type: "board.state.request" });
+    client.close();
+  } finally {
+    globalThis.fetch = originalFetch;
+    globalThis.WebSocket = originalWebSocket;
+  }
+});
+
+
+test("retries a transient initial ticket failure before reporting the board unavailable", async () => {
+  FakeWebSocket.instances = [];
+  FakeWebSocket.autoOpen = true;
+  globalThis.WebSocket = FakeWebSocket;
+  let attempts = 0;
+  globalThis.fetch = async () => {
+    attempts += 1;
+    if (attempts === 1) return Response.json({ error: "temporary service issue" }, { status: 503 });
+    return Response.json({ ticket: "retry-ticket", roomId: "room_12345678901234567890" });
+  };
+  try {
+    const client = new BoardCollaborationClient({
+      endpoint: "https://board.example",
+      connectTimeoutMs: 100,
+      initialRetryDelayMs: 1,
+      maxInitialConnectAttempts: 3,
+    });
+    await client.connect({ accessToken: "supabase-user-session", roomId: 42, scheduleEntryId: 99, activeRole: "teacher" });
+    assert.equal(attempts, 2);
+    assert.equal(FakeWebSocket.instances.length, 1);
+    client.close();
+  } finally {
+    globalThis.fetch = originalFetch;
+    globalThis.WebSocket = originalWebSocket;
+  }
+});

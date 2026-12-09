@@ -2,7 +2,10 @@ import fs from "node:fs";
 import assert from "node:assert/strict";
 
 const html = fs.readFileSync(new URL("../realtime.html", import.meta.url), "utf8");
+const boardClient = fs.readFileSync(new URL("../collaboration-worker/src/client.mjs", import.meta.url), "utf8");
 const realtimeTokenFunction = fs.readFileSync(new URL("../../supabase/functions/classroom-realtime-token/index.ts", import.meta.url), "utf8");
+const livekitHelper = fs.readFileSync(new URL("../../supabase/functions/_shared/livekit.ts", import.meta.url), "utf8");
+const classroomMediaControl = fs.readFileSync(new URL("../../supabase/functions/classroom-media-control/index.ts", import.meta.url), "utf8");
 const classroomAuthorize = fs.readFileSync(new URL("../../supabase/functions/classroom-authorize/index.ts", import.meta.url), "utf8");
 const classroomFiles = fs.readFileSync(new URL("../../supabase/functions/classroom-files/index.ts", import.meta.url), "utf8");
 const classroomFileStorageMigration = fs.readFileSync(new URL("../../supabase/migrations/20261207170000_classroom_file_sharing.sql", import.meta.url), "utf8");
@@ -13,7 +16,7 @@ for (const match of html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi))
   inlineScripts += 1;
 }
 assert.ok(inlineScripts > 0, "active classroom page must contain executable JavaScript");
-assert.ok(html.includes('const canUseCamera=normalizedRole==="teacher"||Boolean(credentials.can_share_screen)') && html.includes('$("studentCameraPermission").classList.toggle("hidden",normalizedRole!=="teacher")'), "only the authenticated teacher sees the class-wide camera permission control; student camera starts locked");
+assert.ok(html.includes('const canUseCamera=normalizedRole==="teacher"||Boolean(credentials.can_share_screen)') && html.includes('$("studentCameraPermission").classList.toggle("hidden",!["teacher","manager"].includes(normalizedRole))'), "only the authenticated teacher or same-school manager sees the class-wide camera permission control; student camera starts locked");
 assert.ok(realtimeTokenFunction.includes("cloudflare_meeting_id: roomName") && realtimeTokenFunction.includes("cloudflare_meeting_id: meetingRoomName"), "guest, ad-hoc and scheduled classroom authorization must return the opaque room identifier");
 assert.ok(realtimeTokenFunction.includes('crypto.randomUUID().replace(/-/g, "")') && realtimeTokenFunction.includes('meetingRoomName === `frahoosh-${String(profile.tenant_school_id).replace(/-/g, "")}-class-${roomId}`'), "new and predictable legacy scheduled room identifiers must be rotated to random identifiers");
 assert.ok(html.includes("فعال‌سازی هفتگی مدیریت برقرار می‌ماند") && html.includes("تا زمان غیرفعال‌سازی مدیر ادامه دارد"), "classroom page must explain persistent weekly activation until manager disables it");
@@ -74,11 +77,22 @@ assert.match(html, /\.whiteboard-tools button,\.whiteboard-pages button\{[^}]*ba
 
 assert.ok(html.includes("livekit-client@2.15.6") && html.includes("credentials.server_url") && html.includes("credentials.token"), "active classroom page must connect to LiveKit using server-issued credentials");
 assert.ok(html.includes("new Room({adaptiveStream:true,dynacast:true})") && html.includes("livekitRoom.connect(credentials.server_url,credentials.token"), "active classroom must establish a real LiveKit room connection");
+assert.ok(html.includes("function startBellTimer") && html.includes("bellRecheckTimer=setInterval"), "scheduled room access must be periodically revalidated");
 assert.ok(html.includes("RoomEvent.TrackSubscribed") && html.includes("RoomEvent.TrackUnsubscribed") && html.includes("track.attach()"), "remote LiveKit audio and video tracks must be attached and cleaned up");
 assert.ok(html.includes("setMicrophoneEnabled(false)") && html.includes("setCameraEnabled(false)"), "microphone and camera must start disabled for every participant");
+assert.ok(html.includes("RoomEvent.AudioPlaybackStatusChanged") && html.includes("livekitRoom.startAudio()") && html.includes('id="audioStart"'), "mobile browsers must have a user-gesture audio playback recovery control");
+assert.ok(html.includes("RoomEvent.Reconnecting") && html.includes("RoomEvent.Reconnected") && html.includes("RoomEvent.TrackSubscriptionFailed"), "LiveKit reconnect and subscription failures must be visible to classroom users");
+assert.ok(boardClient.includes("maxInitialConnectAttempts") && boardClient.includes("async connectOnce") && boardClient.includes("scheduleReconnect"), "the shared board must retry transient initial failures and reconnect after an established session drops");
+assert.ok(boardClient.includes("this.pendingOps") && boardClient.includes("this.outboundQueue") && boardClient.includes("board.state.request"), "board operations must be acknowledged, queued while offline, and resynchronized after reconnect");
+assert.ok(html.includes("attendanceJoinRetryTimer") && html.includes("beginAttendance(attendanceRoomId,attendanceScheduleEntryId,attendanceRole)") && html.includes("ثبت دفتر حضور موقتاً قطع شده"), "failed initial attendance joins must retry without losing the session id");
+assert.ok(html.includes("مهلت اتصال رسانه به پایان رسید") && html.includes("اتصال رسانه برقرار شد · کلاس آماده است") && !html.includes('$("status").textContent="در حال اتصال به جلسهٔ LiveKit…"'), "media connection must time out clearly and not overwrite its success status");
 assert.ok(html.includes("setScreenShareEnabled(!screenOn)") && html.includes("publishData(payload,{reliable:true})"), "LiveKit screen sharing and teacher camera-permission signaling must be wired");
 assert.ok(realtimeTokenFunction.includes('import { createLiveKitRoom, createLiveKitParticipantToken }') && (realtimeTokenFunction.match(/createLiveKitParticipantToken/g)||[]).length===4, "all three authorization paths must issue LiveKit participant tokens");
 assert.ok(realtimeTokenFunction.includes("await createLiveKitRoom(roomName)") && realtimeTokenFunction.includes("await createLiveKitRoom(meetingRoomName)"), "authorized LiveKit rooms must be created or safely reused before issuing tokens");
 assert.ok(realtimeTokenFunction.includes("const classTtl = Math.min(3600, bellRemainingSeconds)") && realtimeTokenFunction.includes("if (remainingSeconds < 60)") && realtimeTokenFunction.includes("if (remaining < 60)"), "LiveKit tokens must never outlive their scheduled bell or invitation validity window");
+assert.ok(realtimeTokenFunction.includes("camera: isTeacher || isManager") && livekitHelper.includes("options.camera === false") && livekitHelper.includes("[TrackSource.MICROPHONE]"), "scheduled student tokens must not grant camera publishing before server authorization");
+assert.ok(classroomMediaControl.includes("classroom-authorize") && classroomMediaControl.includes("class_participants") && classroomMediaControl.includes("setLiveKitParticipantCameraPermission") && classroomMediaControl.includes("targetUserId"), "camera permissions must be updated server-side only for students in the authorized class roster");
+assert.ok(livekitHelper.includes("new RoomServiceClient") && livekitHelper.includes("mutePublishedTrack"), "camera permission revocation must update LiveKit participant permissions and mute an existing camera track");
+assert.ok(html.includes('postFunction("classroom-media-control"') && html.includes('active_role:activeClassroomRole'), "teacher and same-school manager camera controls must call the server authorization endpoint");
 
 assert.match(html, /\.whiteboard-tools button\.active\{[^}]*background:#075e63;[^}]*color:#fff/, "active whiteboard tool must remain distinguishable with white readable text");

@@ -108,7 +108,7 @@ Deno.serve(async (req: Request) => {
     // Actual room entry is checked below, only when a room_id is requested.
     const platformAdmin = ["super_admin", "platform_admin", "مدیر کل", "مدیرکل"].includes(mainRole);
     const schoolManager = ["manager", "مدیر", "مدیریت"].includes(mainRole);
-    const onlineServiceEnabled = globalClassroomEnabled && (schoolClassroomEnabled || schoolManager);
+    const onlineServiceEnabled = globalClassroomEnabled && schoolClassroomEnabled;
 
     const name = clean(profile.display_name) || clean(profile.username);
     let className = "";
@@ -265,8 +265,8 @@ Deno.serve(async (req: Request) => {
 
     const requestedId = Number(requestBody?.room_id ?? 0);
     if (requestedId) {
-      if (!canEnterOnlineClass(globalClassroomEnabled, schoolClassroomEnabled, platformAdmin || schoolManager)) {
-        return reply({ ok: false, service_disabled: true, message: "ورود به کلاس آنلاین در حال حاضر فقط برای مدیر کل فعال است؛ برنامه هفتگی و دفتر کلاسی همچنان قابل مشاهده است." }, 403);
+      if (!canEnterOnlineClass(globalClassroomEnabled, schoolClassroomEnabled)) {
+        return reply({ ok: false, service_disabled: true, message: "کلاس آنلاین در این مدرسه یا در سطح سامانه غیرفعال است؛ برنامه هفتگی و دفتر کلاسی همچنان قابل مشاهده است." }, 403);
       }
       const room = roomById.get(requestedId);
       if (!room) return reply({ message: "این کلاس در فهرست کلاس‌های مجاز شما نیست." }, 403);
