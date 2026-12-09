@@ -694,7 +694,7 @@ async function enterRoom(room,scheduleEntryId,adHoc=null){
    remoteParticipantCount=livekitRoom.remoteParticipants.size;renderBoardParticipants();updateMeetingMediaVisibility();
   };
   const configureTeacherCameraModeration=()=>{
-   if(normalizedRole!=="teacher"||!livekitRoom)return;
+   if(!["teacher","manager"].includes(normalizedRole)||!livekitRoom)return;
    $("studentCameraPermission").disabled=false;
    $("studentCameraPermission").textContent=studentVideoModerationEnabled?"اجازه دوربین دانش‌آموزان":"محدودکردن دوربین دانش‌آموزان";
   };
@@ -705,8 +705,18 @@ async function enterRoom(room,scheduleEntryId,adHoc=null){
   livekitRoom.on(RoomEvent.TrackSubscriptionFailed,(trackSid,participant)=>say("دریافت رسانهٔ "+(participant?.name||"یکی از شرکت‌کنندگان")+" ناموفق بود؛ اتصال شبکه را بررسی کنید."));
   livekitRoom.on(RoomEvent.TrackSubscribed,(track,publication,participant)=>attachTrack(track,participant));
   livekitRoom.on(RoomEvent.TrackUnsubscribed,track=>detachTrack(track));
-  livekitRoom.on(RoomEvent.ParticipantConnected,async participant=>{updateParticipants();if(normalizedRole==="teacher"){try{const permission=new TextEncoder().encode(JSON.stringify({type:"camera_permission",allowed:!studentVideoModerationEnabled}));await livekitRoom.localParticipant.publishData(permission,{reliable:true,destinationIdentities:[participant.identity]});}catch(_){}}});
-  livekitRoom.on(RoomEvent.ParticipantDisconnected,participant=>{updateParticipants();if(normalizedRole==="student"&&String(participant.metadata||"").includes('"role":"teacher"')){cameraAllowed=false;$("cameraToggle").disabled=true;$("cameraToggle").textContent="منتظر اجازه دبیر";if(cameraOn)livekitRoom.localParticipant.setCameraEnabled(false).catch(()=>{});}});
+  livekitRoom.on(RoomEvent.ParticipantConnected,async participant=>{
+   updateParticipants();
+   if(!["teacher","manager"].includes(normalizedRole))return;
+   const targetUserId=String(participant.identity||"").startsWith("user-")?String(participant.identity).slice(5):"";
+   const isRosterStudent=classRoster.some(person=>person.role==="student"&&String(person.user_id||"")===targetUserId);
+   if(isRosterStudent&&!studentVideoModerationEnabled){
+    try{await postFunction("classroom-media-control",{room_id:Number(room.id),schedule_entry_id:Number(scheduleEntryId),active_role:normalizedRole,target_user_id:targetUserId,allowed:true});}
+    catch(_){say("اعطای مجوز دوربین به دانش‌آموز تازه‌وارد انجام نشد؛ مدیر یا دبیر باید دوباره اجازه را صادر کند.");}
+   }
+   try{const permission=new TextEncoder().encode(JSON.stringify({type:"camera_permission",allowed:!studentVideoModerationEnabled}));await livekitRoom.localParticipant.publishData(permission,{reliable:true,destinationIdentities:[participant.identity]});}catch(_){}
+  });
+  livekitRoom.on(RoomEvent.ParticipantDisconnected,participant=>{updateParticipants();if(normalizedRole==="student"&&(String(participant.metadata||"").includes('"role":"teacher"')||String(participant.metadata||"").includes('"role":"manager"'))){cameraAllowed=false;$("cameraToggle").disabled=true;$("cameraToggle").textContent="منتظر اجازه دبیر";if(cameraOn)livekitRoom.localParticipant.setCameraEnabled(false).catch(()=>{});}});
   livekitRoom.on(RoomEvent.Disconnected,()=>{
    closeAttendance("normal_exit");if(boardCollab){boardCollab.close();boardCollab=null;}
    activeRoomId=0;activeScheduleEntryId=0;activeClassroomRole="";
@@ -736,7 +746,7 @@ async function enterRoom(room,scheduleEntryId,adHoc=null){
   $("micToggle").disabled=false;
   const canUseCamera=normalizedRole==="teacher"||Boolean(credentials.can_share_screen);cameraAllowed=canUseCamera;
   $("cameraToggle").disabled=!canUseCamera;$("cameraToggle").textContent=canUseCamera?"فعال‌کردن دوربین":normalizedRole==="student"?"منتظر اجازه دبیر":"دوربین برای این نقش غیرفعال است";
-  $("studentCameraPermission").classList.toggle("hidden",normalizedRole!=="teacher");isTeacherHost=normalizedRole==="teacher";$("studentCameraPermission").disabled=!isTeacherHost;
+  $("studentCameraPermission").classList.toggle("hidden",!["teacher","manager"].includes(normalizedRole));isTeacherHost=["teacher","manager"].includes(normalizedRole);$("studentCameraPermission").disabled=!isTeacherHost;
   $("screenToggle").disabled=!Boolean(credentials.can_share_screen||canUseCamera);
   $("status").textContent="اتصال رسانه برقرار شد · "+(labels[profile?.role]||profile?.role||"شرکت‌کننده");
   $("notice").textContent="اتصال برقرار شد؛ میکروفن و دوربین در ابتدا خاموش هستند.";
@@ -759,15 +769,17 @@ $("audioStart").addEventListener("click",async()=>{if(!livekitRoom)return;const 
 $("micToggle").addEventListener("click",()=>{if(livekitRoom)livekitRoom.localParticipant.setMicrophoneEnabled(!micOn).then(enabled=>{micOn=enabled;$("micToggle").textContent=micOn?"خاموش‌کردن میکروفن":"فعال‌کردن میکروفن";$("micToggle").classList.toggle("active",micOn);}).catch(()=>say("فعال‌سازی میکروفن انجام نشد."));});
 $("cameraToggle").addEventListener("click",()=>{if(livekitRoom&&cameraAllowed)livekitRoom.localParticipant.setCameraEnabled(!cameraOn).then(enabled=>{cameraOn=enabled;$("cameraToggle").textContent=cameraOn?"خاموش‌کردن دوربین":"فعال‌کردن دوربین";$("cameraToggle").classList.toggle("active",cameraOn);}).catch(()=>say("فعال‌سازی دوربین انجام نشد."));});
 $("studentCameraPermission").addEventListener("click",async()=>{
- if(!livekitRoom||!isTeacherHost||activeClassroomRole!=="teacher")return;
+ if(!livekitRoom||!isTeacherHost||!["teacher","manager"].includes(activeClassroomRole))return;
  const control=$("studentCameraPermission");control.disabled=true;
+ const allowed=studentVideoModerationEnabled;
  try{
-  studentVideoModerationEnabled=!studentVideoModerationEnabled;
-  const payload=new TextEncoder().encode(JSON.stringify({type:"camera_permission",allowed:!studentVideoModerationEnabled}));
+  await postFunction("classroom-media-control",{room_id:activeRoomId,schedule_entry_id:activeScheduleEntryId,active_role:activeClassroomRole,allowed});
+  studentVideoModerationEnabled=!allowed;
+  const payload=new TextEncoder().encode(JSON.stringify({type:"camera_permission",allowed}));
   await livekitRoom.localParticipant.publishData(payload,{reliable:true});
   control.textContent=studentVideoModerationEnabled?"اجازه دوربین دانش‌آموزان":"محدودکردن دوربین دانش‌آموزان";
-  say(studentVideoModerationEnabled?"اجازه روشن‌کردن دوربین دانش‌آموزان صادر شد.":"اجازه دوربین دانش‌آموزان لغو شد.");
- }catch(error){say("تغییر مجوز دوربین دانش‌آموزان انجام نشد.");}
+  say(allowed?"اجازهٔ دوربین دانش‌آموزان از سمت سرور صادر شد.":"مجوز دوربین دانش‌آموزان از سمت سرور لغو شد.");
+ }catch(error){say(error.message||"تغییر مجوز دوربین دانش‌آموزان انجام نشد.");}
  finally{control.disabled=!isTeacherHost;}
 });
 $("screenToggle").addEventListener("click",async()=>{if(!livekitRoom)return;try{screenOn=await livekitRoom.localParticipant.setScreenShareEnabled(!screenOn);$("screenToggle").textContent=screenOn?"توقف اشتراک صفحه":"اشتراک‌گذاری صفحه";$("screenToggle").classList.toggle("active",screenOn);if(screenOn&&attendanceRole==="teacher")activityScreenShares+=1;}catch(_){say("اشتراک‌گذاری صفحه انجام نشد.");}});
