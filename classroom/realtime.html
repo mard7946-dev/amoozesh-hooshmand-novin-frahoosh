@@ -99,6 +99,42 @@ main{max-width:1440px;padding:16px;gap:12px}
  #classChatPanel .chat-messages{max-height:240px}
 }
 
+
+/* چیدمان موبایل: ابزارهای اصلی بالا و کنترل‌های رسانه پایین صفحه */
+@media(max-width:900px){
+ body:has(#meetingPanel:not(.hidden))>header{display:none}
+ body:has(#meetingPanel:not(.hidden)) main{padding:4px;max-width:none}
+ #meetingPanel:not(.hidden){gap:7px}
+ .whiteboard-panel{padding:7px;border-radius:10px}
+ .whiteboard-heading{position:sticky;top:0;z-index:7;background:#e8edf2;padding:5px 2px;margin:0 0 5px}
+ .whiteboard-tools{display:flex;align-items:center;gap:6px;flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;padding:4px 1px 7px;margin:0 0 5px;scrollbar-width:thin}
+ .board-quick-tools{display:flex;align-items:center;gap:6px;flex:none}
+ .whiteboard-tools button{padding:8px 11px;white-space:nowrap;font-size:12px}
+ .board-more-tools{position:relative;flex:none}
+ .board-more-tools summary{padding:8px 11px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:#172536;font-size:12px;font-weight:700;white-space:nowrap;cursor:pointer}
+ .board-extra-tools{display:flex;flex-wrap:wrap;gap:7px;align-items:center;padding:9px;margin-top:5px;background:#fff;border:1px solid #cbd5e1;border-radius:9px}
+ .board-extra-tools label{display:flex;align-items:center;gap:5px;margin:0;font-size:11px}
+ .board-extra-tools input[type=text]{width:130px;margin:0;padding:7px}
+ #meetingPanel>.toolbar{position:sticky;bottom:0;z-index:12;display:flex;flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;gap:6px;margin:0;padding:8px max(8px,env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));background:#fff;border:1px solid #dbe3ec;border-radius:12px;box-shadow:0 -4px 18px #0f172a18;scrollbar-width:none}
+ #meetingPanel>.toolbar button{flex:none;padding:9px 12px;white-space:nowrap;font-size:12px}
+ #whiteboard{height:52vh;min-height:240px;max-height:none}
+}
+@media(max-width:900px) and (orientation:landscape){
+ body:has(#meetingPanel:not(.hidden)) main{height:100dvh;overflow:hidden}
+ #meetingPanel:not(.hidden){height:calc(100dvh - 8px);overflow:auto;grid-template-columns:minmax(0,1.35fr) minmax(230px,.85fr);grid-template-areas:"heading heading" "media participants" "board chat" "board files" "toolbar toolbar";grid-template-rows:auto auto minmax(0,1fr) auto auto;align-items:start}
+ #meetingPanel>div:first-child{grid-area:heading}
+ #mediaConnectPanel{grid-area:media;max-height:22dvh;overflow:auto}
+ #participantsPanel{grid-area:participants;max-height:18dvh;overflow:auto}
+ .whiteboard-panel{grid-area:board;grid-row:3 / span 2;min-height:0;max-height:calc(100dvh - 100px);overflow:auto}
+ #classChatPanel{grid-area:chat;max-height:22dvh;overflow:auto}
+ #classFilesPanel{grid-area:files;max-height:18dvh;overflow:auto}
+ #meetingPanel>.toolbar{grid-area:toolbar;position:sticky;bottom:0}
+ #whiteboard{height:calc(100dvh - 205px);min-height:180px}
+}
+@media(max-width:900px) and (orientation:portrait){
+ #meetingPanel:not(.hidden){grid-template-areas:"heading" "media" "participants" "board" "chat" "files" "toolbar"}
+}
+
 </style>
 
 <script src="../auth-session.js"></script></head>
@@ -146,21 +182,28 @@ main{max-width:1440px;padding:16px;gap:12px}
   <section id="mediaConnectPanel" aria-label="اتصال صوت و تصویر کلاس"><strong>اتصال صوت و تصویر</strong><p id="mediaConnectHint">پس از تأیید مجوز ورود، اتصال صوت و تصویر به‌صورت خودکار برقرار می‌شود. میکروفن و دوربین در ابتدا خاموش هستند.</p><div id="meetingMount" aria-label="پنجرهٔ رسانهٔ کلاس"></div></section>
   <section class="whiteboard-panel" aria-label="تخته آموزشی کلاس">
    <div class="whiteboard-heading"><strong>تخته آموزشی کلاس</strong><small id="boardPermission">در حال بررسی دسترسی…</small></div>
-   <div class="whiteboard-tools" id="boardTools">
-    <button type="button" id="boardPen" class="active">✎ قلم</button>
-    <button type="button" id="boardEraser">پاک‌کن</button>
-    <button type="button" id="boardText">متن</button>
-    <button type="button" id="boardLine">خط</button>
-    <button type="button" id="boardRect">مستطیل</button>
-    <button type="button" id="boardEllipse">بیضی</button>
-    <label>رنگ <input id="boardColor" type="color" value="#172536" aria-label="رنگ قلم"></label>
-    <label>ضخامت قلم <input id="boardSize" type="range" min="1" max="18" value="4" aria-label="ضخامت قلم"></label>
-    <label>اندازه متن <input id="boardFontSize" type="range" min="12" max="36" value="20" aria-label="اندازه متن"></label>
-    <input id="boardTextValue" type="text" maxlength="120" placeholder="متن برای درج روی تخته" aria-label="متن تخته">
-    <button type="button" id="boardUndo">بازگردانی</button>
-    <button type="button" id="boardImportFile">افزودن تصویر یا PDF</button>
-    <input type="file" id="boardImportInput" accept="application/pdf,image/png,image/jpeg,image/webp" hidden>
-    <button type="button" id="boardClear">پاک‌کردن تخته</button>
+   <div class="whiteboard-tools" id="boardTools" aria-label="ابزارهای تخته">
+    <div class="board-quick-tools">
+     <button type="button" id="boardPen" class="active" aria-label="قلم">✎ قلم</button>
+     <button type="button" id="boardEraser" aria-label="پاک‌کن">پاک‌کن</button>
+     <button type="button" id="boardText" aria-label="نوشتن متن">متن</button>
+     <button type="button" id="boardUndo" aria-label="بازگردانی آخرین تغییر">↶ بازگردانی</button>
+    </div>
+    <details class="board-more-tools">
+     <summary>ابزارهای بیشتر</summary>
+     <div class="board-extra-tools">
+      <button type="button" id="boardLine">خط</button>
+      <button type="button" id="boardRect">مستطیل</button>
+      <button type="button" id="boardEllipse">بیضی</button>
+      <label>رنگ <input id="boardColor" type="color" value="#172536" aria-label="رنگ قلم"></label>
+      <label>ضخامت قلم <input id="boardSize" type="range" min="1" max="18" value="4" aria-label="ضخامت قلم"></label>
+      <label>اندازه متن <input id="boardFontSize" type="range" min="12" max="36" value="20" aria-label="اندازه متن"></label>
+      <input id="boardTextValue" type="text" maxlength="120" placeholder="متن برای درج روی تخته" aria-label="متن تخته">
+      <button type="button" id="boardImportFile">افزودن تصویر یا PDF</button>
+      <input type="file" id="boardImportInput" accept="application/pdf,image/png,image/jpeg,image/webp" hidden>
+      <button type="button" id="boardClear">پاک‌کردن تخته</button>
+     </div>
+    </details>
    </div>
    <div class="whiteboard-pages" aria-label="مدیریت صفحات تخته">
     <button type="button" id="boardPrevPage" disabled>صفحه قبل</button>
@@ -703,6 +746,17 @@ function startBellTimer(room,roomId,scheduleEntryId,role){
 function updateMeetingMediaVisibility(){const mount=$("meetingMount");if(mount)mount.classList.toggle("camera-active",cameraOn||remoteParticipantCount>0||Boolean(livekitRoom));}
 function returnToPanel(){if(window.frahooshReturnToPanel)window.frahooshReturnToPanel(profile?.role||activeRole||"teacher");else location.href="../index.html";}
 $("back").addEventListener("click",returnToPanel);
+function requestClassroomLandscape(){
+ if(!window.matchMedia("(max-width: 900px)").matches)return;
+ const lock=()=>{try{const result=screen.orientation?.lock?.("landscape");if(result&&typeof result.catch==="function")result.catch(()=>{});}catch(_){}};
+ if(!document.fullscreenElement&&document.documentElement.requestFullscreen){
+  try{const request=document.documentElement.requestFullscreen();if(request&&typeof request.then==="function")request.then(lock).catch(()=>{});else lock();}catch(_){lock();}
+ }else lock();
+}
+function releaseClassroomLandscape(){
+ try{screen.orientation?.unlock?.();}catch(_){}
+ if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(()=>{});
+}
 function offerEntry(room,scheduleEntryId,adHoc=null){
  const button=document.createElement("button");button.className="room";
  button.textContent=adHoc?"ورود میزبان به جلسه":"ورود به "+(room.title||room.subject||"جلسه آنلاین");
@@ -712,6 +766,7 @@ function offerEntry(room,scheduleEntryId,adHoc=null){
  say("برای ورود به جلسه، دکمهٔ زیر را بزنید.");
 }
 async function enterRoom(room,scheduleEntryId,adHoc=null){
+ requestClassroomLandscape();
  const buttons=$("roomList").querySelectorAll("button");buttons.forEach(button=>button.disabled=true);
  try{
   say("در حال بررسی مجوز کلاس و اتصال رسانه…");
@@ -916,6 +971,7 @@ function bindHostLogin(){
  },{once:true});
 }
 async function leaveRoom(reason="manual"){
+ releaseClassroomLandscape();
  const roomToDisconnect=livekitRoom;
  // Clear the active reference before disconnecting so its expected event is ignored.
  livekitRoom=null;
