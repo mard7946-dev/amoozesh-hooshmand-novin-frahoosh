@@ -293,6 +293,16 @@ export class BoardRoom {
           uploaded_at INTEGER NOT NULL
         )
       `);
+      this.ctx.storage.sql.exec(`
+        CREATE TABLE IF NOT EXISTS processed_operations (
+          user_id TEXT NOT NULL,
+          op_id TEXT NOT NULL,
+          message_type TEXT NOT NULL,
+          ack_json TEXT NOT NULL,
+          created_at INTEGER NOT NULL,
+          PRIMARY KEY (user_id, op_id)
+        )
+      `);
       this.ctx.storage.sql.exec(
         "INSERT OR IGNORE INTO room_state (id, revision, state_json, updated_at) VALUES (1, 0, ?, ?)",
         JSON.stringify({ pages: [{ items: [] }], pageIndex: 0 }),
@@ -344,6 +354,36 @@ export class BoardRoom {
       fileId,
     ).toArray()[0];
     return row ?? null;
+  }
+
+  getProcessedOperation(userId, opId) {
+    return this.ctx.storage.sql.exec(
+      "SELECT message_type, ack_json FROM processed_operations WHERE user_id = ? AND op_id = ?",
+      userId,
+      opId,
+    ).toArray()[0] ?? null;
+  }
+
+  acknowledgeOperation(ws, session, opId, messageType, details = {}) {
+    const acknowledgement = { type: "ack", ...(opId ? { opId } : {}), ...details };
+    if (opId) {
+      const now = Date.now();
+      this.ctx.storage.sql.exec(
+        "INSERT OR IGNORE INTO processed_operations (user_id, op_id, message_type, ack_json, created_at) VALUES (?, ?, ?, ?, ?)",
+        session.userId,
+        opId,
+        messageType,
+        JSON.stringify(acknowledgement),
+        now,
+      );
+      this.ctx.storage.sql.exec("DELETE FROM processed_operations WHERE created_at < ?", now - 7 * 24 * 60 * 60 * 1000);
+      const stored = this.getProcessedOperation(session.userId, opId);
+      if (stored?.message_type === messageType && stored.ack_json) {
+        ws.send(stored.ack_json);
+        return;
+      }
+    }
+    ws.send(JSON.stringify(acknowledgement));
   }
 
   listSharedFiles() {
@@ -526,7 +566,19 @@ export class BoardRoom {
       return;
     }
 
-    const opId = typeof messageData.opId === "string" ? messageData.opId.slice(0, 80) : undefined;
+    const opId = typeof messageData.opId === "string" && messageData.opId.length
+      ? messageData.opId.slice(0, 80) : undefined;
+    const idempotentTypes = ["chat.send", "board.item.add", "board.page.add", "board.page.select", "board.page.clear", "board.state.replace", "permission.set"];
+    if (opId && idempotentTypes.includes(messageData.type)) {
+      const previous = this.getProcessedOperation(session.userId, opId);
+      if (previous) {
+        if (previous.message_type !== messageData.type) {
+          return errorMessage(ws, "OP_ID_CONFLICT", "شناسهٔ عملیات قبلاً برای درخواست دیگری استفاده شده است.", opId);
+        }
+        ws.send(previous.ack_json);
+        return;
+      }
+    }
     if (messageData.type === "ping") {
       this.recordAttendanceHeartbeat(session.userId, now);
       ws.send(JSON.stringify({ type: "pong", at: now }));
@@ -544,7 +596,7 @@ export class BoardRoom {
       const text = sanitizeChatText(messageData.text);
       if (!text) return errorMessage(ws, "EMPTY_CHAT", "پیام خالی است.", opId);
       this.broadcast({ type: "chat.message", message: { id: crypto.randomUUID(), text, userId: session.userId, displayName: session.displayName, role: session.role, sentAt: now } });
-      ws.send(JSON.stringify({ type: "ack", opId }));
+      this.acknowledgeOperation(ws, session, opId, messageData.type);
       return;
     }
 
@@ -566,7 +618,7 @@ export class BoardRoom {
         return errorMessage(ws, "BOARD_STATE_TOO_LARGE", "حجم تخته به سقف آزمایشی رسیده است.", opId);
       }
       this.broadcast({ type: "board.item.add", pageIndex, item: messageData.item, revision, actorId: session.userId }, ws);
-      ws.send(JSON.stringify({ type: "ack", opId, revision }));
+      this.acknowledgeOperation(ws, session, opId, messageData.type, { revision });
       return;
     }
 
@@ -579,7 +631,7 @@ export class BoardRoom {
       const revision = current.revision + 1;
       persistState(this.ctx.storage.sql, current.state, revision);
       this.broadcast({ type: "board.page.add", state: current.state, revision, actorId: session.userId }, ws);
-      ws.send(JSON.stringify({ type: "ack", opId, revision }));
+      this.acknowledgeOperation(ws, session, opId, messageData.type, { revision });
       return;
     }
 
@@ -594,7 +646,7 @@ export class BoardRoom {
       const revision = current.revision + 1;
       persistState(this.ctx.storage.sql, current.state, revision);
       this.broadcast({ type: "board.snapshot", state: current.state, revision, actorId: session.userId }, ws);
-      ws.send(JSON.stringify({ type: "ack", opId, revision }));
+      this.acknowledgeOperation(ws, session, opId, messageData.type, { revision });
       return;
     }
 
@@ -609,7 +661,7 @@ export class BoardRoom {
       const revision = current.revision + 1;
       persistState(this.ctx.storage.sql, current.state, revision);
       this.broadcast({ type: "board.page.clear", pageIndex, revision, actorId: session.userId }, ws);
-      ws.send(JSON.stringify({ type: "ack", opId, revision }));
+      this.acknowledgeOperation(ws, session, opId, messageData.type, { revision });
       return;
     }
 
@@ -620,7 +672,7 @@ export class BoardRoom {
       const revision = current.revision + 1;
       persistState(this.ctx.storage.sql, messageData.state, revision);
       this.broadcast({ type: "board.snapshot", state: messageData.state, revision, actorId: session.userId }, ws);
-      ws.send(JSON.stringify({ type: "ack", opId, revision }));
+      this.acknowledgeOperation(ws, session, opId, messageData.type, { revision });
       return;
     }
 
@@ -639,7 +691,7 @@ export class BoardRoom {
         }
       }
       this.broadcast({ type: "permission.updated", userId: messageData.userId, canWrite: messageData.canWrite });
-      ws.send(JSON.stringify({ type: "ack", opId, updated: matched }));
+      this.acknowledgeOperation(ws, session, opId, messageData.type, { updated: matched });
       return;
     }
 

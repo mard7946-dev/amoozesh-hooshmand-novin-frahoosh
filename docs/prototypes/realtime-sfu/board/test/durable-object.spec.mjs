@@ -49,6 +49,13 @@ async function connect(stub, ticket) {
         waiters.push((value) => { clearTimeout(timeout); resolve(value); });
       });
     },
+    async nextMatching(predicate, label = "matching WebSocket message") {
+      for (let index = 0; index < 30; index += 1) {
+        const value = await this.nextMessage(label);
+        if (predicate(value)) return value;
+      }
+      throw new Error("Too many unrelated messages while waiting for " + label);
+    },
   };
 }
 
@@ -101,19 +108,30 @@ describe("BoardRoom Durable Object", () => {
     expect(await teacher.nextMessage()).toMatchObject({ type: "permission.updated", userId: "student-01", canWrite: true });
     expect(await teacher.nextMessage()).toMatchObject({ type: "ack", opId: "grant-student-1" });
 
-    student.socket.send(JSON.stringify({ type: "board.item.add", pageIndex: 0, item, opId: "student-write-2" }));
+    const boardOperation = { type: "board.item.add", pageIndex: 0, item, opId: "student-write-2" };
+    student.socket.send(JSON.stringify(boardOperation));
     expect(await student.nextMessage()).toMatchObject({ type: "ack", opId: "student-write-2", revision: 1 });
     expect(await teacher.nextMessage()).toMatchObject({ type: "board.item.add", revision: 1, actorId: "student-01" });
+
+    // A retry with the same operation ID must acknowledge the original write without duplicating it.
+    student.socket.send(JSON.stringify(boardOperation));
+    expect(await student.nextMessage()).toMatchObject({ type: "ack", opId: "student-write-2", revision: 1 });
 
     await runInDurableObject(stub, async (_instance, state) => {
       const row = state.storage.sql.exec("SELECT revision, state_json FROM room_state WHERE id = 1").one();
       expect(row.revision).toBe(1);
       expect(JSON.parse(row.state_json).pages[0].items).toHaveLength(1);
+      const processed = state.storage.sql.exec(
+        "SELECT message_type FROM processed_operations WHERE user_id = ? AND op_id = ?",
+        "student-01",
+        "student-write-2",
+      ).one();
+      expect(processed.message_type).toBe("board.item.add");
     });
 
     teacher.socket.close();
-    expect(await student.nextMessage()).toMatchObject({ type: "participant.left", userId: "teacher-01" });
-    expect(await student.nextMessage()).toMatchObject({
+    expect(await student.nextMatching((message) => message.type === "participant.left" && message.userId === "teacher-01", "teacher departure")).toMatchObject({ type: "participant.left", userId: "teacher-01" });
+    expect(await student.nextMatching((message) => message.type === "permission.updated" && message.userId === "student-01" && message.canWrite === false, "student write permission revoked")).toMatchObject({
       type: "permission.updated",
       userId: "student-01",
       canWrite: false,
@@ -137,7 +155,7 @@ describe("BoardRoom Durable Object", () => {
     expect(activeRows).toHaveLength(1);
     expect(activeRows[0]).toMatchObject({ user_id: "student-attendance", display_name: "student-attendance", status: "active", join_count: 1 });
     student.socket.close();
-    expect(await teacher.nextMessage()).toMatchObject({ type: "participant.left", userId: "student-attendance" });
+    expect(await teacher.nextMatching((message) => message.type === "participant.left" && message.userId === "student-attendance", "student departure")).toMatchObject({ type: "participant.left", userId: "student-attendance" });
     const offlineSnapshot = await teacher.nextMessage();
     expect(offlineSnapshot).toMatchObject({ type: "participants.snapshot" });
     expect(offlineSnapshot.participants).toContainEqual(expect.objectContaining({

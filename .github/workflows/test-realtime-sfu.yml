@@ -25,3 +25,11 @@ jobs:
       - name: Validate collaborative board and chat
         working-directory: docs/prototypes/realtime-sfu/board
         run: npm run validate
+
+      - name: Install Durable Object test dependencies
+        working-directory: docs/prototypes/realtime-sfu/board
+        run: npm install --package-lock=false --no-audit --no-fund --legacy-peer-deps
+
+      - name: Run Durable Object integration tests
+        working-directory: docs/prototypes/realtime-sfu/board
+        run: npm run test:durable-object

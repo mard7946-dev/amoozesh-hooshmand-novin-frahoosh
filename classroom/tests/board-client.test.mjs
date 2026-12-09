@@ -197,3 +197,34 @@ test("retries a transient initial ticket failure before reporting the board unav
     globalThis.WebSocket = originalWebSocket;
   }
 });
+
+
+test("retries an unacknowledged board operation after a fresh snapshot using the same operation ID", async () => {
+  FakeWebSocket.instances = [];
+  FakeWebSocket.autoOpen = true;
+  globalThis.WebSocket = FakeWebSocket;
+  globalThis.fetch = async () => Response.json({ ticket: "retry-ticket", roomId: "room_12345678901234567890" });
+  try {
+    const client = new BoardCollaborationClient({
+      endpoint: "https://board.example",
+      connectTimeoutMs: 100,
+      ackTimeoutMs: 15,
+    });
+    await client.connect({ accessToken: "supabase-user-session", roomId: 42, scheduleEntryId: 99, activeRole: "teacher" });
+    const socket = FakeWebSocket.instances[0];
+    const operation = { type: "board.item.add", pageIndex: 0, item: { type: "text", text: "درس", x: 1, y: 2, fontSize: 24, color: "#112233", size: 4 }, opId: "lost-ack-operation-1" };
+    assert.equal(client.send(operation), true);
+    assert.deepEqual(JSON.parse(socket.sent[1]), operation);
+    await new Promise(resolve => setTimeout(resolve, 25));
+    assert.deepEqual(JSON.parse(socket.sent[2]), { type: "board.state.request" });
+    socket.dispatchEvent(new MessageEvent("message", { data: JSON.stringify({ type: "board.snapshot", revision: 1, state: { pages: [{ items: [] }], pageIndex: 0 } }) }));
+    assert.deepEqual(JSON.parse(socket.sent[3]), operation);
+    assert.equal(client.pendingOps.has(operation.opId), true);
+    socket.dispatchEvent(new MessageEvent("message", { data: JSON.stringify({ type: "ack", opId: operation.opId, revision: 1 }) }));
+    assert.equal(client.pendingOps.has(operation.opId), false);
+    client.close();
+  } finally {
+    globalThis.fetch = originalFetch;
+    globalThis.WebSocket = originalWebSocket;
+  }
+});

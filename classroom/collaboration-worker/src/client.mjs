@@ -196,19 +196,31 @@ export class BoardCollaborationClient {
       }
     }
     this.onMessage(data);
-    if (data.type === "board.snapshot") this.flushQueue();
+    if (data.type === "board.snapshot") {
+      this.flushQueue();
+      this.retryPendingOps();
+    }
   }
 
   armAckTimer(message) {
     if (!message.opId) return;
     const previous = this.pendingOps.get(message.opId);
-    if (previous) clearTimeout(previous.timer);
-    const timer = setTimeout(() => {
-      this.pendingOps.delete(message.opId);
-      this.onStatus("تأیید ذخیرهٔ یکی از عملیات تخته دریافت نشد؛ وضعیت ثبت‌شده دوباره همگام‌سازی می‌شود.");
+    if (previous?.timer) clearTimeout(previous.timer);
+    const pending = { message, timer: null };
+    pending.timer = setTimeout(() => {
+      if (this.pendingOps.get(message.opId) !== pending) return;
+      pending.timer = null;
+      this.onStatus("تأیید ذخیرهٔ یکی از عملیات تخته دریافت نشد؛ پس از همگام‌سازی دوباره ارسال می‌شود.");
       this.send({ type: "board.state.request" });
     }, this.ackTimeoutMs);
-    this.pendingOps.set(message.opId, { message, timer });
+    this.pendingOps.set(message.opId, pending);
+  }
+
+  retryPendingOps() {
+    if (!this.socket || this.socket.readyState !== WebSocket.OPEN) return;
+    for (const pending of [...this.pendingOps.values()]) {
+      if (pending?.message?.opId) this.transmit(pending.message);
+    }
   }
 
   transmit(message) {
@@ -250,11 +262,14 @@ export class BoardCollaborationClient {
 
   send(message) {
     if (!message || typeof message !== "object" || Array.isArray(message)) return false;
-    if (this.socket && this.socket.readyState === WebSocket.OPEN) return this.transmit(message);
-    if (message.opId && this.outboundQueue.length < this.maxQueuedMessages) {
-      this.outboundQueue.push({ ...message });
-      this.onStatus("پیام در صف همگام‌سازی تخته قرار گرفت.");
-      return true;
+    if (this.socket && this.socket.readyState === WebSocket.OPEN && this.transmit(message)) return true;
+    if (message.opId) {
+      if (this.outboundQueue.some(queued => queued.opId === message.opId)) return true;
+      if (this.outboundQueue.length < this.maxQueuedMessages) {
+        this.outboundQueue.push({ ...message });
+        this.onStatus("پیام در صف همگام‌سازی تخته قرار گرفت.");
+        return true;
+      }
     }
     return false;
   }
