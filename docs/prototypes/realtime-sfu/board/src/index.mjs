@@ -98,7 +98,7 @@ export async function verifyRoomToken(token, env, nowMs = Date.now()) {
     throw new RoomAuthError("Invalid room token subject");
   }
   if (!isValidRoomId(claims.room)) throw new RoomAuthError("Invalid room identifier");
-  if (!["teacher", "student", "manager"].includes(claims.role)) throw new RoomAuthError("Unsupported classroom role", 403);
+  if (!["teacher", "student", "manager", "guest"].includes(claims.role)) throw new RoomAuthError("Unsupported classroom role", 403);
   if (!Number.isInteger(claims.iat) || !Number.isInteger(claims.exp)) throw new RoomAuthError("Invalid room token time claims");
   if (claims.iat > now + 30 || claims.exp <= now || claims.exp - claims.iat > MAX_TOKEN_TTL_SECONDS) {
     throw new RoomAuthError("Room token has expired or has an invalid lifetime");
@@ -162,7 +162,7 @@ export function sanitizeChatText(value) {
 }
 
 export function canPerformMutation(session, type) {
-  if (type === "board.item.add") return session?.canWrite === true;
+  if (type === "board.item.add") return session?.role !== "guest" && session?.canWrite === true;
   if (["board.page.add", "board.page.select", "board.page.clear", "board.state.replace", "permission.set"].includes(type)) return ["teacher", "manager"].includes(session?.role);
   return type === "board.state.request" || type === "ping";
 }
