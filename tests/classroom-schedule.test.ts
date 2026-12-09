@@ -90,12 +90,16 @@ Deno.test("Tehran wall-clock bell end converts to an absolute timestamp", () => 
   if (parts !== "14:20") throw new Error("Timestamp must represent 14:20 in Tehran, got " + parts);
 });
 
-Deno.test("school manager can enter when school classroom toggle is off", () => {
-  if (!canEnterOnlineClass(true, false, true)) throw new Error("School manager should retain testing access");
+Deno.test("school manager cannot bypass a disabled school classroom toggle", () => {
+  if (canEnterOnlineClass(true, false, true)) throw new Error("School managers must respect the school classroom toggle");
 });
 Deno.test("global emergency shutdown blocks school manager entry", () => {
-  if (canEnterOnlineClass(false, true, true)) throw new Error("Global emergency shutdown must block managers too");
+  if (canEnterOnlineClass(false, true)) throw new Error("Global emergency shutdown must block managers too");
 });
 Deno.test("regular users remain blocked when school classroom toggle is off", () => {
-  if (canEnterOnlineClass(true, false, false)) throw new Error("Non-manager users must respect school classroom toggle");
+  if (canEnterOnlineClass(true, false)) throw new Error("All users must respect school classroom toggle");
+});
+Deno.test("classroom entry requires both global and school switches", () => {
+  if (!canEnterOnlineClass(true, true)) throw new Error("Both enabled switches should permit entry");
+  if (canEnterOnlineClass(false, false)) throw new Error("Both disabled switches must deny entry");
 });
