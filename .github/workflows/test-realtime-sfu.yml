@@ -25,3 +25,11 @@ jobs:
       - name: Validate collaborative board and chat
         working-directory: docs/prototypes/realtime-sfu/board
         run: npm run validate
+
+      - name: Install Durable Object test dependencies
+        working-directory: docs/prototypes/realtime-sfu/board
+        run: npm install --no-save --package-lock=false vitest@^4.1.0 @cloudflare/vitest-plugin
+
+      - name: Run Durable Object integration tests
+        working-directory: docs/prototypes/realtime-sfu/board
+        run: npx vitest run --config vitest.config.mjs
