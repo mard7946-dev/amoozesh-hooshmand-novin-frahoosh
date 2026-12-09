@@ -200,8 +200,9 @@ async function applyLowBandwidthMode(enabled){
  if(next===lowBandwidthMode){if(control){control.textContent=next?"حالت اینترنت عادی":"حالت اینترنت ضعیف";control.classList.toggle("active",next);}return;}
  lowBandwidthMode=next;if(control)control.disabled=true;
  try{
-  if(next&&cameraOn){await livekitRoom.localParticipant.setCameraEnabled(false);cameraOn=false;$("cameraToggle").textContent="فعال‌کردن دوربین";$("cameraToggle").classList.remove("active");}
+  if(next&&cameraOn){try{await livekitRoom.localParticipant.setCameraEnabled(false);cameraOn=false;$("cameraToggle").textContent="فعال‌کردن دوربین";$("cameraToggle").classList.remove("active");}catch(_){say("خاموش‌کردن دوربین کامل نشد؛ برای کاهش مصرف اینترنت، تصویرهای دریافتی همچنان متوقف می‌شوند.");}}
   for(const participant of livekitRoom.remoteParticipants.values())for(const publication of participant.trackPublications.values())if(publication.kind==="video")publication.setSubscribed(!next);
+  $("cameraToggle").disabled=next||!cameraAllowed;
   if(control){control.textContent=next?"حالت اینترنت عادی":"حالت اینترنت ضعیف";control.classList.toggle("active",next);}
   $("mediaConnectHint").textContent=next?"حالت اینترنت ضعیف فعال است؛ صدای کلاس و تخته حفظ می‌شوند و دریافت تصویرها موقتاً متوقف شده است.":"حالت اینترنت ضعیف خاموش شد؛ برای حفظ پهنای باند دوربین‌ها خاموش می‌مانند تا هر فرد خودش آن‌ها را فعال کند.";
  }catch(error){say("تغییر حالت اینترنت ضعیف کامل نشد؛ اتصال کلاس را بررسی کنید.");}
@@ -725,7 +726,7 @@ async function enterRoom(room,scheduleEntryId,adHoc=null){
    }
   });
   livekitRoom.on(RoomEvent.TrackPublished,(publication)=>{if(lowBandwidthMode&&publication.kind==="video")publication.setSubscribed(false);});
-  livekitRoom.on(RoomEvent.Reconnecting,()=>{$("status").textContent="ارتباط رسانه ناپایدار شد؛ در حال اتصال مجدد…";$("mediaConnectHint").textContent="اتصال LiveKit در حال بازیابی است؛ لطفاً صفحه را نبندید.";});
+  livekitRoom.on(RoomEvent.Reconnecting,()=>{lowBandwidthAuto=true;if(lowBandwidthRecoveryTimer)clearTimeout(lowBandwidthRecoveryTimer);lowBandwidthRecoveryTimer=null;applyLowBandwidthMode(true);$("status").textContent="ارتباط رسانه ناپایدار شد؛ در حال اتصال مجدد…";$("mediaConnectHint").textContent="اتصال LiveKit در حال بازیابی است؛ لطفاً صفحه را نبندید.";});
   livekitRoom.on(RoomEvent.Reconnected,()=>{$("status").textContent="اتصال رسانه دوباره برقرار شد.";$("mediaConnectHint").textContent="اتصال صوت و تصویر بازیابی شد.";updateParticipants();});
   livekitRoom.on(RoomEvent.AudioPlaybackStatusChanged,()=>{const needsGesture=!livekitRoom.canPlaybackAudio;$("audioStart").classList.toggle("hidden",!needsGesture);$("audioStart").disabled=!needsGesture;if(needsGesture){$("mediaConnectHint").textContent="برای شنیدن صدای کلاس، یک بار دکمهٔ «فعال‌کردن پخش صدای کلاس» را لمس کنید.";$("audioStart").classList.remove("hidden");}});
   livekitRoom.on(RoomEvent.MediaDevicesError,error=>{const message=String(error?.message||"مجوز یا دستگاه میکروفون/دوربین در دسترس نیست.");$("mediaConnectHint").textContent=message;say(message);});
