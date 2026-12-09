@@ -1,4 +1,4 @@
-import { AccessToken } from "npm:livekit-server-sdk@2.19.2";
+import { AccessToken, RoomServiceClient } from "npm:livekit-server-sdk@2.19.2";
 import { TrackSource } from "npm:@livekit/protocol@1.51.0";
 
 const clean = (value: unknown) => String(value ?? "").trim();
@@ -115,7 +115,7 @@ export async function createLiveKitParticipantToken(
   roomName: string,
   identity: string,
   displayName: string,
-  options: { host?: boolean; screenShare?: boolean; ttlSeconds?: number; role?: string } = {},
+  options: { host?: boolean; screenShare?: boolean; camera?: boolean; ttlSeconds?: number; role?: string } = {},
 ): Promise<{ token: string; server_url: string; expires_at: string; can_share_screen: boolean }> {
   if (!roomName || !identity) throw new Error("اطلاعات ورود به اتاق کامل نیست.");
   const apiKey = clean(Deno.env.get("LIVEKIT_API_KEY"));
@@ -134,7 +134,9 @@ export async function createLiveKitParticipantToken(
   });
   const publishSources = options.screenShare
     ? [TrackSource.CAMERA, TrackSource.MICROPHONE, TrackSource.SCREEN_SHARE]
-    : [TrackSource.CAMERA, TrackSource.MICROPHONE];
+    : options.camera === false
+      ? [TrackSource.MICROPHONE]
+      : [TrackSource.CAMERA, TrackSource.MICROPHONE];
   tokenBuilder.addGrant({
     roomJoin: true,
     room: roomName,
@@ -151,4 +153,48 @@ export async function createLiveKitParticipantToken(
     expires_at: new Date((now + ttl) * 1000).toISOString(),
     can_share_screen: Boolean(options.screenShare),
   };
+}
+
+
+function liveKitRoomService(): RoomServiceClient {
+  const apiKey = clean(Deno.env.get("LIVEKIT_API_KEY"));
+  const apiSecret = clean(Deno.env.get("LIVEKIT_API_SECRET"));
+  if (!apiKey || !apiSecret) {
+    throw new Error("تنظیمات امن سرویس کلاس آنلاین (LiveKit) هنوز در سرور ثبت نشده است.");
+  }
+  return new RoomServiceClient(getLiveKitHttpUrl(), apiKey, apiSecret);
+}
+
+export async function listLiveKitParticipants(roomName: string) {
+  if (!/^[a-zA-Z0-9_-]{3,128}$/.test(roomName)) throw new Error("شناسه اتاق کلاس معتبر نیست.");
+  return await liveKitRoomService().listParticipants(roomName);
+}
+
+export async function setLiveKitParticipantCameraPermission(
+  roomName: string,
+  identity: string,
+  allowed: boolean,
+): Promise<void> {
+  if (!/^[a-zA-Z0-9_-]{3,128}$/.test(roomName) || !/^user-[0-9a-f-]{36}$/i.test(identity)) {
+    throw new Error("شناسه شرکت‌کننده برای تغییر مجوز دوربین معتبر نیست.");
+  }
+  const service = liveKitRoomService();
+  await service.updateParticipant(roomName, identity, {
+    permission: {
+      canPublish: true,
+      canSubscribe: true,
+      canPublishData: false,
+      canPublishSources: allowed
+        ? [TrackSource.MICROPHONE, TrackSource.CAMERA]
+        : [TrackSource.MICROPHONE],
+    },
+  });
+  if (!allowed) {
+    const participant = await service.getParticipant(roomName, identity).catch(() => null);
+    for (const track of participant?.tracks ?? []) {
+      if (track.source === TrackSource.CAMERA && track.sid) {
+        await service.mutePublishedTrack(roomName, identity, track.sid, true);
+      }
+    }
+  }
 }
