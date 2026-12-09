@@ -2,6 +2,7 @@ import fs from "node:fs";
 import assert from "node:assert/strict";
 
 const html = fs.readFileSync(new URL("../realtime.html", import.meta.url), "utf8");
+const boardClient = fs.readFileSync(new URL("../collaboration-worker/src/client.mjs", import.meta.url), "utf8");
 const realtimeTokenFunction = fs.readFileSync(new URL("../../supabase/functions/classroom-realtime-token/index.ts", import.meta.url), "utf8");
 const livekitHelper = fs.readFileSync(new URL("../../supabase/functions/_shared/livekit.ts", import.meta.url), "utf8");
 const classroomMediaControl = fs.readFileSync(new URL("../../supabase/functions/classroom-media-control/index.ts", import.meta.url), "utf8");
@@ -81,6 +82,8 @@ assert.ok(html.includes("RoomEvent.TrackSubscribed") && html.includes("RoomEvent
 assert.ok(html.includes("setMicrophoneEnabled(false)") && html.includes("setCameraEnabled(false)"), "microphone and camera must start disabled for every participant");
 assert.ok(html.includes("RoomEvent.AudioPlaybackStatusChanged") && html.includes("livekitRoom.startAudio()") && html.includes('id="audioStart"'), "mobile browsers must have a user-gesture audio playback recovery control");
 assert.ok(html.includes("RoomEvent.Reconnecting") && html.includes("RoomEvent.Reconnected") && html.includes("RoomEvent.TrackSubscriptionFailed"), "LiveKit reconnect and subscription failures must be visible to classroom users");
+assert.ok(boardClient.includes("maxInitialConnectAttempts") && boardClient.includes("async connectOnce") && boardClient.includes("scheduleReconnect"), "the shared board must retry transient initial failures and reconnect after an established session drops");
+assert.ok(boardClient.includes("this.pendingOps") && boardClient.includes("this.outboundQueue") && boardClient.includes("board.state.request"), "board operations must be acknowledged, queued while offline, and resynchronized after reconnect");
 assert.ok(html.includes("attendanceJoinRetryTimer") && html.includes("beginAttendance(attendanceRoomId,attendanceScheduleEntryId,attendanceRole)") && html.includes("ثبت دفتر حضور موقتاً قطع شده"), "failed initial attendance joins must retry without losing the session id");
 assert.ok(html.includes("مهلت اتصال رسانه به پایان رسید") && html.includes("اتصال رسانه برقرار شد · کلاس آماده است") && !html.includes('$("status").textContent="در حال اتصال به جلسهٔ LiveKit…"'), "media connection must time out clearly and not overwrite its success status");
 assert.ok(html.includes("setScreenShareEnabled(!screenOn)") && html.includes("publishData(payload,{reliable:true})"), "LiveKit screen sharing and teacher camera-permission signaling must be wired");
