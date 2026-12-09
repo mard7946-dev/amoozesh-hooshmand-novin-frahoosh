@@ -158,3 +158,62 @@ test("connects invited guests to the shared board without a school login session
     globalThis.WebSocket = originalWebSocket;
   }
 });
+
+
+test("connects an ad-hoc meeting host to the same board room as invited guests", async () => {
+  FakeWebSocket.instances = [];
+  FakeWebSocket.autoOpen = true;
+  globalThis.WebSocket = FakeWebSocket;
+  globalThis.fetch = async (_url, options) => {
+    assert.equal(options.headers.Authorization, "Bearer host-user-session");
+    assert.deepEqual(JSON.parse(options.body), {
+      meeting_id: "123e4567-e89b-12d3-a456-426614174000",
+      join_code: "host-code-123",
+      active_role: "manager",
+    });
+    return Response.json({
+      ticket: "host-one-time-ticket",
+      roomId: "shared_ad_hoc_board_room_123456789",
+      role: "manager",
+    });
+  };
+  try {
+    const client = new BoardCollaborationClient({
+      endpoint: "https://board.example",
+      connectTimeoutMs: 100,
+    });
+    const result = await client.connect({
+      accessToken: "host-user-session",
+      roomId: 0,
+      scheduleEntryId: 0,
+      activeRole: "manager",
+      meetingId: "123e4567-e89b-12d3-a456-426614174000",
+      joinCode: "host-code-123",
+    });
+    assert.equal(result.roomId, "shared_ad_hoc_board_room_123456789");
+    assert.equal(result.role, "manager");
+    assert.deepEqual(JSON.parse(FakeWebSocket.instances[0].sent[0]), { type: "board.state.request" });
+    client.close();
+  } finally {
+    globalThis.fetch = originalFetch;
+    globalThis.WebSocket = originalWebSocket;
+  }
+});
+
+test("rejects ad-hoc host connection without its join code", async () => {
+  FakeWebSocket.instances = [];
+  globalThis.WebSocket = FakeWebSocket;
+  globalThis.fetch = async () => { throw new Error("fetch must not run"); };
+  try {
+    const client = new BoardCollaborationClient({ endpoint: "https://board.example" });
+    await assert.rejects(() => client.connect({
+      accessToken: "host-user-session",
+      activeRole: "manager",
+      meetingId: "123e4567-e89b-12d3-a456-426614174000",
+    }), /اطلاعات میزبان/);
+    assert.equal(FakeWebSocket.instances.length, 0);
+  } finally {
+    globalThis.fetch = originalFetch;
+    globalThis.WebSocket = originalWebSocket;
+  }
+});

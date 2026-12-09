@@ -18,7 +18,7 @@ export class BoardCollaborationClient {
     this.heartbeatTimer = null;
   }
 
-  async connect({ accessToken, roomId: onlineClassId, scheduleEntryId, activeRole = "", guestToken = "", guestName = "", guestSessionId = "", meetingId = "" } = {}) {
+  async connect({ accessToken, roomId: onlineClassId, scheduleEntryId, activeRole = "", guestToken = "", guestName = "", guestSessionId = "", meetingId = "", joinCode = "" } = {}) {
     if (!this.endpoint) throw new Error("نشانی سرویس تختهٔ مشترک تنظیم نشده است.");
     const guest = Boolean(guestToken);
     if (guest) {
@@ -31,7 +31,13 @@ export class BoardCollaborationClient {
       }
     } else {
       if (!accessToken || typeof accessToken !== "string") throw new Error("نشست معتبر فراهوش موجود نیست.");
-      if (!Number.isSafeInteger(Number(onlineClassId)) || Number(onlineClassId) < 1
+      if (meetingId) {
+        if (!/^[0-9a-f-]{36}$/i.test(String(meetingId))
+          || String(joinCode).trim().length < 6
+          || !["teacher", "manager"].includes(String(activeRole))) {
+          throw new Error("اطلاعات میزبان برای اتصال تختهٔ جلسهٔ اختصاصی معتبر نیست.");
+        }
+      } else if (!Number.isSafeInteger(Number(onlineClassId)) || Number(onlineClassId) < 1
         || !Number.isSafeInteger(Number(scheduleEntryId)) || Number(scheduleEntryId) < 1) {
         throw new Error("کلاس و زنگ برنامهٔ هفتگی انتخاب نشده است.");
       }
@@ -55,11 +61,13 @@ export class BoardCollaborationClient {
         },
         body: JSON.stringify(guest
           ? { guest_token: String(guestToken), guest_name: String(guestName).trim(), guest_session_id: String(guestSessionId), meeting_id: String(meetingId) }
-          : {
-            room_id: Number(onlineClassId),
-            schedule_entry_id: Number(scheduleEntryId),
-            ...(activeRole ? { active_role: activeRole } : {}),
-          }),
+          : meetingId
+            ? { meeting_id: String(meetingId), join_code: String(joinCode).trim(), active_role: String(activeRole) }
+            : {
+              room_id: Number(onlineClassId),
+              schedule_entry_id: Number(scheduleEntryId),
+              ...(activeRole ? { active_role: activeRole } : {}),
+            }),
         cache: "no-store",
         signal: controller.signal,
       });
