@@ -9,6 +9,8 @@ export class BoardCollaborationClient {
     maxReconnectAttempts = 12,
     maxQueuedMessages = 100,
     ackTimeoutMs = 12_000,
+    initialRetryDelayMs = 500,
+    maxInitialConnectAttempts = 3,
   }) {
     this.endpoint = String(endpoint || "").replace(/\/+$/, "");
     this.onMessage = onMessage;
@@ -19,6 +21,8 @@ export class BoardCollaborationClient {
     this.maxReconnectAttempts = maxReconnectAttempts;
     this.maxQueuedMessages = maxQueuedMessages;
     this.ackTimeoutMs = ackTimeoutMs;
+    this.initialRetryDelayMs = initialRetryDelayMs;
+    this.maxInitialConnectAttempts = maxInitialConnectAttempts;
     this.socket = null;
     this.roomId = null;
     this.closedByUser = false;
@@ -33,6 +37,24 @@ export class BoardCollaborationClient {
   }
 
   async connect(options = {}) {
+    this.connectOptions = { ...options };
+    let lastError;
+    for (let attempt = 0; attempt < this.maxInitialConnectAttempts; attempt += 1) {
+      if (this.closedByUser) throw new Error("اتصال تخته به درخواست کاربر متوقف شد.");
+      try {
+        return await this.connectOnce(options);
+      } catch (error) {
+        lastError = error;
+        if (this.closedByUser || attempt + 1 >= this.maxInitialConnectAttempts) throw error;
+        const delay = this.initialRetryDelayMs * (attempt + 1);
+        this.onStatus("اتصال اولیهٔ تخته برقرار نشد؛ تلاش مجدد انجام می‌شود...");
+        await new Promise(resolve => setTimeout(resolve, delay));
+      }
+    }
+    throw lastError || new Error("اتصال تخته برقرار نشد.");
+  }
+
+  async connectOnce(options = {}) {
     if (!this.endpoint) throw new Error("نشانی سرویس تختهٔ مشترک تنظیم نشده است.");
     if (this.connecting || (this.socket && this.socket.readyState < WebSocket.CLOSING)) {
       throw new Error("اتصال تختهٔ مشترک از قبل برقرار است یا در حال برقراری است.");
@@ -104,6 +126,7 @@ export class BoardCollaborationClient {
       clearTimeout(requestTimer);
     }
 
+    if (this.closedByUser) throw new Error("اتصال تخته به درخواست کاربر متوقف شد.");
     this.roomId = ticketPayload.roomId;
     const wsUrl = new URL(this.endpoint + "/api/rooms/" + encodeURIComponent(this.roomId) + "/ws");
     wsUrl.protocol = wsUrl.protocol === "https:" ? "wss:" : "ws:";
@@ -144,7 +167,7 @@ export class BoardCollaborationClient {
           this.heartbeatTimer = null;
           this.onStatus("اتصال تخته قطع شد (" + event.code + ").");
           if (!settled) finish(new Error("اتصال WebSocket برقرار نشد."));
-          if (this.hasConnected && !this.closedByUser) this.scheduleReconnect();
+          if (this.hasConnected && !this.closedByUser && !this.connecting) this.scheduleReconnect();
         });
         socket.addEventListener("error", () => {
           if (!settled) finish(new Error("خطای اتصال به سرویس تخته."));
