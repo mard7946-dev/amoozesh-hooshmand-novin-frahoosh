@@ -756,14 +756,12 @@ async function enterRoom(room,scheduleEntryId,adHoc=null){
    try{const permission=new TextEncoder().encode(JSON.stringify({type:"camera_permission",allowed:!studentVideoModerationEnabled}));await livekitRoom.localParticipant.publishData(permission,{reliable:true,destinationIdentities:[participant.identity]});}catch(_){}
   });
   livekitRoom.on(RoomEvent.ParticipantDisconnected,participant=>{updateParticipants();if(normalizedRole==="student"&&(String(participant.metadata||"").includes('"role":"teacher"')||String(participant.metadata||"").includes('"role":"manager"'))){cameraAllowed=false;$("cameraToggle").disabled=true;$("cameraToggle").textContent="منتظر اجازه دبیر";if(cameraOn)livekitRoom.localParticipant.setCameraEnabled(false).catch(()=>{});}});
-  livekitRoom.on(RoomEvent.Disconnected,()=>{
-   closeAttendance("normal_exit");if(boardCollab){boardCollab.close();boardCollab=null;}
-   activeRoomId=0;activeScheduleEntryId=0;activeClassroomRole="";
-   $("studentCameraPermission").classList.add("hidden");$("studentCameraPermission").disabled=true;
-   classRoster=[];boardParticipants=[];remoteParticipantCount=0;mediaParticipants=[];renderBoardParticipants();
-   cameraOn=false;cameraAllowed=false;lowBandwidthMode=false;lowBandwidthAuto=false;if(lowBandwidthRecoveryTimer)clearTimeout(lowBandwidthRecoveryTimer);lowBandwidthRecoveryTimer=null;$("lowBandwidthToggle").classList.add("hidden");$("lowBandwidthToggle").classList.remove("active");$("lowBandwidthToggle").textContent="حالت اینترنت ضعیف";mount.replaceChildren();mount.classList.remove("camera-active");
-   $("classFilesPanel").classList.add("hidden");$("classFileInput").disabled=true;$("classFileSend").disabled=true;$("classFilesRefresh").disabled=true;$("classFilesList").replaceChildren();
-   setBoardEditor(false);$("status").textContent="از جلسه خارج شدید.";
+  const mediaRoom=livekitRoom;
+  mediaRoom.on(RoomEvent.Disconnected,()=>{
+   // Ignore the event caused by an intentional leave; handle only an unexpected drop.
+   if(livekitRoom!==mediaRoom)return;
+   livekitRoom=null;
+   void leaveRoom("connection-lost");
   });
   livekitRoom.on(RoomEvent.DataReceived,payload=>{
    try{const message=JSON.parse(new TextDecoder().decode(payload));if(message.type==="camera_permission"&&normalizedRole==="student"){
@@ -800,9 +798,9 @@ async function enterRoom(room,scheduleEntryId,adHoc=null){
 
  }catch(error){
   if(error.serviceDisabled){showServiceUnavailable();return;}
-  say(error.message||"اتصال به کلاس انجام نشد.");buttons.forEach(button=>button.disabled=false);
-  if(livekitRoom){try{livekitRoom.disconnect();}catch(_){}livekitRoom=null;}
-  if(boardCollab){boardCollab.close();boardCollab=null;}
+  const message=error.message||"اتصال به کلاس انجام نشد.";
+  await leaveRoom("connection-lost");
+  say(message);
  }
 }
 $("lowBandwidthToggle").addEventListener("click",async()=>{lowBandwidthAuto=false;if(lowBandwidthRecoveryTimer)clearTimeout(lowBandwidthRecoveryTimer);lowBandwidthRecoveryTimer=null;await applyLowBandwidthMode(!lowBandwidthMode);});
@@ -887,17 +885,24 @@ function bindHostLogin(){
  },{once:true});
 }
 async function leaveRoom(reason="manual"){
+ const roomToDisconnect=livekitRoom;
+ // Clear the active reference before disconnecting so its expected event is ignored.
+ livekitRoom=null;
  await closeAttendance(reason==="bell-ended"?"bell_ended":"normal_exit");stopBellTimer();$("audioStart").classList.add("hidden");$("audioStart").disabled=false;
- if(livekitRoom){try{livekitRoom.disconnect();}catch(_){}livekitRoom=null;}
+ if(roomToDisconnect){try{await roomToDisconnect.disconnect();}catch(_){}}
  if(boardCollab){boardCollab.close();boardCollab=null;}
  setChatEnabled(false);$("chatMessages").replaceChildren();
  $("roomList").querySelectorAll("button").forEach(button=>button.disabled=false);
- micOn=false;cameraOn=false;screenOn=false;cameraAllowed=false;activeRoomId=0;activeScheduleEntryId=0;activeClassroomRole="";isTeacherHost=false;studentVideoModerationEnabled=true;$("studentCameraPermission").classList.add("hidden");$("studentCameraPermission").disabled=true;$("meetingMount").classList.remove("camera-active");$("classFilesPanel").classList.add("hidden");$("classFilesList").replaceChildren();renderBoard();setBoardEditor(false);
+ micOn=false;cameraOn=false;screenOn=false;cameraAllowed=false;activeRoomId=0;activeScheduleEntryId=0;activeClassroomRole="";isTeacherHost=false;studentVideoModerationEnabled=true;
+ classRoster=[];boardParticipants=[];mediaParticipants=[];remoteParticipantCount=0;boardRole="";boardUserId="";boardPages=[[]];boardPageIndex=0;boardItems=boardPages[0];
+ lowBandwidthMode=false;lowBandwidthAuto=false;if(lowBandwidthRecoveryTimer)clearTimeout(lowBandwidthRecoveryTimer);lowBandwidthRecoveryTimer=null;$("lowBandwidthToggle").classList.add("hidden");$("lowBandwidthToggle").classList.remove("active");$("lowBandwidthToggle").textContent="حالت اینترنت ضعیف";
+ $("studentCameraPermission").classList.add("hidden");$("studentCameraPermission").disabled=true;$("meetingMount").classList.remove("camera-active");$("classFilesPanel").classList.add("hidden");$("classFileInput").disabled=true;$("classFileSend").disabled=true;$("classFilesRefresh").disabled=true;$("classFilesList").replaceChildren();
+ renderBoard();setBoardEditor(false);updateBoardPageControls();renderBoardParticipants();
  $("micToggle").disabled=true;$("cameraToggle").disabled=true;$("screenToggle").disabled=true;$("cameraToggle").textContent="فعال‌کردن دوربین";
  $("micToggle").textContent="فعال‌کردن میکروفن";$("cameraToggle").textContent="فعال‌کردن دوربین";$("screenToggle").textContent="اشتراک‌گذاری صفحه";
  $("micToggle").classList.remove("active");$("cameraToggle").classList.remove("active");$("screenToggle").classList.remove("active");
  $("meetingMount").replaceChildren();$("mediaConnectHint").textContent="اتصال صوت و تصویر کلاس از طریق LiveKit برقرار می‌شود؛ میکروفن و دوربین در ابتدا خاموش هستند.";$("meetingPanel").classList.add("hidden");$("selector").classList.remove("hidden");
- say(reason==="bell-ended"?"زمان این زنگ به پایان رسید و اتصال کلاس بسته شد.":"از کلاس خارج شدید.");
+ say(reason==="bell-ended"?"زمان این زنگ به پایان رسید و اتصال کلاس بسته شد.":reason==="connection-lost"?"اتصال کلاس قطع شد؛ برای ورود دوباره، کلاس را از فهرست انتخاب کنید.":"از کلاس خارج شدید.");
 }
 $("leave").addEventListener("click",leaveRoom);
 async function boot(){
