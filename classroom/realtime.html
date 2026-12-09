@@ -165,6 +165,7 @@ main{max-width:1200px;margin:0 auto;padding:22px 14px;display:grid;gap:12px}
    <div class="whiteboard-note">حداکثر حجم هر فایل ۱۵ مگابایت است. فایل‌ها فقط برای اعضای مجاز همین کلاس قابل دریافت‌اند.</div>
   </section>
   <div class="toolbar">
+   <button id="lowBandwidthToggle" type="button" class="hidden">حالت اینترنت ضعیف</button>
    <button id="micToggle" type="button" disabled>فعال‌کردن میکروفن</button>
    <button id="cameraToggle" type="button">فعال‌کردن دوربین</button>
    <button id="studentCameraPermission" type="button" class="hidden" disabled>اجازه دوربین دانش‌آموزان</button>
@@ -192,6 +193,22 @@ let activeRoomId=0,activeScheduleEntryId=0,activeClassroomRole="",classRoster=[]
 let bellCountdownTimer=null,bellRecheckTimer=null,bellDeadlineMs=0,bellClockOffsetMs=0,bellWarningShown=false,bellRoomId=0,bellScheduleEntryId=0,bellRole="";
 let attendanceSessionId="",attendanceRoomId=0,attendanceScheduleEntryId=0,attendanceRole="",attendanceHeartbeatTimer=null,attendanceAudioTimer=null,attendanceJoinRetryTimer=null,attendanceStarting=false,localMediaParticipantId="",localAudioLevel=0;
 let activityBoardSeconds=0,activityAudioSeconds=0,activityBoardActions=0,activityFileUploads=0,activityFileOpens=0,activityFileDownloads=0,activityChatMessages=0,activityScreenShares=0;
+let lowBandwidthMode=false,lowBandwidthAuto=false,lowBandwidthRecoveryTimer=null;
+async function applyLowBandwidthMode(enabled){
+ if(!livekitRoom)return;
+ const next=Boolean(enabled),control=$("lowBandwidthToggle");
+ if(next===lowBandwidthMode){if(control){control.textContent=next?"حالت اینترنت عادی":"حالت اینترنت ضعیف";control.classList.toggle("active",next);}return;}
+ lowBandwidthMode=next;if(control)control.disabled=true;
+ try{
+  if(next&&cameraOn){try{await livekitRoom.localParticipant.setCameraEnabled(false);cameraOn=false;$("cameraToggle").textContent="فعال‌کردن دوربین";$("cameraToggle").classList.remove("active");}catch(_){say("خاموش‌کردن دوربین کامل نشد؛ برای کاهش مصرف اینترنت، تصویرهای دریافتی همچنان متوقف می‌شوند.");}}
+  for(const participant of livekitRoom.remoteParticipants.values())for(const publication of participant.trackPublications.values())if(publication.kind==="video")publication.setSubscribed(!next);
+  $("cameraToggle").disabled=next||!cameraAllowed;
+  if(control){control.textContent=next?"حالت اینترنت عادی":"حالت اینترنت ضعیف";control.classList.toggle("active",next);}
+  $("mediaConnectHint").textContent=next?"حالت اینترنت ضعیف فعال است؛ صدای کلاس و تخته حفظ می‌شوند و دریافت تصویرها موقتاً متوقف شده است.":"حالت اینترنت ضعیف خاموش شد؛ برای حفظ پهنای باند دوربین‌ها خاموش می‌مانند تا هر فرد خودش آن‌ها را فعال کند.";
+ }catch(error){say("تغییر حالت اینترنت ضعیف کامل نشد؛ اتصال کلاس را بررسی کنید.");}
+ finally{if(control)control.disabled=false;}
+}
+
 const guestSessionStorageKey=guestToken?"frahoosh_guest_session_"+guestToken.slice(0,16):"";
 function getGuestSessionId(){
  if(!guestSessionStorageKey)return "";
@@ -698,7 +715,18 @@ async function enterRoom(room,scheduleEntryId,adHoc=null){
    $("studentCameraPermission").disabled=false;
    $("studentCameraPermission").textContent=studentVideoModerationEnabled?"اجازه دوربین دانش‌آموزان":"محدودکردن دوربین دانش‌آموزان";
   };
-  livekitRoom.on(RoomEvent.Reconnecting,()=>{$("status").textContent="ارتباط رسانه ناپایدار شد؛ در حال اتصال مجدد…";$("mediaConnectHint").textContent="اتصال LiveKit در حال بازیابی است؛ لطفاً صفحه را نبندید.";});
+  livekitRoom.on(RoomEvent.ConnectionQualityChanged,(quality,participant)=>{
+   if(participant!==livekitRoom.localParticipant)return;
+   if(quality==="poor"||quality==="lost"){
+    lowBandwidthAuto=true;if(lowBandwidthRecoveryTimer)clearTimeout(lowBandwidthRecoveryTimer);lowBandwidthRecoveryTimer=null;
+    applyLowBandwidthMode(true);
+   }else if((quality==="good"||quality==="excellent")&&lowBandwidthAuto&&lowBandwidthMode){
+    if(lowBandwidthRecoveryTimer)clearTimeout(lowBandwidthRecoveryTimer);
+    lowBandwidthRecoveryTimer=setTimeout(()=>{lowBandwidthRecoveryTimer=null;if(lowBandwidthAuto)applyLowBandwidthMode(false);},20000);
+   }
+  });
+  livekitRoom.on(RoomEvent.TrackPublished,(publication)=>{if(lowBandwidthMode&&publication.kind==="video")publication.setSubscribed(false);});
+  livekitRoom.on(RoomEvent.Reconnecting,()=>{lowBandwidthAuto=true;if(lowBandwidthRecoveryTimer)clearTimeout(lowBandwidthRecoveryTimer);lowBandwidthRecoveryTimer=null;applyLowBandwidthMode(true);$("status").textContent="ارتباط رسانه ناپایدار شد؛ در حال اتصال مجدد…";$("mediaConnectHint").textContent="اتصال LiveKit در حال بازیابی است؛ لطفاً صفحه را نبندید.";});
   livekitRoom.on(RoomEvent.Reconnected,()=>{$("status").textContent="اتصال رسانه دوباره برقرار شد.";$("mediaConnectHint").textContent="اتصال صوت و تصویر بازیابی شد.";updateParticipants();});
   livekitRoom.on(RoomEvent.AudioPlaybackStatusChanged,()=>{const needsGesture=!livekitRoom.canPlaybackAudio;$("audioStart").classList.toggle("hidden",!needsGesture);$("audioStart").disabled=!needsGesture;if(needsGesture){$("mediaConnectHint").textContent="برای شنیدن صدای کلاس، یک بار دکمهٔ «فعال‌کردن پخش صدای کلاس» را لمس کنید.";$("audioStart").classList.remove("hidden");}});
   livekitRoom.on(RoomEvent.MediaDevicesError,error=>{const message=String(error?.message||"مجوز یا دستگاه میکروفون/دوربین در دسترس نیست.");$("mediaConnectHint").textContent=message;say(message);});
@@ -722,7 +750,7 @@ async function enterRoom(room,scheduleEntryId,adHoc=null){
    activeRoomId=0;activeScheduleEntryId=0;activeClassroomRole="";
    $("studentCameraPermission").classList.add("hidden");$("studentCameraPermission").disabled=true;
    classRoster=[];boardParticipants=[];remoteParticipantCount=0;mediaParticipants=[];renderBoardParticipants();
-   cameraOn=false;cameraAllowed=false;mount.replaceChildren();mount.classList.remove("camera-active");
+   cameraOn=false;cameraAllowed=false;lowBandwidthMode=false;lowBandwidthAuto=false;if(lowBandwidthRecoveryTimer)clearTimeout(lowBandwidthRecoveryTimer);lowBandwidthRecoveryTimer=null;$("lowBandwidthToggle").classList.add("hidden");$("lowBandwidthToggle").classList.remove("active");$("lowBandwidthToggle").textContent="حالت اینترنت ضعیف";mount.replaceChildren();mount.classList.remove("camera-active");
    $("classFilesPanel").classList.add("hidden");$("classFileInput").disabled=true;$("classFileSend").disabled=true;$("classFilesRefresh").disabled=true;$("classFilesList").replaceChildren();
    setBoardEditor(false);$("status").textContent="از جلسه خارج شدید.";
   });
@@ -748,6 +776,7 @@ async function enterRoom(room,scheduleEntryId,adHoc=null){
   $("cameraToggle").disabled=!canUseCamera;$("cameraToggle").textContent=canUseCamera?"فعال‌کردن دوربین":normalizedRole==="student"?"منتظر اجازه دبیر":"دوربین برای این نقش غیرفعال است";
   $("studentCameraPermission").classList.toggle("hidden",!["teacher","manager"].includes(normalizedRole));isTeacherHost=["teacher","manager"].includes(normalizedRole);$("studentCameraPermission").disabled=!isTeacherHost;
   $("screenToggle").disabled=!Boolean(credentials.can_share_screen||canUseCamera);
+  $("lowBandwidthToggle").classList.remove("hidden");
   $("status").textContent="اتصال رسانه برقرار شد · "+(labels[profile?.role]||profile?.role||"شرکت‌کننده");
   $("notice").textContent="اتصال برقرار شد؛ میکروفن و دوربین در ابتدا خاموش هستند.";
   $("mediaConnectHint").textContent="به کلاس LiveKit متصل شدید. برای فعال‌کردن میکروفن از دکمهٔ فراهوش استفاده کنید.";
@@ -765,6 +794,7 @@ async function enterRoom(room,scheduleEntryId,adHoc=null){
   if(boardCollab){boardCollab.close();boardCollab=null;}
  }
 }
+$("lowBandwidthToggle").addEventListener("click",async()=>{lowBandwidthAuto=false;if(lowBandwidthRecoveryTimer)clearTimeout(lowBandwidthRecoveryTimer);lowBandwidthRecoveryTimer=null;await applyLowBandwidthMode(!lowBandwidthMode);});
 $("audioStart").addEventListener("click",async()=>{if(!livekitRoom)return;const control=$("audioStart");control.disabled=true;try{await livekitRoom.startAudio();control.classList.add("hidden");$("mediaConnectHint").textContent="پخش صدای کلاس فعال شد.";}catch(error){control.disabled=false;say("پخش صدای کلاس فعال نشد؛ دوباره دکمه را لمس کنید.");}});
 $("micToggle").addEventListener("click",()=>{if(livekitRoom)livekitRoom.localParticipant.setMicrophoneEnabled(!micOn).then(enabled=>{micOn=enabled;$("micToggle").textContent=micOn?"خاموش‌کردن میکروفن":"فعال‌کردن میکروفن";$("micToggle").classList.toggle("active",micOn);}).catch(()=>say("فعال‌سازی میکروفن انجام نشد."));});
 $("cameraToggle").addEventListener("click",()=>{if(livekitRoom&&cameraAllowed)livekitRoom.localParticipant.setCameraEnabled(!cameraOn).then(enabled=>{cameraOn=enabled;$("cameraToggle").textContent=cameraOn?"خاموش‌کردن دوربین":"فعال‌کردن دوربین";$("cameraToggle").classList.toggle("active",cameraOn);}).catch(()=>say("فعال‌سازی دوربین انجام نشد."));});
