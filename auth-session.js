@@ -36,19 +36,19 @@
     let request = new Request(input, init);
     const latestAccess = sessionStorage.getItem(ACCESS_KEY) || "";
     const sentAuthorization = request.headers.get("Authorization") || "";
-    if (isSupabaseRequest(input) && latestAccess && sentAuthorization.startsWith("Bearer ") &&
-        sentAuthorization !== "Bearer " + API_KEY && sentAuthorization !== "Bearer " + latestAccess) {
+    const authenticatedRequest = isSupabaseRequest(input) && latestAccess &&
+      sentAuthorization.startsWith("Bearer ") && sentAuthorization !== "Bearer " + API_KEY;
+    if (authenticatedRequest && sentAuthorization !== "Bearer " + latestAccess) {
       const headers = new Headers(request.headers);
       headers.set("Authorization", "Bearer " + latestAccess);
       request = new Request(request, { headers });
     }
+    const retryRequest = request.clone();
     const response = await nativeFetch(request);
-    if (response.status !== 401 || !isSupabaseRequest(input) || !latestAccess ||
-        (sentAuthorization !== "Bearer " + latestAccess && sentAuthorization !== "Bearer " + sessionStorage.getItem(ACCESS_KEY))) return response;
-    if (!(await refreshSession())) return response;
-    const headers = new Headers(request.headers);
+    if (response.status !== 401 || !authenticatedRequest || !(await refreshSession())) return response;
+    const headers = new Headers(retryRequest.headers);
     headers.set("Authorization", "Bearer " + (sessionStorage.getItem(ACCESS_KEY) || ""));
-    return nativeFetch(new Request(request, { headers }));
+    return nativeFetch(new Request(retryRequest, { headers }));
   };
   refreshSession();
   window.setInterval(refreshSession, 45 * 60 * 1000);
