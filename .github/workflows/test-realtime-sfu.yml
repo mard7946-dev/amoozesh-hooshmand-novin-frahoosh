@@ -32,4 +32,4 @@ jobs:
 
       - name: Run Durable Object integration tests
         working-directory: docs/prototypes/realtime-sfu/board
-        run: npx vitest run --config vitest.config.mjs
+        run: npm run test:durable-object
