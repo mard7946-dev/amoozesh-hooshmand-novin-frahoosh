@@ -130,3 +130,11 @@ assert.ok(html.includes('id="boardPen" class="active icon-only"') && html.includ
 assert.ok(html.includes('id="boardEraser" class="icon-only"') && html.includes('title="پاک‌کن">🧽</button>') && html.includes('id="boardUndo" class="icon-only"'), "eraser and undo controls must use icons while preserving accessible labels");
 assert.ok(html.includes('<summary aria-label="ابزارهای بیشتر" title="ابزارهای بیشتر">⋯</summary>') && html.includes('id="boardClear" class="icon-only"'), "advanced tools and destructive action must remain compact and accessible");
 assert.ok(html.includes('.whiteboard-tools .icon-only{width:38px;') && html.includes('display:inline-flex;align-items:center;justify-content:center'), "icon controls must have consistent touch-friendly dimensions on mobile");
+
+
+assert.ok(html.includes('position:fixed;top:0;left:0;right:0;height:54px') && html.includes('position:fixed;left:0;right:0;bottom:0;height:76px'), "mobile landscape whiteboard controls must use independent fixed top and bottom toolbars");
+assert.ok(html.includes('position:fixed;inset:58px 0 76px') && html.includes('height:100dvh;display:block;overflow:hidden'), "mobile landscape whiteboard must occupy the full area between the fixed toolbars without scrolling with them");
+assert.ok(html.includes('id="boardSavePng"') && html.includes('function saveWhiteboardPage()') && html.includes('canvas.toDataURL("image/png")'), "save-page toolbar action must export the current whiteboard page as PNG");
+assert.ok(html.includes('id="boardRosterToggle"') && html.includes('id="boardPermissionToggle"') && html.includes('id="boardFilesToggle"') && html.includes('id="boardSettingsToggle"'), "bottom toolbar must expose roster, student permissions, class files, and settings shortcuts");
+assert.ok(html.includes('id="boardSize"') && html.includes('id="boardColor"') && html.includes('id="boardEraser"') && html.includes('id="boardImportFile"'), "top toolbar must group pen size, color, eraser, and PDF/image import together");
+assert.ok(html.includes('button:focus-visible::after') && html.includes('content:attr(title)'), "touch/focus on icon-only tools must reveal their accessible tool name");
