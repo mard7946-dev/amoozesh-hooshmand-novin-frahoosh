@@ -8,6 +8,7 @@ assert.ok(html.includes("selectedRole.id==='manager'&&name==='تدوین هوش�
 assert.ok(html.includes("async function restorePanelOrShowEntry()") && html.includes("openAuthenticatedPanel(panelRole,savedRole"), "Returning to step=panel must restore the authenticated user's role-specific panel");
 assert.ok(html.includes("supabaseUrl+'/auth/v1/user'") && html.includes("sessionStorage.getItem('frahoosh_novin_access_token')"), "Panel restoration must validate the saved Supabase session before rendering the panel");
 assert.ok(html.includes("educational_deputy:'deputy'") && html.includes("executive_deputy:'deputy'") && html.includes("pastoral_deputy:'deputy'"), "All deputy account roles must return to the shared deputy portal");
+assert.ok(html.includes("location.replace(new URL('index.html',location.href).toString())"), "Logging out must return to the branded main landing page, not the legacy portal home");
 
 assert.ok(html.includes("/functions/v1/school-portal-login"), "Portal must use the school-code aware portal login function");
 assert.ok(!html.includes("request-manager-password-recovery") && !html.includes('id="recoverPassword"') && !html.includes('step==="recover"'), "School portal must not expose email-based manager recovery");
