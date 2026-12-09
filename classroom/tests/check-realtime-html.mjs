@@ -125,3 +125,8 @@ assert.ok(html.includes('function requestClassroomLandscape()') && html.includes
 assert.ok(html.includes('function releaseClassroomLandscape()') && html.includes('screen.orientation?.unlock?.()'), "leaving the classroom must release the orientation lock and fullscreen state");
 assert.ok(html.includes('#meetingPanel>.toolbar{position:sticky;bottom:0;') && html.includes('env(safe-area-inset-bottom)'), "mobile media controls must remain in a compact bottom toolbar with safe-area spacing");
 assert.ok(html.includes('@media(max-width:900px) and (orientation:landscape)') && html.includes('grid-template-columns:minmax(0,1.35fr)'), "landscape phones must place the whiteboard beside compact media and collaboration panels");
+
+assert.ok(html.includes('id="boardPen" class="active icon-only"') && html.includes('title="قلم">🖊️</button>'), "primary whiteboard tools must use compact icons instead of visible text labels");
+assert.ok(html.includes('id="boardEraser" class="icon-only"') && html.includes('title="پاک‌کن">🧽</button>') && html.includes('id="boardUndo" class="icon-only"'), "eraser and undo controls must use icons while preserving accessible labels");
+assert.ok(html.includes('<summary aria-label="ابزارهای بیشتر" title="ابزارهای بیشتر">⋯</summary>') && html.includes('id="boardClear" class="icon-only"'), "advanced tools and destructive action must remain compact and accessible");
+assert.ok(html.includes('.whiteboard-tools .icon-only{width:38px;') && html.includes('display:inline-flex;align-items:center;justify-content:center'), "icon controls must have consistent touch-friendly dimensions on mobile");
