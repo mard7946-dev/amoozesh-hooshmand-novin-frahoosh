@@ -1,0 +1,136 @@
+import { createClient } from "npm:@supabase/supabase-js@2";
+import {
+  listLiveKitParticipants,
+  setLiveKitParticipantCameraPermission,
+} from "../_shared/livekit.ts";
+
+const cors = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
+  status, headers: { ...cors, "Content-Type": "application/json; charset=utf-8" },
+});
+const clean = (value: unknown) => String(value ?? "").trim();
+const norm = (value: unknown) => clean(value).toLocaleLowerCase("fa")
+  .replace(/[يى]/g, "ی").replace(/ك/g, "ک");
+const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const PUBLISHABLE_KEY = "sb_publishable_esNNTGYl6aXb6FlINJxPKA_Dl6KuInP";
+
+function serviceKeyFromEnv() {
+  let key = clean(Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"));
+  const raw = clean(Deno.env.get("SUPABASE_SECRET_KEYS"));
+  if (raw) {
+    try {
+      const parsed = JSON.parse(raw);
+      const candidate = typeof parsed === "string" ? parsed : parsed.default ?? parsed.service_role ?? parsed.serviceRole ?? parsed.service_role_key;
+      if (typeof candidate === "string" && candidate.trim()) key = candidate.trim();
+    } catch {
+      if (raw.startsWith("sb_secret_") || raw.startsWith("eyJ")) key = raw;
+    }
+  }
+  return key;
+}
+
+Deno.serve(async (req: Request) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  if (req.method !== "POST") return reply({ message: "فقط درخواست POST پذیرفته می‌شود." }, 405);
+
+  const bearer = clean(req.headers.get("authorization")).replace(/^Bearer\s+/i, "");
+  if (!bearer) return reply({ message: "ابتدا وارد سامانه شوید." }, 401);
+  const url = clean(Deno.env.get("SUPABASE_URL"));
+  const serviceKey = serviceKeyFromEnv();
+  if (!url || !serviceKey) return reply({ message: "اتصال امن سرویس کلاس آنلاین تنظیم نشده است." }, 503);
+
+  try {
+    const body = await req.json().catch(() => ({}));
+    const roomId = Number(body?.room_id);
+    const scheduleEntryId = Number(body?.schedule_entry_id);
+    const allowed = body?.allowed;
+    const targetUserId = clean(body?.target_user_id);
+    if (!Number.isSafeInteger(roomId) || roomId < 1
+      || !Number.isSafeInteger(scheduleEntryId) || scheduleEntryId < 1
+      || typeof allowed !== "boolean"
+      || (targetUserId && !uuidPattern.test(targetUserId))) {
+      return reply({ message: "اطلاعات تغییر مجوز دوربین معتبر نیست." }, 400);
+    }
+
+    const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+    const { data: authData, error: authError } = await admin.auth.getUser(bearer);
+    if (authError || !authData.user) return reply({ message: "نشست معتبر نیست؛ دوباره وارد سامانه شوید." }, 401);
+
+    const authorizationResponse = await fetch(url + "/functions/v1/classroom-authorize", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        apikey: PUBLISHABLE_KEY,
+        Authorization: "Bearer " + bearer,
+      },
+      body: JSON.stringify({
+        room_id: roomId,
+        schedule_entry_id: scheduleEntryId,
+        active_role: clean(body?.active_role),
+      }),
+    });
+    const authorization = await authorizationResponse.json().catch(() => ({}));
+    if (!authorizationResponse.ok || !authorization?.ok || !authorization?.room || !authorization?.profile) {
+      return reply({ message: authorization?.message || "مجوز مدیریت رسانهٔ این کلاس تأیید نشد." }, authorizationResponse.status || 403);
+    }
+    const profile = authorization.profile;
+    if (clean(profile.user_id) !== authData.user.id
+      || Number(authorization.room.id) !== roomId
+      || Number(authorization.room.schedule_entry_id) !== scheduleEntryId) {
+      return reply({ message: "کلاس، زنگ یا هویت مدیر رسانه با مجوز سرور همخوانی ندارد." }, 403);
+    }
+
+    const role = norm(profile.role);
+    const canModerate = ["teacher", "دبیر", "معلم", "manager", "مدیر", "مدیریت"].includes(role);
+    if (!canModerate) return reply({ message: "تغییر مجوز دوربین فقط برای دبیر یا مدیر همین مدرسه مجاز است." }, 403);
+
+    const schoolId = clean(profile.tenant_school_id);
+    const { data: registry, error: registryError } = await admin.from("classroom_realtime_meetings")
+      .select("cloudflare_meeting_id")
+      .eq("tenant_school_id", schoolId)
+      .eq("online_class_id", roomId)
+      .maybeSingle();
+    if (registryError) throw registryError;
+    const roomName = clean(registry?.cloudflare_meeting_id);
+    if (!/^frahoosh-[A-Za-z0-9_-]{20,128}$/.test(roomName)) {
+      return reply({ message: "اتاق امن LiveKit این کلاس پیدا نشد." }, 409);
+    }
+
+    const roster = (Array.isArray(authorization.class_participants) ? authorization.class_participants : [])
+      .filter((person: any) => person?.role === "student" && uuidPattern.test(clean(person?.user_id)));
+    const rosterIds = new Set(roster.map((person: any) => clean(person.user_id)));
+    if (targetUserId && !rosterIds.has(targetUserId)) {
+      return reply({ message: "دانش‌آموز انتخاب‌شده عضو فهرست همین کلاس نیست." }, 403);
+    }
+
+    const connected = await listLiveKitParticipants(roomName);
+    const allowedIdentities = new Set([...rosterIds].map(id => "user-" + id));
+    const selected = connected.filter((participant: any) =>
+      allowedIdentities.has(clean(participant.identity))
+      && (!targetUserId || clean(participant.identity) === "user-" + targetUserId)
+    );
+
+    const results = await Promise.allSettled(selected.map((participant: any) =>
+      setLiveKitParticipantCameraPermission(roomName, clean(participant.identity), allowed)
+    ));
+    const updated = results.filter(result => result.status === "fulfilled").length;
+    const failed = results.length - updated;
+    if (failed) {
+      console.error("classroom media permission update partially failed", { roomId, scheduleEntryId, updated, failed });
+      return reply({
+        ok: false,
+        allowed,
+        updated,
+        message: "مجوز دوربین برای بعضی از دانش‌آموزان تغییر نکرد؛ دوباره تلاش کنید.",
+      }, 503);
+    }
+    return reply({ ok: true, allowed, updated });
+  } catch (error) {
+    console.error("classroom-media-control failed", String(error));
+    return reply({ message: "تغییر مجوز دوربین انجام نشد؛ اتصال کلاس را بررسی کنید." }, 503);
+  }
+});
