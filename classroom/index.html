@@ -23,6 +23,7 @@ const q=new URLSearchParams(location.search);
 const token=sessionStorage.getItem('frahoosh_novin_access_token')||'';
 const roleLabels={manager:'مدیر',deputy:'معاون',teacher:'دبیر',student:'دانش‌آموز'};
 let profile=null, selectedRoom=null, channel=null, supabaseClient=null;
+window.addEventListener('frahoosh:session-refreshed',event=>{if(event.detail?.access_token&&supabaseClient)supabaseClient.realtime.setAuth(event.detail.access_token);});
 let classroomVerificationTimer=null,classroomVerificationPromptId=null;
 let peerId=(crypto.randomUUID?crypto.randomUUID():Math.random().toString(36).slice(2)+Date.now());
 let peers=new Map(), localTracks={audio:null,video:null}, screenTrack=null, selectedTool='select';const localMediaStream=new MediaStream();
