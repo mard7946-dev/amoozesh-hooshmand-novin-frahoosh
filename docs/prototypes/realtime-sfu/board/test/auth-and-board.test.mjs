@@ -86,6 +86,16 @@ test("manager tokens are accepted and receive board write authority", async () =
   assert.equal(canPerformMutation({ role: claims.role, canWrite: true }, "board.page.clear"), true);
 });
 
+test("guest room tokens are accepted for read-only whiteboard access", async () => {
+  const token = await makeToken({ role: "guest", sub: "guest-session-001" });
+  const claims = await verifyRoomToken(token, env, now);
+  assert.equal(claims.role, "guest");
+  assert.equal(canPerformMutation({ role: claims.role, canWrite: false }, "board.item.add"), false);
+  assert.equal(canPerformMutation({ role: claims.role, canWrite: true }, "board.item.add"), false);
+  assert.equal(canPerformMutation({ role: claims.role, canWrite: true }, "board.page.clear"), false);
+  assert.equal(canPerformMutation({ role: claims.role, canWrite: true }, "permission.set"), false);
+});
+
 test("student tokens cannot self-grant write permission", async () => {
   const token = await makeToken({ role: "student", sub: "student-001", can_write: true });
   const claims = await verifyRoomToken(token, env, now);
