@@ -37,6 +37,7 @@ export class BoardCollaborationClient {
   }
 
   async connect(options = {}) {
+    if (!this.endpoint) throw new Error("نشانی سرویس تختهٔ مشترک تنظیم نشده است.");
     this.connectOptions = { ...options };
     let lastError;
     for (let attempt = 0; attempt < this.maxInitialConnectAttempts; attempt += 1) {
@@ -126,7 +127,10 @@ export class BoardCollaborationClient {
       clearTimeout(requestTimer);
     }
 
-    if (this.closedByUser) throw new Error("اتصال تخته به درخواست کاربر متوقف شد.");
+    if (this.closedByUser) {
+      this.connecting = false;
+      throw new Error("اتصال تخته به درخواست کاربر متوقف شد.");
+    }
     this.roomId = ticketPayload.roomId;
     const wsUrl = new URL(this.endpoint + "/api/rooms/" + encodeURIComponent(this.roomId) + "/ws");
     wsUrl.protocol = wsUrl.protocol === "https:" ? "wss:" : "ws:";
