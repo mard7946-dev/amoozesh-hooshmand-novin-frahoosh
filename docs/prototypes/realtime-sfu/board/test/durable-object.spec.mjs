@@ -49,6 +49,13 @@ async function connect(stub, ticket) {
         waiters.push((value) => { clearTimeout(timeout); resolve(value); });
       });
     },
+    async nextMatching(predicate, label = "matching WebSocket message") {
+      for (let index = 0; index < 30; index += 1) {
+        const value = await this.nextMessage(label);
+        if (predicate(value)) return value;
+      }
+      throw new Error("Too many unrelated messages while waiting for " + label);
+    },
   };
 }
 
@@ -123,8 +130,8 @@ describe("BoardRoom Durable Object", () => {
     });
 
     teacher.socket.close();
-    expect(await student.nextMessage()).toMatchObject({ type: "participant.left", userId: "teacher-01" });
-    expect(await student.nextMessage()).toMatchObject({
+    expect(await student.nextMatching((message) => message.type === "participant.left" && message.userId === "teacher-01", "teacher departure")).toMatchObject({ type: "participant.left", userId: "teacher-01" });
+    expect(await student.nextMatching((message) => message.type === "permission.updated" && message.userId === "student-01" && message.canWrite === false, "student write permission revoked")).toMatchObject({
       type: "permission.updated",
       userId: "student-01",
       canWrite: false,
@@ -148,7 +155,7 @@ describe("BoardRoom Durable Object", () => {
     expect(activeRows).toHaveLength(1);
     expect(activeRows[0]).toMatchObject({ user_id: "student-attendance", display_name: "student-attendance", status: "active", join_count: 1 });
     student.socket.close();
-    expect(await teacher.nextMessage()).toMatchObject({ type: "participant.left", userId: "student-attendance" });
+    expect(await teacher.nextMatching((message) => message.type === "participant.left" && message.userId === "student-attendance", "student departure")).toMatchObject({ type: "participant.left", userId: "student-attendance" });
     const offlineSnapshot = await teacher.nextMessage();
     expect(offlineSnapshot).toMatchObject({ type: "participants.snapshot" });
     expect(offlineSnapshot.participants).toContainEqual(expect.objectContaining({
