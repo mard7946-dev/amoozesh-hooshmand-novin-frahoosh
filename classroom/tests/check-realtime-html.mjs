@@ -7,6 +7,7 @@ const realtimeTokenFunction = fs.readFileSync(new URL("../../supabase/functions/
 const livekitHelper = fs.readFileSync(new URL("../../supabase/functions/_shared/livekit.ts", import.meta.url), "utf8");
 const classroomMediaControl = fs.readFileSync(new URL("../../supabase/functions/classroom-media-control/index.ts", import.meta.url), "utf8");
 const classroomAuthorize = fs.readFileSync(new URL("../../supabase/functions/classroom-authorize/index.ts", import.meta.url), "utf8");
+const classroomAttendance = fs.readFileSync(new URL("../../supabase/functions/classroom-attendance/index.ts", import.meta.url), "utf8");
 const classroomFiles = fs.readFileSync(new URL("../../supabase/functions/classroom-files/index.ts", import.meta.url), "utf8");
 const classroomFileStorageMigration = fs.readFileSync(new URL("../../supabase/migrations/20261207170000_classroom_file_sharing.sql", import.meta.url), "utf8");
 let inlineScripts = 0;
@@ -111,3 +112,9 @@ assert.ok(leaveRoomHandler.includes('$("roomList").querySelectorAll("button").fo
 assert.ok(leaveRoomHandler.includes("boardPages=[[]]") && leaveRoomHandler.includes("boardItems=boardPages[0]") && leaveRoomHandler.includes("boardParticipants=[]"), "leaving a class must clear the previous room's board and participant state before another room is opened");
 
 assert.ok(html.includes('await leaveRoom("connection-lost");') && html.includes('const message=error.message||"اتصال به کلاس انجام نشد."'), "failed room entry after partial setup must clean up the media and board, restore class selection, and preserve the actual error message");
+
+
+assert.ok(html.includes('await enterRoom(data.room,requestedScheduleEntryId);return;'), "a timetable click with a verified room must connect directly without a second confirmation click");
+assert.ok(html.includes('#meetingPanel:not(.hidden){display:grid;') && html.includes('grid-template-areas:"heading heading" "media participants" "board chat" "files chat" "toolbar toolbar"') && html.includes('@media(max-width:820px)'), "the live classroom must use a compact desktop layout and a single-column mobile layout");
+assert.ok(html.includes('beginAttendance(Number(room.id),Number(scheduleEntryId),normalizedRole)') && html.includes('},20000);'), "attendance must start after the authenticated LiveKit connection and refresh every 20 seconds");
+assert.ok(classroomAttendance.includes('admin.auth.getUser(bearer)') && classroomAttendance.includes('auth_user_id: authData.user.id') && classroomAttendance.includes('classroom-authorize'), "attendance must be tied to the authenticated Supabase user and revalidated class membership, not a typed display name");
