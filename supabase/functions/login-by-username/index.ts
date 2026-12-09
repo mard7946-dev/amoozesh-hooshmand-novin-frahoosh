@@ -254,7 +254,9 @@ Deno.serve(async (req: Request) => {
     requestedRoleAliases.includes(clean(row.role))) ?? initialAccounts.data?.[0] ?? null;
   const account = { data: initialAccount };
   const mustChange = data.user.app_metadata?.must_change_password === true;
-  if (mustChange) {
+  // Student and teacher accounts may use the school-issued password as-is.
+  // Initial password rotation remains optional for these two portal roles.
+  if (mustChange && !["student", "teacher"].includes(requestedRole)) {
     const accountRole = clean(account.data?.role).toLowerCase();
     if (accountRole === "manager" && requestedRole === "manager") {
       if (action !== "change_manager_initial_password") return respond({ message: "برای نخستین ورود مدیر، ابتدا باید رمز اولیه تغییر کند.", must_change_password: true }, 428);
