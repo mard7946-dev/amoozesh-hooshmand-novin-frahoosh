@@ -5,20 +5,50 @@ export class BoardCollaborationClient {
     onStatus = () => {},
     requestTimeoutMs = 10_000,
     connectTimeoutMs = 15_000,
+    reconnectBaseDelayMs = 1_000,
+    maxReconnectAttempts = 12,
+    maxQueuedMessages = 100,
+    ackTimeoutMs = 12_000,
   }) {
     this.endpoint = String(endpoint || "").replace(/\/+$/, "");
     this.onMessage = onMessage;
     this.onStatus = onStatus;
     this.requestTimeoutMs = requestTimeoutMs;
     this.connectTimeoutMs = connectTimeoutMs;
+    this.reconnectBaseDelayMs = reconnectBaseDelayMs;
+    this.maxReconnectAttempts = maxReconnectAttempts;
+    this.maxQueuedMessages = maxQueuedMessages;
+    this.ackTimeoutMs = ackTimeoutMs;
     this.socket = null;
     this.roomId = null;
     this.closedByUser = false;
     this.connecting = false;
+    this.hasConnected = false;
+    this.connectOptions = null;
+    this.heartbeatTimer = null;
+    this.reconnectTimer = null;
+    this.reconnectAttempt = 0;
+    this.outboundQueue = [];
+    this.pendingOps = new Map();
   }
 
-  async connect({ accessToken, roomId: onlineClassId, scheduleEntryId, activeRole = "", meetingId = "", joinCode = "", guestToken = "", guestName = "", guestSessionId = "" } = {}) {
+  async connect(options = {}) {
     if (!this.endpoint) throw new Error("نشانی سرویس تختهٔ مشترک تنظیم نشده است.");
+    if (this.connecting || (this.socket && this.socket.readyState < WebSocket.CLOSING)) {
+      throw new Error("اتصال تختهٔ مشترک از قبل برقرار است یا در حال برقراری است.");
+    }
+    this.connectOptions = { ...options };
+    const {
+      accessToken,
+      roomId: onlineClassId,
+      scheduleEntryId,
+      activeRole = "",
+      meetingId = "",
+      joinCode = "",
+      guestToken = "",
+      guestName = "",
+      guestSessionId = "",
+    } = options;
     const guest = Boolean(guestToken);
     const adHoc = Boolean(meetingId && joinCode && !guest);
     if (guest) {
@@ -36,9 +66,6 @@ export class BoardCollaborationClient {
           || !Number.isSafeInteger(Number(scheduleEntryId)) || Number(scheduleEntryId) < 1) {
         throw new Error("شناسهٔ جلسه یا کلاس و زنگ برنامهٔ هفتگی معتبر نیست.");
       }
-    }
-    if (this.connecting || (this.socket && this.socket.readyState < WebSocket.CLOSING)) {
-      throw new Error("اتصال تختهٔ مشترک از قبل برقرار است یا در حال برقراری است.");
     }
 
     this.connecting = true;
@@ -97,6 +124,8 @@ export class BoardCollaborationClient {
             try { socket.close(); } catch {}
             reject(error);
           } else {
+            this.hasConnected = true;
+            this.reconnectAttempt = 0;
             this.onStatus("اتصال تختهٔ مشترک برقرار شد.");
             this.send({ type: "board.state.request" });
             resolve();
@@ -108,16 +137,14 @@ export class BoardCollaborationClient {
         );
 
         socket.addEventListener("open", () => finish(), { once: true });
-        socket.addEventListener("message", (event) => {
-          let data;
-          try { data = JSON.parse(event.data); } catch { return; }
-          if (data.type === "error") this.onStatus(data.message || data.code || "خطای تختهٔ مشترک");
-          this.onMessage(data);
-        });
+        socket.addEventListener("message", (event) => this.handleSocketMessage(event));
         socket.addEventListener("close", (event) => {
+          if (this.socket === socket) this.socket = null;
+          if (this.heartbeatTimer) clearInterval(this.heartbeatTimer);
+          this.heartbeatTimer = null;
           this.onStatus("اتصال تخته قطع شد (" + event.code + ").");
           if (!settled) finish(new Error("اتصال WebSocket برقرار نشد."));
-          if (this.socket === socket) this.socket = null;
+          if (this.hasConnected && !this.closedByUser) this.scheduleReconnect();
         });
         socket.addEventListener("error", () => {
           if (!settled) finish(new Error("خطای اتصال به سرویس تخته."));
@@ -126,17 +153,94 @@ export class BoardCollaborationClient {
     } finally {
       this.connecting = false;
     }
+    if (this.heartbeatTimer) clearInterval(this.heartbeatTimer);
+    this.heartbeatTimer = setInterval(() => this.send({ type: "ping" }), 25_000);
     return { roomId: this.roomId, room: ticketPayload.room, profile: ticketPayload.profile, role: ticketPayload.role };
   }
 
-  send(message) {
+  handleSocketMessage(event) {
+    let data;
+    try { data = JSON.parse(event.data); } catch { return; }
+    if ((data.type === "ack" || data.type === "error") && data.opId) {
+      const pending = this.pendingOps.get(data.opId);
+      if (pending) {
+        clearTimeout(pending.timer);
+        this.pendingOps.delete(data.opId);
+      }
+    }
+    this.onMessage(data);
+    if (data.type === "board.snapshot") this.flushQueue();
+  }
+
+  armAckTimer(message) {
+    if (!message.opId) return;
+    const previous = this.pendingOps.get(message.opId);
+    if (previous) clearTimeout(previous.timer);
+    const timer = setTimeout(() => {
+      this.pendingOps.delete(message.opId);
+      this.onStatus("تأیید ذخیرهٔ یکی از عملیات تخته دریافت نشد؛ وضعیت ثبت‌شده دوباره همگام‌سازی می‌شود.");
+      this.send({ type: "board.state.request" });
+    }, this.ackTimeoutMs);
+    this.pendingOps.set(message.opId, { message, timer });
+  }
+
+  transmit(message) {
     if (!this.socket || this.socket.readyState !== WebSocket.OPEN) return false;
-    this.socket.send(JSON.stringify(message));
-    return true;
+    try {
+      this.socket.send(JSON.stringify(message));
+      this.armAckTimer(message);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  flushQueue() {
+    if (!this.socket || this.socket.readyState !== WebSocket.OPEN) return;
+    while (this.outboundQueue.length) {
+      const message = this.outboundQueue[0];
+      if (!this.transmit(message)) break;
+      this.outboundQueue.shift();
+    }
+  }
+
+  scheduleReconnect() {
+    if (this.reconnectTimer || this.closedByUser || this.reconnectAttempt >= this.maxReconnectAttempts || !this.connectOptions) return;
+    const delay = Math.min(15_000, this.reconnectBaseDelayMs * (2 ** this.reconnectAttempt));
+    this.reconnectAttempt += 1;
+    this.onStatus("ارتباط تخته قطع شده؛ تلاش مجدد در " + Math.ceil(delay / 1000) + " ثانیه...");
+    this.reconnectTimer = setTimeout(async () => {
+      this.reconnectTimer = null;
+      if (this.closedByUser || this.connecting) return;
+      try {
+        await this.connect(this.connectOptions);
+      } catch (error) {
+        this.onStatus(error?.message || "اتصال مجدد تخته ناموفق بود.");
+        this.scheduleReconnect();
+      }
+    }, delay);
+  }
+
+  send(message) {
+    if (!message || typeof message !== "object" || Array.isArray(message)) return false;
+    if (this.socket && this.socket.readyState === WebSocket.OPEN) return this.transmit(message);
+    if (message.opId && this.outboundQueue.length < this.maxQueuedMessages) {
+      this.outboundQueue.push({ ...message });
+      this.onStatus("پیام در صف همگام‌سازی تخته قرار گرفت.");
+      return true;
+    }
+    return false;
   }
 
   close() {
     this.closedByUser = true;
+    if (this.reconnectTimer) clearTimeout(this.reconnectTimer);
+    this.reconnectTimer = null;
+    if (this.heartbeatTimer) clearInterval(this.heartbeatTimer);
+    this.heartbeatTimer = null;
+    for (const pending of this.pendingOps.values()) clearTimeout(pending.timer);
+    this.pendingOps.clear();
+    this.outboundQueue = [];
     if (this.socket && this.socket.readyState < WebSocket.CLOSING) {
       this.socket.close(1000, "User left classroom");
     }
