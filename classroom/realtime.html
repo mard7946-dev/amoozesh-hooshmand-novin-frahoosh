@@ -135,6 +135,15 @@ main{max-width:1440px;padding:16px;gap:12px}
  #meetingPanel:not(.hidden){grid-template-areas:"heading" "media" "participants" "board" "chat" "files" "toolbar"}
 }
 
+
+@media(max-width:900px){
+ .whiteboard-tools .icon-only{width:38px;min-width:38px;height:38px;padding:4px;display:inline-flex;align-items:center;justify-content:center;font-size:19px;line-height:1;border-radius:10px}
+ .board-quick-tools{gap:5px}
+ .board-more-tools summary{width:38px;height:38px;padding:0;display:flex;align-items:center;justify-content:center;font-size:25px;line-height:1}
+ .board-extra-tools .icon-only{width:38px;min-width:38px;height:38px;padding:4px}
+ .board-extra-tools label{gap:4px}
+}
+
 </style>
 
 <script src="../auth-session.js"></script></head>
@@ -184,24 +193,24 @@ main{max-width:1440px;padding:16px;gap:12px}
    <div class="whiteboard-heading"><strong>تخته آموزشی کلاس</strong><small id="boardPermission">در حال بررسی دسترسی…</small></div>
    <div class="whiteboard-tools" id="boardTools" aria-label="ابزارهای تخته">
     <div class="board-quick-tools">
-     <button type="button" id="boardPen" class="active" aria-label="قلم">✎ قلم</button>
-     <button type="button" id="boardEraser" aria-label="پاک‌کن">پاک‌کن</button>
-     <button type="button" id="boardText" aria-label="نوشتن متن">متن</button>
-     <button type="button" id="boardUndo" aria-label="بازگردانی آخرین تغییر">↶ بازگردانی</button>
+     <button type="button" id="boardPen" class="active icon-only" aria-label="قلم" title="قلم">🖊️</button>
+     <button type="button" id="boardEraser" class="icon-only" aria-label="پاک‌کن" title="پاک‌کن">🧽</button>
+     <button type="button" id="boardText" class="icon-only" aria-label="نوشتن متن" title="نوشتن متن">🔤</button>
+     <button type="button" id="boardUndo" class="icon-only" aria-label="بازگردانی آخرین تغییر" title="بازگردانی">↶</button>
     </div>
     <details class="board-more-tools">
-     <summary>ابزارهای بیشتر</summary>
+     <summary aria-label="ابزارهای بیشتر" title="ابزارهای بیشتر">⋯</summary>
      <div class="board-extra-tools">
-      <button type="button" id="boardLine">خط</button>
-      <button type="button" id="boardRect">مستطیل</button>
-      <button type="button" id="boardEllipse">بیضی</button>
-      <label>رنگ <input id="boardColor" type="color" value="#172536" aria-label="رنگ قلم"></label>
-      <label>ضخامت قلم <input id="boardSize" type="range" min="1" max="18" value="4" aria-label="ضخامت قلم"></label>
-      <label>اندازه متن <input id="boardFontSize" type="range" min="12" max="36" value="20" aria-label="اندازه متن"></label>
+      <button type="button" id="boardLine" class="icon-only" aria-label="خط" title="خط">📏</button>
+      <button type="button" id="boardRect" class="icon-only" aria-label="مستطیل" title="مستطیل">▭</button>
+      <button type="button" id="boardEllipse" class="icon-only" aria-label="بیضی" title="بیضی">◯</button>
+      <label title="رنگ قلم" aria-label="رنگ قلم">🎨 <input id="boardColor" type="color" value="#172536" aria-label="رنگ قلم"></label>
+      <label title="ضخامت قلم" aria-label="ضخامت قلم">↔ <input id="boardSize" type="range" min="1" max="18" value="4" aria-label="ضخامت قلم"></label>
+      <label title="اندازه متن" aria-label="اندازه متن">🔠 <input id="boardFontSize" type="range" min="12" max="36" value="20" aria-label="اندازه متن"></label>
       <input id="boardTextValue" type="text" maxlength="120" placeholder="متن برای درج روی تخته" aria-label="متن تخته">
-      <button type="button" id="boardImportFile">افزودن تصویر یا PDF</button>
+      <button type="button" id="boardImportFile" class="icon-only" aria-label="افزودن تصویر یا PDF" title="افزودن تصویر یا PDF">🖼️</button>
       <input type="file" id="boardImportInput" accept="application/pdf,image/png,image/jpeg,image/webp" hidden>
-      <button type="button" id="boardClear">پاک‌کردن تخته</button>
+      <button type="button" id="boardClear" class="icon-only" aria-label="پاک‌کردن تخته" title="پاک‌کردن تخته">🗑️</button>
      </div>
     </details>
    </div>
