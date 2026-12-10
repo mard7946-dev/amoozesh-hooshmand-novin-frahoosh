@@ -13,6 +13,6 @@ ALLOWED_ORIGINS = "https://mard7946-dev.github.io,http://localhost:8787"
 name = "BOARD_ROOMS"
 class_name = "BoardRoom"
 
-[[migrations]]
-tag = "v1"
-new_sqlite_classes = ["BoardRoom"]
+[exports.BoardRoom]
+type = "durable-object"
+storage = "sqlite"
