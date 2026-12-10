@@ -894,7 +894,20 @@ async function enterRoom(room,scheduleEntryId,adHoc=null){
   });
   livekitRoom.on(RoomEvent.TrackPublished,(publication)=>{if(lowBandwidthMode&&publication.kind==="video")publication.setSubscribed(false);});
   livekitRoom.on(RoomEvent.Reconnecting,()=>{lowBandwidthAuto=true;if(lowBandwidthRecoveryTimer)clearTimeout(lowBandwidthRecoveryTimer);lowBandwidthRecoveryTimer=null;applyLowBandwidthMode(true);$("status").textContent="ارتباط رسانه ناپایدار شد؛ در حال اتصال مجدد…";$("mediaConnectHint").textContent="اتصال LiveKit در حال بازیابی است؛ لطفاً صفحه را نبندید.";});
-  livekitRoom.on(RoomEvent.Reconnected,()=>{$("status").textContent="اتصال رسانه دوباره برقرار شد.";$("mediaConnectHint").textContent="اتصال صوت و تصویر بازیابی شد.";updateParticipants();});
+  livekitRoom.on(RoomEvent.Reconnected,()=>{
+   $("status").textContent="اتصال رسانه دوباره برقرار شد.";$("mediaConnectHint").textContent="اتصال صوت و تصویر بازیابی شد.";updateParticipants();
+   // A full reconnect may not produce another quality-change event when the
+   // recovered connection is already good. Re-check the current SDK state so
+   // automatic low-bandwidth mode cannot remain stuck after recovery.
+   const recoveredQuality=livekitRoom?.localParticipant?.connectionQuality;
+   if(lowBandwidthAuto&&lowBandwidthMode&&(recoveredQuality==="good"||recoveredQuality==="excellent")){
+    if(lowBandwidthRecoveryTimer)clearTimeout(lowBandwidthRecoveryTimer);
+    lowBandwidthRecoveryTimer=setTimeout(()=>{
+     lowBandwidthRecoveryTimer=null;
+     if(livekitRoom===mediaRoom&&lowBandwidthAuto&&lowBandwidthMode&&mediaRoom.localParticipant.connectionQuality!=="poor"&&mediaRoom.localParticipant.connectionQuality!=="lost")void applyLowBandwidthMode(false);
+    },20000);
+   }
+  });
   livekitRoom.on(RoomEvent.AudioPlaybackStatusChanged,()=>{const needsGesture=!livekitRoom.canPlaybackAudio;$("audioStart").classList.toggle("hidden",!needsGesture);$("audioStart").disabled=!needsGesture;if(needsGesture){$("mediaConnectHint").textContent="برای شنیدن صدای کلاس، یک بار دکمهٔ «فعال‌کردن پخش صدای کلاس» را لمس کنید.";$("audioStart").classList.remove("hidden");}});
   livekitRoom.on(RoomEvent.MediaDevicesError,error=>{const message=String(error?.message||"مجوز یا دستگاه میکروفون/دوربین در دسترس نیست.");$("mediaConnectHint").textContent=message;say(message);});
   livekitRoom.on(RoomEvent.TrackSubscriptionFailed,(trackSid,participant)=>say("دریافت رسانهٔ "+(participant?.name||"یکی از شرکت‌کنندگان")+" ناموفق بود؛ اتصال شبکه را بررسی کنید."));
