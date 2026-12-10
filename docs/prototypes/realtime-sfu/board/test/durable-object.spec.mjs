@@ -73,16 +73,20 @@ describe("BoardRoom Durable Object", () => {
     const teacherInfo = await teacher.nextMessage();
     const teacherParticipants = await teacher.nextMessage();
     const teacherSnapshot = await teacher.nextMessage();
+    const teacherChatSnapshot = await teacher.nextMessage();
     expect(teacherInfo).toMatchObject({ type: "session.info", role: "teacher", canWrite: true });
     expect(teacherParticipants.type).toBe("participants.snapshot");
     expect(teacherSnapshot).toMatchObject({ type: "board.snapshot", revision: 0 });
+    expect(teacherChatSnapshot).toMatchObject({ type: "chat.snapshot", messages: [] });
 
     const studentInfo = await student.nextMessage();
     const studentParticipants = await student.nextMessage();
     const studentSnapshot = await student.nextMessage();
+    const studentChatSnapshot = await student.nextMessage();
     expect(studentInfo).toMatchObject({ type: "session.info", role: "student", canWrite: false });
     expect(studentParticipants.type).toBe("participants.snapshot");
     expect(studentSnapshot.type).toBe("board.snapshot");
+    expect(studentChatSnapshot).toMatchObject({ type: "chat.snapshot", messages: [] });
     expect(await teacher.nextMessage()).toMatchObject({ type: "participant.joined", participant: { userId: "student-01" } });
 
     const item = {
@@ -141,6 +145,61 @@ describe("BoardRoom Durable Object", () => {
     student.socket.close();
   });
 
+  it("broadcasts teacher board items to students and restores them from the next snapshot", async () => {
+    const roomId = roomName("teacher-board-delivery");
+    const stub = env.BOARD_ROOMS.get(env.BOARD_ROOMS.idFromName(roomId));
+    const teacher = await connect(stub, await createTicket(stub, "teacher-board", "teacher"));
+    const student = await connect(stub, await createTicket(stub, "student-board", "student"));
+    for (let i = 0; i < 4; i += 1) await teacher.nextMessage();
+    for (let i = 0; i < 4; i += 1) await student.nextMessage();
+    await teacher.nextMatching((message) => message.type === "participant.joined", "student join");
+
+    const item = { type: "path", points: [{ x: 0.1, y: 0.2 }, { x: 0.7, y: 0.8 }], color: "#123456", size: 4 };
+    teacher.socket.send(JSON.stringify({ type: "board.item.add", pageIndex: 0, item, opId: "teacher-board-delivery-1" }));
+    expect(await student.nextMatching((message) => message.type === "board.item.add", "student board update"))
+      .toMatchObject({ type: "board.item.add", pageIndex: 0, item, revision: 1 });
+    expect(await teacher.nextMatching((message) => message.type === "ack", "teacher board acknowledgement"))
+      .toMatchObject({ type: "ack", opId: "teacher-board-delivery-1", revision: 1 });
+
+    const reconnectingStudent = await connect(stub, await createTicket(stub, "student-board-reconnect", "student"));
+    await reconnectingStudent.nextMessage();
+    await reconnectingStudent.nextMessage();
+    const restored = await reconnectingStudent.nextMessage();
+    expect(restored).toMatchObject({ type: "board.snapshot", revision: 1, state: { pages: [{ items: [item] }] } });
+    await reconnectingStudent.nextMessage(); // chat snapshot
+    teacher.socket.close();
+    student.socket.close();
+    reconnectingStudent.socket.close();
+  });
+
+  it("replays recent classroom chat to participants who join or reconnect later", async () => {
+    const roomId = roomName("chat-history");
+    const stub = env.BOARD_ROOMS.get(env.BOARD_ROOMS.idFromName(roomId));
+    const teacher = await connect(stub, await createTicket(stub, "teacher-chat", "teacher"));
+    const student = await connect(stub, await createTicket(stub, "student-chat", "student"));
+    for (let i = 0; i < 4; i += 1) await teacher.nextMessage();
+    for (let i = 0; i < 4; i += 1) await student.nextMessage();
+    await teacher.nextMatching((message) => message.type === "participant.joined", "student join");
+
+    teacher.socket.send(JSON.stringify({ type: "chat.send", text: "سلام کلاس", opId: "chat-history-1" }));
+    expect(await student.nextMatching((message) => message.type === "chat.message", "live chat message"))
+      .toMatchObject({ type: "chat.message", message: { text: "سلام کلاس", displayName: "teacher-chat" } });
+    expect(await teacher.nextMatching((message) => message.type === "ack", "chat acknowledgement"))
+      .toMatchObject({ type: "ack", opId: "chat-history-1" });
+
+    const lateStudent = await connect(stub, await createTicket(stub, "student-chat-late", "student"));
+    await lateStudent.nextMessage();
+    await lateStudent.nextMessage();
+    await lateStudent.nextMessage();
+    expect(await lateStudent.nextMessage()).toMatchObject({
+      type: "chat.snapshot",
+      messages: [expect.objectContaining({ text: "سلام کلاس", displayName: "teacher-chat", role: "teacher" })],
+    });
+    teacher.socket.close();
+    student.socket.close();
+    lateStudent.socket.close();
+  });
+
   it("records student attendance, duration, and active/offline presence", async () => {
     const roomId = roomName("attendance-room");
     const stub = env.BOARD_ROOMS.get(env.BOARD_ROOMS.idFromName(roomId));
@@ -148,8 +207,8 @@ describe("BoardRoom Durable Object", () => {
     const studentTicket = await createTicket(stub, "student-attendance", "student");
     const teacher = await connect(stub, teacherTicket);
     const student = await connect(stub, studentTicket);
-    await teacher.nextMessage(); await teacher.nextMessage(); await teacher.nextMessage();
-    await student.nextMessage(); await student.nextMessage(); await student.nextMessage();
+    await teacher.nextMessage(); await teacher.nextMessage(); await teacher.nextMessage(); await teacher.nextMessage();
+    await student.nextMessage(); await student.nextMessage(); await student.nextMessage(); await student.nextMessage();
     const activeSnapshot = await stub.fetch(new Request("https://room.internal/attendance"));
     const activeRows = (await activeSnapshot.json()).attendance;
     expect(activeRows).toHaveLength(1);
