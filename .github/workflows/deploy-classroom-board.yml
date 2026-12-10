@@ -1,6 +1,13 @@
 name: Deploy Frahoosh shared classroom board Worker
 
 on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "docs/prototypes/realtime-sfu/board/**"
+      - "classroom/realtime.html"
+      - "classroom/tests/check-realtime-html.mjs"
+      - ".github/workflows/deploy-classroom-board.yml"
   push:
     branches: [main]
     paths:
@@ -16,7 +23,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  deploy:
+  validate:
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -28,12 +35,25 @@ jobs:
           node-version: "22"
       - name: Install Worker test dependencies
         run: npm install --no-audit --no-fund
-      - name: Validate Worker source and tests
+      - name: Validate Worker, browser client, and Durable Object integration
         run: |
           set -euo pipefail
           npm run check
           npm test
           npm run test:durable-object
+
+  deploy:
+    if: github.event_name != 'pull_request'
+    needs: validate
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: docs/prototypes/realtime-sfu/board
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
       - name: Deploy existing production Worker
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
