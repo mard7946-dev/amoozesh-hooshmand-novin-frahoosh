@@ -220,7 +220,13 @@ Deno.serve(async (req: Request) => {
         meetingRoomName,
         `user-${authData.user.id}`,
         displayName,
-        { host: isHost, screenShare: isHost, ttlSeconds: meetingTtl, role: requestedRole },
+        {
+          host: isHost,
+          screenShare: isHost,
+          microphone: requestedRole !== "student",
+          ttlSeconds: meetingTtl,
+          role: requestedRole,
+        },
       );
       const credentials = {
         ...livekit,
@@ -341,6 +347,7 @@ Deno.serve(async (req: Request) => {
     if (bellRemainingSeconds < 60) return reply({ message: "زمان باقی‌مانده زنگ برای ورود به کلاس کافی نیست." }, 410);
     const classTtl = Math.min(3600, bellRemainingSeconds);
     await createLiveKitRoom(meetingRoomName);
+    const isStudent = role === "student" || role.includes("دانش آموز") || role.includes("دانش‌آموز");
     const livekit = await createLiveKitParticipantToken(
       meetingRoomName,
       `user-${authData.user.id}`,
@@ -349,6 +356,7 @@ Deno.serve(async (req: Request) => {
         host: isTeacher || isManager,
         screenShare: isTeacher || isManager,
         camera: isTeacher || isManager,
+        microphone: !isStudent,
         ttlSeconds: classTtl,
         role,
       },
