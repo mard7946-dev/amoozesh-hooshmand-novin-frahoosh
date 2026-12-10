@@ -36,3 +36,11 @@ if (boardMarkup.includes('id="fileControls" hidden style="margin-top:8px"><input
   throw new Error("The duplicate inline file picker panel must not occupy the board layout.");
 }
 console.log("Validated mobile whiteboard toolbars, text controls, and compact file picker.");
+
+if (/@media\s*\([^)]*min-width\s*:\s*900px/i.test(boardMarkup)) {
+  throw new Error("Whiteboard must keep the same compact toolbar layout on wide screens.");
+}
+if (/orientation\s*:\s*landscape|landscape\s*\{/i.test(boardMarkup)) {
+  throw new Error("A landscape-specific whiteboard layout must not be present.");
+}
+console.log("Validated one consistent vertical-first toolbar layout at all viewport widths.");
