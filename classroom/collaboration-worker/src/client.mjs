@@ -11,6 +11,7 @@ export class BoardCollaborationClient {
     ackTimeoutMs = 12_000,
     initialRetryDelayMs = 500,
     maxInitialConnectAttempts = 3,
+    connectionStabilityMs = 30_000,
   }) {
     this.endpoint = String(endpoint || "").replace(/\/+$/, "");
     this.onMessage = onMessage;
@@ -23,6 +24,7 @@ export class BoardCollaborationClient {
     this.ackTimeoutMs = ackTimeoutMs;
     this.initialRetryDelayMs = initialRetryDelayMs;
     this.maxInitialConnectAttempts = maxInitialConnectAttempts;
+    this.connectionStabilityMs = connectionStabilityMs;
     this.socket = null;
     this.roomId = null;
     this.closedByUser = false;
@@ -31,6 +33,7 @@ export class BoardCollaborationClient {
     this.connectOptions = null;
     this.heartbeatTimer = null;
     this.reconnectTimer = null;
+    this.stabilityTimer = null;
     this.reconnectAttempt = 0;
     this.outboundQueue = [];
     this.pendingOps = new Map();
@@ -152,7 +155,11 @@ export class BoardCollaborationClient {
             reject(error);
           } else {
             this.hasConnected = true;
-            this.reconnectAttempt = 0;
+            if (this.stabilityTimer) clearTimeout(this.stabilityTimer);
+            this.stabilityTimer = setTimeout(() => {
+              this.stabilityTimer = null;
+              this.reconnectAttempt = 0;
+            }, this.connectionStabilityMs);
             this.onStatus("اتصال تختهٔ مشترک برقرار شد.");
             this.send({ type: "board.state.request" });
             resolve();
@@ -169,6 +176,8 @@ export class BoardCollaborationClient {
           if (this.socket === socket) this.socket = null;
           if (this.heartbeatTimer) clearInterval(this.heartbeatTimer);
           this.heartbeatTimer = null;
+          if (this.stabilityTimer) clearTimeout(this.stabilityTimer);
+          this.stabilityTimer = null;
           this.onStatus("اتصال تخته قطع شد (" + event.code + ").");
           if (!settled) finish(new Error("اتصال WebSocket برقرار نشد."));
           if (this.hasConnected && !this.closedByUser && !this.connecting) this.scheduleReconnect();
@@ -280,6 +289,8 @@ export class BoardCollaborationClient {
     this.reconnectTimer = null;
     if (this.heartbeatTimer) clearInterval(this.heartbeatTimer);
     this.heartbeatTimer = null;
+    if (this.stabilityTimer) clearTimeout(this.stabilityTimer);
+    this.stabilityTimer = null;
     for (const pending of this.pendingOps.values()) clearTimeout(pending.timer);
     this.pendingOps.clear();
     this.outboundQueue = [];
