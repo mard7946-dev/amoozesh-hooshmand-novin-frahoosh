@@ -118,8 +118,8 @@ Deno.serve(async (req: Request) => {
       && (!targetUserId || clean(participant.identity) === "user-" + targetUserId)
     );
 
-    if (mediaType === "microphone" && selected.length > 1) {
-      return reply({ message: "برای تغییر مجوز میکروفن باید فقط یک دانش‌آموز انتخاب شود." }, 400);
+    if (mediaType === "microphone" && selected.length !== 1) {
+      return reply({ message: "دانش‌آموز انتخاب‌شده در اتاق این کلاس متصل نیست؛ وضعیت ورود او را بررسی کنید." }, 409);
     }
     const updatePermission = mediaType === "microphone"
       ? setLiveKitParticipantMicrophonePermission
