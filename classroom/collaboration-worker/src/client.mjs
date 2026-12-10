@@ -206,8 +206,15 @@ export class BoardCollaborationClient {
     }
     this.onMessage(data);
     if (data.type === "board.snapshot") {
+      const hadQueuedOperations = this.outboundQueue.length > 0;
       this.flushQueue();
       this.retryPendingOps();
+      // The server excludes the originating socket from mutation broadcasts.
+      // After replaying offline operations, request one more authoritative
+      // snapshot so the sender also renders the accepted queued changes.
+      if (hadQueuedOperations && this.outboundQueue.length === 0) {
+        this.send({ type: "board.state.request" });
+      }
     }
   }
 
