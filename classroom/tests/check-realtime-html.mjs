@@ -29,6 +29,10 @@ assert.ok(html.includes("pdfjs-dist@4.10.38") && html.includes("canvasToCompactI
 assert.ok(html.includes('if(item.type==="image")return {...item}') && html.includes('item.type==="image"&&typeof item.src==="string"'), "shared image items must serialize and render for all participants");
 assert.ok(html.includes('type:"board.page.add"') && html.includes('type:"board.page.select"') && html.includes("function applyBoardState"), "multi-page state must use the shared Worker protocol");
 assert.ok(html.includes('type:"chat.send"') && html.includes('message.type==="chat.message"'), "class chat must send and render shared messages");
+assert.ok(html.includes('message.type==="chat.snapshot"') && html.includes("renderChatHistory(message.messages)"), "class chat must restore recent messages after joining or reconnecting");
+assert.ok(html.includes('$("boardMoreTools").open=true') && html.includes('$("boardTextValue").focus()'), "selecting the text tool must open and focus its text input");
+assert.ok(html.includes("unpkg.com/pdfjs-dist@4.10.38") && html.includes("sharePdfInClassFiles") && html.includes("pdf.numPages>15"), "PDF import must retry an alternate CDN and share full books that exceed the board page limit");
+assert.ok(html.includes("تغییر تخته با موفقیت برای شرکت‌کنندگان همگام شد.") && html.includes("ارسال تغییر تخته انجام نشد"), "board actions must expose server acknowledgement and failed-send feedback");
 assert.ok(html.includes("function bindHostLogin") && html.includes("clearGuestTokenFromUrl()"), "host login from a guest invite must bind the login handler and clear the guest token before redirect");
 assert.ok(html.includes('if(accessToken){history.replaceState(null,"",clearGuestTokenFromUrl());location.reload();return;}'), "an already-authenticated host opening a guest invite must continue without re-entering credentials");
 assert.ok(html.includes("frahoosh-board-lab.mhmardaneh43.workers.dev"), "shared-board Worker endpoint must be configured");
