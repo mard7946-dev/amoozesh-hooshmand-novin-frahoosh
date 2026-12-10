@@ -230,6 +230,38 @@ test("retries an unacknowledged board operation after a fresh snapshot using the
 });
 
 
+test("requests an authoritative snapshot after replaying queued offline operations", async () => {
+  FakeWebSocket.instances = [];
+  FakeWebSocket.autoOpen = true;
+  globalThis.WebSocket = FakeWebSocket;
+  globalThis.fetch = async () => Response.json({ ticket: "queued-ticket", roomId: "room_12345678901234567890" });
+  try {
+    const client = new BoardCollaborationClient({ endpoint: "https://board.example", connectTimeoutMs: 100, ackTimeoutMs: 1000 });
+    await client.connect({ accessToken: "supabase-user-session", roomId: 42, scheduleEntryId: 99, activeRole: "teacher" });
+    const firstSocket = FakeWebSocket.instances[0];
+    firstSocket.close(1006);
+    if (client.reconnectTimer) clearTimeout(client.reconnectTimer);
+    client.reconnectTimer = null;
+    const operation = { type: "board.item.add", pageIndex: 0, item: { type: "text", text: "queued", x: 1, y: 2, fontSize: 24, color: "#112233", size: 4 }, opId: "queued-operation-1" };
+    assert.equal(client.send(operation), true);
+    assert.equal(client.outboundQueue.length, 1);
+
+    const resumedSocket = new FakeWebSocket("wss://board.example/api/rooms/room/ws", ["frahoosh-board-v1"]);
+    resumedSocket.readyState = FakeWebSocket.OPEN;
+    client.socket = resumedSocket;
+    client.handleSocketMessage({ data: JSON.stringify({ type: "board.snapshot", revision: 4, state: { pages: [{ items: [] }], pageIndex: 0 } }) });
+
+    const sent = resumedSocket.sent.map(value => JSON.parse(value));
+    assert.equal(sent[0].opId, operation.opId, "queued operation must be replayed first");
+    assert.deepEqual(sent[sent.length - 1], { type: "board.state.request" }, "sender must request the post-replay server state");
+    assert.equal(client.outboundQueue.length, 0);
+    client.close();
+  } finally {
+    globalThis.fetch = originalFetch;
+    globalThis.WebSocket = originalWebSocket;
+  }
+});
+
 test("does not reset reconnect backoff until the board connection stays stable", async () => {
   FakeWebSocket.instances = [];
   FakeWebSocket.autoOpen = true;
