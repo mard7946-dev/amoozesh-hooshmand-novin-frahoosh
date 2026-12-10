@@ -30,4 +30,25 @@ assert.match(html, /setStudentMicrophonePermission\(userId,!granted,micButton\)/
 assert.match(html, /if\(!microphoneAllowed&&livekitRoom\.localParticipant\.isMicrophoneEnabled\)/, "a student must turn off their microphone immediately when permission is revoked");
 assert.match(html, /for\(const userId of \[\.\.\.studentMicrophoneGrants\]\)/, "normal teacher exit must attempt to revoke outstanding student microphone grants");
 
-console.log("Classroom microphone state and role publishing checks passed.");
+
+const mediaExpiry = await readFile(new URL("../supabase/functions/classroom-media-permission-expiry/index.ts", import.meta.url), "utf8");
+const mediaMigration = await readFile(new URL("../supabase/migrations/20261210130000_classroom_microphone_permission_leases.sql", import.meta.url), "utf8");
+const supabaseConfig = await readFile(new URL("../supabase/config.toml", import.meta.url), "utf8");
+assert.match(mediaControl, /classroom_media_permission_leases/, "teacher microphone grants must persist a server-side lease");
+assert.match(mediaControl, /durationSeconds[\s\S]*<= 90/, "microphone lease duration must have a strict server-side upper bound");
+assert.match(mediaControl, /expires_at: expiresAt/, "the server must return the authoritative microphone expiry");
+assert.match(mediaExpiry, /x-frahoosh-cron-secret/, "expiry worker must authenticate the internal scheduler");
+assert.match(mediaExpiry, /setLiveKitParticipantMicrophonePermission\(roomName, identity, false\)/, "expiry worker must revoke LiveKit microphone publishing");
+assert.match(mediaExpiry, /\.lte\("expires_at", nowIso\)/, "expiry worker must only process due leases");
+assert.match(mediaExpiry, /status: "revoking"/, "expiry worker must claim due leases before revocation");
+assert.match(mediaMigration, /create table if not exists public\.classroom_media_permission_leases/, "migration must create persistent lease storage");
+assert.match(mediaMigration, /cron\.schedule\([\s\S]*'15 seconds'/, "migration must schedule independent server-side expiry checks");
+assert.match(mediaMigration, /net\.http_post/, "cron must invoke the expiry Edge Function");
+assert.match(mediaMigration, /revoke all on public\.classroom_media_permission_leases from anon, authenticated/, "lease table must not be accessible to client roles");
+assert.match(mediaMigration, /revoke all on public\.classroom_media_expiry_config from anon, authenticated/, "cron credential must not be accessible to client roles");
+assert.match(supabaseConfig, /\[functions\.classroom-media-permission-expiry\][\s\S]*verify_jwt = false/, "internal expiry function must use its own cron-secret authentication");
+assert.match(html, /expires_at:allowed\?permissionResult\.expires_at:null/, "student notification must carry the server-issued expiry");
+assert.match(html, /microphonePermissionTimer=setTimeout/, "student UI must close the microphone control at the lease deadline");
+assert.match(html, /مهلت اجازهٔ صحبت پایان یافت/, "student must see that the speaking permission expired");
+
+console.log("Classroom microphone state, server leases, and expiry checks passed.");
