@@ -46,7 +46,7 @@ Deno.serve(async (req: Request) => {
   try {
     const contentType = req.headers.get("content-type") ?? "";
     let action = "", roomId = 0, scheduleEntryId = 0, activeRole = "";
-    let offset = 0, limit = 30;
+    let offset = 0, limit = 30, fileName = "", fileSize = 0, mimeType = "", uploadId = "";
     let file: File | null = null;
     if (contentType.includes("multipart/form-data")) {
       const form = await req.formData();
@@ -58,8 +58,10 @@ Deno.serve(async (req: Request) => {
       action = clean(body?.action); roomId = Number(body?.room_id);
       scheduleEntryId = Number(body?.schedule_entry_id); activeRole = clean(body?.active_role);
       offset = Number(body?.offset ?? 0); limit = Number(body?.limit ?? 30);
+      fileName = clean(body?.file_name); fileSize = Number(body?.file_size ?? 0);
+      mimeType = clean(body?.mime_type); uploadId = clean(body?.upload_id);
     }
-    if (!["upload", "list"].includes(action)) return reply({ message: "عملیات فایل معتبر نیست." }, 400);
+    if (!["upload", "list", "prepare_upload"].includes(action)) return reply({ message: "عملیات فایل معتبر نیست." }, 400);
     if (!Number.isSafeInteger(roomId) || roomId < 1 || !Number.isSafeInteger(scheduleEntryId) || scheduleEntryId < 1) {
       return reply({ message: "کلاس و زنگ برنامه هفتگی معتبر نیست." }, 400);
     }
@@ -91,6 +93,23 @@ Deno.serve(async (req: Request) => {
     const prefix = schoolId + "/" + roomId + "/" + scheduleEntryId;
     const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
     const storage = admin.storage.from(BUCKET);
+    if (action === "prepare_upload") {
+      const extension = (fileName.match(/\.[^.]+$/)?.[0] ?? "").toLocaleLowerCase("en");
+      const extensions = allowedTypes[mimeType];
+      if (!fileName || !Number.isSafeInteger(fileSize) || fileSize < 1 || fileSize > MAX_FILE_SIZE ||
+        !extensions || !extensions.includes(extension) ||
+        !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(uploadId)) {
+        return reply({ message: "مشخصات فایل برای بارگذاری امن و قابل ادامه معتبر نیست." }, 400);
+      }
+      const safeName = fileName.normalize("NFKC").replace(/[^\p{L}\p{N}._-]+/gu, "_").replace(/^\.+/g, "").slice(0, 80) || "class-file";
+      const objectPath = prefix + "/" + uploadId + "-" + safeName;
+      const { data: signedUpload, error: signedUploadError } = await storage.createSignedUploadUrl(objectPath, { upsert: true });
+      if (signedUploadError || !signedUpload?.token) {
+        console.error("classroom-files signed upload preparation failed", signedUploadError?.message ?? "missing upload token");
+        return reply({ message: "آماده‌سازی بارگذاری قابل ادامه انجام نشد؛ دوباره تلاش کنید." }, 503);
+      }
+      return reply({ ok: true, upload: { path: objectPath, token: signedUpload.token, name: safeName, size: fileSize, mime_type: mimeType } });
+    }
     if (action === "upload") {
       if (!file || file.size < 1) return reply({ message: "فایل معتبری انتخاب نشده است." }, 400);
       if (file.size > MAX_FILE_SIZE) return reply({ message: "حجم هر فایل باید حداکثر ۱۵ مگابایت باشد." }, 413);
