@@ -172,6 +172,69 @@ describe("BoardRoom Durable Object", () => {
     reconnectingStudent.socket.close();
   });
 
+  it("keeps multi-page board state synchronized, persisted, and teacher-controlled", async () => {
+    const roomId = roomName("multi-page-board");
+    const stub = env.BOARD_ROOMS.get(env.BOARD_ROOMS.idFromName(roomId));
+    const teacher = await connect(stub, await createTicket(stub, "teacher-pages", "teacher"));
+    const student = await connect(stub, await createTicket(stub, "student-pages", "student"));
+    for (let i = 0; i < 4; i += 1) await teacher.nextMessage();
+    for (let i = 0; i < 4; i += 1) await student.nextMessage();
+    await teacher.nextMatching((message) => message.type === "participant.joined", "student join");
+
+    const addPage = { type: "board.page.add", opId: "page-add-1" };
+    teacher.socket.send(JSON.stringify(addPage));
+    expect(await student.nextMatching((message) => message.type === "board.page.add", "new page broadcast"))
+      .toMatchObject({ type: "board.page.add", revision: 1, state: { pageIndex: 1, pages: [{ items: [] }, { items: [] }] } });
+    expect(await teacher.nextMatching((message) => message.type === "ack" && message.opId === addPage.opId, "page add acknowledgement"))
+      .toMatchObject({ type: "ack", opId: addPage.opId, revision: 1 });
+
+    // Retrying the same page operation must not create another page or revision.
+    teacher.socket.send(JSON.stringify(addPage));
+    expect(await teacher.nextMatching((message) => message.type === "ack" && message.opId === addPage.opId, "duplicate page add acknowledgement"))
+      .toMatchObject({ type: "ack", opId: addPage.opId, revision: 1 });
+
+    const item = { type: "path", points: [{ x: 0.1, y: 0.2 }, { x: 0.8, y: 0.9 }], color: "#123456", size: 4 };
+    teacher.socket.send(JSON.stringify({ type: "board.item.add", pageIndex: 1, item, opId: "page-item-1" }));
+    expect(await student.nextMatching((message) => message.type === "board.item.add", "item on second page"))
+      .toMatchObject({ type: "board.item.add", pageIndex: 1, item, revision: 2 });
+    expect(await teacher.nextMatching((message) => message.type === "ack" && message.opId === "page-item-1", "item acknowledgement"))
+      .toMatchObject({ type: "ack", revision: 2 });
+
+    teacher.socket.send(JSON.stringify({ type: "board.page.select", pageIndex: 0, opId: "page-select-1" }));
+    expect(await student.nextMatching((message) => message.type === "board.snapshot", "selected page snapshot"))
+      .toMatchObject({ type: "board.snapshot", revision: 3, state: { pageIndex: 0, pages: [{ items: [] }, { items: [item] }] } });
+    expect(await teacher.nextMatching((message) => message.type === "ack" && message.opId === "page-select-1", "page selection acknowledgement"))
+      .toMatchObject({ type: "ack", revision: 3 });
+
+    teacher.socket.send(JSON.stringify({ type: "board.page.clear", pageIndex: 1, opId: "page-clear-1" }));
+    expect(await student.nextMatching((message) => message.type === "board.page.clear", "clear second page"))
+      .toMatchObject({ type: "board.page.clear", pageIndex: 1, revision: 4 });
+    expect(await teacher.nextMatching((message) => message.type === "ack" && message.opId === "page-clear-1", "page clear acknowledgement"))
+      .toMatchObject({ type: "ack", revision: 4 });
+
+    student.socket.send(JSON.stringify({ type: "board.page.add", opId: "student-page-add-1" }));
+    expect(await student.nextMatching((message) => message.type === "error", "student page permission error"))
+      .toMatchObject({ type: "error", code: "TEACHER_ONLY", opId: "student-page-add-1" });
+
+    await runInDurableObject(stub, async (_instance, state) => {
+      const row = state.storage.sql.exec("SELECT revision, state_json FROM room_state WHERE id = 1").one();
+      expect(row.revision).toBe(4);
+      expect(JSON.parse(row.state_json)).toEqual({ pageIndex: 0, pages: [{ items: [] }, { items: [] }] });
+    });
+
+    const reconnectingStudent = await connect(stub, await createTicket(stub, "student-pages-reconnect", "student"));
+    await reconnectingStudent.nextMessage();
+    await reconnectingStudent.nextMessage();
+    expect(await reconnectingStudent.nextMessage()).toMatchObject({
+      type: "board.snapshot",
+      revision: 4,
+      state: { pageIndex: 0, pages: [{ items: [] }, { items: [] }] },
+    });
+    teacher.socket.close();
+    student.socket.close();
+    reconnectingStudent.socket.close();
+  });
+
   it("replays recent classroom chat to participants who join or reconnect later", async () => {
     const roomId = roomName("chat-history");
     const stub = env.BOARD_ROOMS.get(env.BOARD_ROOMS.idFromName(roomId));
