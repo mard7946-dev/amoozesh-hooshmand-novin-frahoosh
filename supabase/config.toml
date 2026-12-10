@@ -13,3 +13,7 @@ verify_jwt = false
 # Self-service recovery is unauthenticated by design; the function verifies school membership and stored identity fields server-side.
 [functions.password-recovery]
 verify_jwt = false
+
+# The scheduled expiry worker authenticates its own private cron header.
+[functions.classroom-media-permission-expiry]
+verify_jwt = false
