@@ -128,7 +128,8 @@ assert.ok(html.includes('await leaveRoom("connection-lost");') && html.includes(
 
 
 assert.ok(html.includes('await enterRoom(data.room,requestedScheduleEntryId);return;'), "a timetable click with a verified room must connect directly without a second confirmation click");
-assert.ok(html.includes('#meetingPanel:not(.hidden){display:grid;') && html.includes('grid-template-areas:"heading heading" "media participants" "board board" "files files" "toolbar toolbar"') && html.includes('"participants" "board" "files" "toolbar"') && html.includes('#classChatPanel{position:fixed;'), "the whiteboard must use the full content width while chat opens as an overlay without reserving layout space");
+assert.ok(html.includes('#meetingPanel:not(.hidden){display:grid;') && html.includes('grid-template-areas:"heading heading" "media participants" "board board" "toolbar toolbar"') && html.includes('"participants" "board" "toolbar"') && html.includes('#classChatPanel{position:fixed;'), "the whiteboard must use the full content width while chat opens as an overlay without reserving layout space");
+assert.ok(html.includes('#classFilesPanel{position:fixed;') && html.includes('class="chat-panel hidden" id="classFilesPanel"') && html.includes('$("classFilesPanel").classList.add("hidden")'), "class files must remain closed by default and open as an overlay without taking a row below the whiteboard");
 assert.ok(html.includes('beginAttendance(Number(room.id),Number(scheduleEntryId),normalizedRole)') && html.includes('},20000);'), "attendance must start after the authenticated LiveKit connection and refresh every 20 seconds");
 assert.ok(classroomAttendance.includes('admin.auth.getUser(bearer)') && classroomAttendance.includes('auth_user_id: authData.user.id') && classroomAttendance.includes('classroom-authorize'), "attendance must be tied to the authenticated Supabase user and revalidated class membership, not a typed display name");
 
