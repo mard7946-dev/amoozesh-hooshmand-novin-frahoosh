@@ -41,6 +41,8 @@ jobs:
           npm run check
           npm test
           npm run test:durable-object
+      - name: Validate Wrangler configuration without deploying
+        run: npx --yes wrangler@4 deploy --dry-run --config wrangler.toml
 
   deploy:
     if: github.event_name != 'pull_request'
