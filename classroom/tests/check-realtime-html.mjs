@@ -2,6 +2,7 @@ import fs from "node:fs";
 import assert from "node:assert/strict";
 
 const html = fs.readFileSync(new URL("../realtime.html", import.meta.url), "utf8");
+const manifest = fs.readFileSync(new URL("../../manifest.webmanifest", import.meta.url), "utf8");
 const boardClient = fs.readFileSync(new URL("../collaboration-worker/src/client.mjs", import.meta.url), "utf8");
 const realtimeTokenFunction = fs.readFileSync(new URL("../../supabase/functions/classroom-realtime-token/index.ts", import.meta.url), "utf8");
 const livekitHelper = fs.readFileSync(new URL("../../supabase/functions/_shared/livekit.ts", import.meta.url), "utf8");
@@ -126,8 +127,10 @@ assert.ok(classroomAttendance.includes('admin.auth.getUser(bearer)') && classroo
 
 assert.ok(html.includes('id="board-quick-tools"') || html.includes('class="board-quick-tools"'), "mobile whiteboard must expose a compact primary toolbar at the top");
 assert.ok(html.includes('class="board-more-tools"') && html.includes('ابزارهای بیشتر'), "advanced whiteboard controls must be tucked into an expandable section instead of crowding the screen");
-assert.ok(html.includes('function requestClassroomLandscape()') && html.includes('screen.orientation?.lock?.("landscape")') && html.includes('requestFullscreen'), "mobile class entry must attempt fullscreen landscape orientation where the browser supports it");
-assert.ok(html.includes('function releaseClassroomLandscape()') && html.includes('screen.orientation?.unlock?.()'), "leaving the classroom must release the orientation lock and fullscreen state");
+assert.ok(html.includes("async function requestClassroomPortrait()") && html.includes('screen.orientation.lock("portrait")') && html.includes("requestFullscreen"), "mobile class entry must request portrait orientation in fullscreen where supported");
+assert.ok(html.includes("function releaseClassroomOrientation()") && html.includes("screen.orientation?.unlock?.()"), "leaving the classroom must release the orientation lock and fullscreen state");
+assert.ok(!html.includes("requestClassroomLandscape") && !html.includes('lock?.("landscape")'), "the classroom must never request landscape orientation");
+assert.ok(html.includes("id=\"portraitOnlyGuard\"") && html.includes("@media (orientation:landscape) and (pointer:coarse)"), "touch devices must be blocked from using the classroom in landscape when browser orientation locking is unavailable");
 assert.ok(html.includes('#meetingPanel>.toolbar{position:fixed;left:0;right:0;bottom:0;') && html.includes('calc(70px + env(safe-area-inset-bottom))'), "mobile media controls must remain in a fixed bottom toolbar with safe-area spacing");
 assert.ok(html.includes('@media(max-width:900px){') && html.includes('inset:58px 0 calc(70px + env(safe-area-inset-bottom))') && html.includes('#whiteboard{order:1;display:block;flex:1 1 0'), "mobile portrait and landscape must give the whiteboard the full reserved space between independent toolbars");
 
@@ -143,3 +146,6 @@ assert.ok(html.includes('id="boardSavePng"') && html.includes('function saveWhit
 assert.ok(html.includes('id="boardRosterToggle"') && html.includes('id="boardPermissionToggle"') && html.includes('id="boardFilesToggle"') && html.includes('id="boardSettingsToggle"'), "bottom toolbar must expose roster, student permissions, class files, and settings shortcuts");
 assert.ok(html.includes('id="boardSize"') && html.includes('id="boardColor"') && html.includes('id="boardEraser"') && html.includes('id="boardImportFile"'), "top toolbar must group pen size, color, eraser, and PDF/image import together");
 assert.ok(html.includes('button:focus-visible::after') && html.includes('content:attr(title)'), "touch/focus on icon-only tools must reveal their accessible tool name");
+
+assert.ok(/"orientation"\s*:\s*"portrait"/.test(manifest), "installed Frahoosh app must declare portrait-only orientation");
+console.log("Validated portrait-only app manifest.");
