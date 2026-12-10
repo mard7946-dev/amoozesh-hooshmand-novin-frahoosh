@@ -34,7 +34,7 @@ jobs:
         with:
           node-version: "22"
       - name: Install Worker test dependencies
-        run: npm install --no-audit --no-fund
+        run: npm install --package-lock=false --no-audit --no-fund --legacy-peer-deps
       - name: Validate Worker, browser client, and Durable Object integration
         run: |
           set -euo pipefail
