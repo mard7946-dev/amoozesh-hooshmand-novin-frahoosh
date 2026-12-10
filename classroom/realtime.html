@@ -239,6 +239,7 @@ main{max-width:1440px;padding:16px;gap:12px}
     <input id="classFileInput" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.docx,.xlsx,.pptx,.txt" aria-label="انتخاب فایل برای ارسال" disabled>
     <button id="classFileSend" type="submit" disabled>ارسال فایل</button>
     <button id="classFilesRefresh" type="button" disabled>به‌روزرسانی فهرست</button>
+    <button id="classFilesMore" type="button" disabled hidden>نمایش فایل‌های بیشتر</button>
    </form>
    <div id="classFilesList" class="class-files-list" aria-live="polite"><div class="class-files-empty">پس از اتصال به کلاس، فایل‌های اشتراکی اینجا نمایش داده می‌شوند.</div></div>
    <div class="whiteboard-note">حداکثر حجم هر فایل ۱۵ مگابایت است. فایل‌ها فقط برای اعضای مجاز همین کلاس قابل دریافت‌اند.</div>
@@ -447,19 +448,34 @@ function setChatEnabled(enabled){
  $("chatInput").disabled=!enabled;$("chatSend").disabled=!enabled;
  $("chatStatus").textContent=enabled?"گفت‌وگوی زنده متصل است":"گفت‌وگو تا اتصال تخته غیرفعال است";
 }
-function renderClassFiles(files){
- const list=$("classFilesList");list.replaceChildren();
- if(!Array.isArray(files)||!files.length){const empty=document.createElement("div");empty.className="class-files-empty";empty.textContent="هنوز فایلی برای این کلاس ارسال نشده است.";list.append(empty);return;}
+let classFilesNextOffset=0,classFilesHasMore=false,classFilesLoading=false;
+function renderClassFiles(files,append=false){
+ const list=$("classFilesList");if(!append)list.replaceChildren();
+ if(!Array.isArray(files)||!files.length){if(!append){const empty=document.createElement("div");empty.className="class-files-empty";empty.textContent="هنوز فایلی برای این کلاس ارسال نشده است.";list.append(empty);}return;}
  for(const file of files){const row=document.createElement("div");row.className="class-file";const details=document.createElement("div");details.style.minWidth="0";const link=document.createElement("a");link.href=String(file.signed_url||"#");link.target="_blank";link.rel="noopener noreferrer";link.download=String(file.name||"file");link.textContent=String(file.name||"فایل کلاس");link.addEventListener("click",()=>{if(attendanceRole==="teacher"){activityFileDownloads+=1;}});const meta=document.createElement("small");const size=Number(file.size||0);meta.textContent=(size?((size/1048576).toLocaleString("fa-IR",{maximumFractionDigits:1})+" مگابایت · "):"")+String(file.created_at||"");details.append(link,meta);row.append(details);list.append(row);}
 }
-async function classFilesRequest(action,file=null){
+async function classFilesRequest(action,file=null,options={}){
  if(!accessToken||!activeRoomId||!activeScheduleEntryId)throw new Error("نشست یا کلاس معتبر برای ارسال فایل موجود نیست.");
  const headers={apikey:SUPABASE_KEY,Authorization:"Bearer "+accessToken};let body;
  if(file){body=new FormData();body.append("action",action);body.append("room_id",String(activeRoomId));body.append("schedule_entry_id",String(activeScheduleEntryId));body.append("active_role",activeClassroomRole);body.append("file",file,file.name);}
- else{headers["Content-Type"]="application/json";body=JSON.stringify({action,room_id:activeRoomId,schedule_entry_id:activeScheduleEntryId,active_role:activeClassroomRole});}
+ else{headers["Content-Type"]="application/json";body=JSON.stringify({action,room_id:activeRoomId,schedule_entry_id:activeScheduleEntryId,active_role:activeClassroomRole,offset:Number(options.offset||0),limit:30});}
  const response=await fetch(SUPABASE_URL+"/functions/v1/classroom-files",{method:"POST",headers,body,cache:"no-store"});const data=await response.json().catch(()=>({}));if(!response.ok||!data.ok)throw new Error(data.message||"عملیات فایل کلاس انجام نشد.");return data;
 }
-async function loadClassFiles(){if(!activeRoomId||!activeScheduleEntryId)return;$("classFilesStatus").textContent="در حال دریافت فهرست فایل‌ها…";try{const data=await classFilesRequest("list");renderClassFiles(data.files);$("classFilesStatus").textContent="فهرست فایل‌های همین کلاس به‌روز است.";}catch(error){$("classFilesStatus").textContent=error.message||"دریافت فهرست فایل‌ها ناموفق بود.";throw error;}}
+async function loadClassFiles({append=false}={}){
+ if(!activeRoomId||!activeScheduleEntryId||classFilesLoading)return;
+ classFilesLoading=true;const more=$("classFilesMore");if(more)more.disabled=true;
+ const offset=append?classFilesNextOffset:0;
+ $("classFilesStatus").textContent=append?"در حال دریافت فایل‌های بعدی…":"در حال دریافت فهرست فایل‌ها…";
+ try{
+  const data=await classFilesRequest("list",null,{offset});
+  renderClassFiles(data.files,append);
+  classFilesNextOffset=Number.isSafeInteger(data.next_offset)?data.next_offset:0;
+  classFilesHasMore=data.has_more===true&&classFilesNextOffset>offset;
+  if(more){more.hidden=!classFilesHasMore;more.disabled=!classFilesHasMore;}
+  $("classFilesStatus").textContent=classFilesHasMore?"برای دیدن فایل‌های قدیمی‌تر، نمایش فایل‌های بیشتر را بزنید.":"همه فایل‌های این کلاس نمایش داده شدند.";
+ }catch(error){$("classFilesStatus").textContent=error.message||"دریافت فهرست فایل‌ها ناموفق بود.";throw error;}
+ finally{classFilesLoading=false;if(more&&classFilesHasMore)more.disabled=false;}
+}
 async function sharePdfInClassFiles(file){
  if(!activeRoomId||!activeScheduleEntryId)throw new Error("برای اشتراک کتاب کامل، ابتدا وارد کلاس برنامه هفتگی شوید.");
  const result=await classFilesRequest("upload",file);
@@ -470,6 +486,7 @@ async function sharePdfInClassFiles(file){
 }
 $("classFileUploadForm").addEventListener("submit",async event=>{event.preventDefault();const file=$("classFileInput").files?.[0];if(!file){$("classFilesStatus").textContent="ابتدا یک فایل انتخاب کنید.";return;}if(file.size>15*1024*1024){$("classFilesStatus").textContent="حجم فایل باید حداکثر ۱۵ مگابایت باشد.";return;}const send=$("classFileSend");send.disabled=true;$("classFilesStatus").textContent="در حال ارسال فایل به فضای خصوصی کلاس…";try{const data=await classFilesRequest("upload",file);if(attendanceRole==="teacher")activityFileUploads+=1;$("classFileInput").value="";if(boardCollab)boardCollab.send({type:"chat.send",text:"📎 فایل جدید در بخش فایل‌های کلاس قرار گرفت: "+String(data.file?.name||file.name),opId:crypto.randomUUID()});await loadClassFiles();}catch(error){$("classFilesStatus").textContent=error.message||"ارسال فایل انجام نشد.";}finally{send.disabled=false;}});
 $("classFilesRefresh").addEventListener("click",()=>loadClassFiles().catch(()=>{}));
+$("classFilesMore").addEventListener("click",()=>loadClassFiles({append:true}).catch(()=>{}));
 function canvasToCompactImage(source){
  let scale=Math.min(1,1400/Math.max(source.width,source.height));
  let quality=0.72;
@@ -1079,7 +1096,7 @@ async function leaveRoom(reason="manual"){
  micOn=false;cameraOn=false;screenOn=false;cameraAllowed=false;activeRoomId=0;activeScheduleEntryId=0;activeClassroomRole="";isTeacherHost=false;studentVideoModerationEnabled=true;
  classRoster=[];boardParticipants=[];mediaParticipants=[];remoteParticipantCount=0;boardRole="";boardUserId="";boardPages=[[]];boardPageIndex=0;boardItems=boardPages[0];
  lowBandwidthMode=false;lowBandwidthAuto=false;if(lowBandwidthRecoveryTimer)clearTimeout(lowBandwidthRecoveryTimer);lowBandwidthRecoveryTimer=null;$("lowBandwidthToggle").classList.add("hidden");$("lowBandwidthToggle").classList.remove("active");$("lowBandwidthToggle").textContent="حالت اینترنت ضعیف";
- $("studentCameraPermission").classList.add("hidden");$("studentCameraPermission").disabled=true;$("meetingMount").classList.remove("camera-active");$("classFilesPanel").classList.add("hidden");$("classFileInput").disabled=true;$("classFileSend").disabled=true;$("classFilesRefresh").disabled=true;$("classFilesList").replaceChildren();
+ $("studentCameraPermission").classList.add("hidden");$("studentCameraPermission").disabled=true;$("meetingMount").classList.remove("camera-active");$("classFilesPanel").classList.add("hidden");$("classFileInput").disabled=true;$("classFileSend").disabled=true;$("classFilesRefresh").disabled=true;$("classFilesMore").hidden=true;$("classFilesMore").disabled=true;classFilesNextOffset=0;classFilesHasMore=false;classFilesLoading=false;$("classFilesList").replaceChildren();
  renderBoard();setBoardEditor(false);updateBoardPageControls();renderBoardParticipants();
  $("micToggle").disabled=true;$("cameraToggle").disabled=true;$("screenToggle").disabled=true;setControlIcon("cameraToggle","📹","فعال‌کردن دوربین",false);
  setControlIcon("micToggle","🎤","فعال‌کردن میکروفن",false);setControlIcon("cameraToggle","📹","فعال‌کردن دوربین",false);setControlIcon("screenToggle","🖥️","اشتراک‌گذاری صفحه",false);
