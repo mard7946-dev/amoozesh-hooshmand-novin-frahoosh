@@ -27,7 +27,7 @@ assert.match(html, /media_type:\"microphone\",allowed/, "teacher UI must call th
 assert.match(html, /type:\"microphone_permission\",allowed/, "teacher UI must notify only the selected student after server authorization");
 assert.match(html, /person\.role===\"student\"&&livePerson\?\.userId/, "per-student microphone controls must be attached only to connected roster students");
 assert.match(html, /setStudentMicrophonePermission\(userId,!granted,micButton\)/, "teacher must be able to grant and revoke an individual student's microphone");
-assert.match(html, /if\(!microphoneAllowed&&livekitRoom\.localParticipant\.isMicrophoneEnabled\)/, "a student must turn off their microphone immediately when permission is revoked");
+assert.match(html, /else if\(livekitRoom\.localParticipant\.isMicrophoneEnabled\)/, "a student must turn off their microphone immediately when permission is revoked");
 assert.match(html, /for\(const userId of \[\.\.\.studentMicrophoneGrants\]\)/, "normal teacher exit must attempt to revoke outstanding student microphone grants");
 
 
