@@ -41,6 +41,7 @@ assert.match(mediaExpiry, /x-frahoosh-cron-secret/, "expiry worker must authenti
 assert.match(mediaExpiry, /setLiveKitParticipantMicrophonePermission\(roomName, identity, false\)/, "expiry worker must revoke LiveKit microphone publishing");
 assert.match(mediaExpiry, /\.lte\("expires_at", nowIso\)/, "expiry worker must only process due leases");
 assert.match(mediaExpiry, /status: "revoking"/, "expiry worker must claim due leases before revocation");
+assert.match(mediaExpiry, /staleRevokingBefore[\s\S]*\.lt\("updated_at", staleRevokingBefore\)/, "expiry worker must recover interrupted revocation claims");
 assert.match(mediaMigration, /create table if not exists public\.classroom_media_permission_leases/, "migration must create persistent lease storage");
 assert.match(mediaMigration, /cron\.schedule\([\s\S]*'15 seconds'/, "migration must schedule independent server-side expiry checks");
 assert.match(mediaMigration, /net\.http_post/, "cron must invoke the expiry Edge Function");
