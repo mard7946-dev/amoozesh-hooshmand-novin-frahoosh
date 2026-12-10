@@ -115,7 +115,7 @@ export async function createLiveKitParticipantToken(
   roomName: string,
   identity: string,
   displayName: string,
-  options: { host?: boolean; screenShare?: boolean; camera?: boolean; ttlSeconds?: number; role?: string } = {},
+  options: { host?: boolean; screenShare?: boolean; camera?: boolean; microphone?: boolean; ttlSeconds?: number; role?: string } = {},
 ): Promise<{ token: string; server_url: string; expires_at: string; can_share_screen: boolean }> {
   if (!roomName || !identity) throw new Error("اطلاعات ورود به اتاق کامل نیست.");
   const apiKey = clean(Deno.env.get("LIVEKIT_API_KEY"));
@@ -132,11 +132,11 @@ export async function createLiveKitParticipantToken(
     metadata: JSON.stringify({ role: clean(options.role).slice(0, 40) }),
     ttl: `${ttl}s`,
   });
-  const publishSources = options.screenShare
-    ? [TrackSource.CAMERA, TrackSource.MICROPHONE, TrackSource.SCREEN_SHARE]
-    : options.camera === false
-      ? [TrackSource.MICROPHONE]
-      : [TrackSource.CAMERA, TrackSource.MICROPHONE];
+  const publishSources = [
+    ...(options.camera === false ? [] : [TrackSource.CAMERA]),
+    ...(options.microphone === false ? [] : [TrackSource.MICROPHONE]),
+    ...(options.screenShare ? [TrackSource.SCREEN_SHARE] : []),
+  ];
   tokenBuilder.addGrant({
     roomJoin: true,
     room: roomName,
@@ -193,6 +193,34 @@ export async function setLiveKitParticipantCameraPermission(
     const participant = await service.getParticipant(roomName, identity).catch(() => null);
     for (const track of participant?.tracks ?? []) {
       if (track.source === TrackSource.CAMERA && track.sid) {
+        await service.mutePublishedTrack(roomName, identity, track.sid, true);
+      }
+    }
+  }
+}
+
+
+export async function setLiveKitParticipantMicrophonePermission(
+  roomName: string,
+  identity: string,
+  allowed: boolean,
+): Promise<void> {
+  if (!/^[a-zA-Z0-9_-]{3,128}$/.test(roomName) || !/^user-[0-9a-f-]{36}$/i.test(identity)) {
+    throw new Error("شناسه شرکت‌کننده برای تغییر مجوز میکروفن معتبر نیست.");
+  }
+  const service = liveKitRoomService();
+  await service.updateParticipant(roomName, identity, {
+    permission: {
+      canPublish: allowed,
+      canSubscribe: true,
+      canPublishData: false,
+      canPublishSources: allowed ? [TrackSource.MICROPHONE] : [],
+    },
+  });
+  if (!allowed) {
+    const participant = await service.getParticipant(roomName, identity).catch(() => null);
+    for (const track of participant?.tracks ?? []) {
+      if (track.source === TrackSource.MICROPHONE && track.sid) {
         await service.mutePublishedTrack(roomName, identity, track.sid, true);
       }
     }
