@@ -808,7 +808,7 @@ async function authorizeSharedFileRequest(request, env, body, requiredRole = "")
     return { error: "کلاس و زنگ انتخاب‌شده معتبر نیست.", status: 400 };
   }
   const requestedRole = typeof body.active_role === "string" ? body.active_role.trim() : "";
-  if (requestedRole && !["teacher", "student"].includes(requestedRole)) return { error: "نقش انتخاب‌شده معتبر نیست.", status: 400 };
+  if (requestedRole && !["teacher", "student", "manager"].includes(requestedRole)) return { error: "نقش انتخاب‌شده معتبر نیست.", status: 400 };
   const upstream = await fetch(env.SUPABASE_URL.replace(/\/+$/, "") + "/functions/v1/classroom-authorize", {
     method: "POST",
     headers: { "Content-Type": "application/json", "apikey": env.SUPABASE_PUBLISHABLE_KEY, "Authorization": "Bearer " + bearer },
@@ -821,7 +821,8 @@ async function authorizeSharedFileRequest(request, env, body, requiredRole = "")
   }
   const rawRole = String(authorization.profile?.role || "").trim().toLocaleLowerCase("fa");
   const role = ["teacher", "دبیر", "معلم"].some(value => rawRole.includes(value)) ? "teacher"
-    : ["student", "دانش‌آموز", "دانش آموز"].some(value => rawRole.includes(value)) ? "student" : "";
+    : ["student", "دانش‌آموز", "دانش آموز"].some(value => rawRole.includes(value)) ? "student"
+      : ["manager", "مدیر", "مدیریت"].some(value => rawRole.includes(value)) ? "manager" : "";
   if (!role || (requiredRole && role !== requiredRole)) return { error: requiredRole === "teacher" ? "این عملیات فقط برای دبیر مجاز است." : "نقش حساب برای این عملیات مجاز نیست.", status: 403 };
   const schoolId = String(authorization.profile?.tenant_school_id || "").trim();
   if (!schoolId) return { error: "شناسهٔ مدرسه در مجوز معتبر نیست.", status: 403 };
@@ -1091,7 +1092,7 @@ export default {
           return jsonResponse({ error: "کلاس و زنگ انتخاب‌شده معتبر نیست." }, 400, headers);
         }
         const requestedRole = typeof body.active_role === "string" ? body.active_role.trim() : "";
-        if (requestedRole && !["teacher", "student"].includes(requestedRole)) {
+        if (requestedRole && !["teacher", "student", "manager"].includes(requestedRole)) {
           return jsonResponse({ error: "نقش انتخاب‌شده برای تخته معتبر نیست." }, 400, headers);
         }
 
@@ -1124,8 +1125,10 @@ export default {
         const role = ["teacher", "دبیر", "معلم"].some((value) => rawRole.includes(value))
           ? "teacher"
           : ["student", "دانش‌آموز", "دانش آموز"].some((value) => rawRole.includes(value))
-            ? "student" : "";
-        if (!role) return jsonResponse({ error: "فقط دبیر و دانش‌آموز مجاز به ورود به تخته هستند." }, 403, headers);
+            ? "student"
+            : ["manager", "مدیر", "مدیریت"].some((value) => rawRole.includes(value))
+              ? "manager" : "";
+        if (!role) return jsonResponse({ error: "فقط دبیر، مدیر مدرسه و دانش‌آموز مجاز به ورود به تخته هستند." }, 403, headers);
 
         const schoolId = String(authorization.profile?.tenant_school_id || "").trim();
         if (!schoolId || schoolId.length > 128) {

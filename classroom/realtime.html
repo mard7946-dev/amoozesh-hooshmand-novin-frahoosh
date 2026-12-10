@@ -225,7 +225,7 @@ main{max-width:1440px;padding:16px;gap:12px}
     <div id="participantsList" class="participant-roster-list" aria-live="polite"><div class="class-files-empty">پس از ورود به کلاس، فهرست نمایش داده می‌شود.</div></div>
    </details>
   </section>
-    <section class="chat-panel" id="classChatPanel" aria-label="گفت‌وگوی کلاس">
+    <section class="chat-panel hidden" id="classChatPanel" aria-label="گفت‌وگوی کلاس">
    <div class="whiteboard-heading"><strong>گفت‌وگوی کلاس</strong><small id="chatStatus">پس از اتصال تخته فعال می‌شود</small></div>
    <div id="chatMessages" class="chat-messages" role="log" aria-live="polite"><div class="whiteboard-note">پیام‌های کلاس اینجا نمایش داده می‌شوند.</div></div>
    <form id="chatForm" class="chat-form">
@@ -249,6 +249,7 @@ main{max-width:1440px;padding:16px;gap:12px}
    <button id="boardSavePng" type="button" aria-label="ذخیره صفحه" title="ذخیره صفحه">💾</button>
    <button id="boardRosterToggle" type="button" aria-label="اسامی دانش‌آموزان" title="اسامی دانش‌آموزان">🧑‍🧒‍🧒</button>
    <button id="boardPermissionToggle" type="button" aria-label="مجوزهای نوشتن دانش‌آموزان" title="مجوزهای نوشتن دانش‌آموزان">🔐</button>
+   <button id="boardChatToggle" type="button" aria-label="پیام‌های کلاس" title="پیام‌های کلاس" aria-expanded="false">💬</button>
    <button id="boardFilesToggle" type="button" aria-label="فایل‌های کلاس" title="فایل‌های کلاس">📁</button>
    <button id="boardSettingsToggle" type="button" aria-label="تنظیمات تخته" title="تنظیمات تخته">⚙️</button>
    <button id="lowBandwidthToggle" type="button" class="hidden" aria-label="اینترنت ضعیف" title="اینترنت ضعیف">🐢</button>
@@ -1060,6 +1061,7 @@ $("boardImportShortcut").addEventListener("click",()=> $("boardImportFile").clic
 $("boardSavePng").addEventListener("click",saveWhiteboardPage);
 $("boardRosterToggle").addEventListener("click",()=>{$("participantsPanel").classList.toggle("hidden");$("participantsDetails").open=true;});
 $("boardPermissionToggle").addEventListener("click",()=>{$("participantsPanel").classList.remove("hidden");$("participantsDetails").open=true;say("برای تغییر مجوز نوشتن، نام دانش‌آموز را از فهرست لمس کنید.");});
+$("boardChatToggle").addEventListener("click",()=>{const panel=$("classChatPanel");const opening=panel.classList.contains("hidden");panel.classList.toggle("hidden",!opening);$("boardChatToggle").setAttribute("aria-expanded",String(opening));});
 $("boardFilesToggle").addEventListener("click",()=>{$("classFilesPanel").classList.toggle("hidden");});
 $("boardSettingsToggle").addEventListener("click",()=>{$("boardMoreTools").open=!$("boardMoreTools").open;});
 

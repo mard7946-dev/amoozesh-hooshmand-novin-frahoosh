@@ -6,6 +6,7 @@ const boardClient = fs.readFileSync(new URL("../collaboration-worker/src/client.
 const realtimeTokenFunction = fs.readFileSync(new URL("../../supabase/functions/classroom-realtime-token/index.ts", import.meta.url), "utf8");
 const livekitHelper = fs.readFileSync(new URL("../../supabase/functions/_shared/livekit.ts", import.meta.url), "utf8");
 const classroomMediaControl = fs.readFileSync(new URL("../../supabase/functions/classroom-media-control/index.ts", import.meta.url), "utf8");
+const boardWorker = fs.readFileSync(new URL("../../docs/prototypes/realtime-sfu/board/src/index.mjs", import.meta.url), "utf8");
 const classroomAuthorize = fs.readFileSync(new URL("../../supabase/functions/classroom-authorize/index.ts", import.meta.url), "utf8");
 const classroomAttendance = fs.readFileSync(new URL("../../supabase/functions/classroom-attendance/index.ts", import.meta.url), "utf8");
 const classroomFiles = fs.readFileSync(new URL("../../supabase/functions/classroom-files/index.ts", import.meta.url), "utf8");
@@ -148,5 +149,7 @@ assert.ok(html.includes('position:fixed;top:0;left:0;right:0;height:54px') && ht
 assert.ok(html.includes('position:fixed;inset:58px 0 calc(70px + env(safe-area-inset-bottom))') && html.includes('height:100dvh;display:block;overflow:hidden'), "mobile whiteboard must occupy the full area between the fixed toolbars without scrolling with them");
 assert.ok(html.includes('id="boardSavePng"') && html.includes('function saveWhiteboardPage()') && html.includes('canvas.toDataURL("image/png")'), "save-page toolbar action must export the current whiteboard page as PNG");
 assert.ok(html.includes('id="boardRosterToggle"') && html.includes('id="boardPermissionToggle"') && html.includes('id="boardFilesToggle"') && html.includes('id="boardSettingsToggle"'), "bottom toolbar must expose roster, student permissions, class files, and settings shortcuts");
+assert.ok(html.includes('class="chat-panel hidden" id="classChatPanel"') && html.includes('id="boardChatToggle"') && html.includes('$("boardChatToggle").addEventListener("click"'), "chat must stay off the whiteboard by default and open only from its dedicated toolbar control");
+assert.ok(boardWorker.includes('["teacher", "student", "manager"].includes(requestedRole)') && boardWorker.includes('? "manager" : ""'), "same-school managers must be accepted by scheduled board and shared-file authorization");
 assert.ok(html.includes('id="boardSize"') && html.includes('id="boardColor"') && html.includes('id="boardEraser"') && html.includes('id="boardImportFile"'), "top toolbar must group pen size, color, eraser, and PDF/image import together");
 assert.ok(html.includes('button:focus-visible::after') && html.includes('content:attr(title)'), "touch/focus on icon-only tools must reveal their accessible tool name");
