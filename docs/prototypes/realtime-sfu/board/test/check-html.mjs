@@ -44,3 +44,13 @@ if (/orientation\s*:\s*landscape|landscape\s*\{/i.test(boardMarkup)) {
   throw new Error("A landscape-specific whiteboard layout must not be present.");
 }
 console.log("Validated one consistent vertical-first toolbar layout at all viewport widths.");
+
+for (const required of [
+  'bottom:calc(68px + env(safe-area-inset-bottom) + 12px)',
+  '#chatForm{display:flex;align-items:stretch',
+  '#chatText{box-sizing:border-box',
+  '#chatForm button{flex:0 0 72px;height:44px'
+]) {
+  if (!html.includes(required)) throw new Error("Compact chat panel layout rule is missing: " + required);
+}
+console.log("Validated chat drawer clearance above the bottom toolbar and compact message composer.");
