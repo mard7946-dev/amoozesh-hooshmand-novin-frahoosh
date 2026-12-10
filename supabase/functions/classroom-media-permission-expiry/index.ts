@@ -53,13 +53,27 @@ Deno.serve(async (req: Request) => {
 
     const now = new Date();
     const nowIso = now.toISOString();
-    const { data: dueLeases, error: dueError } = await admin.from("classroom_media_permission_leases")
-      .select("id,tenant_school_id,room_id,schedule_entry_id,room_name,student_user_id,expires_at,status,attempt_count")
-      .eq("status", "active")
-      .lte("expires_at", nowIso)
-      .order("expires_at", { ascending: true })
-      .limit(100);
-    if (dueError) throw dueError;
+    const staleRevokingBefore = new Date(now.getTime() - 60_000).toISOString();
+    const [activeDueResult, staleRevokingResult] = await Promise.all([
+      admin.from("classroom_media_permission_leases")
+        .select("id,tenant_school_id,room_id,schedule_entry_id,room_name,student_user_id,expires_at,status,attempt_count,updated_at")
+        .eq("status", "active")
+        .lte("expires_at", nowIso)
+        .order("expires_at", { ascending: true })
+        .limit(100),
+      admin.from("classroom_media_permission_leases")
+        .select("id,tenant_school_id,room_id,schedule_entry_id,room_name,student_user_id,expires_at,status,attempt_count,updated_at")
+        .eq("status", "revoking")
+        .lte("expires_at", nowIso)
+        .lt("updated_at", staleRevokingBefore)
+        .order("expires_at", { ascending: true })
+        .limit(100),
+    ]);
+    if (activeDueResult.error) throw activeDueResult.error;
+    if (staleRevokingResult.error) throw staleRevokingResult.error;
+    const dueLeases = [...(activeDueResult.data ?? []), ...(staleRevokingResult.data ?? [])]
+      .sort((a: any, b: any) => new Date(a.expires_at).getTime() - new Date(b.expires_at).getTime())
+      .slice(0, 100);
 
     let revoked = 0;
     let renewed = 0;
@@ -80,10 +94,12 @@ Deno.serve(async (req: Request) => {
 
       // Claim only an expired active row. A concurrent teacher renewal changes
       // status/expiry, preventing this worker from revoking a fresh grant.
-      const { data: claimed, error: claimError } = await admin.from("classroom_media_permission_leases")
+      const claimQuery = admin.from("classroom_media_permission_leases")
         .update({ status: "revoking", updated_at: nowIso })
-        .eq("id", leaseId).eq("status", "active").lte("expires_at", nowIso)
-        .select("id").maybeSingle();
+        .eq("id", leaseId).lte("expires_at", nowIso);
+      const { data: claimed, error: claimError } = lease.status === "revoking"
+        ? await claimQuery.eq("status", "revoking").lt("updated_at", staleRevokingBefore).select("id").maybeSingle()
+        : await claimQuery.eq("status", "active").select("id").maybeSingle();
       if (claimError) throw claimError;
       if (!claimed) { skipped++; continue; }
 
@@ -125,7 +141,7 @@ Deno.serve(async (req: Request) => {
       }
     }
 
-    return reply({ ok: true, scanned: dueLeases?.length ?? 0, revoked, renewed, failed, skipped });
+    return reply({ ok: true, scanned: dueLeases.length, revoked, renewed, failed, skipped });
   } catch (error) {
     console.error("classroom microphone lease expiry failed", String(error));
     return reply({ message: "پاک‌سازی مجوزهای منقضی‌شده انجام نشد." }, 503);
