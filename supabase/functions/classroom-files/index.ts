@@ -108,21 +108,27 @@ Deno.serve(async (req: Request) => {
       return reply({ message: "فهرست فایل‌های کلاس دریافت نشد." }, 503);
     }
     const files = [];
-    for (const object of objects ?? []) {
-      if (!object?.name || object.id === null) continue;
-      const objectPath = prefix + "/" + object.name;
-      const { data: signed, error: signedError } = await storage.createSignedUrl(objectPath, 900, { download: true });
-      if (signedError || !signed?.signedUrl) {
-        console.error("classroom-files signed URL failed", signedError?.message ?? "missing signed URL");
-        continue;
-      }
-      files.push({
-        name: object.name.replace(/^[0-9a-f-]{36}-/i, ""),
-        size: Number(object.metadata?.size ?? 0),
-        mime_type: clean(object.metadata?.mimetype),
-        created_at: clean(object.created_at),
-        signed_url: signed.signedUrl,
-      });
+    const eligibleObjects = (objects ?? []).filter((object) => object?.name && object.id !== null);
+    // Sign in small concurrent batches: serial signing can exceed the Edge Function
+    // execution window when a class has many shared files.
+    for (let offset = 0; offset < eligibleObjects.length; offset += 8) {
+      const batch = eligibleObjects.slice(offset, offset + 8);
+      const signedBatch = await Promise.all(batch.map(async (object) => {
+        const objectPath = prefix + "/" + object.name;
+        const { data: signed, error: signedError } = await storage.createSignedUrl(objectPath, 900, { download: true });
+        if (signedError || !signed?.signedUrl) {
+          console.error("classroom-files signed URL failed", signedError?.message ?? "missing signed URL");
+          return null;
+        }
+        return {
+          name: object.name.replace(/^[0-9a-f-]{36}-/i, ""),
+          size: Number(object.metadata?.size ?? 0),
+          mime_type: clean(object.metadata?.mimetype),
+          created_at: clean(object.created_at),
+          signed_url: signed.signedUrl,
+        };
+      }));
+      files.push(...signedBatch.filter(Boolean));
     }
     return reply({ ok: true, files });
   } catch (error) {
