@@ -228,3 +228,35 @@ test("retries an unacknowledged board operation after a fresh snapshot using the
     globalThis.WebSocket = originalWebSocket;
   }
 });
+
+
+test("does not reset reconnect backoff until the board connection stays stable", async () => {
+  FakeWebSocket.instances = [];
+  FakeWebSocket.autoOpen = true;
+  globalThis.WebSocket = FakeWebSocket;
+  let ticketCount = 0;
+  globalThis.fetch = async () => Response.json({
+    ticket: "flap-ticket-" + (++ticketCount),
+    roomId: "room_12345678901234567890",
+  });
+  try {
+    const client = new BoardCollaborationClient({
+      endpoint: "https://board.example",
+      connectTimeoutMs: 100,
+      reconnectBaseDelayMs: 5,
+      maxReconnectAttempts: 3,
+      connectionStabilityMs: 1000,
+    });
+    await client.connect({ accessToken: "supabase-user-session", roomId: 42, scheduleEntryId: 99, activeRole: "teacher" });
+    FakeWebSocket.instances[0].close(1006);
+    await new Promise(resolve => setTimeout(resolve, 35));
+    assert.equal(FakeWebSocket.instances.length, 2, "first reconnect should succeed");
+    assert.equal(client.reconnectAttempt, 1, "short-lived reconnect must retain its backoff attempt");
+    FakeWebSocket.instances[1].close(1006);
+    assert.equal(client.reconnectAttempt, 2, "a second rapid disconnect must increase the backoff");
+    client.close();
+  } finally {
+    globalThis.fetch = originalFetch;
+    globalThis.WebSocket = originalWebSocket;
+  }
+});
