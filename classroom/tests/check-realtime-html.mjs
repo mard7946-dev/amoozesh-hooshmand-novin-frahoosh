@@ -133,8 +133,8 @@ assert.ok(classroomAttendance.includes('admin.auth.getUser(bearer)') && classroo
 
 assert.ok(html.includes('id="board-quick-tools"') || html.includes('class="board-quick-tools"'), "mobile whiteboard must expose a compact primary toolbar at the top");
 assert.ok(html.includes('class="board-more-tools"') && html.includes('ابزارهای بیشتر'), "advanced whiteboard controls must be tucked into an expandable section instead of crowding the screen");
-assert.ok(html.includes('function requestClassroomLandscape()') && html.includes('screen.orientation?.lock?.("landscape")') && html.includes('requestFullscreen'), "mobile class entry must attempt fullscreen landscape orientation where the browser supports it");
-assert.ok(html.includes('function releaseClassroomLandscape()') && html.includes('screen.orientation?.unlock?.()'), "leaving the classroom must release the orientation lock and fullscreen state");
+assert.ok(!html.includes("requestClassroomLandscape") && !html.includes("releaseClassroomLandscape"), "mobile class entry and exit must not request or release a forced orientation mode");
+assert.ok(!html.includes('screen.orientation?.lock') && !html.includes("requestFullscreen") && !html.includes("exitFullscreen"), "classroom must preserve the phone's natural portrait orientation and must not force fullscreen");
 assert.ok(html.includes('#meetingPanel>.toolbar{position:fixed;left:0;right:0;bottom:0;') && html.includes('calc(70px + env(safe-area-inset-bottom))'), "mobile media controls must remain in a fixed bottom toolbar with safe-area spacing");
 assert.ok(html.includes('@media(max-width:900px){') && html.includes('inset:58px 0 calc(70px + env(safe-area-inset-bottom))') && html.includes('#whiteboard{order:1;display:block;flex:1 1 0'), "mobile portrait and landscape must give the whiteboard the full reserved space between independent toolbars");
 
