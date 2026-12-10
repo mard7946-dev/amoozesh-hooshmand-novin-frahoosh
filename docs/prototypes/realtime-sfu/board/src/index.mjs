@@ -303,6 +303,16 @@ export class BoardRoom {
           PRIMARY KEY (user_id, op_id)
         )
       `);
+      this.ctx.storage.sql.exec(`
+        CREATE TABLE IF NOT EXISTS chat_messages (
+          id TEXT PRIMARY KEY,
+          text TEXT NOT NULL,
+          user_id TEXT NOT NULL,
+          display_name TEXT NOT NULL,
+          role TEXT NOT NULL,
+          sent_at INTEGER NOT NULL
+        )
+      `);
       this.ctx.storage.sql.exec(
         "INSERT OR IGNORE INTO room_state (id, revision, state_json, updated_at) VALUES (1, 0, ?, ?)",
         JSON.stringify({ pages: [{ items: [] }], pageIndex: 0 }),
@@ -524,6 +534,7 @@ export class BoardRoom {
     server.send(JSON.stringify({ type: "participants.snapshot", participants: this.listParticipants() }));
     const current = getState(this.ctx.storage.sql);
     server.send(JSON.stringify({ type: "board.snapshot", revision: current.revision, state: current.state }));
+    server.send(JSON.stringify({ type: "chat.snapshot", messages: this.listChatMessages() }));
     this.broadcast({ type: "participant.joined", participant: { userId: session.userId, role: session.role, displayName: session.displayName, canWrite: session.canWrite } }, server);
     return new Response(null, {
       status: 101,
@@ -595,7 +606,21 @@ export class BoardRoom {
       if (typeof messageData.text !== "string") return errorMessage(ws, "INVALID_CHAT", "متن پیام معتبر نیست.", opId);
       const text = sanitizeChatText(messageData.text);
       if (!text) return errorMessage(ws, "EMPTY_CHAT", "پیام خالی است.", opId);
-      this.broadcast({ type: "chat.message", message: { id: crypto.randomUUID(), text, userId: session.userId, displayName: session.displayName, role: session.role, sentAt: now } });
+      const chatMessage = {
+        id: crypto.randomUUID(),
+        text,
+        userId: session.userId,
+        displayName: session.displayName,
+        role: session.role,
+        sentAt: now,
+      };
+      this.ctx.storage.sql.exec("DELETE FROM chat_messages WHERE sent_at < ?", now - 24 * 60 * 60 * 1000);
+      this.ctx.storage.sql.exec(
+        "INSERT INTO chat_messages (id, text, user_id, display_name, role, sent_at) VALUES (?, ?, ?, ?, ?, ?)",
+        chatMessage.id, chatMessage.text, chatMessage.userId, chatMessage.displayName, chatMessage.role, chatMessage.sentAt,
+      );
+      this.ctx.storage.sql.exec("DELETE FROM chat_messages WHERE id NOT IN (SELECT id FROM chat_messages ORDER BY sent_at DESC LIMIT 100)");
+      this.broadcast({ type: "chat.message", message: chatMessage });
       this.acknowledgeOperation(ws, session, opId, messageData.type);
       return;
     }
@@ -696,6 +721,14 @@ export class BoardRoom {
     }
 
     errorMessage(ws, "UNKNOWN_MESSAGE", "نوع پیام پشتیبانی نمی‌شود.", opId);
+  }
+
+  listChatMessages(now = Date.now()) {
+    const cutoff = now - 24 * 60 * 60 * 1000;
+    this.ctx.storage.sql.exec("DELETE FROM chat_messages WHERE sent_at < ?", cutoff);
+    return this.ctx.storage.sql.exec(
+      "SELECT id, text, user_id AS userId, display_name AS displayName, role, sent_at AS sentAt FROM chat_messages ORDER BY sent_at DESC LIMIT 100",
+    ).toArray().reverse();
   }
 
   listParticipants() {
