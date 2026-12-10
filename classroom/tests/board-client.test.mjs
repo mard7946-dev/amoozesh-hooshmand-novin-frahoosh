@@ -252,7 +252,8 @@ test("requests an authoritative snapshot after replaying queued offline operatio
     client.handleSocketMessage({ data: JSON.stringify({ type: "board.snapshot", revision: 4, state: { pages: [{ items: [] }], pageIndex: 0 } }) });
 
     const sent = resumedSocket.sent.map(value => JSON.parse(value));
-    assert.equal(sent[0].opId, operation.opId, "queued operation must be replayed first");
+    assert.equal(sent[0].opId, operation.opId, "queued operation must be replayed");
+    assert.equal(sent.filter(message => message.opId === operation.opId).length, 1, "a queued operation must not be sent twice during the same snapshot replay");
     assert.deepEqual(sent[sent.length - 1], { type: "board.state.request" }, "sender must request the post-replay server state");
     assert.equal(client.outboundQueue.length, 0);
     client.close();
