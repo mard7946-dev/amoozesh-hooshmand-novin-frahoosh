@@ -98,6 +98,9 @@ function updateMediaControls(){
  $("mediaControls").hidden=!teacher;
  $("micToggle").disabled=!teacher||!sfuClient;
  $("cameraToggle").disabled=!teacher||!sfuClient;$("screenToggle").disabled=!teacher||!sfuClient;
+ $("micBottom").disabled=!teacher||!sfuClient;$("cameraBottom").disabled=!teacher||!sfuClient;
+ $("micBottom").classList.toggle("active",Boolean(teacherAudioStream?.getAudioTracks?.()[0]?.enabled));
+ $("cameraBottom").classList.toggle("active",Boolean(teacherCameraStream?.getVideoTracks?.()[0]?.enabled));
 }
 async function startMedia(){
  const gateway=String(query.get("gateway")||"").replace(/\/$/,"");
@@ -127,7 +130,7 @@ $("micToggle").onclick=async()=>{
   if(starting)teacherAudioStream=await sfuClient.startTeacherAudio();
   const track=teacherAudioStream.getAudioTracks()[0];if(!track)throw new Error("میکروفن در دسترس نیست.");
   track.enabled=starting?true:!track.enabled;
-  $("micToggle").textContent=track.enabled?"بی‌صدا کردن میکروفن":"روشن‌کردن میکروفن";
+  $("micToggle").textContent=track.enabled?"بی‌صدا کردن میکروفن":"روشن‌کردن میکروفن";updateMediaControls();
  }catch(e){$("mediaStatus").textContent=e.message||"فعال‌سازی میکروفن ناموفق بود"}
 };
 $("cameraToggle").onclick=async()=>{
@@ -136,7 +139,7 @@ $("cameraToggle").onclick=async()=>{
   if(starting)teacherCameraStream=await sfuClient.publishCamera();
   const track=teacherCameraStream.getVideoTracks()[0];if(!track)throw new Error("دوربین در دسترس نیست.");
   track.enabled=starting?true:!track.enabled;
-  $("cameraToggle").textContent=track.enabled?"خاموش‌کردن دوربین":"روشن‌کردن دوربین";
+  $("cameraToggle").textContent=track.enabled?"خاموش‌کردن دوربین":"روشن‌کردن دوربین";updateMediaControls();
  }catch(e){$("mediaStatus").textContent=e.message||"فعال‌سازی دوربین ناموفق بود"}
 };
 $("screenToggle").onclick=async()=>{
