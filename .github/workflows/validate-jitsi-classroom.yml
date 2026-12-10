@@ -10,7 +10,11 @@ on:
       - "supabase/functions/classroom-realtime-token/**"
       - "supabase/functions/classroom-authorize/**"
       - "supabase/functions/classroom-media-control/**"
+      - "supabase/functions/classroom-media-permission-expiry/**"
       - "supabase/functions/classroom-files/**"
+      - "supabase/migrations/20261210130000_classroom_microphone_permission_leases.sql"
+      - "supabase/config.toml"
+      - "tests/validate-classroom-microphone.mjs"
       - "supabase/functions/_shared/livekit.ts"
       - ".github/workflows/validate-jitsi-classroom.yml"
   push:
@@ -21,7 +25,11 @@ on:
       - "classroom/tests/**"
       - "supabase/functions/classroom-realtime-token/**"
       - "supabase/functions/classroom-media-control/**"
+      - "supabase/functions/classroom-media-permission-expiry/**"
       - "supabase/functions/classroom-files/**"
+      - "supabase/migrations/20261210130000_classroom_microphone_permission_leases.sql"
+      - "supabase/config.toml"
+      - "tests/validate-classroom-microphone.mjs"
       - "supabase/functions/_shared/livekit.ts"
       - ".github/workflows/validate-jitsi-classroom.yml"
 
@@ -46,6 +54,6 @@ jobs:
       - name: Type-check LiveKit token function and shared media helper
         run: deno check supabase/functions/classroom-realtime-token/index.ts
       - name: Type-check secure classroom media controls and file sharing
-        run: deno check supabase/functions/classroom-media-control/index.ts supabase/functions/classroom-files/index.ts
+        run: deno check supabase/functions/classroom-media-control/index.ts supabase/functions/classroom-media-permission-expiry/index.ts supabase/functions/classroom-files/index.ts
       - name: Validate active classroom scripts and transport wiring
-        run: node classroom/tests/check-realtime-html.mjs
+        run: node classroom/tests/check-realtime-html.mjs && node tests/validate-classroom-microphone.mjs
