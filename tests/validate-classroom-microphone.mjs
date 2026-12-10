@@ -14,7 +14,12 @@ assert.match(helper, /options\.camera === false/, "camera publishing must be ind
 assert.match(helper, /options\.microphone === false/, "microphone publishing must be independently configurable");
 assert.match(helper, /options\.microphone === false \? \[\] : \[TrackSource\.MICROPHONE\]/, "a denied microphone must not appear in allowed publish sources");
 assert.match(helper, /setLiveKitParticipantMicrophonePermission/, "server must support revoking and granting microphone permission");
-assert.match(helper, /canPublishSources: allowed \? \[TrackSource\.MICROPHONE\] : \[\]/, "microphone grant must be limited to microphone and revoke must remove publish sources");
+assert.match(helper, /updateLiveKitParticipantPublishSourcePermission/, "camera and microphone permission updates must share a source-preserving server helper");
+assert.match(helper, /new Set<TrackSource>\(currentSources\)/, "media permission changes must preserve the other currently allowed publish sources");
+assert.match(helper, /nextSources\.add\(source\)/, "granting one media source must add only that source");
+assert.match(helper, /nextSources\.delete\(source\)/, "revoking one media source must remove only that source");
+assert.match(helper, /TrackSource\.CAMERA, allowed/, "camera changes must modify only camera permission");
+assert.match(helper, /TrackSource\.MICROPHONE, allowed/, "microphone changes must modify only microphone permission");
 const tokenFunction = await readFile(new URL("../supabase/functions/classroom-realtime-token/index.ts", import.meta.url), "utf8");
 const mediaControl = await readFile(new URL("../supabase/functions/classroom-media-control/index.ts", import.meta.url), "utf8");
 assert.match(tokenFunction, /microphone: !isStudent/, "scheduled student tokens must deny microphone publishing by default");
