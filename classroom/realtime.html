@@ -395,17 +395,25 @@ function applyBoardState(state){
  renderBoard();
 }
 function sendBoardMessage(message){
- if(!boardCollab)return;
+ if(!boardCollab){say("اتصال تخته برقرار نیست؛ این تغییر برای دانش‌آموزان ارسال نشد.");return false;}
  const opId=crypto.randomUUID();
+ let outgoing=null;
  if(message.type==="stroke"||message.type==="text"||message.type==="image"){
   const item=toWorkerBoardItem(message.item);
-  if(item)boardCollab.send({type:"board.item.add",pageIndex:boardPageIndex,item,opId});
+  if(item)outgoing={type:"board.item.add",pageIndex:boardPageIndex,item,opId};
  }else if(message.type==="clear"){
-  boardCollab.send({type:"board.page.clear",pageIndex:boardPageIndex,opId});
+  outgoing={type:"board.page.clear",pageIndex:boardPageIndex,opId};
  }else if(message.type==="replace"){
   boardPages[boardPageIndex]=boardItems;
-  boardCollab.send({type:"board.state.replace",state:{pages:boardPages.map(page=>({items:page.map(toWorkerBoardItem).filter(Boolean)})),pageIndex:boardPageIndex},opId});
+  outgoing={type:"board.state.replace",state:{pages:boardPages.map(page=>({items:page.map(toWorkerBoardItem).filter(Boolean)})),pageIndex:boardPageIndex},opId};
  }
+ const sent=Boolean(outgoing&&boardCollab.send(outgoing));
+ if(!sent){
+  if(message.item&&boardItems[boardItems.length-1]===message.item){boardItems.pop();boardPages[boardPageIndex]=boardItems;renderBoard();}
+  say("ارسال تغییر تخته انجام نشد؛ اتصال اینترنت و وضعیت تخته را بررسی کنید.");
+  return false;
+ }
+ return true;
 }
 function selectBoardPage(index){
  if(!["teacher","manager"].includes(boardRole)||!boardCollab||!Number.isInteger(index)||index<0||index>=boardPages.length)return;
@@ -428,6 +436,13 @@ function renderChatMessage(message){
  while(list.children.length>100)list.firstElementChild.remove();
  list.scrollTop=list.scrollHeight;
 }
+function renderChatHistory(messages){
+ const list=$("chatMessages");list.replaceChildren();
+ if(!Array.isArray(messages)||!messages.length){
+  const empty=document.createElement("div");empty.className="whiteboard-note";empty.textContent="هنوز پیامی در گفت‌وگوی کلاس ثبت نشده است.";list.append(empty);return;
+ }
+ messages.forEach(renderChatMessage);
+}
 function setChatEnabled(enabled){
  $("chatInput").disabled=!enabled;$("chatSend").disabled=!enabled;
  $("chatStatus").textContent=enabled?"گفت‌وگوی زنده متصل است":"گفت‌وگو تا اتصال تخته غیرفعال است";
@@ -445,6 +460,14 @@ async function classFilesRequest(action,file=null){
  const response=await fetch(SUPABASE_URL+"/functions/v1/classroom-files",{method:"POST",headers,body,cache:"no-store"});const data=await response.json().catch(()=>({}));if(!response.ok||!data.ok)throw new Error(data.message||"عملیات فایل کلاس انجام نشد.");return data;
 }
 async function loadClassFiles(){if(!activeRoomId||!activeScheduleEntryId)return;$("classFilesStatus").textContent="در حال دریافت فهرست فایل‌ها…";try{const data=await classFilesRequest("list");renderClassFiles(data.files);$("classFilesStatus").textContent="فهرست فایل‌های همین کلاس به‌روز است.";}catch(error){$("classFilesStatus").textContent=error.message||"دریافت فهرست فایل‌ها ناموفق بود.";throw error;}}
+async function sharePdfInClassFiles(file){
+ if(!activeRoomId||!activeScheduleEntryId)throw new Error("برای اشتراک کتاب کامل، ابتدا وارد کلاس برنامه هفتگی شوید.");
+ const result=await classFilesRequest("upload",file);
+ if(activeClassroomRole==="teacher")activityFileUploads+=1;
+ if(boardCollab)boardCollab.send({type:"chat.send",text:"📎 فایل کتاب در بخش فایل‌های کلاس بارگذاری شد: "+String(result.file?.name||file.name),opId:crypto.randomUUID()});
+ try{await loadClassFiles();}catch(_){}
+ return {sharedAsFile:true};
+}
 $("classFileUploadForm").addEventListener("submit",async event=>{event.preventDefault();const file=$("classFileInput").files?.[0];if(!file){$("classFilesStatus").textContent="ابتدا یک فایل انتخاب کنید.";return;}if(file.size>15*1024*1024){$("classFilesStatus").textContent="حجم فایل باید حداکثر ۱۵ مگابایت باشد.";return;}const send=$("classFileSend");send.disabled=true;$("classFilesStatus").textContent="در حال ارسال فایل به فضای خصوصی کلاس…";try{const data=await classFilesRequest("upload",file);if(attendanceRole==="teacher")activityFileUploads+=1;$("classFileInput").value="";if(boardCollab)boardCollab.send({type:"chat.send",text:"📎 فایل جدید در بخش فایل‌های کلاس قرار گرفت: "+String(data.file?.name||file.name),opId:crypto.randomUUID()});await loadClassFiles();}catch(error){$("classFilesStatus").textContent=error.message||"ارسال فایل انجام نشد.";}finally{send.disabled=false;}});
 $("classFilesRefresh").addEventListener("click",()=>loadClassFiles().catch(()=>{}));
 function canvasToCompactImage(source){
@@ -470,15 +493,40 @@ async function importBoardImage(file){
   sendBoardMessage({type:"image",item});
  }finally{bitmap.close?.();}
 }
+async function loadPdfDocument(file){
+ const bytes=new Uint8Array(await file.arrayBuffer());
+ const sources=[
+  {module:"https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs",worker:"https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs"},
+  {module:"https://unpkg.com/pdfjs-dist@4.10.38/build/pdf.min.mjs",worker:"https://unpkg.com/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs"}
+ ];
+ let lastError=null;
+ for(const source of sources){
+  try{
+   const pdfjs=await import(source.module);
+   pdfjs.GlobalWorkerOptions.workerSrc=source.worker;
+   return await pdfjs.getDocument({data:new Uint8Array(bytes)}).promise;
+  }catch(error){lastError=error;}
+ }
+ throw lastError||new Error("کتاب PDF باز نشد؛ دسترسی به سرویس نمایش PDF برقرار نیست.");
+}
 async function importBoardPdf(file){
- if(file.size>15*1024*1024)throw new Error("حجم PDF باید کمتر از ۱۵ مگابایت باشد.");
- const pdfjs=await import("https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs");
- pdfjs.GlobalWorkerOptions.workerSrc="https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs";
- const pdf=await pdfjs.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;
- if(pdf.numPages<1||pdf.numPages>15)throw new Error("هر PDF می‌تواند حداکثر ۱۵ صفحه داشته باشد.");
+ if(file.size>15*1024*1024)throw new Error("حجم PDF بیش از سقف ۱۵ مگابایت فایل‌های کلاس است؛ فایل را کوچک‌تر کنید.");
+ let pdf;
+ try{say("در حال بازکردن فایل PDF و آماده‌سازی صفحات…");pdf=await loadPdfDocument(file);}
+ catch(error){
+  say("نمایش مستقیم PDF در دسترس نیست؛ فایل اصلی کتاب را در فایل‌های کلاس قرار می‌دهم…");
+  try{return await sharePdfInClassFiles(file);}
+  catch(uploadError){throw new Error("بازکردن PDF و بارگذاری فایل کامل هر دو ناموفق بود: "+(uploadError.message||error.message));}
+ }
+ if(pdf.numPages<1)throw new Error("فایل PDF صفحهٔ معتبری ندارد.");
+ if(pdf.numPages>15){
+  say("این کتاب بیش از ۱۵ صفحه دارد؛ فایل کامل را برای همه در بخش فایل‌های کلاس به اشتراک می‌گذارم…");
+  return await sharePdfInClassFiles(file);
+ }
  const target=boardPages.length===1&&boardPages[0].length===0?0:boardPages.length;
- if(target+pdf.numPages>15)throw new Error("تخته حداکثر ۱۵ صفحه دارد؛ برای این PDF صفحه کافی نیست.");
+ if(target+pdf.numPages>15)throw new Error("تخته حداکثر ۱۵ صفحه دارد؛ ابتدا صفحات قبلی را ذخیره یا پاک کنید.");
  for(let number=1;number<=pdf.numPages;number++){
+  say("در حال آماده‌سازی صفحهٔ "+number+" از "+pdf.numPages+" کتاب…");
   const page=await pdf.getPage(number),viewport=page.getViewport({scale:1.45});
   const canvas=document.createElement("canvas");canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
   await page.render({canvasContext:canvas.getContext("2d"),viewport}).promise;
@@ -489,29 +537,37 @@ async function importBoardPdf(file){
    boardPages.push([]);
   }
   const item={type:"image",...compact,x:0.04,y:0.04,w:0.92,h:0.92};
-  if(!boardCollab.send({type:"board.item.add",pageIndex:index,item,opId:crypto.randomUUID()}))throw new Error("ارسال یکی از صفحه‌های PDF به تخته ناموفق بود.");
+  if(!boardCollab.send({type:"board.item.add",pageIndex:index,item,opId:crypto.randomUUID()}))throw new Error("ارسال صفحهٔ "+number+" از PDF به تخته ناموفق بود.");
   boardPages[index]=[item];
   canvas.width=1;canvas.height=1;
  }
  boardPageIndex=target+pdf.numPages-1;boardItems=boardPages[boardPageIndex];
  if(!boardCollab.send({type:"board.page.select",pageIndex:boardPageIndex,opId:crypto.randomUUID()}))throw new Error("انتخاب صفحهٔ پایانی PDF انجام نشد.");
  updateBoardPageControls();renderBoard();
+ return {sharedAsFile:false};
 }
 async function importBoardFile(file){
  if(!boardCanEdit||!boardCollab)throw new Error("بارگذاری فقط پس از اتصال دبیر به تخته امکان‌پذیر است.");
  $("boardImportFile").disabled=true;
  say("در حال آماده‌سازی فایل برای نمایش مشترک…");
  try{
-  if(file.type==="application/pdf"||file.name.toLowerCase().endsWith(".pdf"))await importBoardPdf(file);
-  else if(["image/png","image/jpeg","image/webp"].includes(file.type))await importBoardImage(file);
-  else throw new Error("فقط فایل PDF یا تصویر PNG، JPEG و WebP پذیرفته می‌شود.");
-  say("فایل آموزشی روی تخته قرار گرفت و برای شرکت‌کنندگان ارسال شد.");
+  if(file.type==="application/pdf"||file.name.toLowerCase().endsWith(".pdf")){
+   const result=await importBoardPdf(file);
+   say(result?.sharedAsFile?"کتاب کامل در بخش فایل‌های کلاس بارگذاری شد و برای شرکت‌کنندگان قابل دریافت است.":"صفحات PDF روی تخته قرار گرفت و برای شرکت‌کنندگان ارسال شد.");
+  }else if(["image/png","image/jpeg","image/webp"].includes(file.type)){
+   await importBoardImage(file);say("تصویر آموزشی روی تخته قرار گرفت و برای شرکت‌کنندگان ارسال شد.");
+  }else throw new Error("فقط فایل PDF یا تصویر PNG، JPEG و WebP پذیرفته می‌شود.");
  }finally{$("boardImportFile").disabled=false;}
 }
 function setBoardMode(mode){
  boardMode=mode;
  for(const id of ["boardPen","boardEraser","boardText","boardLine","boardRect","boardEllipse"])$(id).classList.toggle("active",id===({pen:"boardPen",eraser:"boardEraser",text:"boardText",line:"boardLine",rect:"boardRect",ellipse:"boardEllipse"}[mode]));
  boardCanvas.style.cursor=mode==="text"?"text":mode==="eraser"?"cell":"crosshair";
+ if(mode==="text"){
+  $("boardMoreTools").open=true;
+  requestAnimationFrame(()=>{$("boardTextValue").focus();$("boardTextValue").select();});
+  say("متن را در کادر بازشده بنویسید، سپس محل درج آن را روی تخته لمس کنید.");
+ }
 }
 function setBoardEditor(enabled){
  boardCanEdit=Boolean(enabled);
@@ -574,6 +630,8 @@ function receiveBoardMessage(message){
   if(Number.isInteger(index)&&index>=0&&index<boardPages.length){boardPages[index]=[];if(index===boardPageIndex){boardItems=boardPages[index];renderBoard();}}
   return;
  }
+ if(message.type==="chat.snapshot"){renderChatHistory(message.messages);return;}
+ if(message.type==="ack"&&Number.isFinite(message.revision)){say("تغییر تخته با موفقیت برای شرکت‌کنندگان همگام شد.");return;}
  if(message.type==="chat.message"&&message.message){renderChatMessage(message.message);if(String(message.message.text||"").startsWith("📎"))loadClassFiles().catch(()=>{});return;}
  if(message.type==="permission.updated"){
   boardParticipants=boardParticipants.map(person=>person.userId===message.userId?{...person,canWrite:message.canWrite}:person);

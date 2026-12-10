@@ -29,6 +29,10 @@ assert.ok(html.includes("pdfjs-dist@4.10.38") && html.includes("canvasToCompactI
 assert.ok(html.includes('if(item.type==="image")return {...item}') && html.includes('item.type==="image"&&typeof item.src==="string"'), "shared image items must serialize and render for all participants");
 assert.ok(html.includes('type:"board.page.add"') && html.includes('type:"board.page.select"') && html.includes("function applyBoardState"), "multi-page state must use the shared Worker protocol");
 assert.ok(html.includes('type:"chat.send"') && html.includes('message.type==="chat.message"'), "class chat must send and render shared messages");
+assert.ok(html.includes('message.type==="chat.snapshot"') && html.includes("renderChatHistory(message.messages)"), "class chat must restore recent messages after joining or reconnecting");
+assert.ok(html.includes('$("boardMoreTools").open=true') && html.includes('$("boardTextValue").focus()'), "selecting the text tool must open and focus its text input");
+assert.ok(html.includes("unpkg.com/pdfjs-dist@4.10.38") && html.includes("sharePdfInClassFiles") && html.includes("pdf.numPages>15"), "PDF import must retry an alternate CDN and share full books that exceed the board page limit");
+assert.ok(html.includes("تغییر تخته با موفقیت برای شرکت‌کنندگان همگام شد.") && html.includes("ارسال تغییر تخته انجام نشد"), "board actions must expose server acknowledgement and failed-send feedback");
 assert.ok(html.includes("function bindHostLogin") && html.includes("clearGuestTokenFromUrl()"), "host login from a guest invite must bind the login handler and clear the guest token before redirect");
 assert.ok(html.includes('if(accessToken){history.replaceState(null,"",clearGuestTokenFromUrl());location.reload();return;}'), "an already-authenticated host opening a guest invite must continue without re-entering credentials");
 assert.ok(html.includes("frahoosh-board-lab.mhmardaneh43.workers.dev"), "shared-board Worker endpoint must be configured");
@@ -41,6 +45,7 @@ assert.ok(html.includes('/functions/v1/classroom-files') && html.includes('class
 assert.ok(classroomFiles.includes("classroom-authorize") && classroomFiles.includes("tenant_school_id") && classroomFiles.includes("schedule_entry_id"), "file access must re-check school, room and exact weekly schedule authorization on the server");
 assert.ok(classroomFiles.includes('const isManager = ["manager", "مدیر", "مدیریت"].includes(role)') && html.includes('normalizedRole==="manager"'), "school managers must have scoped access to classroom files while testing");
 assert.ok(classroomFiles.includes("createSignedUrl") && classroomFiles.includes("classroom-board-files") && classroomFiles.includes("15 * 1024 * 1024"), "class files must stay private, use expiring download URLs and enforce a size limit");
+assert.ok(classroomFiles.includes("const eligibleObjects = (objects ?? []).filter") && classroomFiles.includes("await Promise.all(batch.map(async (object)"), "classroom file listing must sign download URLs in bounded parallel batches, not serially");
 assert.ok(classroomFileStorageMigration.includes("15728640") && !classroomFileStorageMigration.includes("31457280"), "Storage bucket limit must match the 15 MiB enforced by the upload endpoint and UI");
 assert.ok(html.includes("const schedule=Array.isArray(data.schedule)?data.schedule:[]"), "active classroom page must list weekly timetable entries");
 assert.ok(html.includes("room.weekday") && html.includes("room.period_label"), "weekly timetable day and period must be visible");
