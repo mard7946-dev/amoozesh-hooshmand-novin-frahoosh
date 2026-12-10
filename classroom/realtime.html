@@ -863,7 +863,7 @@ async function enterRoom(room,scheduleEntryId,adHoc=null){
   if(normalizedRole==="student"&&(!displayName||!/\s/.test(displayName)))throw new Error("نام و نام خانوادگی شما با اطلاعات ثبت‌شده در فهرست کلاس همخوانی ندارد. لطفاً با معاون اجرایی مدرسه تماس بگیرید.");
   const LK=await import("https://cdn.jsdelivr.net/npm/livekit-client@2.15.6/+esm");
   const {Room,RoomEvent}=LK;
-  livekitRoom=new Room({adaptiveStream:true,dynacast:true});
+  livekitRoom=new Room({adaptiveStream:true,dynacast:true,audioCaptureDefaults:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
   const mount=$("meetingMount");mount.replaceChildren();mount.classList.add("camera-active");
   const attachTrack=(track,participant)=>{
    const element=track.attach();element.autoplay=true;
