@@ -333,4 +333,43 @@ describe("BoardRoom Durable Object", () => {
     socket.socket.close();
     expect(ticketB).toBeTruthy();
   });
+
+  it("delivers classroom chat exactly once when an unacknowledged send is retried", async () => {
+    const roomId = roomName("chat-idempotency");
+    const stub = env.BOARD_ROOMS.get(env.BOARD_ROOMS.idFromName(roomId));
+    const teacher = await connect(stub, await createTicket(stub, "teacher-chat-idempotency", "teacher"));
+    const student = await connect(stub, await createTicket(stub, "student-chat-idempotency", "student"));
+    for (let i = 0; i < 4; i += 1) await teacher.nextMessage();
+    for (let i = 0; i < 4; i += 1) await student.nextMessage();
+    await teacher.nextMatching((message) => message.type === "participant.joined", "student join");
+
+    const chat = { type: "chat.send", text: "این پیام فقط یک‌بار ثبت شود", opId: "chat-idempotency-1" };
+    teacher.socket.send(JSON.stringify(chat));
+    expect(await student.nextMatching((message) => message.type === "chat.message", "first chat delivery"))
+      .toMatchObject({ type: "chat.message", message: { text: chat.text, displayName: "teacher-chat-idempotency" } });
+    expect(await teacher.nextMatching((message) => message.type === "chat.message", "sender chat echo"))
+      .toMatchObject({ type: "chat.message", message: { text: chat.text } });
+    expect(await teacher.nextMatching((message) => message.type === "ack" && message.opId === chat.opId, "first chat acknowledgement"))
+      .toMatchObject({ type: "ack", opId: chat.opId });
+
+    // Simulate a lost ACK: retry the exact operation with the same ID.
+    teacher.socket.send(JSON.stringify(chat));
+    expect(await teacher.nextMatching((message) => message.type === "ack" && message.opId === chat.opId, "retry acknowledgement"))
+      .toMatchObject({ type: "ack", opId: chat.opId });
+    expect(await student.nextMessage()).toBeUndefined();
+
+    const lateStudent = await connect(stub, await createTicket(stub, "student-chat-idempotency-late", "student"));
+    await lateStudent.nextMessage();
+    await lateStudent.nextMessage();
+    await lateStudent.nextMessage();
+    expect(await lateStudent.nextMessage()).toMatchObject({
+      type: "chat.snapshot",
+      messages: [expect.objectContaining({ text: chat.text })],
+    });
+
+    teacher.socket.close();
+    student.socket.close();
+    lateStudent.socket.close();
+  });
+
 });
