@@ -22,5 +22,12 @@ assert.match(tokenFunction, /microphone: requestedRole !== "student"/, "ad-hoc s
 assert.match(mediaControl, /mediaType === "microphone" && \(!targetUserId/, "microphone permission changes must require one explicit target student");
 assert.match(mediaControl, /setLiveKitParticipantMicrophonePermission/, "media control must route microphone changes through the server-side LiveKit helper");
 assert.match(mediaControl, /rosterIds\.has\(targetUserId\)/, "microphone permission must be limited to the authorized class roster");
+assert.match(html, /microphoneAllowed=normalizedRole!==\"student\"/, "students must start with the microphone control disabled");
+assert.match(html, /media_type:\"microphone\",allowed/, "teacher UI must call the server microphone permission endpoint");
+assert.match(html, /type:\"microphone_permission\",allowed/, "teacher UI must notify only the selected student after server authorization");
+assert.match(html, /person\.role===\"student\"&&livePerson\?\.userId/, "per-student microphone controls must be attached only to connected roster students");
+assert.match(html, /setStudentMicrophonePermission\(userId,!granted,micButton\)/, "teacher must be able to grant and revoke an individual student's microphone");
+assert.match(html, /if\(!microphoneAllowed&&livekitRoom\.localParticipant\.isMicrophoneEnabled\)/, "a student must turn off their microphone immediately when permission is revoked");
+assert.match(html, /for\(const userId of \[\.\.\.studentMicrophoneGrants\]\)/, "normal teacher exit must attempt to revoke outstanding student microphone grants");
 
 console.log("Classroom microphone state and role publishing checks passed.");
