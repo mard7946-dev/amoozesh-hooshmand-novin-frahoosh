@@ -37,6 +37,8 @@ export class BoardCollaborationClient {
     this.reconnectAttempt = 0;
     this.outboundQueue = [];
     this.pendingOps = new Map();
+    this.lastBoardRevision = -1;
+    this.boardSnapshotRequestPending = false;
   }
 
   async connect(options = {}) {
@@ -197,12 +199,29 @@ export class BoardCollaborationClient {
   handleSocketMessage(event) {
     let data;
     try { data = JSON.parse(event.data); } catch { return; }
+    if (data.type === "board.snapshot") {
+      if (Number.isSafeInteger(data.revision)) {
+        this.lastBoardRevision = Math.max(this.lastBoardRevision, data.revision);
+      }
+      this.boardSnapshotRequestPending = false;
+    } else if (["board.item.add", "board.page.add", "board.page.clear"].includes(data.type)
+      && Number.isSafeInteger(data.revision)) {
+      this.lastBoardRevision = Math.max(this.lastBoardRevision, data.revision);
+    }
     if ((data.type === "ack" || data.type === "error") && data.opId) {
       const pending = this.pendingOps.get(data.opId);
       if (pending) {
         clearTimeout(pending.timer);
         this.pendingOps.delete(data.opId);
       }
+    }
+    // A retried operation may be accepted after the reconnect snapshot was sent.
+    // Since the server excludes the originating socket from mutation broadcasts,
+    // an ACK with a newer revision must trigger an authoritative state refresh.
+    if (data.type === "ack" && Number.isSafeInteger(data.revision)
+      && data.revision > this.lastBoardRevision && !this.boardSnapshotRequestPending) {
+      this.boardSnapshotRequestPending = true;
+      this.send({ type: "board.state.request" });
     }
     this.onMessage(data);
     if (data.type === "board.snapshot") {
