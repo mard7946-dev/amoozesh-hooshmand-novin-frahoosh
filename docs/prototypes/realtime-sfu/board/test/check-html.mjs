@@ -23,3 +23,16 @@ for (const required of [
   if (!classroom.includes(required)) throw new Error("Classroom board integration is missing: " + required);
 }
 console.log("Validated authorized classroom-to-board entry.");
+
+const boardMarkup = html.slice(0, html.indexOf('<script type="module">'));
+for (const required of [
+  'id="bottomToolbar"', 'id="penTool"', 'id="textTool"', 'id="eraserTool"',
+  'id="fontFamily"', 'id="fontSize"', 'id="attachBottom"', 'id="saveBottom"',
+  'id="sidePanel"', 'id="fileInput" type="file"'
+]) {
+  if (!boardMarkup.includes(required)) throw new Error("Mobile whiteboard control is missing: " + required);
+}
+if (boardMarkup.includes('id="fileControls" hidden style="margin-top:8px"><input')) {
+  throw new Error("The duplicate inline file picker panel must not occupy the board layout.");
+}
+console.log("Validated mobile whiteboard toolbars, text controls, and compact file picker.");
