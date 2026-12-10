@@ -1165,6 +1165,11 @@ function bindHostLogin(){
 }
 async function leaveRoom(reason="manual"){
  const roomToDisconnect=livekitRoom;
+ if(roomToDisconnect&&isTeacherHost&&activeRoomId&&activeScheduleEntryId&&studentMicrophoneGrants.size){
+  for(const userId of [...studentMicrophoneGrants]){
+   try{await setStudentMicrophonePermission(userId,false,null);}catch(_){}
+  }
+ }
  // Clear the active reference before disconnecting so its expected event is ignored.
  livekitRoom=null;
  await closeAttendance(reason==="bell-ended"?"bell_ended":"normal_exit");stopBellTimer();$("audioStart").classList.add("hidden");$("audioStart").disabled=false;
