@@ -280,7 +280,7 @@ let activeRole=sessionStorage.getItem("frahoosh_novin_role")||new URLSearchParam
 const labels={manager:"مدیر",deputy:"معاون",teacher:"دبیر",student:"دانش‌آموز"};
 const $=id=>document.getElementById(id);
 function setControlIcon(id,icon,label,active){const control=$(id);if(!control)return;control.textContent=icon;control.setAttribute("aria-label",label);control.title=label;control.classList.toggle("active",Boolean(active));}
-let profile=null,livekitRoom=null,boardCollab=null,boardRole="",boardUserId="",micOn=false,cameraOn=false,screenOn=false,cameraAllowed=false,microphoneAllowed=false,isTeacherHost=false,studentVideoModerationEnabled=true;
+let profile=null,livekitRoom=null,boardCollab=null,boardRole="",boardUserId="",micOn=false,cameraOn=false,screenOn=false,cameraAllowed=false,microphoneAllowed=false,isTeacherHost=false,studentVideoModerationEnabled=true,microphonePermissionTimer=null;
 const studentMicrophoneGrants=new Set();
 const BOARD_COLLAB_ENDPOINT="https://frahoosh-board-lab.mhmardaneh43.workers.dev";
 let boardItems=[],boardPages=[[]],boardPageIndex=0,boardCanEdit=false,boardMode="pen",boardDrawing=false,boardCurrent=null,boardParticipants=[],boardShapeStart=null;
@@ -680,13 +680,16 @@ async function setStudentMicrophonePermission(userId,allowed,control){
  const previous=studentMicrophoneGrants.has(userId);
  if(control)control.disabled=true;
  try{
-  await postFunction("classroom-media-control",{
+  const permissionResult=await postFunction("classroom-media-control",{
    room_id:activeRoomId,schedule_entry_id:activeScheduleEntryId,
    active_role:activeClassroomRole,target_user_id:userId,
    media_type:"microphone",allowed
   });
   const identity="user-"+userId;
-  const payload=new TextEncoder().encode(JSON.stringify({type:"microphone_permission",allowed}));
+  const payload=new TextEncoder().encode(JSON.stringify({
+   type:"microphone_permission",allowed,
+   expires_at:allowed?permissionResult.expires_at:null
+  }));
   await livekitRoom.localParticipant.publishData(payload,{reliable:true,destinationIdentities:[identity]});
   if(allowed)studentMicrophoneGrants.add(userId);else studentMicrophoneGrants.delete(userId);
   if(control){control.textContent=allowed?"قطع میکروفن":"اجازهٔ صحبت";control.classList.toggle("active",allowed);control.setAttribute("aria-label",(allowed?"قطع میکروفن ":"اجازه صحبت به ")+String(classRoster.find(p=>String(p.user_id)===userId)?.display_name||"دانش‌آموز"));}
@@ -1043,6 +1046,7 @@ async function enterRoom(room,scheduleEntryId,adHoc=null){
   await livekitRoom.localParticipant.setMicrophoneEnabled(false);
   await livekitRoom.localParticipant.setCameraEnabled(false);
   if(!guestMode&&!adHoc){if(normalizedRole!=="manager")startBellTimer(credentials.room,Number(room.id),Number(scheduleEntryId),normalizedRole);if(normalizedRole!=="manager")beginAttendance(Number(room.id),Number(scheduleEntryId),normalizedRole);}
+  if(microphonePermissionTimer){clearTimeout(microphonePermissionTimer);microphonePermissionTimer=null;}
   microphoneAllowed=normalizedRole!=="student";
   $("micToggle").disabled=!microphoneAllowed;
   studentMicrophoneGrants.clear();
