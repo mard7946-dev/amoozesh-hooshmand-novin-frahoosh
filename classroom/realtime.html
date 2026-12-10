@@ -82,6 +82,7 @@ main{max-width:1440px;padding:16px;gap:12px}
 #participantsPanel{grid-area:participants;margin:0;min-width:0}
 .whiteboard-panel{grid-area:board;margin:0;min-width:0}
 #classChatPanel{position:fixed;z-index:70;right:16px;bottom:84px;width:min(420px,calc(100vw - 32px));max-height:55vh;overflow:auto;box-shadow:0 8px 28px #0f172a35}
+#classFilesPanel[hidden]{display:none!important}
 #classFilesPanel{position:fixed;z-index:70;right:16px;bottom:84px;width:min(520px,calc(100vw - 32px));max-height:55vh;overflow:auto;margin:0;box-shadow:0 8px 28px #0f172a35}
 #meetingPanel>.toolbar{grid-area:toolbar;position:sticky;bottom:8px;z-index:5;margin:0;padding:10px;background:#fff;border:1px solid #e2e8f0;border-radius:12px;box-shadow:0 5px 18px #0f172a14}
 #meetingPanel>.toolbar button{background:#f8fafc;color:#172536;border-color:#cbd5e1}
@@ -236,7 +237,7 @@ main{max-width:1440px;padding:16px;gap:12px}
     <button id="chatSend" type="submit" disabled>ارسال</button>
    </form>
   </section>
-  <section class="chat-panel hidden" id="classFilesPanel" aria-label="ارسال و دریافت فایل‌های کلاس">
+  <section class="chat-panel" id="classFilesPanel" aria-label="ارسال و دریافت فایل‌های کلاس" hidden>
    <div class="whiteboard-heading"><strong>فایل‌های کلاس</strong><small id="classFilesStatus">فایل‌های این کلاس را با هم‌کلاسی‌ها به اشتراک بگذارید.</small></div>
    <form id="classFileUploadForm" class="class-files-actions">
     <input id="classFileInput" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.docx,.xlsx,.pptx,.txt" aria-label="انتخاب فایل برای ارسال" disabled>
@@ -887,7 +888,7 @@ async function enterRoom(room,scheduleEntryId,adHoc=null){
   profile=credentials.profile||profile;classRoster=Array.isArray(credentials.class_participants)?credentials.class_participants:[];renderBoardParticipants();renderBoard();setBoardEditor(false);setChatEnabled(false);
   const rawRole=String(profile?.role||activeRole||"").toLocaleLowerCase("fa");
   const normalizedRole=["teacher","دبیر","معلم"].some(value=>rawRole.includes(value))?"teacher":["student","دانش‌آموز","دانش آموز"].some(value=>rawRole.includes(value))?"student":["manager","مدیر","مدیریت"].some(value=>rawRole.includes(value))?"manager":"";
-  activeClassroomRole=normalizedRole;const canShareClassFiles=!guestMode&&!adHoc&&(normalizedRole==="teacher"||normalizedRole==="student"||normalizedRole==="manager");$("classFilesPanel").classList.add("hidden");$("boardFilesToggle").disabled=!canShareClassFiles;$("classFileInput").disabled=!canShareClassFiles;$("classFileSend").disabled=!canShareClassFiles;$("classFilesRefresh").disabled=!canShareClassFiles;activeRoomId=canShareClassFiles?Number(room.id||credentials.room?.id||0):0;activeScheduleEntryId=canShareClassFiles?Number(scheduleEntryId||credentials.room?.schedule_entry_id||0):0;if(canShareClassFiles&&activeRoomId&&activeScheduleEntryId)loadClassFiles().catch(()=>{});
+  activeClassroomRole=normalizedRole;const canShareClassFiles=!guestMode&&!adHoc&&(normalizedRole==="teacher"||normalizedRole==="student"||normalizedRole==="manager");$("classFilesPanel").hidden=true;$("classFilesPanel").classList.add("hidden");$("boardFilesToggle").setAttribute("aria-expanded","false");$("boardFilesToggle").disabled=!canShareClassFiles;$("classFileInput").disabled=!canShareClassFiles;$("classFileSend").disabled=!canShareClassFiles;$("classFilesRefresh").disabled=!canShareClassFiles;activeRoomId=canShareClassFiles?Number(room.id||credentials.room?.id||0):0;activeScheduleEntryId=canShareClassFiles?Number(scheduleEntryId||credentials.room?.schedule_entry_id||0):0;if(canShareClassFiles&&activeRoomId&&activeScheduleEntryId)loadClassFiles().catch(()=>{});
   if(guestMode||(["teacher","manager"].includes(normalizedRole)||normalizedRole==="student"&&!adHoc)&&(!adHoc||adHoc.id&&adHoc.code)){
    const {BoardCollaborationClient}=await import("./collaboration-worker/src/client.mjs");
    boardCollab=new BoardCollaborationClient({endpoint:BOARD_COLLAB_ENDPOINT,onMessage:receiveBoardMessage,onStatus:message=>{$("boardPermission").textContent=message;}});
@@ -1066,7 +1067,7 @@ $("boardSavePng").addEventListener("click",saveWhiteboardPage);
 $("boardRosterToggle").addEventListener("click",()=>{$("participantsPanel").classList.toggle("hidden");$("participantsDetails").open=true;});
 $("boardPermissionToggle").addEventListener("click",()=>{$("participantsPanel").classList.remove("hidden");$("participantsDetails").open=true;say("برای تغییر مجوز نوشتن، نام دانش‌آموز را از فهرست لمس کنید.");});
 $("boardChatToggle").addEventListener("click",()=>{const panel=$("classChatPanel");const opening=panel.classList.contains("hidden");panel.classList.toggle("hidden",!opening);$("boardChatToggle").setAttribute("aria-expanded",String(opening));});
-$("boardFilesToggle").addEventListener("click",()=>{const panel=$("classFilesPanel");const opening=panel.classList.contains("hidden");panel.classList.toggle("hidden",!opening);$("boardFilesToggle").setAttribute("aria-expanded",String(opening));});
+$("boardFilesToggle").addEventListener("click",()=>{const panel=$("classFilesPanel");const opening=panel.hidden||panel.classList.contains("hidden");panel.hidden=!opening;panel.classList.toggle("hidden",!opening);$("boardFilesToggle").setAttribute("aria-expanded",String(opening));});
 $("boardSettingsToggle").addEventListener("click",()=>{$("boardMoreTools").open=!$("boardMoreTools").open;});
 
 function clearGuestTokenFromUrl(){
@@ -1118,7 +1119,7 @@ async function leaveRoom(reason="manual"){
  micOn=false;cameraOn=false;screenOn=false;cameraAllowed=false;activeRoomId=0;activeScheduleEntryId=0;activeClassroomRole="";isTeacherHost=false;studentVideoModerationEnabled=true;
  classRoster=[];boardParticipants=[];mediaParticipants=[];remoteParticipantCount=0;boardRole="";boardUserId="";boardPages=[[]];boardPageIndex=0;boardItems=boardPages[0];
  lowBandwidthMode=false;lowBandwidthAuto=false;if(lowBandwidthRecoveryTimer)clearTimeout(lowBandwidthRecoveryTimer);lowBandwidthRecoveryTimer=null;$("lowBandwidthToggle").classList.add("hidden");$("lowBandwidthToggle").classList.remove("active");$("lowBandwidthToggle").textContent="حالت اینترنت ضعیف";
- $("studentCameraPermission").classList.add("hidden");$("studentCameraPermission").disabled=true;$("meetingMount").classList.remove("camera-active");$("classFilesPanel").classList.add("hidden");$("classFileInput").disabled=true;$("classFileSend").disabled=true;$("classFilesRefresh").disabled=true;$("classFilesMore").hidden=true;$("classFilesMore").disabled=true;classFilesNextOffset=0;classFilesHasMore=false;classFilesLoading=false;$("classFilesList").replaceChildren();
+ $("studentCameraPermission").classList.add("hidden");$("studentCameraPermission").disabled=true;$("meetingMount").classList.remove("camera-active");$("classFilesPanel").hidden=true;$("classFilesPanel").classList.add("hidden");$("boardFilesToggle").setAttribute("aria-expanded","false");$("classFileInput").disabled=true;$("classFileSend").disabled=true;$("classFilesRefresh").disabled=true;$("classFilesMore").hidden=true;$("classFilesMore").disabled=true;classFilesNextOffset=0;classFilesHasMore=false;classFilesLoading=false;$("classFilesList").replaceChildren();
  renderBoard();setBoardEditor(false);updateBoardPageControls();renderBoardParticipants();
  $("micToggle").disabled=true;$("cameraToggle").disabled=true;$("screenToggle").disabled=true;setControlIcon("cameraToggle","📹","فعال‌کردن دوربین",false);
  setControlIcon("micToggle","🎤","فعال‌کردن میکروفن",false);setControlIcon("cameraToggle","📹","فعال‌کردن دوربین",false);setControlIcon("screenToggle","🖥️","اشتراک‌گذاری صفحه",false);
