@@ -826,7 +826,7 @@ function updateMeetingMediaVisibility(){const mount=$("meetingMount");if(mount)m
 function returnToPanel(){if(window.frahooshReturnToPanel)window.frahooshReturnToPanel(profile?.role||activeRole||"teacher");else location.href="../index.html";}
 $("back").addEventListener("click",returnToPanel);
 async function requestClassroomPortrait(){
- if(!window.matchMedia("(max-width: 900px)").matches)return;
+ if(!window.matchMedia("(pointer: coarse)").matches)return;
  try{
   if(!document.fullscreenElement&&document.documentElement.requestFullscreen){
    await document.documentElement.requestFullscreen();
