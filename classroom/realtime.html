@@ -100,7 +100,7 @@ main{max-width:1440px;padding:16px;gap:12px}
 }
 
 
-/* Mobile board-first layout: independent top and bottom docks in portrait and landscape */
+/* Mobile board-first layout: independent top and bottom docks in portrait */
 @media(max-width:900px){
  html,body{width:100%;height:100%;min-height:100%;overflow:hidden}
  body:has(#meetingPanel:not(.hidden))>header{display:none}
@@ -862,17 +862,6 @@ function startBellTimer(room,roomId,scheduleEntryId,role){
 function updateMeetingMediaVisibility(){const mount=$("meetingMount");if(mount)mount.classList.toggle("camera-active",cameraOn||remoteParticipantCount>0||Boolean(livekitRoom));}
 function returnToPanel(){if(window.frahooshReturnToPanel)window.frahooshReturnToPanel(profile?.role||activeRole||"teacher");else location.href="../index.html";}
 $("back").addEventListener("click",returnToPanel);
-function requestClassroomLandscape(){
- if(!window.matchMedia("(max-width: 900px)").matches)return;
- const lock=()=>{try{const result=screen.orientation?.lock?.("landscape");if(result&&typeof result.catch==="function")result.catch(()=>{});}catch(_){}};
- if(!document.fullscreenElement&&document.documentElement.requestFullscreen){
-  try{const request=document.documentElement.requestFullscreen();if(request&&typeof request.then==="function")request.then(lock).catch(()=>{});else lock();}catch(_){lock();}
- }else lock();
-}
-function releaseClassroomLandscape(){
- try{screen.orientation?.unlock?.();}catch(_){}
- if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(()=>{});
-}
 function offerEntry(room,scheduleEntryId,adHoc=null){
  const button=document.createElement("button");button.className="room";
  button.textContent=adHoc?"ورود میزبان به جلسه":"ورود به "+(room.title||room.subject||"جلسه آنلاین");
@@ -882,7 +871,6 @@ function offerEntry(room,scheduleEntryId,adHoc=null){
  say("برای ورود به جلسه، دکمهٔ زیر را بزنید.");
 }
 async function enterRoom(room,scheduleEntryId,adHoc=null){
- requestClassroomLandscape();
  const buttons=$("roomList").querySelectorAll("button");buttons.forEach(button=>button.disabled=true);
  try{
   say("در حال بررسی مجوز کلاس و اتصال رسانه…");
@@ -1113,7 +1101,6 @@ function bindHostLogin(){
  },{once:true});
 }
 async function leaveRoom(reason="manual"){
- releaseClassroomLandscape();
  const roomToDisconnect=livekitRoom;
  // Clear the active reference before disconnecting so its expected event is ignored.
  livekitRoom=null;
