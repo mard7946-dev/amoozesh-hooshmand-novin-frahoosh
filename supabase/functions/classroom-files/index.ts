@@ -46,6 +46,7 @@ Deno.serve(async (req: Request) => {
   try {
     const contentType = req.headers.get("content-type") ?? "";
     let action = "", roomId = 0, scheduleEntryId = 0, activeRole = "";
+    let offset = 0, limit = 30;
     let file: File | null = null;
     if (contentType.includes("multipart/form-data")) {
       const form = await req.formData();
@@ -56,6 +57,7 @@ Deno.serve(async (req: Request) => {
       const body = await req.json().catch(() => ({}));
       action = clean(body?.action); roomId = Number(body?.room_id);
       scheduleEntryId = Number(body?.schedule_entry_id); activeRole = clean(body?.active_role);
+      offset = Number(body?.offset ?? 0); limit = Number(body?.limit ?? 30);
     }
     if (!["upload", "list"].includes(action)) return reply({ message: "عملیات فایل معتبر نیست." }, 400);
     if (!Number.isSafeInteger(roomId) || roomId < 1 || !Number.isSafeInteger(scheduleEntryId) || scheduleEntryId < 1) {
@@ -82,6 +84,10 @@ Deno.serve(async (req: Request) => {
     }
     const schoolId = clean(authorization.profile.tenant_school_id);
     if (!schoolId) return reply({ message: "مدرسه حساب کاربری مشخص نیست." }, 403);
+    if (action === "list" && (!Number.isSafeInteger(offset) || offset < 0 || offset > 100000 ||
+      !Number.isSafeInteger(limit) || limit < 1 || limit > 50)) {
+      return reply({ message: "درخواست صفحه‌بندی فایل‌ها معتبر نیست." }, 400);
+    }
     const prefix = schoolId + "/" + roomId + "/" + scheduleEntryId;
     const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
     const storage = admin.storage.from(BUCKET);
@@ -102,7 +108,7 @@ Deno.serve(async (req: Request) => {
       }
       return reply({ ok: true, file: { name: safeName, size: file.size, mime_type: file.type } });
     }
-    const { data: objects, error: listError } = await storage.list(prefix, { limit: 50, sortBy: { column: "created_at", order: "desc" } });
+    const { data: objects, error: listError } = await storage.list(prefix, { limit, offset, sortBy: { column: "created_at", order: "desc" } });
     if (listError) {
       console.error("classroom-files list failed", listError.message);
       return reply({ message: "فهرست فایل‌های کلاس دریافت نشد." }, 503);
@@ -130,7 +136,8 @@ Deno.serve(async (req: Request) => {
       }));
       files.push(...signedBatch.filter(Boolean));
     }
-    return reply({ ok: true, files });
+    const hasMore = (objects ?? []).length === limit;
+    return reply({ ok: true, files, next_offset: hasMore ? offset + (objects ?? []).length : null, has_more: hasMore });
   } catch (error) {
     console.error("classroom-files failed", String(error));
     return reply({ message: "عملیات ارسال یا دریافت فایل انجام نشد؛ دوباره تلاش کنید." }, 500);
