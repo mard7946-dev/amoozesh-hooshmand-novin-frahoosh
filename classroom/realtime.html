@@ -48,6 +48,7 @@ main{max-width:1200px;margin:0 auto;padding:22px 14px;display:grid;gap:12px}
 .whiteboard-tools label{display:flex;align-items:center;gap:6px;margin:0;color:#172536;font-size:12px}
 .whiteboard-tools input[type=color]{width:38px;height:34px;margin:0;padding:2px}
 .whiteboard-tools input[type=range]{width:90px;margin:0;padding:0}
+.eraser-size-control{display:none!important}.eraser-size-control.visible{display:flex!important}
 .whiteboard-tools input[type=text]{width:150px;margin:0;padding:8px}
 #whiteboard{display:block;width:100%;height:min(72vh,720px);min-height:420px;background:#fff!important;color-scheme:light;border:1px solid #aeb8c4;border-radius:8px;touch-action:none;cursor:crosshair}
 .whiteboard-note{font-size:12px;color:#58677a;margin:7px 2px 0}
@@ -75,12 +76,12 @@ header{background:#fff;color:#172536;border-bottom:1px solid #e2e8f0;box-shadow:
 header small,.muted{color:#64748b}
 main{max-width:1440px;padding:16px;gap:12px}
 .panel{background:#fff;border:1px solid #e2e8f0;box-shadow:0 5px 20px #0f172a0a}
-#meetingPanel:not(.hidden){display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,320px);grid-template-areas:"heading heading" "media participants" "board chat" "files chat" "toolbar toolbar";gap:12px;align-items:start}
+#meetingPanel:not(.hidden){display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,320px);grid-template-areas:"heading heading" "media participants" "board board" "files files" "toolbar toolbar";gap:12px;align-items:start}
 #meetingPanel>div:first-child{grid-area:heading;margin:0!important;padding:4px 2px 8px}
 #mediaConnectPanel{grid-area:media;margin:0;min-width:0}
 #participantsPanel{grid-area:participants;margin:0;min-width:0}
 .whiteboard-panel{grid-area:board;margin:0;min-width:0}
-#classChatPanel{grid-area:chat;margin:0;min-width:0;align-self:stretch}
+#classChatPanel{position:fixed;z-index:70;right:16px;bottom:84px;width:min(420px,calc(100vw - 32px));max-height:55vh;overflow:auto;box-shadow:0 8px 28px #0f172a35}
 #classFilesPanel{grid-area:files;margin:0;min-width:0}
 #meetingPanel>.toolbar{grid-area:toolbar;position:sticky;bottom:8px;z-index:5;margin:0;padding:10px;background:#fff;border:1px solid #e2e8f0;border-radius:12px;box-shadow:0 5px 18px #0f172a14}
 #meetingPanel>.toolbar button{background:#f8fafc;color:#172536;border-color:#cbd5e1}
@@ -93,7 +94,7 @@ main{max-width:1440px;padding:16px;gap:12px}
 #roomList .room{border-radius:12px;padding:12px 14px}
 @media(max-width:820px){
  main{padding:9px}
- #meetingPanel:not(.hidden){grid-template-columns:minmax(0,1fr);grid-template-areas:"heading" "media" "participants" "board" "chat" "files" "toolbar";gap:9px}
+ #meetingPanel:not(.hidden){grid-template-columns:minmax(0,1fr);grid-template-areas:"heading" "media" "participants" "board" "files" "toolbar";gap:9px}
  #meetingPanel>.toolbar{position:sticky;bottom:5px}
  #whiteboard{height:56vh;min-height:300px}
  #classChatPanel .chat-messages{max-height:240px}
@@ -116,6 +117,7 @@ main{max-width:1440px;padding:16px;gap:12px}
  .whiteboard-tools .icon-only.active{background:#101827;color:#fff;box-shadow:0 3px 9px #0f172a35}
  .tool-control{flex:0 0 auto;display:flex!important;align-items:center;gap:4px;padding:0 6px!important;height:40px;border:1px solid #e0e5eb;border-radius:11px;background:#f8fafc;color:#172536!important;font-size:17px!important}
  .tool-control input[type=range]{width:clamp(44px,7vw,76px);height:26px;margin:0}
+ .eraser-size-control{display:none!important}.eraser-size-control.visible{display:flex!important}.eraser-size-control input[type=range]{width:clamp(72px,14vw,112px)}
  .tool-control input[type=color]{width:26px;height:26px;margin:0;padding:0;border:0;background:transparent}
  .board-more-tools{position:relative;flex:none}
  .board-more-tools summary{width:40px;height:40px;display:grid;place-items:center;padding:0;border:1px solid #dce2e9;border-radius:11px;background:#f8fafc;color:#172536;font-size:23px}
@@ -137,7 +139,7 @@ main{max-width:1440px;padding:16px;gap:12px}
  #mediaConnectPanel>strong,#mediaConnectHint{display:none}
  #meetingMount,#meetingMount.camera-active{width:100%!important;height:72px!important;min-height:72px!important;max-height:72px!important;padding:2px!important;border:0!important;background:transparent!important}
  #meetingMount .livekit-video-tile{width:64px!important;height:64px!important;max-width:64px!important;max-height:64px!important;margin:auto!important}
- #participantsPanel,#classChatPanel,#classFilesPanel{position:fixed;z-index:70;left:8px;right:8px;bottom:calc(74px + env(safe-area-inset-bottom));max-height:55dvh;overflow:auto;box-shadow:0 8px 28px #0f172a35}
+ #participantsPanel,#classChatPanel,#classFilesPanel{position:fixed;z-index:70;left:8px;right:8px;width:auto;bottom:calc(74px + env(safe-area-inset-bottom));max-height:55dvh;overflow:auto;box-shadow:0 8px 28px #0f172a35}
  #participantsPanel.hidden,#classChatPanel.hidden,#classFilesPanel.hidden{display:none!important}
 }
 </style>
@@ -193,6 +195,7 @@ main{max-width:1440px;padding:16px;gap:12px}
      <label class="tool-control" title="اندازه قلم" aria-label="اندازه قلم">🖍️<input id="boardSize" type="range" min="1" max="18" value="4" aria-label="اندازه قلم"></label>
      <label class="tool-control color-control" title="رنگ قلم" aria-label="رنگ قلم">🎨<input id="boardColor" type="color" value="#172536" aria-label="رنگ قلم"></label>
      <button type="button" id="boardEraser" class="icon-only" aria-label="پاک‌کن" title="پاک‌کن">🧹</button>
+     <label class="tool-control eraser-size-control" id="eraserSizeControl" title="اندازه پاک‌کن" aria-label="اندازه پاک‌کن">🧽<input id="boardEraserSize" type="range" min="16" max="80" step="4" value="40" aria-label="اندازه پاک‌کن"></label>
      <button type="button" id="boardText" class="icon-only" aria-label="نوشتن متن" title="نوشتن متن">🔤</button>
      <button type="button" id="boardUndo" class="icon-only" aria-label="بازگردانی آخرین تغییر" title="بازگردانی">↶</button>
      <button type="button" id="boardImportFile" class="icon-only" aria-label="ورود تصویر یا PDF" title="ورود تصویر یا PDF">📝</button>
@@ -609,6 +612,7 @@ async function importBoardFile(file){
 function setBoardMode(mode){
  boardMode=mode;
  for(const id of ["boardPen","boardEraser","boardText","boardLine","boardRect","boardEllipse"])$(id).classList.toggle("active",id===({pen:"boardPen",eraser:"boardEraser",text:"boardText",line:"boardLine",rect:"boardRect",ellipse:"boardEllipse"}[mode]));
+ $("eraserSizeControl").classList.toggle("visible",mode==="eraser");
  boardCanvas.style.cursor=mode==="text"?"text":mode==="eraser"?"cell":"crosshair";
  if(mode==="text"){
   $("boardMoreTools").open=true;
@@ -696,7 +700,7 @@ boardCanvas.addEventListener("pointerdown",event=>{
   const item={type:"text",text:value,x:point.x,y:point.y,color:$("boardColor").value,size:1,fontSize:Number($("boardFontSize").value)};
   boardItems.push(item);boardPages[boardPageIndex]=boardItems;renderBoard();sendBoardMessage({type:"text",item});return;
  }
- boardDrawing=true;boardShapeStart=point;boardCurrent={type:"stroke",mode:boardMode==="eraser"?"eraser":"pen",color:$("boardColor").value,size:Number($("boardSize").value),points:[point]};
+ boardDrawing=true;boardShapeStart=point;boardCurrent={type:"stroke",mode:boardMode==="eraser"?"eraser":"pen",color:$("boardColor").value,size:boardMode==="eraser"?Number($("boardEraserSize").value):Number($("boardSize").value),points:[point]};
  boardItems.push(boardCurrent);boardPages[boardPageIndex]=boardItems;renderBoard();
 });
 boardCanvas.addEventListener("pointermove",event=>{
