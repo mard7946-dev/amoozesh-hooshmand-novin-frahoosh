@@ -1128,7 +1128,7 @@ export default {
             ? "student"
             : ["manager", "مدیر", "مدیریت"].some((value) => rawRole.includes(value))
               ? "manager" : "";
-        if (!role) return jsonResponse({ error: "فقط دبیر و دانش‌آموز مجاز به ورود به تخته هستند." }, 403, headers);
+        if (!role) return jsonResponse({ error: "فقط دبیر، مدیر مدرسه و دانش‌آموز مجاز به ورود به تخته هستند." }, 403, headers);
 
         const schoolId = String(authorization.profile?.tenant_school_id || "").trim();
         if (!schoolId || schoolId.length > 128) {
