@@ -252,9 +252,44 @@ test("requests an authoritative snapshot after replaying queued offline operatio
     client.handleSocketMessage({ data: JSON.stringify({ type: "board.snapshot", revision: 4, state: { pages: [{ items: [] }], pageIndex: 0 } }) });
 
     const sent = resumedSocket.sent.map(value => JSON.parse(value));
-    assert.equal(sent[0].opId, operation.opId, "queued operation must be replayed first");
+    assert.equal(sent[0].opId, operation.opId, "queued operation must be replayed");
+    assert.equal(sent.filter(message => message.opId === operation.opId).length, 1, "a queued operation must not be sent twice during the same snapshot replay");
     assert.deepEqual(sent[sent.length - 1], { type: "board.state.request" }, "sender must request the post-replay server state");
     assert.equal(client.outboundQueue.length, 0);
+    client.close();
+  } finally {
+    globalThis.fetch = originalFetch;
+    globalThis.WebSocket = originalWebSocket;
+  }
+});
+
+test("replays previously pending board operations before edits queued while offline", async () => {
+  FakeWebSocket.instances = [];
+  FakeWebSocket.autoOpen = true;
+  globalThis.WebSocket = FakeWebSocket;
+  globalThis.fetch = async () => Response.json({ ticket: "ordered-replay-ticket", roomId: "room_12345678901234567890" });
+  try {
+    const client = new BoardCollaborationClient({ endpoint: "https://board.example", connectTimeoutMs: 100, ackTimeoutMs: 1000 });
+    await client.connect({ accessToken: "supabase-user-session", roomId: 42, scheduleEntryId: 99, activeRole: "teacher" });
+    const firstSocket = FakeWebSocket.instances[0];
+    const earlier = { type: "board.item.add", pageIndex: 0, item: { type: "text", text: "اول", x: 1, y: 2, fontSize: 24, color: "#112233", size: 4 }, opId: "before-disconnect-1" };
+    const later = { type: "board.item.add", pageIndex: 0, item: { type: "text", text: "بعد", x: 3, y: 4, fontSize: 24, color: "#112233", size: 4 }, opId: "while-offline-1" };
+    assert.equal(client.send(earlier), true);
+    assert.equal(client.pendingOps.has(earlier.opId), true);
+    firstSocket.close(1006);
+    if (client.reconnectTimer) clearTimeout(client.reconnectTimer);
+    client.reconnectTimer = null;
+    assert.equal(client.send(later), true);
+    assert.equal(client.outboundQueue.length, 1);
+
+    const resumedSocket = new FakeWebSocket("wss://board.example/api/rooms/room/ws", ["frahoosh-board-v1"]);
+    resumedSocket.readyState = FakeWebSocket.OPEN;
+    client.socket = resumedSocket;
+    client.handleSocketMessage({ data: JSON.stringify({ type: "board.snapshot", revision: 0, state: { pages: [{ items: [] }], pageIndex: 0 } }) });
+
+    const replayed = resumedSocket.sent.map(value => JSON.parse(value)).filter(message => message.opId);
+    assert.deepEqual(replayed.map(message => message.opId), [earlier.opId, later.opId], "replay must preserve the order of pending and offline-queued edits");
+    assert.equal(replayed.length, 2, "each operation must be transmitted exactly once in this replay pass");
     client.close();
   } finally {
     globalThis.fetch = originalFetch;

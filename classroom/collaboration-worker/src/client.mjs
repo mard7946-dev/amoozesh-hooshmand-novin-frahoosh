@@ -226,8 +226,10 @@ export class BoardCollaborationClient {
     this.onMessage(data);
     if (data.type === "board.snapshot") {
       const hadQueuedOperations = this.outboundQueue.length > 0;
-      this.flushQueue();
+      // Pending operations were sent before the disconnect; replay them before
+      // operations created while offline so server state preserves user order.
       this.retryPendingOps();
+      this.flushQueue();
       // The server excludes the originating socket from mutation broadcasts.
       // After replaying offline operations, request one more authoritative
       // snapshot so the sender also renders the accepted queued changes.
