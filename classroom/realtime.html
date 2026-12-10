@@ -100,7 +100,7 @@ main{max-width:1440px;padding:16px;gap:12px}
 }
 
 
-/* Mobile board-first layout: independent top and bottom docks in portrait and landscape */
+/* Portrait-only mobile classroom: fixed independent top and bottom docks */
 @media(max-width:900px){
  html,body{width:100%;height:100%;min-height:100%;overflow:hidden}
  body:has(#meetingPanel:not(.hidden))>header{display:none}
@@ -139,6 +139,15 @@ main{max-width:1440px;padding:16px;gap:12px}
  #meetingMount .livekit-video-tile{width:64px!important;height:64px!important;max-width:64px!important;max-height:64px!important;margin:auto!important}
  #participantsPanel,#classChatPanel,#classFilesPanel{position:fixed;z-index:70;left:8px;right:8px;bottom:calc(74px + env(safe-area-inset-bottom));max-height:55dvh;overflow:auto;box-shadow:0 8px 28px #0f172a35}
  #participantsPanel.hidden,#classChatPanel.hidden,#classFilesPanel.hidden{display:none!important}
+}
+
+#portraitOnlyGuard{display:none}
+@media (orientation:landscape) and (pointer:coarse){
+ #portraitOnlyGuard{position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;padding:24px;background:#07152d;color:#fff;text-align:center}
+ #portraitOnlyGuard .portrait-card{width:min(420px,100%);padding:28px 22px;border:1px solid #38516f;border-radius:20px;background:#10233d;box-shadow:0 18px 50px #0006}
+ #portraitOnlyGuard .portrait-icon{font-size:54px;line-height:1.2;margin-bottom:14px}
+ #portraitOnlyGuard h2{font-size:19px;margin:0 0 12px}
+ #portraitOnlyGuard p{font-size:14px;line-height:2;color:#d4deeb;margin:0}
 }
 </style>
 
@@ -816,14 +825,18 @@ function startBellTimer(room,roomId,scheduleEntryId,role){
 function updateMeetingMediaVisibility(){const mount=$("meetingMount");if(mount)mount.classList.toggle("camera-active",cameraOn||remoteParticipantCount>0||Boolean(livekitRoom));}
 function returnToPanel(){if(window.frahooshReturnToPanel)window.frahooshReturnToPanel(profile?.role||activeRole||"teacher");else location.href="../index.html";}
 $("back").addEventListener("click",returnToPanel);
-function requestClassroomLandscape(){
- if(!window.matchMedia("(max-width: 900px)").matches)return;
- const lock=()=>{try{const result=screen.orientation?.lock?.("landscape");if(result&&typeof result.catch==="function")result.catch(()=>{});}catch(_){}};
- if(!document.fullscreenElement&&document.documentElement.requestFullscreen){
-  try{const request=document.documentElement.requestFullscreen();if(request&&typeof request.then==="function")request.then(lock).catch(()=>{});else lock();}catch(_){lock();}
- }else lock();
+async function requestClassroomPortrait(){
+ if(!window.matchMedia("(pointer: coarse)").matches)return;
+ try{
+  if(!document.fullscreenElement&&document.documentElement.requestFullscreen){
+   await document.documentElement.requestFullscreen();
+  }
+ }catch(_){}
+ try{
+  if(screen.orientation?.lock)await screen.orientation.lock("portrait");
+ }catch(_){}
 }
-function releaseClassroomLandscape(){
+function releaseClassroomOrientation(){
  try{screen.orientation?.unlock?.();}catch(_){}
  if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(()=>{});
 }
@@ -836,7 +849,7 @@ function offerEntry(room,scheduleEntryId,adHoc=null){
  say("برای ورود به جلسه، دکمهٔ زیر را بزنید.");
 }
 async function enterRoom(room,scheduleEntryId,adHoc=null){
- requestClassroomLandscape();
+ void requestClassroomPortrait();
  const buttons=$("roomList").querySelectorAll("button");buttons.forEach(button=>button.disabled=true);
  try{
   say("در حال بررسی مجوز کلاس و اتصال رسانه…");
@@ -1054,7 +1067,7 @@ function bindHostLogin(){
  },{once:true});
 }
 async function leaveRoom(reason="manual"){
- releaseClassroomLandscape();
+ releaseClassroomOrientation();
  const roomToDisconnect=livekitRoom;
  // Clear the active reference before disconnecting so its expected event is ignored.
  livekitRoom=null;
@@ -1149,5 +1162,6 @@ window.addEventListener("beforeunload",()=>{try{closeAttendance("browser_closed"
 boot();
 </script>
 <script src="../panel-return.js?v=20261106-return"></script>
+<div id="portraitOnlyGuard" role="alert" aria-live="polite"><div class="portrait-card"><div class="portrait-icon" aria-hidden="true">📱</div><h2>کلاس فقط در حالت عمودی</h2><p>برای ادامهٔ کلاس، گوشی یا تبلت را به حالت عمودی برگردانید. محیط کلاس در حالت افقی غیرفعال است.</p></div></div>
 </body>
 </html>
