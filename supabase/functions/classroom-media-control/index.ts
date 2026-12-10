@@ -2,6 +2,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import {
   listLiveKitParticipants,
   setLiveKitParticipantCameraPermission,
+  setLiveKitParticipantMicrophonePermission,
 } from "../_shared/livekit.ts";
 
 const cors = {
@@ -48,12 +49,15 @@ Deno.serve(async (req: Request) => {
     const roomId = Number(body?.room_id);
     const scheduleEntryId = Number(body?.schedule_entry_id);
     const allowed = body?.allowed;
+    const mediaType = clean(body?.media_type || "camera");
     const targetUserId = clean(body?.target_user_id);
     if (!Number.isSafeInteger(roomId) || roomId < 1
       || !Number.isSafeInteger(scheduleEntryId) || scheduleEntryId < 1
       || typeof allowed !== "boolean"
-      || (targetUserId && !uuidPattern.test(targetUserId))) {
-      return reply({ message: "اطلاعات تغییر مجوز دوربین معتبر نیست." }, 400);
+      || !["camera", "microphone"].includes(mediaType)
+      || (targetUserId && !uuidPattern.test(targetUserId))
+      || (mediaType === "microphone" && (!targetUserId || !allowed && body?.allowed !== false))) {
+      return reply({ message: "اطلاعات تغییر مجوز رسانه معتبر نیست." }, 400);
     }
 
     const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
@@ -86,7 +90,7 @@ Deno.serve(async (req: Request) => {
 
     const role = norm(profile.role);
     const canModerate = ["teacher", "دبیر", "معلم", "manager", "مدیر", "مدیریت"].includes(role);
-    if (!canModerate) return reply({ message: "تغییر مجوز دوربین فقط برای دبیر یا مدیر همین مدرسه مجاز است." }, 403);
+    if (!canModerate) return reply({ message: "تغییر مجوز رسانه فقط برای دبیر یا مدیر همین مدرسه مجاز است." }, 403);
 
     const schoolId = clean(profile.tenant_school_id);
     const { data: registry, error: registryError } = await admin.from("classroom_realtime_meetings")
@@ -114,8 +118,14 @@ Deno.serve(async (req: Request) => {
       && (!targetUserId || clean(participant.identity) === "user-" + targetUserId)
     );
 
+    if (mediaType === "microphone" && selected.length > 1) {
+      return reply({ message: "برای تغییر مجوز میکروفن باید فقط یک دانش‌آموز انتخاب شود." }, 400);
+    }
+    const updatePermission = mediaType === "microphone"
+      ? setLiveKitParticipantMicrophonePermission
+      : setLiveKitParticipantCameraPermission;
     const results = await Promise.allSettled(selected.map((participant: any) =>
-      setLiveKitParticipantCameraPermission(roomName, clean(participant.identity), allowed)
+      updatePermission(roomName, clean(participant.identity), allowed)
     ));
     const updated = results.filter(result => result.status === "fulfilled").length;
     const failed = results.length - updated;
@@ -125,10 +135,10 @@ Deno.serve(async (req: Request) => {
         ok: false,
         allowed,
         updated,
-        message: "مجوز دوربین برای بعضی از دانش‌آموزان تغییر نکرد؛ دوباره تلاش کنید.",
+        message: "مجوز رسانه برای بعضی از دانش‌آموزان تغییر نکرد؛ دوباره تلاش کنید.",
       }, 503);
     }
-    return reply({ ok: true, allowed, updated });
+    return reply({ ok: true, media_type: mediaType, allowed, updated });
   } catch (error) {
     console.error("classroom-media-control failed", String(error));
     return reply({ message: "تغییر مجوز دوربین انجام نشد؛ اتصال کلاس را بررسی کنید." }, 503);
