@@ -21,7 +21,7 @@ main{flex:1;min-height:0;display:block;margin:0;padding:0;max-width:none;positio
 #bottomToolbar{height:68px;flex:0 0 68px;display:flex;align-items:center;justify-content:space-around;gap:6px;padding:7px 8px calc(7px + env(safe-area-inset-bottom));background:#101e34;border-top:1px solid #263b59;z-index:20}
 #bottomToolbar button{min-width:42px;height:48px;border:1px solid #30435e;border-radius:13px;background:#26384f;color:#fff;font-size:22px;cursor:pointer}#bottomToolbar button:disabled{opacity:.35;cursor:not-allowed}#bottomToolbar button.active{background:#0e9da9;border-color:#0e9da9}
 #bottomToolbar .tool-label{display:block;font-size:9px;line-height:1.2;margin-top:2px}#fileInput{display:none}
-@media(min-width:900px){#bottomToolbar{justify-content:center;gap:14px}#bottomToolbar button{min-width:58px}}
+/* Keep the same compact, vertical-first toolbar layout at every viewport width. */
 </style>
 </head>
 <body>
