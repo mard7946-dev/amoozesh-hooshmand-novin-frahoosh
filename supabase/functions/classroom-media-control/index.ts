@@ -2,6 +2,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import {
   listLiveKitParticipants,
   setLiveKitParticipantCameraPermission,
+  setLiveKitParticipantMicrophonePermission,
 } from "../_shared/livekit.ts";
 
 const cors = {
@@ -48,12 +49,15 @@ Deno.serve(async (req: Request) => {
     const roomId = Number(body?.room_id);
     const scheduleEntryId = Number(body?.schedule_entry_id);
     const allowed = body?.allowed;
+    const mediaType = clean(body?.media_type || "camera");
     const targetUserId = clean(body?.target_user_id);
     if (!Number.isSafeInteger(roomId) || roomId < 1
       || !Number.isSafeInteger(scheduleEntryId) || scheduleEntryId < 1
       || typeof allowed !== "boolean"
-      || (targetUserId && !uuidPattern.test(targetUserId))) {
-      return reply({ message: "اطلاعات تغییر مجوز دوربین معتبر نیست." }, 400);
+      || !["camera", "microphone"].includes(mediaType)
+      || (targetUserId && !uuidPattern.test(targetUserId))
+      || (mediaType === "microphone" && (!targetUserId || !allowed && body?.allowed !== false))) {
+      return reply({ message: "اطلاعات تغییر مجوز رسانه معتبر نیست." }, 400);
     }
 
     const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
@@ -86,7 +90,7 @@ Deno.serve(async (req: Request) => {
 
     const role = norm(profile.role);
     const canModerate = ["teacher", "دبیر", "معلم", "manager", "مدیر", "مدیریت"].includes(role);
-    if (!canModerate) return reply({ message: "تغییر مجوز دوربین فقط برای دبیر یا مدیر همین مدرسه مجاز است." }, 403);
+    if (!canModerate) return reply({ message: "تغییر مجوز رسانه فقط برای دبیر یا مدیر همین مدرسه مجاز است." }, 403);
 
     const schoolId = clean(profile.tenant_school_id);
     const { data: registry, error: registryError } = await admin.from("classroom_realtime_meetings")
@@ -114,6 +118,72 @@ Deno.serve(async (req: Request) => {
       && (!targetUserId || clean(participant.identity) === "user-" + targetUserId)
     );
 
+    if (mediaType === "microphone" && selected.length !== 1) {
+      return reply({ message: "دانش‌آموز انتخاب‌شده در اتاق این کلاس متصل نیست؛ وضعیت ورود او را بررسی کنید." }, 409);
+    }
+    if (mediaType === "microphone") {
+      const identity = "user-" + targetUserId;
+      const leaseKey = {
+        tenant_school_id: schoolId,
+        room_id: roomId,
+        schedule_entry_id: scheduleEntryId,
+        student_user_id: targetUserId,
+        media_type: "microphone",
+      };
+
+      if (allowed) {
+        const requestedDuration = Number(body?.duration_seconds ?? 60);
+        const durationSeconds = Number.isInteger(requestedDuration)
+          && requestedDuration >= 15 && requestedDuration <= 90
+          ? requestedDuration
+          : 60;
+        const expiresAt = new Date(Date.now() + durationSeconds * 1000).toISOString();
+        const { error: leaseError } = await admin.from("classroom_media_permission_leases")
+          .upsert({
+            ...leaseKey,
+            room_name: roomName,
+            granted_by: authData.user.id,
+            expires_at: expiresAt,
+            status: "active",
+            attempt_count: 0,
+            last_error: null,
+            revoked_at: null,
+            updated_at: new Date().toISOString(),
+          }, {
+            onConflict: "tenant_school_id,room_id,schedule_entry_id,student_user_id,media_type",
+          });
+        if (leaseError) throw leaseError;
+
+        try {
+          await setLiveKitParticipantMicrophonePermission(roomName, identity, true);
+        } catch (error) {
+          // Leave an immediately-due active lease so the independent expiry
+          // worker retries a possible partial LiveKit permission update.
+          await admin.from("classroom_media_permission_leases")
+            .update({ expires_at: new Date().toISOString(), last_error: "grant_update_failed", updated_at: new Date().toISOString() })
+            .match(leaseKey).eq("status", "active");
+          throw error;
+        }
+        return reply({
+          ok: true, media_type: "microphone", allowed: true, updated: 1,
+          expires_at: expiresAt, duration_seconds: durationSeconds,
+        });
+      }
+
+      const revokedAt = new Date().toISOString();
+      const { error: shortenError } = await admin.from("classroom_media_permission_leases")
+        .update({ expires_at: revokedAt, updated_at: revokedAt })
+        .match(leaseKey).in("status", ["active", "revoking"]);
+      // Revoke the LiveKit permission even if the lease bookkeeping update fails.
+      await setLiveKitParticipantMicrophonePermission(roomName, identity, false);
+      if (shortenError) throw shortenError;
+      const { error: finishError } = await admin.from("classroom_media_permission_leases")
+        .update({ status: "revoked", revoked_at: revokedAt, last_error: null, updated_at: revokedAt })
+        .match(leaseKey).in("status", ["active", "revoking"]);
+      if (finishError) throw finishError;
+      return reply({ ok: true, media_type: "microphone", allowed: false, updated: 1, expires_at: null });
+    }
+
     const results = await Promise.allSettled(selected.map((participant: any) =>
       setLiveKitParticipantCameraPermission(roomName, clean(participant.identity), allowed)
     ));
@@ -128,7 +198,7 @@ Deno.serve(async (req: Request) => {
         message: "مجوز دوربین برای بعضی از دانش‌آموزان تغییر نکرد؛ دوباره تلاش کنید.",
       }, 503);
     }
-    return reply({ ok: true, allowed, updated });
+    return reply({ ok: true, media_type: "camera", allowed, updated });
   } catch (error) {
     console.error("classroom-media-control failed", String(error));
     return reply({ message: "تغییر مجوز دوربین انجام نشد؛ اتصال کلاس را بررسی کنید." }, 503);
