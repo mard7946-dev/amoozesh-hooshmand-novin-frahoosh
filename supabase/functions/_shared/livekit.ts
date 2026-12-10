@@ -170,59 +170,61 @@ export async function listLiveKitParticipants(roomName: string) {
   return await liveKitRoomService().listParticipants(roomName);
 }
 
-export async function setLiveKitParticipantCameraPermission(
+async function updateLiveKitParticipantPublishSourcePermission(
   roomName: string,
   identity: string,
+  source: TrackSource,
   allowed: boolean,
+  label: string,
 ): Promise<void> {
   if (!/^[a-zA-Z0-9_-]{3,128}$/.test(roomName) || !/^user-[0-9a-f-]{36}$/i.test(identity)) {
-    throw new Error("شناسه شرکت‌کننده برای تغییر مجوز دوربین معتبر نیست.");
+    throw new Error(`شناسه شرکت‌کننده برای تغییر مجوز ${label} معتبر نیست.`);
   }
+
   const service = liveKitRoomService();
+  const participant = await service.getParticipant(roomName, identity);
+  const currentSources = Array.isArray(participant.permission?.canPublishSources)
+    ? participant.permission.canPublishSources
+    : [];
+  const nextSources = new Set<TrackSource>(currentSources);
+  if (allowed) nextSources.add(source);
+  else nextSources.delete(source);
+
+  const canPublishSources = [...nextSources];
   await service.updateParticipant(roomName, identity, {
     permission: {
-      canPublish: true,
+      canPublish: canPublishSources.length > 0,
       canSubscribe: true,
       canPublishData: false,
-      canPublishSources: allowed
-        ? [TrackSource.MICROPHONE, TrackSource.CAMERA]
-        : [TrackSource.MICROPHONE],
+      canPublishSources,
     },
   });
+
   if (!allowed) {
-    const participant = await service.getParticipant(roomName, identity).catch(() => null);
-    for (const track of participant?.tracks ?? []) {
-      if (track.source === TrackSource.CAMERA && track.sid) {
+    for (const track of participant.tracks ?? []) {
+      if (track.source === source && track.sid) {
         await service.mutePublishedTrack(roomName, identity, track.sid, true);
       }
     }
   }
 }
 
+export async function setLiveKitParticipantCameraPermission(
+  roomName: string,
+  identity: string,
+  allowed: boolean,
+): Promise<void> {
+  await updateLiveKitParticipantPublishSourcePermission(
+    roomName, identity, TrackSource.CAMERA, allowed, "دوربین",
+  );
+}
 
 export async function setLiveKitParticipantMicrophonePermission(
   roomName: string,
   identity: string,
   allowed: boolean,
 ): Promise<void> {
-  if (!/^[a-zA-Z0-9_-]{3,128}$/.test(roomName) || !/^user-[0-9a-f-]{36}$/i.test(identity)) {
-    throw new Error("شناسه شرکت‌کننده برای تغییر مجوز میکروفن معتبر نیست.");
-  }
-  const service = liveKitRoomService();
-  await service.updateParticipant(roomName, identity, {
-    permission: {
-      canPublish: allowed,
-      canSubscribe: true,
-      canPublishData: false,
-      canPublishSources: allowed ? [TrackSource.MICROPHONE] : [],
-    },
-  });
-  if (!allowed) {
-    const participant = await service.getParticipant(roomName, identity).catch(() => null);
-    for (const track of participant?.tracks ?? []) {
-      if (track.source === TrackSource.MICROPHONE && track.sid) {
-        await service.mutePublishedTrack(roomName, identity, track.sid, true);
-      }
-    }
-  }
+  await updateLiveKitParticipantPublishSourcePermission(
+    roomName, identity, TrackSource.MICROPHONE, allowed, "میکروفن",
+  );
 }
