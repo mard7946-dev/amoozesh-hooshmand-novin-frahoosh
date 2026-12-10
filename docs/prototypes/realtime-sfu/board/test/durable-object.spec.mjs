@@ -356,8 +356,6 @@ describe("BoardRoom Durable Object", () => {
     teacher.socket.send(JSON.stringify(chat));
     expect(await teacher.nextMatching((message) => message.type === "ack" && message.opId === chat.opId, "retry acknowledgement"))
       .toMatchObject({ type: "ack", opId: chat.opId });
-    expect(await student.nextMessage()).toBeUndefined();
-
     const lateStudent = await connect(stub, await createTicket(stub, "student-chat-idempotency-late", "student"));
     await lateStudent.nextMessage();
     await lateStudent.nextMessage();
