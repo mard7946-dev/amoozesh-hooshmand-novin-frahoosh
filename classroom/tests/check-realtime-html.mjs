@@ -82,7 +82,8 @@ assert.match(html, /#roomList \.room:disabled\{[^}]*background:#26384d;[^}]*colo
 assert.match(html, /\.whiteboard-tools button,\.whiteboard-pages button\{[^}]*background:#1a2940;[^}]*color:#fff/, "whiteboard controls must use dark buttons with white labels");
 
 assert.ok(html.includes("livekit-client@2.15.6") && html.includes("credentials.server_url") && html.includes("credentials.token"), "active classroom page must connect to LiveKit using server-issued credentials");
-assert.ok(html.includes("new Room({adaptiveStream:true,dynacast:true})") && html.includes("livekitRoom.connect(credentials.server_url,credentials.token"), "active classroom must establish a real LiveKit room connection");
+assert.ok(html.includes("new Room({adaptiveStream:true,dynacast:true,audioCaptureDefaults:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})") && html.includes("livekitRoom.connect(credentials.server_url,credentials.token"), "active classroom must establish a real LiveKit room connection with explicit audio processing defaults");
+assert.ok(html.includes("echoCancellation:true") && html.includes("noiseSuppression:true") && html.includes("autoGainControl:true"), "microphone capture must explicitly request echo cancellation, noise suppression, and automatic gain control");
 assert.ok(html.includes("function startBellTimer") && html.includes("bellRecheckTimer=setInterval"), "scheduled room access must be periodically revalidated");
 assert.ok(html.includes("RoomEvent.TrackSubscribed") && html.includes("RoomEvent.TrackUnsubscribed") && html.includes("track.attach()"), "remote LiveKit audio and video tracks must be attached and cleaned up");
 assert.ok(html.includes("setMicrophoneEnabled(false)") && html.includes("setCameraEnabled(false)"), "microphone and camera must start disabled for every participant");
