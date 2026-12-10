@@ -822,7 +822,7 @@ async function enterRoom(room,scheduleEntryId,adHoc=null){
   const configureTeacherCameraModeration=()=>{
    if(!["teacher","manager"].includes(normalizedRole)||!livekitRoom)return;
    $("studentCameraPermission").disabled=false;
-   $("studentCameraPermission").textContent=studentVideoModerationEnabled?"اجازه دوربین دانش‌آموزان":"محدودکردن دوربین دانش‌آموزان";
+   setControlIcon("studentCameraPermission","🎥",studentVideoModerationEnabled?"اجازه دوربین دانش‌آموزان":"محدودکردن دوربین دانش‌آموزان",!studentVideoModerationEnabled);
   };
   livekitRoom.on(RoomEvent.ConnectionQualityChanged,(quality,participant)=>{
    if(participant!==livekitRoom.localParticipant)return;
@@ -864,7 +864,7 @@ async function enterRoom(room,scheduleEntryId,adHoc=null){
   livekitRoom.on(RoomEvent.DataReceived,payload=>{
    try{const message=JSON.parse(new TextDecoder().decode(payload));if(message.type==="camera_permission"&&normalizedRole==="student"){
     cameraAllowed=message.allowed===true;$("cameraToggle").disabled=!cameraAllowed;
-    $("cameraToggle").textContent=cameraAllowed?"فعال‌کردن دوربین":"منتظر اجازه دبیر";
+    setControlIcon("cameraToggle","📹",cameraAllowed?"فعال‌کردن دوربین":"منتظر اجازه دبیر",false);
     if(!cameraAllowed&&cameraOn)livekitRoom.localParticipant.setCameraEnabled(false).catch(()=>{});
    }}catch(_){}
   });
