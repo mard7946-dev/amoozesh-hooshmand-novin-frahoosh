@@ -123,10 +123,11 @@ if('BroadcastChannel' in window){
  window.addEventListener('pagehide',()=>classroomSessionChannel.close(),{once:true});
 }
 const params=new URLSearchParams(location.search);
-const step=params.get('step')||'home';
+let step=params.get('step')||'home';
 const roleId=params.get('role');
 function go(next, id){const u=new URL(location.href);u.searchParams.set('step',next);if(id)u.searchParams.set('role',id);else u.searchParams.delete('role');location.href=u.toString()}
 function showStep(next){
+ step=next;
  const header=document.getElementById('schoolHeader');
  const notice=document.getElementById('demoNotice');
  const roleGrid=document.getElementById('roles');
