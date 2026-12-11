@@ -229,8 +229,8 @@ Deno.serve(async (req: Request) => {
     }
 
     // Parent first-login reset is optional, like student and teacher accounts.
-    // login-by-username clears the legacy marker only after valid password,
-    // role, school and active membership checks have succeeded.
+    // The marker is cleared below only after valid password, role, school,
+    // active membership, subscription and profile checks have succeeded.
 
     let className = "";
     if (expectedRole === "student") {
