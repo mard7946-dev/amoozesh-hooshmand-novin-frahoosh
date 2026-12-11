@@ -20,14 +20,30 @@ const normalizePhone = (v: unknown) => {
   return n;
 };
 function usernameVariants(raw: string) {
-  const value = digits(raw);
+  const original = clean(raw);
+  const value = digits(original);
   const number = value.replace(/\D/g, "");
-  const variants = new Set<string>([value]);
+  // Preserve the stored representation as well as normalized Persian/Arabic digits.
+  const variants = new Set<string>([original, value]);
   if (number) variants.add(number);
   if (number.startsWith("98") && number.length === 12) variants.add("0" + number.slice(2));
   if (number.startsWith("9") && number.length === 10) variants.add("0" + number);
   if (number.startsWith("0") && number.length === 11) variants.add(number.slice(1));
   return [...variants].filter(Boolean);
+}
+async function findRecoverySchool(admin: any, schoolCode: string) {
+  const exact = await admin.from("schools").select("id,status,school_code")
+    .eq("school_code", schoolCode).limit(2);
+  if (exact.error) return { school: null, error: exact.error, ambiguous: false };
+  if ((exact.data ?? []).length === 1) return { school: exact.data[0], error: null, ambiguous: false };
+  if ((exact.data ?? []).length > 1) return { school: null, error: null, ambiguous: true };
+  // Match legacy school-code representations without crossing school tenants.
+  const active = await admin.from("schools").select("id,status,school_code")
+    .eq("status", "active").limit(500);
+  if (active.error) return { school: null, error: active.error, ambiguous: false };
+  const matches = (active.data ?? []).filter((row: { school_code?: string | null }) =>
+    normalizeSchoolCode(row.school_code) === schoolCode);
+  return { school: matches.length === 1 ? matches[0] : null, error: null, ambiguous: matches.length > 1 };
 }
 function serviceKey() {
   let key = (Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "").trim();
@@ -186,9 +202,11 @@ Deno.serve(async (req: Request) => {
       .insert({ lookup_hash: lookupHash, ip_hash: ipHash, succeeded: false }).select("id").single();
     if (attemptError || !attempt) return reply({ message: "ثبت تلاش امنیتی انجام نشد؛ بعداً دوباره تلاش کنید." }, 503);
 
-    const { data: school, error: schoolError } = await admin.from("schools")
-      .select("id,status").eq("school_code", schoolCode).maybeSingle();
-    if (schoolError || !school || school.status !== "active") return genericFailure();
+    const schoolLookup = await findRecoverySchool(admin, schoolCode);
+    if (schoolLookup.error) return reply({ message: "بررسی مدرسه برای بازیابی انجام نشد؛ دوباره تلاش کنید." }, 503);
+    if (schoolLookup.ambiguous) return genericFailure();
+    const school = schoolLookup.school;
+    if (!school || school.status !== "active") return genericFailure();
 
     const { data: accounts, error: accountError } = await admin.from("account_settings")
       .select("username,national_code,phone,role,auth_user_id,tenant_school_id")
