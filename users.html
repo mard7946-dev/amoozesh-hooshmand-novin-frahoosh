@@ -13,7 +13,7 @@
 <header><div><h1>مدیریت کاربران و نقش‌ها</h1><p>نقش و عضویت کاربران از پایگاه داده مدرسه خوانده و همان‌جا ذخیره می‌شود.</p></div><div class="actions"><button class="btn" id="back">بازگشت به پنل مدیریت</button><button class="btn primary" id="refresh">بارگذاری دوباره</button></div></header>
 <section class="card" id="createCounselorCard">
 <h2>ایجاد حساب مشاور مدرسه</h2>
-<p>برای مشاور نام کاربری و رمز اولیه تعیین کنید. حساب فقط به همین مدرسه متصل می‌شود و تغییر رمز در نخستین ورود اجباری است؛ ایمیل دعوت لازم نیست.</p>
+<p>برای مشاور نام کاربری و رمز اولیه تعیین کنید. حساب فقط به همین مدرسه متصل می‌شود و نام کاربری و رمز اولیه بلافاصله قابل استفاده است؛ ایمیل دعوت لازم نیست.</p>
 <div class="upload-row">
 <label class="upload-box">نام و نام خانوادگی مشاور<input id="counselorName" type="text" minlength="3" maxlength="120" autocomplete="name" required style="display:block;width:100%;margin-top:8px"></label>
 <label class="upload-box">نام کاربری عددی (۸ تا ۱۲ رقم)<input id="counselorUsername" type="text" inputmode="numeric" pattern="[0-9۰-۹]{8,12}" maxlength="12" autocomplete="off" required style="display:block;width:100%;margin-top:8px"></label>
@@ -29,14 +29,14 @@
 
 <section class="card" id="studentAccountReset">
 <h2>حساب‌های ورود دانش‌آموزان</h2>
-<p>فقط دانش‌آموزان همین مدرسه بررسی می‌شوند. برای هر پروندهٔ یکتا با کد ملی ۱۰ رقمی، نام کاربری و رمز موقت برابر کد ملی ثبت می‌شود؛ تغییر رمز در نخستین ورود اجباری است.</p>
+<p>فقط دانش‌آموزان همین مدرسه بررسی می‌شوند. برای هر پروندهٔ یکتا با کد ملی ۱۰ رقمی، نام کاربری و رمز اولیه برابر کد ملی ثبت می‌شود و دانش‌آموز می‌تواند مستقیم وارد شود.</p>
 <div class="actions"><input id="studentAccountSearch" type="search" placeholder="جست‌وجوی نام، نام خانوادگی یا کد دانش‌آموز" aria-label="جست‌وجوی دانش‌آموز برای بازیابی فردی"><select id="studentAccountPicker" aria-label="انتخاب دانش‌آموز برای بازیابی فردی"><option value="">انتخاب دانش‌آموز برای بازیابی فردی…</option></select><button class="btn" id="resetSelectedStudentAccount" type="button" disabled>بازیابی رمز دانش‌آموز انتخاب‌شده</button><button class="btn primary" id="resetAllStudentAccounts" type="button">بازنشانی حساب همه دانش‌آموزان</button></div>
 <div id="studentResetStatus" class="status" role="status" aria-live="polite">این عملیات رمز حساب‌های دانش‌آموزی موجود را نیز بازنشانی می‌کند.</div>
 <small>هشدار امنیتی: کد ملی به‌تنهایی رمز امنی نیست. این روش فقط برای آزمون کنترل‌شده است؛ دانش‌آموز باید بلافاصله رمز مستقل و غیرقابل حدس تعیین کند.</small>
 </section>
 <section class="card" id="parentAccountReset">
 <h2>حساب‌های ورود اولیا</h2>
-<p>فقط حساب‌های ولی همین مدرسه که نام کاربری و کد ملی معتبر و یکسان دارند بازنشانی می‌شوند. رمز موقت برابر کد ملی خواهد شد و تغییر رمز در نخستین ورود اجباری است.</p>
+<p>فقط حساب‌های ولی همین مدرسه که نام کاربری و کد ملی معتبر و یکسان دارند بازنشانی می‌شوند. رمز ورود برابر کد ملی ثبت‌شده خواهد شد و ولی می‌تواند مستقیم وارد شود.</p>
 <div class="actions"><input id="parentAccountSearch" type="search" placeholder="جست‌وجوی نام، نام خانوادگی یا کد ملی ولی" aria-label="جست‌وجوی ولی برای بازیابی فردی"><select id="parentAccountPicker" aria-label="انتخاب ولی برای بازیابی فردی"><option value="">انتخاب ولی برای بازیابی فردی…</option></select><button class="btn" id="resetSelectedParentAccount" type="button" disabled>بازیابی رمز ولی انتخاب‌شده</button><button class="btn primary" id="resetAllParentAccounts" type="button">بازنشانی رمز همه اولیا</button></div>
 <div id="parentResetStatus" class="status" role="status" aria-live="polite">این عملیات رمز حساب‌های معتبر اولیا را بازنشانی می‌کند؛ حساب‌های نامعتبر یا ناسازگار بدون تغییر می‌مانند.</div>
 <small>کد ملی رمز امنی نیست؛ این رمز فقط موقت است و ولی باید در نخستین ورود رمز مستقل تعیین کند.</small>
@@ -144,7 +144,7 @@ async function resetSelectedAccount(selectId,buttonId,statusId,targetRole){
  const selected=users.find(u=>u.auth_user_id===select.value&&u.role===targetRole);
  if(!selected){statusBox.className="status error";statusBox.textContent="ابتدا یک "+(targetRole==="student"?"دانش‌آموز":targetRole==="teacher"?"دبیر":"ولی")+" را انتخاب کنید.";return}
  const label=targetRole==="student"?"دانش‌آموز":targetRole==="teacher"?"دبیر":"ولی",name=selected.display_name||selected.username||"کاربر انتخاب‌شده";
- if(!confirm("فقط رمز حساب «"+name+"» بازیابی شود؟ رمز حساب سایر افراد تغییر نمی‌کند و تعیین رمز جدید در ورود بعدی اجباری است."))return;
+ if(!confirm("فقط رمز حساب «"+name+"» بازیابی شود؟ رمز حساب سایر افراد تغییر نمی‌کند و کاربر می‌تواند با رمز بازنشانی‌شده مستقیم وارد شود."))return;
  button.disabled=true;statusBox.className="status";statusBox.textContent="در حال بازیابی رمز حساب "+name+"…";
  try{
   const result=await api({action:"reset_individual_password",auth_user_id:selected.auth_user_id});
@@ -176,7 +176,7 @@ function renderProfileDetail(p){const box=document.getElementById("profileDetail
  reset.title=accountId?"فقط حساب همین فرد بازنشانی می‌شود.":"برای این پرونده حساب ورودِ متصل پیدا نشد.";
  reset.addEventListener("click",async()=>{
   if(!accountId)return;
-  if(!confirm("فقط رمز حساب «"+fullName(p)+"» بازیابی شود؟ رمز موقت بر اساس کد ملی ثبت‌شده تعیین می‌شود و تغییر آن در ورود بعدی اجباری است."))return;
+  if(!confirm("فقط رمز حساب «"+fullName(p)+"» بازیابی شود؟ رمز موقت بر اساس کد ملی ثبت‌شده تعیین می‌شود و بلافاصله قابل استفاده است."))return;
   reset.disabled=true;profileStatus("در حال بازیابی حساب "+kind+"…");
   try{const result=await api({action:"reset_individual_password",auth_user_id:accountId});profileStatus(result.message||"رمز حساب همین "+kind+" بازیابی شد.");}
   catch(error){profileStatus(error.message,true)}
@@ -362,7 +362,7 @@ document.getElementById("saveSingleStudent").addEventListener("click",async()=>{
   let accountMessage="";
   try{
    const account=await api({action:"ensure_student_account",national_code:code});
-   accountMessage=account.created?" حساب ورود هم ساخته شد؛ نام کاربری و رمز اولیه برابر کد ملی است و تغییر رمز در نخستین ورود اجباری است.":" حساب ورود قبلی حفظ شد و رمز آن تغییر نکرد.";
+   accountMessage=account.created?" حساب ورود هم ساخته شد؛ نام کاربری و رمز اولیه برابر کد ملی است و بلافاصله قابل استفاده است.":" حساب ورود قبلی حفظ شد و رمز آن تغییر نکرد.";
   }catch(accountError){accountMessage=" پرونده ثبت شد، اما ساخت حساب ورود انجام نشد: "+(accountError.message||"خطای نامشخص");}
   box.className="status ok";box.textContent="پرونده دانش‌آموز با موفقیت ثبت شد."+accountMessage+" برای اتصال ولی، کد ملی همین دانش‌آموز را در فرم کناری وارد کنید.";
   document.getElementById("singleParentStudentCode").value=code;
@@ -450,7 +450,7 @@ document.getElementById("importSchedule").addEventListener("click",async()=>{con
 
 document.getElementById("resetAllParentAccounts").addEventListener("click",async()=>{
  const button=document.getElementById("resetAllParentAccounts"),statusBox=document.getElementById("parentResetStatus");
- if(!confirm("رمز همه حساب‌های معتبر اولیای همین مدرسه به کد ملی بازنشانی شود؟ در ورود بعدی، تعیین رمز جدید اجباری خواهد بود. این عملیات قابل بازگشت نیست."))return;
+ if(!confirm("رمز همه حساب‌های معتبر اولیای همین مدرسه به کد ملی بازنشانی شود؟ پس از بازنشانی، کاربر می‌تواند با رمز جدید مستقیماً وارد شود. این عملیات قابل بازگشت نیست."))return;
  button.disabled=true;statusBox.className="status";statusBox.textContent="در حال بازنشانی رمز حساب‌های اولیا…";
  try{
   const result=await api({action:"reset_all_parent_passwords",confirm:"RESET_ALL_PARENTS"});
