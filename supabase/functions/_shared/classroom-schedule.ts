@@ -106,3 +106,28 @@ export function tehranDateTimeToIso(date: string, time: string): string | null {
   const result = new Date(wallClockAsUtc - offset);
   return Number.isFinite(result.getTime()) ? result.toISOString() : null;
 }
+
+
+export function getDailyActivationEndAt(
+  activatedAt: unknown,
+  durationMinutes = 50,
+): string | null {
+  if (typeof activatedAt !== "string" || !activatedAt.trim()) return null;
+  const startedAt = Date.parse(activatedAt);
+  if (!Number.isFinite(startedAt) || !Number.isFinite(durationMinutes) || durationMinutes <= 0) return null;
+  return new Date(startedAt + durationMinutes * 60_000).toISOString();
+}
+
+export function isDailyActivationActive(
+  activatedAt: unknown,
+  now: Date = new Date(),
+  durationMinutes = 50,
+): boolean {
+  if (typeof activatedAt !== "string" || !activatedAt.trim()) return false;
+  const startedAt = Date.parse(activatedAt);
+  if (!Number.isFinite(startedAt) || !Number.isFinite(now.getTime()) || !Number.isFinite(durationMinutes) || durationMinutes <= 0) return false;
+  const today = getTehranClock(now).date;
+  return isActivatedOnTehranDate(activatedAt, today)
+    && now.getTime() >= startedAt
+    && now.getTime() < startedAt + durationMinutes * 60_000;
+}

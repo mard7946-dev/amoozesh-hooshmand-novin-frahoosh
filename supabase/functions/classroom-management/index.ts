@@ -82,6 +82,12 @@ Deno.serve(async (req: Request) => {
     if (!profile.tenant_school_id) return reply({ message: "شناسه مدرسه برای این حساب ثبت نشده است." }, 403);
     const school = profile.tenant_school_id;
     const callerName = clean(profile.display_name) || clean(profile.username);
+    const isManualDailyClassroomSchool = async () => {
+      const { data, error } = await admin.from("schools").select("school_code")
+        .eq("id", school).maybeSingle();
+      if (error) throw error;
+      return clean(data?.school_code) === "FRAH001";
+    };
     const teacherNames = [...new Set([callerName, clean(profile.username)].filter(Boolean))];
     // Teacher-to-class ownership is keyed by teachers.id in teacher_classes.
     // Do not infer ownership from display-name text in online_classes.teacher.
@@ -657,29 +663,39 @@ Deno.serve(async (req: Request) => {
     }
 
     if (action === "activate_today_schedule") {
-      if (!manager) return reply({ message: "فقط مدیریت می‌تواند زنگ‌های امروز را فعال کند." }, 403);
+      if (!schoolManager) return reply({ message: "فقط مدیر مدرسه می‌تواند کلاس‌های روزانه را فعال کند." }, 403);
+      if (!await isManualDailyClassroomSchool()) return reply({ message: "مدیریت دستی روزانه فقط برای مدرسه حاجی‌زاده ۲ فعال است." }, 403);
       const clock = getTehranClock();
-      const dayKey = (value: unknown) => norm(value).replace(/\s+/g, "");
-      const { data: todayRows, error: todayError } = await admin.from("weekly_schedule_entries")
-        .select("id,weekday,online_class_id").eq("tenant_school_id", school).limit(2000);
-      if (todayError) throw todayError;
-      const eligibleIds = (todayRows ?? [])
-        .filter((row: any) => dayKey(row.weekday) === dayKey(clock.weekday) && Number(row.online_class_id) > 0)
-        .map((row: any) => Number(row.id))
-        .filter((id: number) => Number.isInteger(id) && id > 0);
-      if (!eligibleIds.length) return reply({
-        ok: true, date: clock.date, weekday: clock.weekday, activated: 0,
-        message: "برای امروز زنگ فعالِ هفتگی پیدا نشد."
-      });
       const activatedAt = new Date().toISOString();
-      const { data: updatedRows, error: updateError } = await admin.from("weekly_schedule_entries")
+      const { data, error } = await admin.from("weekly_schedule_entries")
         .update({ activated_at: activatedAt, activated_by: callerName })
-        .eq("tenant_school_id", school).in("id", eligibleIds).select("id");
-      if (updateError) throw updateError;
+        .eq("tenant_school_id", school).not("online_class_id", "is", null)
+        .select("id");
+      if (error) throw error;
       return reply({
         ok: true, date: clock.date, weekday: clock.weekday,
-        activated: updatedRows?.length ?? 0, activated_at: activatedAt
+        activated: data?.length ?? 0, activated_at: activatedAt,
       });
+    }
+
+    if (action === "set_daily_schedule_enabled") {
+      if (!schoolManager) return reply({ message: "فقط مدیر مدرسه می‌تواند مجوز روزانه کلاس‌ها را تغییر دهد." }, 403);
+      if (!await isManualDailyClassroomSchool()) return reply({ message: "مدیریت دستی روزانه فقط برای مدرسه حاجی‌زاده ۲ فعال است." }, 403);
+      const enabled = body.enabled === true;
+      const entryId = asInt(body.entry_id);
+      const className = clean(body.class_name);
+      const hasAll = body.all === true;
+      if ([Boolean(entryId), Boolean(className), hasAll].filter(Boolean).length !== 1) {
+        return reply({ message: "برای تغییر مجوز روزانه، دقیقاً یکی از شناسه جلسه، نام کلاس یا گزینه همه کلاس‌ها را مشخص کنید." }, 400);
+      }
+      let query = admin.from("weekly_schedule_entries")
+        .update({ activated_at: enabled ? new Date().toISOString() : null, activated_by: callerName })
+        .eq("tenant_school_id", school).not("online_class_id", "is", null);
+      if (entryId) query = query.eq("id", entryId);
+      else if (className) query = query.eq("class_name", className);
+      const { data, error } = await query.select("id,activated_at");
+      if (error) throw error;
+      return reply({ ok: true, updated: data?.length ?? 0, enabled });
     }
 
     if (action === "list_weekly_schedule") {
@@ -688,7 +704,8 @@ Deno.serve(async (req: Request) => {
         .select("id,class_name,weekday,period,subject,teacher_name,teacher_username,online_class_id,start_time,end_time,day_enabled,activated_at,activated_by,room,academic_year")
         .eq("tenant_school_id", school).order("weekday").order("period").limit(2000);
       if (error) throw error;
-      return reply({ ok: true, entries: data ?? [] });
+      const manualDailyMode = await isManualDailyClassroomSchool();
+      return reply({ ok: true, entries: data ?? [], manual_daily_mode: schoolManager && manualDailyMode });
     }
 
     if (action === "set_weekly_schedule_enabled") {

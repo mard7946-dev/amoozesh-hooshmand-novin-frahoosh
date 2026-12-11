@@ -8,6 +8,8 @@ const livekitHelper = fs.readFileSync(new URL("../../supabase/functions/_shared/
 const classroomMediaControl = fs.readFileSync(new URL("../../supabase/functions/classroom-media-control/index.ts", import.meta.url), "utf8");
 const boardWorker = fs.readFileSync(new URL("../../docs/prototypes/realtime-sfu/board/src/index.mjs", import.meta.url), "utf8");
 const classroomAuthorize = fs.readFileSync(new URL("../../supabase/functions/classroom-authorize/index.ts", import.meta.url), "utf8");
+const classroomManagement = fs.readFileSync(new URL("../../supabase/functions/classroom-management/index.ts", import.meta.url), "utf8");
+const classroomManagementPage = fs.readFileSync(new URL("../management.html", import.meta.url), "utf8");
 const classroomAttendance = fs.readFileSync(new URL("../../supabase/functions/classroom-attendance/index.ts", import.meta.url), "utf8");
 const classroomFiles = fs.readFileSync(new URL("../../supabase/functions/classroom-files/index.ts", import.meta.url), "utf8");
 const classroomFileStorageMigration = fs.readFileSync(new URL("../../supabase/migrations/20261207170000_classroom_file_sharing.sql", import.meta.url), "utf8");
@@ -56,10 +58,12 @@ assert.ok(classroomFileStorageMigration.includes("15728640") && !classroomFileSt
 assert.ok(html.includes("const schedule=Array.isArray(data.schedule)?data.schedule:[]"), "active classroom page must list weekly timetable entries");
 assert.ok(html.includes("room.weekday") && html.includes("room.period_label"), "weekly timetable day and period must be visible");
 assert.ok(html.includes("enterRoom(room,item.scheduleEntryId)"), "selected timetable entry id must be passed into classroom entry");
-assert.ok(classroomAuthorize.includes("scheduledToday") && classroomAuthorize.includes("isClassroomBellActive(period, clock)"), "server must enforce the scheduled weekday and fixed bell window");
-assert.ok(classroomAuthorize.includes("const schoolManager =") && classroomAuthorize.includes("(schoolManager || (enabledForDate && !explicitlyDisabled && scheduledToday && bellActive))") && cSafeManagerEntry(classroomAuthorize), "school managers may enter their own school rooms without timetable activation or bell-time restrictions");
+assert.ok(classroomAuthorize.includes("scheduledToday") && classroomAuthorize.includes("isClassroomBellActive(period, clock)") && classroomAuthorize.includes("manualDailyClassroomMode"), "non-target schools retain scheduled bell checks while Frahoosh uses its manager-controlled daily mode");
+assert.ok(classroomAuthorize.includes("const schoolManager =") && classroomAuthorize.includes("schoolManager || (manualDailyClassroomMode") && classroomAuthorize.includes("isDailyActivationActive(entry.activated_at") && cSafeManagerEntry(classroomAuthorize), "school managers retain scoped test access and Frahoosh daily entry requires manager activation");
 assert.ok(html.includes('?"manager":""') && html.includes('if(normalizedRole!=="manager")startBellTimer'), "manager classroom test sessions must not be treated as teacher/student bell-limited sessions");
 assert.ok(classroomAuthorize.includes("Number(entry.schedule_entry_id) === requestedEntryId"), "server must bind the requested room to the exact weekly schedule entry");
+assert.ok(classroomManagement.includes('action === "set_daily_schedule_enabled"') && classroomManagement.includes("if (!schoolManager)") && classroomManagement.includes("isManualDailyClassroomSchool"), "daily activation and deactivation must be restricted to the school manager and FRAH001");
+assert.ok(classroomManagementPage.includes("manual_daily_mode") && classroomManagementPage.includes("فعال‌سازی روزانه همه کلاس‌ها") && classroomManagementPage.includes("غیرفعال‌سازی روزانه همه کلاس‌ها") && classroomManagementPage.includes("data-daily-entry-toggle"), "manager page must expose global and per-session daily controls only when enabled for the target school");
 assert.ok(!/JitsiMeetExternalAPI|meet\\.jit\\.si|jitsiApi/i.test(html), "active classroom page must not load or call Jitsi");
 function cSafeManagerEntry(source){return source.includes("!matchingEntry.is_active && !schoolManager");}
 console.log("Validated " + inlineScripts + " inline script(s) in active classroom page.");
@@ -74,7 +78,7 @@ assert.ok(html.includes('type:"permission.set"') && html.includes('["teacher","m
 
 assert.ok(html.includes('id="bellCountdown"') && html.includes("function startBellTimer") && html.includes("function stopBellTimer"), "scheduled classroom must show and clean up its fixed-bell countdown");
 assert.ok(html.includes('postFunction("classroom-authorize",{room_id:bellRoomId,schedule_entry_id:bellScheduleEntryId,active_role:bellRole})') && html.includes("۵ دقیقه تا پایان زنگ باقی مانده است"), "classroom timer must revalidate the bell with the server and warn five minutes before end");
-assert.ok(classroomAuthorize.includes("isClassroomBellActive(period, clock)") && classroomAuthorize.includes("bell_end_at: tehranDateTimeToIso"), "server authorization must enforce fixed bell windows and return Tehran bell deadline");
+assert.ok(classroomAuthorize.includes("isClassroomBellActive(period, clock)") && classroomAuthorize.includes("bell_end_at: manualDailyClassroomMode") && classroomAuthorize.includes("getDailyActivationEndAt"), "server authorization must retain fixed bell windows elsewhere and return the 50-minute manual deadline for Frahoosh");
 
 assert.ok(html.includes('function beginAttendance') && html.includes('function closeAttendance') && html.includes('/functions/v1/classroom-attendance'), "scheduled teacher and student sessions must open, heartbeat and close server attendance records");
 assert.ok(html.includes('RoomEvent.ActiveSpeakersChanged') && html.includes('activityAudioSeconds') && html.includes('instrumentBoardActivity'), "teacher activity metrics must use local audio-level signals and actual board actions");

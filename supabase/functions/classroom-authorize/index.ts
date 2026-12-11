@@ -1,5 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { getTehranClock, getClassroomBellWindow, isClassroomBellActive, tehranDateTimeToIso, isScheduleSlotActive, isActivatedOnTehranDate, isScheduleEntryEnabledForDate } from "../_shared/classroom-schedule.ts";
+import { getTehranClock, getClassroomBellWindow, isClassroomBellActive, tehranDateTimeToIso, isScheduleSlotActive, isActivatedOnTehranDate, isScheduleEntryEnabledForDate, isDailyActivationActive, getDailyActivationEndAt } from "../_shared/classroom-schedule.ts";
 import { canEnterOnlineClass } from "../_shared/classroom-feature.ts";
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -94,7 +94,7 @@ Deno.serve(async (req: Request) => {
     const [classroomFlagResult, schoolClassroomResult] = await Promise.all([
       admin.from("platform_feature_flags").select("enabled")
         .eq("flag_key", "classroom_online_enabled").maybeSingle(),
-      admin.from("schools").select("online_class_enabled")
+      admin.from("schools").select("online_class_enabled,school_code")
         .eq("id", profile.tenant_school_id).maybeSingle(),
     ]);
     if (classroomFlagResult.error || schoolClassroomResult.error || !schoolClassroomResult.data) {
@@ -109,6 +109,8 @@ Deno.serve(async (req: Request) => {
     const platformAdmin = ["super_admin", "platform_admin", "مدیر کل", "مدیرکل"].includes(mainRole);
     const schoolManager = ["manager", "مدیر", "مدیریت"].includes(mainRole);
     const onlineServiceEnabled = globalClassroomEnabled && schoolClassroomEnabled;
+    // Only the explicitly requested school uses manager-controlled daily activation without bell-time gating.
+    const manualDailyClassroomMode = clean(schoolClassroomResult.data.school_code) === "FRAH001";
 
     const name = clean(profile.display_name) || clean(profile.username);
     let className = "";
@@ -242,7 +244,11 @@ Deno.serve(async (req: Request) => {
       const enabledForDate = isScheduleEntryEnabledForDate(entry.day_enabled, entry.activated_at, clock.date);
       const scheduledToday = norm(weekday).replace(/\s+/g, "") === norm(clock.weekday).replace(/\s+/g, "");
       const bellActive = bellWindow ? isClassroomBellActive(period, clock) : isScheduleSlotActive(weekday, startTime, endTime, clock);
-      const active = Boolean(onlineServiceEnabled && room && (schoolManager || (enabledForDate && !explicitlyDisabled && scheduledToday && bellActive)));
+      const dailyActivationActive = isDailyActivationActive(entry.activated_at, new Date());
+      const scheduledActivationActive = enabledForDate && !explicitlyDisabled && scheduledToday && bellActive;
+      const active = Boolean(onlineServiceEnabled && room && (schoolManager || (manualDailyClassroomMode
+        ? dailyActivationActive && !explicitlyDisabled
+        : scheduledActivationActive)));
       return [{
         ...(room ?? {}),
         id: room?.id ?? null,
@@ -259,6 +265,7 @@ Deno.serve(async (req: Request) => {
         period_label: "زنگ " + period,
         day_enabled: entry.day_enabled === true,
         activated_today: activatedToday,
+        daily_activation_active: dailyActivationActive,
         is_active: active,
       }];
     });
@@ -324,8 +331,12 @@ Deno.serve(async (req: Request) => {
         ...room, cloudflare_meeting_id: cloudflareMeetingId, schedule_entry_id: requestedEntryId,
         weekday: matchingEntry.weekday, period: matchingEntry.period,
         start_time: matchingEntry.start_time, end_time: matchingEntry.end_time,
-        bell_start_at: tehranDateTimeToIso(clock.date, matchingEntry.start_time),
-        bell_end_at: tehranDateTimeToIso(clock.date, matchingEntry.end_time),
+        bell_start_at: manualDailyClassroomMode && matchingEntry.activated_at
+          ? new Date(matchingEntry.activated_at).toISOString()
+          : tehranDateTimeToIso(clock.date, matchingEntry.start_time),
+        bell_end_at: manualDailyClassroomMode
+          ? getDailyActivationEndAt(matchingEntry.activated_at)
+          : tehranDateTimeToIso(clock.date, matchingEntry.end_time),
         server_now: new Date().toISOString(),
       } });
     }

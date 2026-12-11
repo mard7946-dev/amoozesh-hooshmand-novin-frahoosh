@@ -10,7 +10,7 @@ assert.match(migration, /classroom\.school_toggled/);
 assert.match(migration, /revoke all on function[\s\S]*from public, anon/i);
 
 const authorize = readFileSync("supabase/functions/classroom-authorize/index.ts", "utf8");
-assert.match(authorize, /select\("online_class_enabled"\)/);
+assert.match(authorize, /select\("online_class_enabled(?:,school_code)?"\)/);
 assert.match(authorize, /canEnterOnlineClass\(globalClassroomEnabled, schoolClassroomEnabled\)/);
 assert.match(authorize, /const onlineServiceEnabled = globalClassroomEnabled && schoolClassroomEnabled;/);
 assert.doesNotMatch(authorize, /schoolClassroomEnabled\s*\|\|\s*schoolManager/);

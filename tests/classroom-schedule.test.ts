@@ -1,5 +1,5 @@
 import { canEnterOnlineClass } from "../supabase/functions/_shared/classroom-feature.ts";
-import { getTehranClock, getClassroomBellWindow, isClassroomBellActive, tehranDateTimeToIso, isActivatedOnTehranDate, isScheduleEntryEnabledForDate, isScheduleSlotActive } from "../supabase/functions/_shared/classroom-schedule.ts";
+import { getTehranClock, getClassroomBellWindow, isClassroomBellActive, tehranDateTimeToIso, isActivatedOnTehranDate, isScheduleEntryEnabledForDate, isScheduleSlotActive, isDailyActivationActive, getDailyActivationEndAt } from "../supabase/functions/_shared/classroom-schedule.ts";
 
 Deno.test("schedule slot is active at its start boundary", () => {
   if (!isScheduleSlotActive("چهارشنبه", "08:00", "08:45", { weekday: "چهارشنبه", time: "08:00" })) throw new Error("Start boundary should be active");
@@ -102,4 +102,25 @@ Deno.test("regular users remain blocked when school classroom toggle is off", ()
 Deno.test("classroom entry requires both global and school switches", () => {
   if (!canEnterOnlineClass(true, true)) throw new Error("Both enabled switches should permit entry");
   if (canEnterOnlineClass(false, false)) throw new Error("Both disabled switches must deny entry");
+});
+
+
+Deno.test("manual daily activation allows entry for 50 minutes regardless of scheduled bell", () => {
+  const startedAt = "2026-12-11T08:00:00.000Z";
+  if (!isDailyActivationActive(startedAt, new Date("2026-12-11T08:49:59.000Z"))) throw new Error("Manual activation should remain active for 50 minutes");
+  if (isDailyActivationActive(startedAt, new Date("2026-12-11T08:50:00.000Z"))) throw new Error("Manual activation must expire at 50 minutes");
+});
+
+Deno.test("manual daily activation expires on the next Tehran date", () => {
+  if (isDailyActivationActive("2026-12-11T08:00:00.000Z", new Date("2026-12-12T08:00:00.000Z"))) throw new Error("Previous-day activation must not remain active");
+});
+
+Deno.test("manual daily activation rejects missing and future timestamps", () => {
+  if (isDailyActivationActive(null, new Date("2026-12-11T08:00:00.000Z"))) throw new Error("Missing activation must be inactive");
+  if (isDailyActivationActive("2026-12-11T09:00:00.000Z", new Date("2026-12-11T08:00:00.000Z"))) throw new Error("Future activation must be inactive");
+});
+
+Deno.test("manual daily activation deadline is exactly 50 minutes after manager activation", () => {
+  const endAt = getDailyActivationEndAt("2026-12-11T08:00:00.000Z");
+  if (endAt !== "2026-12-11T08:50:00.000Z") throw new Error("Unexpected manual activation deadline: " + endAt);
 });

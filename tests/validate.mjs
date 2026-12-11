@@ -109,9 +109,9 @@ assert.ok(classroomManagement.includes('data-entry-toggle') && classroomManageme
 assert.ok(apiSource.includes('from("weekly_schedule_entries")'), "Weekly schedule importer must write the weekly schedule table");
 
 
-assert.ok(classroomAuthorize.includes("isScheduleEntryEnabledForDate") && classroomAuthorize.includes("activated_today: activatedToday"), "Disabled schedule periods must require a same-day override while weekly-enabled periods retain normal access");
-assert.ok(classroomAuthorize.includes("isClassroomBellActive(period, clock)") && classroomAuthorize.includes("bell_end_at: tehranDateTimeToIso"), "Scheduled rooms must be limited to fixed Tehran bell windows and return their authoritative end time");
-assert.ok(classroomAuthorize.includes("Number(entry.schedule_entry_id) === requestedEntryId") && classroomAuthorize.includes("Number(entry.id) === requestedId"), "Room access must remain restricted to the exact schedule entry and its fixed bell");
+assert.ok(classroomAuthorize.includes("isScheduleEntryEnabledForDate") && classroomAuthorize.includes("activated_today: activatedToday") && classroomAuthorize.includes("manualDailyClassroomMode"), "non-target schools retain weekly schedule behavior while Frahoosh requires a same-day manager override");
+assert.ok(classroomAuthorize.includes("isClassroomBellActive(period, clock)") && classroomAuthorize.includes("bell_end_at: manualDailyClassroomMode") && classroomAuthorize.includes("getDailyActivationEndAt"), "Non-target scheduled rooms retain fixed Tehran bell windows while Frahoosh returns the manual 50-minute deadline");
+assert.ok(classroomAuthorize.includes("Number(entry.schedule_entry_id) === requestedEntryId") && classroomAuthorize.includes("Number(entry.id) === requestedId"), "Room access must remain restricted to the exact schedule entry even when bell-time gating is disabled for Frahoosh");
 assert.ok(classroomAuthorize.includes('schedule_entry_id'), "Room entry must be tied to an exact weekly schedule row");
 
 
