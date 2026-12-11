@@ -103,9 +103,6 @@ Deno.serve(async (req: Request) => {
       body: JSON.stringify({ username, password, role: expectedRole, school_code: schoolCode, action, new_password: body?.new_password }),
     });
     const login = await loginResponse.json().catch(() => ({}));
-    if (loginResponse.status === 428 && login.must_change_password) {
-      return reply({ must_change_password: true, message: login.message || "برای نخستین ورود، ابتدا باید رمز عبور اولیه را تغییر دهید." }, 428);
-    }
     if (loginResponse.ok && login.password_changed === true && ["change_parent_initial_password", "change_student_initial_password", "change_manager_initial_password", "change_counselor_initial_password", "change_teacher_initial_password", "change_deputy_initial_password"].includes(action)) {
       return reply({ password_changed: true, message: login.message || "رمز عبور با موفقیت تغییر کرد." });
     }
@@ -199,39 +196,6 @@ Deno.serve(async (req: Request) => {
       console.error("school portal auth metadata lookup failed", authUserError?.message ?? "missing user");
       return reply({ message: "وضعیت امنیتی حساب بررسی نشد؛ دوباره تلاش کنید." }, 503);
     }
-    const mustChangeParentPassword = authUserResult.user.app_metadata?.must_change_password === true;
-
-    if (action === "change_parent_initial_password") {
-      if (expectedRole !== "parent" || !roleAllowed(profile.role, "parent") || !membershipRoles.has("parent")) {
-        return reply({ message: "این عملیات فقط برای حساب ولی مجاز است." }, 403);
-      }
-      if (!mustChangeParentPassword) {
-        return reply({ message: "برای این حساب تغییر رمز اولیه اجباری ثبت نشده است؛ از ورود عادی استفاده کنید." }, 409);
-      }
-      const newPassword = String(body?.new_password ?? "");
-      if (newPassword.length < 10 || newPassword.length > 128 || newPassword === username) {
-        return reply({ message: "رمز جدید باید حداقل ۱۰ نویسه داشته باشد و با کد ملی یکسان نباشد." }, 400);
-      }
-      const nextAppMetadata = {
-        ...(authUserResult.user.app_metadata ?? {}),
-        must_change_password: false,
-        password_changed_at: new Date().toISOString(),
-      };
-      const { error: passwordUpdateError } = await admin.auth.admin.updateUserById(login.user.id, {
-        password: newPassword,
-        app_metadata: nextAppMetadata,
-      });
-      if (passwordUpdateError) {
-        console.error("parent initial password update failed", passwordUpdateError.message);
-        return reply({ message: "ثبت رمز جدید انجام نشد؛ دوباره تلاش کنید." }, 500);
-      }
-      return reply({ password_changed: true, message: "رمز عبور با موفقیت تغییر کرد. اکنون با رمز جدید وارد شوید." });
-    }
-
-    // Parent first-login reset is optional, like student and teacher accounts.
-    // The marker is cleared below only after valid password, role, school,
-    // active membership, subscription and profile checks have succeeded.
-
     let className = "";
     if (expectedRole === "student") {
       const { data: exactStudents, error: exactStudentError } = await admin.from("students")
@@ -270,25 +234,22 @@ Deno.serve(async (req: Request) => {
       className = clean(student.class_name);
     }
 
-    // The school-issued password is sufficient for student and parent entry.
-    // Clear legacy reset markers only after every portal authorization check,
-    // including the selected school, active membership, subscription and
-    // (for students) the unique class roster record, has succeeded.
-    if (["student", "parent"].includes(expectedRole) &&
-        authUserResult.user.app_metadata?.must_change_password === true) {
+    // Clear any legacy forced-password marker for every role only after
+    // authentication, school, profile, active membership, subscription and
+    // (for students) unique class-roster checks have all succeeded.
+    if (authUserResult.user.app_metadata?.must_change_password === true) {
       const nextAppMetadata = {
         ...(authUserResult.user.app_metadata ?? {}),
         must_change_password: false,
-        password_changed_at: new Date().toISOString(),
       };
       const { error: metadataError } = await admin.auth.admin.updateUserById(login.user.id, {
         app_metadata: nextAppMetadata,
       });
       if (metadataError) {
-        console.error("student/parent first-login marker clear failed", JSON.stringify({
+        console.error("legacy password marker cleanup failed", JSON.stringify({
           role: expectedRole, code: metadataError.code ?? null,
         }));
-        return reply({ message: "ورود تأیید شد، اما فعال‌سازی دسترسی حساب کامل نشد؛ دوباره تلاش کنید." }, 503);
+        return reply({ message: "ورود تأیید شد، اما فعال‌سازی حساب کامل نشد؛ دوباره تلاش کنید." }, 503);
       }
     }
 
