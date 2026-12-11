@@ -216,4 +216,4 @@ window.addEventListener("afterprint",()=>{delete document.body.dataset.printOnly
 $("refresh").addEventListener("click",load);$("back").addEventListener("click",()=>{location.href="portal.html?step=panel&role="+encodeURIComponent(role==="manager"?"manager":"deputy")});$("printAll").addEventListener("click",()=>printScope("all"));$("printRoster").addEventListener("click",()=>printScope("roster"));$("printCharts").addEventListener("click",()=>printScope("charts"));$("printReportCards").addEventListener("click",()=>printScope("reportCards"));document.querySelectorAll("[data-print]").forEach(button=>button.addEventListener("click",()=>printScope(button.dataset.print)));
 ["subject","term","assessment","search","reportTerm","reportYear"].forEach(id=>$(id).addEventListener("input",render));$("reportTerm").addEventListener("change",render);$("reportYear").addEventListener("change",render);$("grade").addEventListener("change",()=>{updateClassOptions();render()});$("class").addEventListener("change",render);
 load();
-</script></body></html>
+</script><script src="panel-return.js?v=20261212-confirm-return"></script></body></html>
