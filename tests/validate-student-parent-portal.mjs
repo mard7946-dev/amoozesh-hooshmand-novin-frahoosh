@@ -19,10 +19,8 @@ for (const [name, html] of [["student", studentPage], ["parent", parentPage]]) {
 }
 
 assert.ok(classroom.includes("membershipRoles.has(norm(value))"), "student access requires active school membership");
-assert.ok(loginApi.includes('const parentSchoolCode = normalizeSchoolCode(body?.school_code);'), "parent initial password change normalizes school code like initial login");
-assert.ok(loginApi.includes('normalizeSchoolCode(school.data.school_code) !== parentSchoolCode'), "parent initial password validates the normalized school code against the account school");
-assert.ok(loginApi.includes('const schoolCode = normalizeSchoolCode(body?.school_code);'), "student initial password change normalizes school code like initial login");
-assert.ok(loginApi.includes('normalizeSchoolCode(school.data.school_code) !== schoolCode'), "student initial password validates the normalized school code against the account school");
+assert.ok(!loginApi.includes("must_change_password") && !loginApi.includes("change_student_initial_password") && !loginApi.includes("change_parent_initial_password"), "Student and parent login must not require a first-login password change");
+assert.ok(loginApi.includes("school_memberships") && loginApi.includes("selectedSchoolId"), "Student and parent login must retain school-scoped active membership checks");
 const studentSummary = classroom.slice(
   classroom.indexOf('if (action === "student_academic_summary") {'),
   classroom.indexOf('if (action === "discipline_review") {')
