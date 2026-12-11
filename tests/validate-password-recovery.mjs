@@ -4,12 +4,19 @@ import assert from "node:assert/strict";
 const root = new URL("../", import.meta.url);
 const portal = readFileSync(new URL("../portal.html", import.meta.url), "utf8");
 const edge = readFileSync(new URL("../supabase/functions/password-recovery/index.ts", import.meta.url), "utf8");
+const login = readFileSync(new URL("../supabase/functions/login-by-username/index.ts", import.meta.url), "utf8");
+const schoolLogin = readFileSync(new URL("../supabase/functions/school-portal-login/index.ts", import.meta.url), "utf8");
 const migration = readFileSync(new URL("../supabase/migrations/20261206022432_password_recovery_one_time_registry.sql", import.meta.url), "utf8");
 const config = readFileSync(new URL("../supabase/config.toml", import.meta.url), "utf8");
 
 assert.ok(portal.includes('id="openRecovery"'), "Shared portal login must expose password recovery for all roles");
 assert.ok(portal.includes('if(["student","parent"].includes(selectedRole?.id)){document.getElementById("recoveryIdentity").value=normalizeDigits(usernameInput.value.trim());}'), "Student and parent recovery must prefill the national-code identity from their already-entered username");
-assert.ok(portal.includes('id="loginRecoveryHint"') && portal.includes("رمز اولیه دانش‌آموز معمولاً کد ملی ثبت‌شده است") && portal.includes("شماره همراه ثبت‌شده در پرونده مدرسه"), "Failed login must provide role-specific, actionable recovery guidance");
+assert.ok(portal.includes('id="loginRecoveryHint"') && portal.includes("کد ملی الزاماً رمز فعلی نیست") && portal.includes("بازیابی شخصی هر حساب فقط یک‌بار مجاز است") && portal.includes("شماره همراه ثبت‌شده در پرونده مدرسه"), "Failed login must explain preserved existing passwords and one-time recovery without claiming the national code is always the current password");
+assert.ok(!portal.includes("رمز اولیه دانش‌آموز معمولاً کد ملی ثبت‌شده است"), "Student guidance must not imply the national code is always the active password");
+assert.ok(login.includes("password_auth_failed") && login.includes("account_not_found"), "Login diagnostics must distinguish invalid password from unresolved username without exposing credentials");
+assert.ok(schoolLogin.includes("const status = loginResponse.status >= 400 && loginResponse.status <= 599 ? loginResponse.status : 502;") && schoolLogin.includes("پاسخ سرویس احراز هویت ناقص است"), "School login must preserve backend service errors instead of converting every failure to invalid credentials");
+assert.ok(edge.includes("const original = clean(raw)") && edge.includes("new Set<string>([original, value])"), "Recovery username lookup must match both stored and normalized Persian/Arabic digit representations");
+assert.ok(edge.includes("findRecoverySchool(admin, schoolCode)") && edge.includes("normalizeSchoolCode(row.school_code) === schoolCode"), "Recovery must resolve legacy school-code representations using the same tenant-safe normalization as login");
 assert.ok(portal.includes('catch(error){recoveryLayer.hidden=false;recoveryForm.hidden=false;recoveryStatus.textContent='), "Recovery failures must remain visible instead of hiding the dialog and its error");
 
 assert.ok(portal.includes('id="recoveryForm"') && portal.includes('id="recoveryConfirmLayer"'), "Self recovery must have a form and a separate confirmation dialog");
