@@ -270,6 +270,28 @@ Deno.serve(async (req: Request) => {
       className = clean(student.class_name);
     }
 
+    // The school-issued password is sufficient for student and parent entry.
+    // Clear legacy reset markers only after every portal authorization check,
+    // including the selected school, active membership, subscription and
+    // (for students) the unique class roster record, has succeeded.
+    if (["student", "parent"].includes(expectedRole) &&
+        authUserResult.user.app_metadata?.must_change_password === true) {
+      const nextAppMetadata = {
+        ...(authUserResult.user.app_metadata ?? {}),
+        must_change_password: false,
+        password_changed_at: new Date().toISOString(),
+      };
+      const { error: metadataError } = await admin.auth.admin.updateUserById(login.user.id, {
+        app_metadata: nextAppMetadata,
+      });
+      if (metadataError) {
+        console.error("student/parent first-login marker clear failed", JSON.stringify({
+          role: expectedRole, code: metadataError.code ?? null,
+        }));
+        return reply({ message: "ورود تأیید شد، اما فعال‌سازی دسترسی حساب کامل نشد؛ دوباره تلاش کنید." }, 503);
+      }
+    }
+
     return reply({
       session: login.session,
       user: { id: login.user.id },
