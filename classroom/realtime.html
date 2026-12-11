@@ -659,9 +659,14 @@ function renderBoardParticipants(){
    row.addEventListener("click",togglePermission);
    row.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();togglePermission();}});
   }
-  if(["teacher","manager"].includes(activeClassroomRole)&&person.role==="student"&&livePerson?.userId&&livePerson?.userId!==boardUserId){
+  // Microphone moderation must use the authoritative LiveKit roster, not
+  // the independent whiteboard WebSocket participant snapshot.
+  const mediaPerson=person.role==="student"&&person.user_id
+   ?mediaParticipants.find(participant=>participant.id==="user-"+String(person.user_id))
+   :null;
+  if(["teacher","manager"].includes(activeClassroomRole)&&mediaPerson&&String(person.user_id)!==boardUserId){
    const micButton=document.createElement("button");
-   const userId=String(livePerson.userId);
+   const userId=String(person.user_id);
    const granted=studentMicrophoneGrants.has(userId);
    micButton.type="button";micButton.className="participant-mic-control"+(granted?" active":"");
    micButton.textContent=granted?"قطع میکروفن":"اجازهٔ صحبت";
@@ -675,8 +680,15 @@ function renderBoardParticipants(){
  const count=$("participantsCount");if(count)count.textContent=people.length?`حاضر ${activeCount} از ${people.length}`:"در انتظار ورود";
 }
 async function setStudentMicrophonePermission(userId,allowed,control){
- if(!livekitRoom||!isTeacherHost||!["teacher","manager"].includes(activeClassroomRole)||!activeRoomId||!activeScheduleEntryId)return;
- if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(userId))return;
+ if(!livekitRoom||!isTeacherHost||!["teacher","manager"].includes(activeClassroomRole)||!activeRoomId||!activeScheduleEntryId){
+  say("اتصال کلاس یا مجوز دبیر برای مدیریت میکروفن آماده نیست.");return;
+ }
+ if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(userId)){
+  say("شناسهٔ دانش‌آموز برای تغییر مجوز معتبر نیست.");return;
+ }
+ if(!livekitRoom.remoteParticipants.has("user-"+userId)){
+  say("دانش‌آموز دیگر به رسانهٔ کلاس متصل نیست؛ فهرست حاضران را تازه‌سازی کنید.");return;
+ }
  const previous=studentMicrophoneGrants.has(userId);
  if(control)control.disabled=true;
  try{
@@ -692,6 +704,7 @@ async function setStudentMicrophonePermission(userId,allowed,control){
   }));
   await livekitRoom.localParticipant.publishData(payload,{reliable:true,destinationIdentities:[identity]});
   if(allowed)studentMicrophoneGrants.add(userId);else studentMicrophoneGrants.delete(userId);
+  renderBoardParticipants();
   if(control){control.textContent=allowed?"قطع میکروفن":"اجازهٔ صحبت";control.classList.toggle("active",allowed);control.setAttribute("aria-label",(allowed?"قطع میکروفن ":"اجازه صحبت به ")+String(classRoster.find(p=>String(p.user_id)===userId)?.display_name||"دانش‌آموز"));}
   say(allowed?"مجوز میکروفن برای همین دانش‌آموز صادر شد؛ پس از پاسخ، آن را قطع کنید.":"مجوز میکروفن این دانش‌آموز لغو شد.");
  }catch(error){
