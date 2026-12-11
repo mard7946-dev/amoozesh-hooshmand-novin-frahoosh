@@ -51,4 +51,4 @@ async function init(){if(!token||!(role==="manager"||(role==="deputy"&&executive
 $("prepare").onclick=async()=>{try{if(!rosterData)throw Error("ابتدا کلاس را انتخاب کنید.");const files=$("source").files;if(!files.length)throw Error("فایل PDF یا تصاویر اصلی سؤال‌ها را انتخاب کنید.");$("prepare").disabled=true;status("در حال آماده‌سازی صفحات اصلی سؤال‌ها؛ لطفاً صفحه را نبندید…");pdfPages=await renderSource(files);buildOutput()}catch(e){status(e.message,true);$("prepare").disabled=false}};
 $("print").onclick=()=>{buildOutput();window.print()};$("printOne").onclick=()=>{const id=$("individualStudent").value;if(!id){status("ابتدا یک دانش‌آموز را برای چاپ تکی انتخاب کنید.",true);return}buildOutput([id]);window.print()};$("back").onclick=()=>{const returnRole=role==="manager"?"manager":"deputy";location.href="portal.html?step=panel&role="+returnRole};
 init();
-</script></body></html>
+</script><script src="panel-return.js?v=20261212-confirm-return"></script></body></html>
