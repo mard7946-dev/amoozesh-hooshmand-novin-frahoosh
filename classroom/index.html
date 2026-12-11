@@ -65,7 +65,7 @@ async function stopRoomForVerification(reason){
  for(const track of Object.values(localTracks))if(track)track.stop();if(screenTrack)screenTrack.stop();
  localTracks={audio:null,video:null};screenTrack=null;selectedRoom=null;
  showGate('دسترسی به این زنگ غیرفعال شد',reason+' برای پیگیری، با دبیر یا مدیریت مدرسه تماس بگیرید.');
- const back=document.createElement('button');back.className='tool';back.textContent='بازگشت به پنل';back.style.cssText='display:block;margin:16px auto;padding:12px 18px';back.onclick=()=>window.frahooshReturnToPanel(profile?.role||'student');boardContent.append(back);
+ const back=document.createElement('button');back.className='tool';back.textContent='بازگشت به پنل';back.style.cssText='display:block;margin:16px auto;padding:12px 18px';back.onclick=()=>window.frahooshReturnToPanel(profile?.role||'student',{confirmed:true});boardContent.append(back);
 }
 async function pollClassroomVerification(){
  if(!selectedRoom||profile?.role!=='student')return;
