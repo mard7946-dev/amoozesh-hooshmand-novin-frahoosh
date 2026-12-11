@@ -427,7 +427,7 @@ assert.ok(loginByUsernameSource.includes('membership.school_id === selectedSchoo
 
 assert.ok(html.includes('id="exitConfirmLayer"') && html.includes('id="confirmExit"') && html.includes('id="cancelExit"'), "Portal exit must require confirmation in a centered modal dialog");
 assert.ok(html.includes("آیا قصد خروج از برنامه رو دارید؟") && html.includes(">بله</button>") && html.includes(">خیر</button>"), "Exit confirmation must use the exact requested Persian prompt and yes/no labels");
-assert.ok(html.includes("layer.hidden=false;document.getElementById('confirmExit').focus()"), "Selecting exit must show the confirmation dialog without immediately clearing the session");
+assert.ok(html.includes("document.getElementById('home').onclick=()=>performPortalExit()"), "The in-panel exit button must leave directly without opening the confirmation dialog");
 assert.ok(html.includes('document.getElementById("confirmExit").addEventListener("click"') && html.includes('sessionStorage.removeItem(key)') && html.includes('location.replace(new URL("index.html"'), "Session cleanup and navigation must happen only after explicit exit confirmation");
 assert.ok(html.includes('schoolCodeInput.readOnly=true') && html.includes("schoolCodeInput.setAttribute('readonly','readonly')"), "Dedicated FRAH001 link must make the school-code field read-only");
 assert.ok(landing.includes("school=FRAH001"), "School landing page must preserve the dedicated school code in portal navigation");
