@@ -14,10 +14,10 @@ assert.ok(html.includes("supabaseUrl+'/auth/v1/user'") && html.includes("session
 assert.ok(html.includes("educational_deputy:'deputy'") && html.includes("executive_deputy:'deputy'") && html.includes("pastoral_deputy:'deputy'"), "All deputy account roles must return to the shared deputy portal");
 assert.ok(html.includes('id="exitConfirmLayer"') && html.includes('id="confirmExit"') && html.includes('id="cancelExit"'), "Logout must require confirmation in a centered modal dialog");
 assert.ok(html.includes('location.replace(new URL("index.html",location.href).toString())') && html.includes('document.getElementById("confirmExit").addEventListener("click"'), "Confirmed logout must return to the branded main landing page");
-assert.ok(html.includes("document.getElementById('home').onclick=()=>performPortalExit()"), "The in-panel logout button must exit directly without opening the confirmation modal");
+assert.ok(html.includes("document.getElementById('home').onclick=showExitConfirmation"), "The in-panel logout button must open the confirmation modal");
 assert.ok(html.includes("let step=params.get('step')||'home';") && html.includes("step=next;"), "The active portal step must track login-to-panel transitions so the back handler remains enabled after a fresh login");
-assert.ok(html.includes('window.addEventListener("popstate",()=>{if(step!=="panel")return;const layer=document.getElementById("exitConfirmLayer");if(layer.hidden){layer.hidden=false;document.getElementById("confirmExit").focus();}'), "Using the device/browser back action from the authenticated panel must show the confirmation modal");
-assert.ok(html.includes("history.pushState({frahooshPanelGuard:true}"), "The panel must keep a history guard so device back can be intercepted");
+assert.ok(html.includes('window.addEventListener("popstate",()=>{if(step!=="panel")return;showExitConfirmation();armPortalBackGuard();})'), "Using Android/browser Back from the authenticated panel must show the confirmation modal and re-arm the history guard");
+assert.ok(html.includes("function armPortalBackGuard()") && html.includes("armPortalBackGuard();"), "The panel must arm its history guard on entry and after each Back event");
 
 assert.ok(html.includes("/functions/v1/school-portal-login"), "Portal must use the school-code aware portal login function");
 assert.ok(!html.includes("request-manager-password-recovery") && !html.includes('id="recoverPassword"') && !html.includes('step==="recover"'), "School portal must not expose email-based manager recovery");
@@ -427,8 +427,10 @@ assert.ok(loginByUsernameSource.includes('membership.school_id === selectedSchoo
   "Membership validation must remain tied to the exact selected school");
 
 assert.ok(html.includes('id="exitConfirmLayer"') && html.includes('id="confirmExit"') && html.includes('id="cancelExit"'), "Portal exit must require confirmation in a centered modal dialog");
-assert.ok(html.includes("آیا قصد خروج از برنامه رو دارید؟") && html.includes(">بله</button>") && html.includes(">خیر</button>"), "Exit confirmation must use the exact requested Persian prompt and yes/no labels");
-assert.ok(html.includes("document.getElementById('home').onclick=()=>performPortalExit()"), "The in-panel exit button must leave directly without opening the confirmation dialog");
+assert.ok(html.includes("آیا می‌خواهید این صفحه را ترک کنید؟") && html.includes(">بله</button>") && html.includes(">خیر</button>"), "Exit confirmation must use the requested Persian prompt and yes/no labels");
+assert.ok(html.includes("document.getElementById('home').onclick=showExitConfirmation"), "The in-panel exit button must open the same confirmation dialog");
+assert.ok(html.includes("function showExitConfirmation()") && html.includes("window.addEventListener(\"popstate\",()=>{if(step!==\"panel\")return;showExitConfirmation();armPortalBackGuard();})"), "Android/browser Back must show the confirmation dialog and immediately re-arm the history guard");
+assert.ok(html.includes("function armPortalBackGuard()") && html.includes("armPortalBackGuard();"), "Authenticated panel entry must arm the mobile Back guard");
 assert.ok(html.includes('document.getElementById("confirmExit").addEventListener("click"') && html.includes('sessionStorage.removeItem(key)') && html.includes('location.replace(new URL("index.html"'), "Session cleanup and navigation must happen only after explicit exit confirmation");
 assert.ok(html.includes('schoolCodeInput.readOnly=true') && html.includes("schoolCodeInput.setAttribute('readonly','readonly')"), "Dedicated FRAH001 link must make the school-code field read-only");
 assert.ok(landing.includes("school=FRAH001"), "School landing page must preserve the dedicated school code in portal navigation");
