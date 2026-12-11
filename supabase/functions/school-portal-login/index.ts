@@ -102,8 +102,12 @@ Deno.serve(async (req: Request) => {
       body: JSON.stringify({ username, password, role: expectedRole, school_code: schoolCode }),
     });
     const login = await loginResponse.json().catch(() => ({}));
-    if (!loginResponse.ok || !login.session?.access_token || !login.user?.id) {
-      return reply({ message: login.message || "نام کاربری یا رمز عبور صحیح نیست." }, 401);
+    if (!loginResponse.ok) {
+      const status = loginResponse.status >= 400 && loginResponse.status <= 599 ? loginResponse.status : 502;
+      return reply({ message: login.message || "ورود ناموفق بود؛ دوباره تلاش کنید." }, status);
+    }
+    if (!login.session?.access_token || !login.user?.id) {
+      return reply({ message: "پاسخ سرویس احراز هویت ناقص است؛ دوباره تلاش کنید." }, 502);
     }
 
     const admin = createClient(url, serviceKey, {

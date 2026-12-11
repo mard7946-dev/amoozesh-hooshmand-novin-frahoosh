@@ -238,8 +238,18 @@ Deno.serve(async (req: Request) => {
     }));
   }
   if (error || !data.session || !data.user) {
-    console.warn("login-by-username rejected", JSON.stringify({ stage: "password_auth_failed", role: requestedRole || null, auth_error_code: error?.code ?? null }));
-    return respond({ message: "نام کاربری یا رمز عبور صحیح نیست؛ شماره را همان‌طور که مدیر ثبت کرده وارد کنید." }, 401);
+    const authErrorStatus = Number((error as { status?: number } | null)?.status ?? 0);
+    const authErrorCode = clean((error as { code?: string } | null)?.code ?? "");
+    console.warn("login-by-username rejected", JSON.stringify({
+      stage: "password_auth_failed",
+      role: requestedRole || null,
+      auth_error_code: authErrorCode || null,
+      auth_status: authErrorStatus || null,
+    }));
+    if (authErrorStatus === 429 || /rate|too_many|over_request/i.test(authErrorCode)) {
+      return respond({ message: "تعداد تلاش‌های ورود بیش از حد مجاز است؛ ۱۵ دقیقه دیگر دوباره تلاش کنید." }, 429);
+    }
+    return respond({ message: "نام کاربری یا رمز عبور صحیح نیست؛ اطلاعات ورود را بررسی کنید یا از بازیابی رمز عبور استفاده کنید." }, 401);
   }
 
   // Validate requested portal role against the user's school account and active membership.
