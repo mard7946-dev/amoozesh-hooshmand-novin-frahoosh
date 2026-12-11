@@ -8,6 +8,8 @@ const livekitHelper = fs.readFileSync(new URL("../../supabase/functions/_shared/
 const classroomMediaControl = fs.readFileSync(new URL("../../supabase/functions/classroom-media-control/index.ts", import.meta.url), "utf8");
 const boardWorker = fs.readFileSync(new URL("../../docs/prototypes/realtime-sfu/board/src/index.mjs", import.meta.url), "utf8");
 const classroomAuthorize = fs.readFileSync(new URL("../../supabase/functions/classroom-authorize/index.ts", import.meta.url), "utf8");
+const classroomManagement = fs.readFileSync(new URL("../../supabase/functions/classroom-management/index.ts", import.meta.url), "utf8");
+const classroomManagementPage = fs.readFileSync(new URL("../management.html", import.meta.url), "utf8");
 const classroomAttendance = fs.readFileSync(new URL("../../supabase/functions/classroom-attendance/index.ts", import.meta.url), "utf8");
 const classroomFiles = fs.readFileSync(new URL("../../supabase/functions/classroom-files/index.ts", import.meta.url), "utf8");
 const classroomFileStorageMigration = fs.readFileSync(new URL("../../supabase/migrations/20261207170000_classroom_file_sharing.sql", import.meta.url), "utf8");
@@ -60,6 +62,8 @@ assert.ok(classroomAuthorize.includes("scheduledToday") && classroomAuthorize.in
 assert.ok(classroomAuthorize.includes("const schoolManager =") && classroomAuthorize.includes("schoolManager || (manualDailyClassroomMode") && classroomAuthorize.includes("isDailyActivationActive(entry.activated_at") && cSafeManagerEntry(classroomAuthorize), "school managers retain scoped test access and Frahoosh daily entry requires manager activation");
 assert.ok(html.includes('?"manager":""') && html.includes('if(normalizedRole!=="manager")startBellTimer'), "manager classroom test sessions must not be treated as teacher/student bell-limited sessions");
 assert.ok(classroomAuthorize.includes("Number(entry.schedule_entry_id) === requestedEntryId"), "server must bind the requested room to the exact weekly schedule entry");
+assert.ok(classroomManagement.includes('action === "set_daily_schedule_enabled"') && classroomManagement.includes("if (!schoolManager)") && classroomManagement.includes("isManualDailyClassroomSchool"), "daily activation and deactivation must be restricted to the school manager and FRAH001");
+assert.ok(classroomManagementPage.includes("manual_daily_mode") && classroomManagementPage.includes("فعال‌سازی روزانه همه کلاس‌ها") && classroomManagementPage.includes("غیرفعال‌سازی روزانه همه کلاس‌ها") && classroomManagementPage.includes("data-daily-entry-toggle"), "manager page must expose global and per-session daily controls only when enabled for the target school");
 assert.ok(!/JitsiMeetExternalAPI|meet\\.jit\\.si|jitsiApi/i.test(html), "active classroom page must not load or call Jitsi");
 function cSafeManagerEntry(source){return source.includes("!matchingEntry.is_active && !schoolManager");}
 console.log("Validated " + inlineScripts + " inline script(s) in active classroom page.");
