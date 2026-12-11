@@ -668,7 +668,7 @@ Deno.serve(async (req: Request) => {
       const clock = getTehranClock();
       const activatedAt = new Date().toISOString();
       const { data, error } = await admin.from("weekly_schedule_entries")
-        .update({ activated_at: activatedAt, activated_by: callerName })
+        .update({ activated_at: enabled ? activatedAt : null, activated_by: callerName })
         .eq("tenant_school_id", school).not("online_class_id", "is", null)
         .select("id");
       if (error) throw error;
@@ -682,7 +682,7 @@ Deno.serve(async (req: Request) => {
       if (!schoolManager) return reply({ message: "فقط مدیر مدرسه می‌تواند مجوز روزانه کلاس‌ها را تغییر دهد." }, 403);
       if (!await isManualDailyClassroomSchool()) return reply({ message: "مدیریت دستی روزانه فقط برای مدرسه حاجی‌زاده ۲ فعال است." }, 403);
       const enabled = body.enabled === true;
-      const activatedAt = enabled ? new Date().toISOString() : null;
+      const activatedAt = new Date().toISOString();
       const entryId = asInt(body.entry_id);
       const className = clean(body.class_name);
       const hasAll = body.all === true;
