@@ -201,7 +201,23 @@ Deno.serve(async (req: Request) => {
     return respond({ message: "نام کاربری یا رمز عبور صحیح نیست؛ شماره را همان‌طور که مدیر ثبت کرده وارد کنید." }, 401);
   }
   const email = [...emails][0];
-  const { data, error } = await auth.auth.signInWithPassword({ email, password });
+  // Student accounts provisioned by the school use the 10-digit national code
+  // as their initial password. Accept Persian/Arabic keypad digits as the same
+  // numeric code, while preserving exact password matching for every other case.
+  const studentNationalCode = normalizeDigits(clean(username));
+  const normalizedStudentInitialPassword =
+    requestedRole === "student" && /^\d{10}$/.test(studentNationalCode) &&
+      normalizeDigits(password).trim() === studentNationalCode
+      ? studentNationalCode
+      : null;
+  let { data, error } = await auth.auth.signInWithPassword({ email, password });
+  if ((error || !data.session || !data.user) &&
+      normalizedStudentInitialPassword && password !== normalizedStudentInitialPassword) {
+    ({ data, error } = await auth.auth.signInWithPassword({
+      email,
+      password: normalizedStudentInitialPassword,
+    }));
+  }
   if (error || !data.session || !data.user) {
     console.warn("login-by-username rejected", JSON.stringify({ stage: "password_auth_failed", role: requestedRole || null, auth_error_code: error?.code ?? null }));
     return respond({ message: "نام کاربری یا رمز عبور صحیح نیست؛ شماره را همان‌طور که مدیر ثبت کرده وارد کنید." }, 401);

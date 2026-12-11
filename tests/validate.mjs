@@ -22,6 +22,7 @@ const adHocMeetingTokenApi = readFileSync(new URL("../supabase/functions/classro
 const adHocMeetingMigration = readFileSync(new URL("../supabase/migrations/20261109000000_classroom_ad_hoc_meetings.sql", import.meta.url), "utf8");
 const realtimeMeetingPage = readFileSync(new URL("../classroom/realtime.html", import.meta.url), "utf8");
 const serviceWorker = readFileSync(new URL("../service-worker.js", import.meta.url), "utf8");
+const loginByUsername = readFileSync(new URL("../supabase/functions/login-by-username/index.ts", import.meta.url), "utf8");
 
 assert.ok(realtimeMeetingPage.includes("livekit-client@2.15.6") && realtimeMeetingPage.includes("livekitRoom.connect(credentials.server_url,credentials.token"), "Active classroom must connect to LiveKit using server-issued credentials");
 assert.ok(!/JitsiMeetExternalAPI|meet\\.jit\\.si|jitsiApi/i.test(realtimeMeetingPage), "Active classroom client must not depend on Jitsi");
@@ -141,6 +142,8 @@ assert.ok(manualDailyCronMigration.includes("school_code = 'FRAH001'"), "The man
 assert.ok((manualDailyCronMigration.match(/v_manual_school_id IS NULL OR [wc]\.tenant_school_id IS DISTINCT FROM v_manual_school_id/g) || []).length >= 3, "Legacy weekly schedule and room updates must exclude the manual-activation school");
 assert.ok(manualDailyCronMigration.includes("w.tenant_school_id = v_manual_school_id"), "Automatic room closing must also exclude rooms attached to the manual-activation school");
 
+assert.ok(loginByUsername.includes("normalizedStudentInitialPassword") && loginByUsername.includes("requestedRole === \"student\"") && loginByUsername.includes("password: normalizedStudentInitialPassword"), "Student initial-password login must accept equivalent Persian/Arabic numeric keypad digits without changing other passwords");
+assert.ok(rootPortal.includes('id="togglePassword"') && rootPortal.includes("passwordInput.type=reveal?'text':'password'"), "Portal login must let users reveal and verify the password they entered");
 assert.ok(serviceWorker.includes("frahoosh-pwa-v5") && serviceWorker.includes("STATIC_DESTINATIONS"), "Static asset caching must use a new cache version and explicit request destinations");
 assert.ok(serviceWorker.includes("request.method !== 'GET'") && serviceWorker.includes("url.origin !== self.location.origin"), "Service worker must not cache non-GET or cross-origin requests");
 assert.ok(serviceWorker.includes("isPublicStaticAsset(request, url)") && serviceWorker.includes("STATIC_FILE.test(url.pathname)"), "Only same-origin static file requests may use the runtime asset cache");
