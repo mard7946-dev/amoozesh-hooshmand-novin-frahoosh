@@ -69,7 +69,7 @@ for (const marker of [
   'action === "set_subscription"',
   'action === "invite_school_manager"',
   "admin.auth.admin.createUser",
-  "must_change_password: true",
+  "must_change_password: false",
   "frahoosh_platform_attach_school_manager",
   "admin.auth.admin.deleteUser",
   'rpc("frahoosh_platform_create_school"',
