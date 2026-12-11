@@ -225,8 +225,9 @@ Deno.serve(async (req: Request) => {
   // also accept equivalent Persian/Arabic keypad digits after the exact attempt fails.
   // This covers school-issued numeric passwords for every role without rewriting
   // mixed-character passwords or trimming meaningful password whitespace.
-  const normalizedNumericPassword = /^\d+$/.test(password)
-    ? normalizeDigits(password)
+  const normalizedPasswordDigits = normalizeDigits(password);
+  const normalizedNumericPassword = /^\d+$/.test(normalizedPasswordDigits)
+    ? normalizedPasswordDigits
     : null;
   let { data, error } = await auth.auth.signInWithPassword({ email, password });
   if ((error || !data.session || !data.user) &&
