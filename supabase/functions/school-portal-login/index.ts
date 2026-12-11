@@ -79,7 +79,6 @@ Deno.serve(async (req: Request) => {
   const password = String(body?.password ?? "");
   const expectedRole = clean(body?.role);
   const schoolCode = normalizeSchoolCode(body?.school_code);
-  const action = clean(body?.action);
 
   if (!username || !password || !schoolCode ||
       !["manager", "deputy", "teacher", "student", "parent", "counselor"].includes(expectedRole)) {
