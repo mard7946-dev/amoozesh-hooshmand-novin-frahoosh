@@ -416,3 +416,10 @@ assert.ok(schoolPortalLoginSource.includes('if (!profile)') &&
   "Portal must never fall back to another role profile or let a membership substitute for the selected role profile");
 assert.ok(loginByUsernameSource.includes('membership.school_id === selectedSchoolId'),
   "Membership validation must remain tied to the exact selected school");
+
+assert.ok(html.includes('id="exitConfirmLayer"') && html.includes('id="confirmExit"') && html.includes('id="cancelExit"'), "Portal exit must require confirmation in a centered modal dialog");
+assert.ok(html.includes("آیا مطمئن هستید که می‌خواهید از برنامه خارج شوید؟") && html.includes("بله، خارج شو"), "Exit confirmation must clearly ask the user before signing out");
+assert.ok(html.includes("layer.hidden=false;document.getElementById('confirmExit').focus()"), "Selecting exit must show the confirmation dialog without immediately clearing the session");
+assert.ok(html.includes('document.getElementById("confirmExit").addEventListener("click"') && html.includes('sessionStorage.removeItem(key)') && html.includes('location.replace(new URL("index.html"'), "Session cleanup and navigation must happen only after explicit exit confirmation");
+assert.ok(html.includes('schoolCodeInput.readOnly=true') && html.includes("schoolCodeInput.setAttribute('readonly','readonly')"), "Dedicated FRAH001 link must make the school-code field read-only");
+assert.ok(html.includes("schoolCodeLock?'FRAH001':normalizeSchoolCode(schoolCodeInput.value)") && html.includes("schoolCodeLock?'FRAH001':document.getElementById('schoolCode').value.trim()"), "Dedicated FRAH001 link must submit the fixed school code for login and recovery even if the input value is modified programmatically");
