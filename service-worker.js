@@ -1,5 +1,5 @@
 const BASE = new URL(self.registration.scope).pathname.replace(/\/?$/, '/');
-const VERSION = 'frahoosh-pwa-v4';
+const VERSION = 'frahoosh-pwa-v5';
 const CORE = [
   BASE,
   BASE + 'manifest.webmanifest',
@@ -8,6 +8,18 @@ const CORE = [
   BASE + 'icons/frahoosh-192.png',
   BASE + 'icons/frahoosh-512.png'
 ];
+const STATIC_DESTINATIONS = new Set(['script', 'style', 'image', 'font']);
+const STATIC_FILE = /\.(?:css|js|mjs|svg|png|jpe?g|webp|avif|ico|woff2?)$/i;
+const MAX_STATIC_ENTRIES = 120;
+
+function isPublicStaticAsset(request, url) {
+  if (!STATIC_DESTINATIONS.has(request.destination)) return false;
+  if (!STATIC_FILE.test(url.pathname)) return false;
+  if (request.headers.has('authorization')) return false;
+  if (/\/(?:api|functions|rest|storage|auth)(?:\/|$)/i.test(url.pathname)) return false;
+  return true;
+}
+
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(VERSION).then(cache => cache.addAll(CORE)).then(() => self.skipWaiting()));
 });
@@ -33,5 +45,31 @@ self.addEventListener('fetch', event => {
   }
   if (CORE.includes(url.pathname)) {
     event.respondWith(caches.match(request).then(cached => cached || fetch(request)));
+    return;
   }
+  if (!isPublicStaticAsset(request, url)) return;
+
+  event.respondWith(
+    caches.open(VERSION).then(async cache => {
+      const cached = await cache.match(request);
+      if (cached) return cached;
+
+      const response = await fetch(request);
+      const cacheControl = response.headers.get('cache-control') || '';
+      const vary = response.headers.get('vary') || '';
+      if (response.ok && response.type === 'basic' && !/\b(?:no-store|private)\b/i.test(cacheControl) && vary.trim() !== '*') {
+        try {
+          await cache.put(request, response.clone());
+          const keys = await cache.keys();
+          if (keys.length > MAX_STATIC_ENTRIES) {
+            const removable = keys.find(key => !CORE.includes(new URL(key.url).pathname));
+            if (removable) await cache.delete(removable);
+          }
+        } catch (_) {
+          // Caching is an optimization only; never fail the application request.
+        }
+      }
+      return response;
+    })
+  );
 });
