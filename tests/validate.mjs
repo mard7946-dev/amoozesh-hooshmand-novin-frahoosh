@@ -133,4 +133,11 @@ assert.ok(realtimeMeetingPage.includes('query.get("meeting_id")') && realtimeMee
 assert.ok(adHocMeetingsPage.includes("ساخت جلسه و دریافت لینک") && adHocMeetingsPage.includes("کپی لینک دعوت") && adHocMeetingsPage.includes("تمام حساب‌های فعال مدرسه"), "Manager page must create and share meeting links with audience controls");
 assert.ok(adHocMeetingsPage.includes("ورود میزبان / عضو مدرسه") && adHocMeetingsPage.includes("roleNames"), "Manager must be able to enter an active meeting through the school host link and see Persian audience labels");
 assert.ok(classroomHome.includes('id="managerMeetingsLink"') && classroomHome.includes("meetings.html"), "Online classroom home must expose ad-hoc meeting creation to managers");
+
+const manualDailyCronMigration = readFileSync(new URL("../supabase/migrations/20261211070000_preserve_manual_daily_classroom_activation.sql", import.meta.url), "utf8");
+assert.ok(manualDailyCronMigration.includes("CREATE OR REPLACE FUNCTION public.refresh_online_class_statuses()"), "Manual daily activation migration must replace the legacy minute scheduler");
+assert.ok(manualDailyCronMigration.includes("school_code = 'FRAH001'"), "The manual activation exception must be scoped by the exact school code");
+assert.ok((manualDailyCronMigration.match(/v_manual_school_id IS NULL OR [wc]\.tenant_school_id IS DISTINCT FROM v_manual_school_id/g) || []).length >= 3, "Legacy weekly schedule and room updates must exclude the manual-activation school");
+assert.ok(manualDailyCronMigration.includes("w.tenant_school_id = v_manual_school_id"), "Automatic room closing must also exclude rooms attached to the manual-activation school");
+
 console.log("Static checks passed: classroom controls, portal workflows, bulk parent Excel import, school-scoped links, and page script syntax.");
