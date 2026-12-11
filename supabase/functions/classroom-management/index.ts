@@ -705,7 +705,7 @@ Deno.serve(async (req: Request) => {
         .eq("tenant_school_id", school).order("weekday").order("period").limit(2000);
       if (error) throw error;
       const manualDailyMode = await isManualDailyClassroomSchool();
-      return reply({ ok: true, entries: data ?? [], manual_daily_mode: manualDailyMode });
+      return reply({ ok: true, entries: data ?? [], manual_daily_mode: schoolManager && manualDailyMode });
     }
 
     if (action === "set_weekly_schedule_enabled") {
