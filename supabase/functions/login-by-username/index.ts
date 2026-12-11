@@ -19,6 +19,21 @@ function normalizeDigits(value: string) {
     .replace(/[۰-۹]/g, d => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)))
     .replace(/[٠-٩]/g, d => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)));
 }
+async function findActiveSchool(admin: any, schoolCode: string) {
+  const exact = await admin.from("schools").select("id,name,school_code,status")
+    .eq("school_code", schoolCode).eq("status", "active").limit(2);
+  if (exact.error) return { school: null, error: exact.error, ambiguous: false };
+  if ((exact.data ?? []).length === 1) return { school: exact.data[0], error: null, ambiguous: false };
+  if ((exact.data ?? []).length > 1) return { school: null, error: null, ambiguous: true };
+  // Older school records may contain equivalent Persian digits, spacing, or dash characters.
+  const active = await admin.from("schools").select("id,name,school_code,status")
+    .eq("status", "active").limit(500);
+  if (active.error) return { school: null, error: active.error, ambiguous: false };
+  const matches = (active.data ?? []).filter((row: { school_code?: string | null }) =>
+    normalizeSchoolCode(row.school_code) === schoolCode);
+  return { school: matches.length === 1 ? matches[0] : null, error: null, ambiguous: matches.length > 1 };
+}
+
 function normalizePhone(value: unknown) {
   let number = normalizeDigits(clean(value)).replace(/\D/g, "");
   if (number.startsWith("0098")) number = number.slice(4);
@@ -27,9 +42,10 @@ function normalizePhone(value: unknown) {
   return number;
 }
 function usernameVariants(raw: string) {
-  const value = normalizeDigits(clean(raw));
+  const original = clean(raw);
+  const value = normalizeDigits(original).normalize("NFKC").replace(/ي/g, "ی").replace(/ك/g, "ک");
   const digits = value.replace(/\D/g, "");
-  const variants = new Set<string>([value]);
+  const variants = new Set<string>([original, value]);
   if (digits) variants.add(digits);
   if (digits.startsWith("0098") && digits.length === 14) variants.add("0" + digits.slice(4));
   if (digits.startsWith("98") && digits.length === 12) variants.add("0" + digits.slice(2));
@@ -99,11 +115,15 @@ Deno.serve(async (req: Request) => {
     if (!/^[A-Z0-9-]{3,40}$/.test(schoolCode)) {
       return respond({ message: "کد مدرسه معتبر نیست." }, 400);
     }
-    const { data: selectedSchool, error: selectedSchoolError } = await admin
-      .from("schools").select("id").eq("school_code", schoolCode).eq("status", "active").maybeSingle();
-    if (selectedSchoolError) {
-      console.error("school-code lookup failed", selectedSchoolError.code);
+    const schoolLookup = await findActiveSchool(admin, schoolCode);
+    const selectedSchool = schoolLookup.school;
+    if (schoolLookup.error) {
+      console.error("school-code lookup failed", schoolLookup.error.code);
       return respond({ message: "بررسی مدرسه انجام نشد؛ دوباره تلاش کنید." }, 503);
+    }
+    if (schoolLookup.ambiguous) {
+      console.error("school-code lookup ambiguous", JSON.stringify({ role: requestedRole }));
+      return respond({ message: "کد مدرسه در سامانه نیازمند بررسی مدیر است؛ با پشتیبانی تماس بگیرید." }, 409);
     }
     if (!selectedSchool) {
       console.warn("login-by-username rejected", JSON.stringify({ stage: "school_not_found", role: requestedRole }));
@@ -201,21 +221,19 @@ Deno.serve(async (req: Request) => {
     return respond({ message: "نام کاربری یا رمز عبور صحیح نیست؛ شماره را همان‌طور که مدیر ثبت کرده وارد کنید." }, 401);
   }
   const email = [...emails][0];
-  // Student accounts provisioned by the school use the 10-digit national code
-  // as their initial password. Accept Persian/Arabic keypad digits as the same
-  // numeric code, while preserving exact password matching for every other case.
-  const studentNationalCode = normalizeDigits(clean(username));
-  const normalizedStudentInitialPassword =
-    requestedRole === "student" && /^\d{10}$/.test(studentNationalCode) &&
-      normalizeDigits(password).trim() === studentNationalCode
-      ? studentNationalCode
-      : null;
+  // Preserve exact password matching first. If a password consists only of digits,
+  // also accept equivalent Persian/Arabic keypad digits after the exact attempt fails.
+  // This covers school-issued numeric passwords for every role without rewriting
+  // mixed-character passwords or trimming meaningful password whitespace.
+  const normalizedNumericPassword = /^\d+$/.test(password)
+    ? normalizeDigits(password)
+    : null;
   let { data, error } = await auth.auth.signInWithPassword({ email, password });
   if ((error || !data.session || !data.user) &&
-      normalizedStudentInitialPassword && password !== normalizedStudentInitialPassword) {
+      normalizedNumericPassword && normalizedNumericPassword !== password) {
     ({ data, error } = await auth.auth.signInWithPassword({
       email,
-      password: normalizedStudentInitialPassword,
+      password: normalizedNumericPassword,
     }));
   }
   if (error || !data.session || !data.user) {
@@ -250,7 +268,8 @@ Deno.serve(async (req: Request) => {
       console.error("login-by-username membership check failed", JSON.stringify({ code: membershipError.code ?? null }));
       return respond({ message: "بررسی عضویت مدرسه انجام نشد؛ دوباره تلاش کنید." }, 503);
     }
-    if (!(memberships ?? []).some((membership: { role?: string | null }) => expected.includes(clean(membership.role)))) {
+    if (!(memberships ?? []).some((membership: { role?: string | null; school_id?: string | null }) =>
+      expected.includes(clean(membership.role)) && (!selectedSchoolId || membership.school_id === selectedSchoolId))) {
       return respond({ message: "عضویت فعال برای این پنل ثبت نشده است." }, 403);
     }
   }
@@ -266,8 +285,9 @@ Deno.serve(async (req: Request) => {
     console.error("login-by-username initial-password lookup failed", initialAccounts.error.code);
     return respond({ message: "بررسی وضعیت امنیتی حساب انجام نشد؛ دوباره تلاش کنید." }, 503);
   }
-  const initialAccount = (initialAccounts.data ?? []).find((row: { role?: string | null }) =>
-    requestedRoleAliases.includes(clean(row.role))) ?? initialAccounts.data?.[0] ?? null;
+  const initialAccount = requestedRole
+    ? (initialAccounts.data ?? []).find((row: { role?: string | null }) => requestedRoleAliases.includes(clean(row.role))) ?? null
+    : (initialAccounts.data ?? [])[0] ?? null;
   const account = { data: initialAccount };
   const mustChange = data.user.app_metadata?.must_change_password === true;
   const accountRole = clean(account.data?.role).toLowerCase();
