@@ -137,7 +137,7 @@ assert.ok(classroomHome.includes('id="managerMeetingsLink"') && classroomHome.in
 const manualDailyCronMigration = readFileSync(new URL("../supabase/migrations/20261211070000_preserve_manual_daily_classroom_activation.sql", import.meta.url), "utf8");
 assert.ok(manualDailyCronMigration.includes("CREATE OR REPLACE FUNCTION public.refresh_online_class_statuses()"), "Manual daily activation migration must replace the legacy minute scheduler");
 assert.ok(manualDailyCronMigration.includes("school_code = 'FRAH001'"), "The manual activation exception must be scoped by the exact school code");
-assert.ok((manualDailyCronMigration.match(/v_manual_school_id IS NULL OR [wc]\\.tenant_school_id IS DISTINCT FROM v_manual_school_id/g) || []).length >= 3, "Legacy weekly schedule and room updates must exclude the manual-activation school");
+assert.ok((manualDailyCronMigration.match(/v_manual_school_id IS NULL OR [wc]\.tenant_school_id IS DISTINCT FROM v_manual_school_id/g) || []).length >= 3, "Legacy weekly schedule and room updates must exclude the manual-activation school");
 assert.ok(manualDailyCronMigration.includes("w.tenant_school_id = v_manual_school_id"), "Automatic room closing must also exclude rooms attached to the manual-activation school");
 
 console.log("Static checks passed: classroom controls, portal workflows, bulk parent Excel import, school-scoped links, and page script syntax.");
