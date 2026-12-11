@@ -17,10 +17,10 @@ assert.ok(adminApi.includes('.eq("tenant_school_id", schoolId).eq("national_code
 assert.ok(adminApi.includes("matches?.[0]") && adminApi.includes('from("teachers").update(teacherRow)'), "Existing teacher profiles must be updated instead of duplicated");
 assert.ok(adminApi.includes('from("teachers").insert(teacherRow)'), "New teacher profiles must be inserted into the real teachers table");
 assert.ok(adminApi.includes("managerMembership") && adminApi.includes('eq("is_active", true)'), "Manager membership must remain required");
-assert.ok(portal.includes("change_teacher_initial_password") && portal.includes('selectedRole.id==="teacher"') && portal.includes("'deputy'].includes(requestedRole)"), "Teacher and deputy first-login password flows must be exposed in the portal");
-assert.ok(schoolLogin.includes('"change_teacher_initial_password"'), "Portal login wrapper must return teacher password-change results");
-assert.ok(usernameLogin.includes('accountRole === "teacher" && requestedRole === "teacher"') && usernameLogin.includes('action !== "change_teacher_initial_password"'), "Authentication boundary must enforce teacher first-login password change");
-assert.ok(usernameLogin.includes('.eq("role", "teacher").eq("is_active", true)'), "Teacher password change must require an active school membership");
+assert.ok(!portal.includes("firstPasswordForm") && !portal.includes("change_teacher_initial_password"), "Teacher and deputy must enter directly without a forced password-change form");
+assert.ok(!schoolLogin.includes('"change_teacher_initial_password"'), "Portal login wrapper must not relay forced teacher password-change actions");
+assert.ok(!usernameLogin.includes("change_teacher_initial_password") && !usernameLogin.includes("must_change_password"), "Authentication boundary must not force teacher or deputy password rotation");
+assert.ok(usernameLogin.includes("school_memberships"), "Teacher and deputy login must still require active school membership");
 
 for (const [name, html] of [["directory.html", directory], ["portal.html", portal]]) {
   const scripts = [...html.matchAll(/<script(\s[^>]*)?>([\s\S]*?)<\/script>/gi)]
@@ -28,4 +28,4 @@ for (const [name, html] of [["directory.html", directory], ["portal.html", porta
     .map(match => match[2]).filter(source => source.trim());
   for (const source of scripts) assert.doesNotThrow(() => new Function(source), name + " inline JavaScript must parse");
 }
-console.log("Teacher directory checks passed: individual create, teacher-only Excel import, school-scoped upsert, and first-login password flow.");
+console.log("Teacher directory checks passed: individual create, teacher-only Excel import, school-scoped upsert, and direct login without forced password rotation.");
