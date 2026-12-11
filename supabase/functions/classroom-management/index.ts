@@ -82,6 +82,12 @@ Deno.serve(async (req: Request) => {
     if (!profile.tenant_school_id) return reply({ message: "شناسه مدرسه برای این حساب ثبت نشده است." }, 403);
     const school = profile.tenant_school_id;
     const callerName = clean(profile.display_name) || clean(profile.username);
+    const isManualDailyClassroomSchool = async () => {
+      const { data, error } = await admin.from("schools").select("school_code")
+        .eq("id", school).maybeSingle();
+      if (error) throw error;
+      return clean(data?.school_code) === "FRAH001";
+    };
     const teacherNames = [...new Set([callerName, clean(profile.username)].filter(Boolean))];
     // Teacher-to-class ownership is keyed by teachers.id in teacher_classes.
     // Do not infer ownership from display-name text in online_classes.teacher.
@@ -657,7 +663,8 @@ Deno.serve(async (req: Request) => {
     }
 
     if (action === "activate_today_schedule") {
-      if (!manager) return reply({ message: "فقط مدیریت می‌تواند کلاس‌های روزانه را فعال کند." }, 403);
+      if (!schoolManager) return reply({ message: "فقط مدیر مدرسه می‌تواند کلاس‌های روزانه را فعال کند." }, 403);
+      if (!await isManualDailyClassroomSchool()) return reply({ message: "مدیریت دستی روزانه فقط برای مدرسه حاجی‌زاده ۲ فعال است." }, 403);
       const clock = getTehranClock();
       const activatedAt = new Date().toISOString();
       const { data, error } = await admin.from("weekly_schedule_entries")
@@ -672,7 +679,8 @@ Deno.serve(async (req: Request) => {
     }
 
     if (action === "set_daily_schedule_enabled") {
-      if (!manager) return reply({ message: "فقط مدیر مدرسه می‌تواند مجوز روزانه کلاس‌ها را تغییر دهد." }, 403);
+      if (!schoolManager) return reply({ message: "فقط مدیر مدرسه می‌تواند مجوز روزانه کلاس‌ها را تغییر دهد." }, 403);
+      if (!await isManualDailyClassroomSchool()) return reply({ message: "مدیریت دستی روزانه فقط برای مدرسه حاجی‌زاده ۲ فعال است." }, 403);
       const enabled = body.enabled === true;
       const entryId = asInt(body.entry_id);
       const className = clean(body.class_name);
@@ -696,7 +704,8 @@ Deno.serve(async (req: Request) => {
         .select("id,class_name,weekday,period,subject,teacher_name,teacher_username,online_class_id,start_time,end_time,day_enabled,activated_at,activated_by,room,academic_year")
         .eq("tenant_school_id", school).order("weekday").order("period").limit(2000);
       if (error) throw error;
-      return reply({ ok: true, entries: data ?? [] });
+      const manualDailyMode = await isManualDailyClassroomSchool();
+      return reply({ ok: true, entries: data ?? [], manual_daily_mode: manualDailyMode });
     }
 
     if (action === "set_weekly_schedule_enabled") {
