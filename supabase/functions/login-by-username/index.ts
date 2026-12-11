@@ -292,9 +292,32 @@ Deno.serve(async (req: Request) => {
   const account = { data: initialAccount };
   const mustChange = data.user.app_metadata?.must_change_password === true;
   const accountRole = clean(account.data?.role).toLowerCase();
-  // Student and teacher accounts may use the school-issued password as-is.
-  // Initial password rotation remains optional for these two portal roles.
-  if (mustChange && !["student", "teacher"].includes(accountRole)) {
+
+  // Students and parents use the same simple school-issued credential flow as
+  // teachers: after the exact password and selected-school membership have
+  // already been verified, an old forced-reset marker must not block entry.
+  // Clear the marker server-side so parent RLS helpers also unlock the account.
+  if (mustChange && ["student", "parent"].includes(accountRole) &&
+      requestedRole === accountRole) {
+    const nextAppMetadata = {
+      ...(data.user.app_metadata ?? {}),
+      must_change_password: false,
+      password_changed_at: new Date().toISOString(),
+    };
+    const { error: metadataError } = await admin.auth.admin.updateUserById(data.user.id, {
+      app_metadata: nextAppMetadata,
+    });
+    if (metadataError) {
+      console.error("student/parent first-login marker clear failed", JSON.stringify({
+        role: accountRole, code: metadataError.code ?? null,
+      }));
+      return respond({ message: "ورود تأیید شد، اما فعال‌سازی دسترسی حساب کامل نشد؛ دوباره تلاش کنید." }, 503);
+    }
+    data.user.app_metadata = nextAppMetadata;
+  }
+
+  // Initial password rotation remains optional for students, parents and teachers.
+  if (mustChange && !["student", "parent", "teacher"].includes(accountRole)) {
     if (accountRole === "manager" && requestedRole === "manager") {
       if (action !== "change_manager_initial_password") return respond({ message: "برای نخستین ورود مدیر، ابتدا باید رمز اولیه تغییر کند.", must_change_password: true }, 428);
       if (newPassword.length < 10 || newPassword.length > 128 || newPassword === clean(account.data?.username)) return respond({ message: "رمز جدید باید حداقل ۱۰ نویسه داشته باشد و با نام کاربری یکسان نباشد." }, 400);
