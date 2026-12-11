@@ -66,7 +66,7 @@ Deno.serve(async (req: Request) => {
     const { data: authCreated, error: authCreateError } = await admin.auth.admin.createUser({
       email, password, email_confirm: true,
       user_metadata: { username, display_name: displayName, role: "advisor", tenant_school_id: schoolId },
-      app_metadata: { must_change_password: true, password_reset_at: new Date().toISOString() },
+      app_metadata: { must_change_password: false, password_reset_at: new Date().toISOString() },
     });
     if (authCreateError || !authCreated.user) {
       console.error("admin-manage-users create counselor auth failed", authCreateError?.message ?? "missing user");
@@ -393,7 +393,7 @@ Deno.serve(async (req: Request) => {
           const { data: authCreated, error: authCreateError } = await admin.auth.admin.createUser({
             email, password: temporaryPassword, email_confirm: true,
             user_metadata: { username: group.parentCode, display_name: group.parentName, role: "parent", tenant_school_id: schoolId },
-            app_metadata: { must_change_password: true }
+            app_metadata: { must_change_password: false }
           });
           if (authCreateError || !authCreated.user) throw new Error("ساخت حساب ورود ولی انجام نشد.");
           authUserId = authCreated.user.id;
@@ -596,7 +596,7 @@ Deno.serve(async (req: Request) => {
       const { data: authCreated, error: authError } = await admin.auth.admin.createUser({
         email, password: code, email_confirm: true,
         user_metadata: { username: code, display_name: displayName, role: "student", tenant_school_id: schoolId },
-        app_metadata: { must_change_password: true, password_reset_at: new Date().toISOString() }
+        app_metadata: { must_change_password: false, password_reset_at: new Date().toISOString() }
       });
       if (authError || !authCreated.user) {
         console.error("admin ensure student account failed", authError?.code ?? "missing user");
@@ -671,7 +671,7 @@ Deno.serve(async (req: Request) => {
           if (accountUpdateError) throw accountUpdateError;
           // The account_settings UPDATE trigger reactivates/creates the school membership.
           // Do not write school_memberships here; the trigger owns this synchronization.
-          const nextMetadata = { ...(authRow.user.app_metadata ?? {}), must_change_password: true, password_reset_at: new Date().toISOString() };
+          const nextMetadata = { ...(authRow.user.app_metadata ?? {}), must_change_password: false, password_reset_at: new Date().toISOString() };
           const { error: resetError } = await admin.auth.admin.updateUserById(authUserId, { password: code, app_metadata: nextMetadata });
           if (resetError) throw resetError;
           counts.reset++;
@@ -682,7 +682,7 @@ Deno.serve(async (req: Request) => {
         const { data: authCreated, error: authCreateError } = await admin.auth.admin.createUser({
           email, password: code, email_confirm: true,
           user_metadata: { username: code, display_name: [clean(student.first_name), clean(student.last_name)].filter(Boolean).join(" "), role: "student", tenant_school_id: schoolId },
-          app_metadata: { must_change_password: true, password_reset_at: new Date().toISOString() }
+          app_metadata: { must_change_password: false, password_reset_at: new Date().toISOString() }
         });
         if (authCreateError || !authCreated.user) throw authCreateError ?? new Error("ساخت حساب احراز هویت ناموفق بود.");
         authUserId = authCreated.user.id; createdAuthId = authUserId;
@@ -745,7 +745,7 @@ Deno.serve(async (req: Request) => {
         if (targetAuthError || !targetAuth.user) throw new Error("حساب احراز هویت پیدا نشد.");
         const nextAppMetadata = {
           ...(targetAuth.user.app_metadata ?? {}),
-          must_change_password: true,
+          must_change_password: false,
           password_reset_at: new Date().toISOString(),
         };
         const { error: resetError } = await admin.auth.admin.updateUserById(authUserId, {
@@ -821,7 +821,7 @@ Deno.serve(async (req: Request) => {
     if (targetAuthError || !targetAuth.user) return reply({ message: "حساب ورود فرد پیدا نشد." }, 404);
     const nextAppMetadata = {
       ...(targetAuth.user.app_metadata ?? {}),
-      must_change_password: true,
+      must_change_password: false,
       password_reset_at: new Date().toISOString(),
     };
     const { error: resetError } = await admin.auth.admin.updateUserById(targetId, {
@@ -847,7 +847,7 @@ Deno.serve(async (req: Request) => {
     if (targetAuthError || !targetAuth.user) return reply({ message: "حساب احراز هویت ولی پیدا نشد." }, 404);
     const nextAppMetadata = {
       ...(targetAuth.user.app_metadata ?? {}),
-      must_change_password: true,
+      must_change_password: false,
       password_reset_at: new Date().toISOString(),
     };
     const { error: resetError } = await admin.auth.admin.updateUserById(targetId, {
