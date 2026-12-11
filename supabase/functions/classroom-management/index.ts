@@ -682,6 +682,7 @@ Deno.serve(async (req: Request) => {
       if (!schoolManager) return reply({ message: "فقط مدیر مدرسه می‌تواند مجوز روزانه کلاس‌ها را تغییر دهد." }, 403);
       if (!await isManualDailyClassroomSchool()) return reply({ message: "مدیریت دستی روزانه فقط برای مدرسه حاجی‌زاده ۲ فعال است." }, 403);
       const enabled = body.enabled === true;
+      const activatedAt = new Date().toISOString();
       const entryId = asInt(body.entry_id);
       const className = clean(body.class_name);
       const hasAll = body.all === true;
@@ -693,14 +694,32 @@ Deno.serve(async (req: Request) => {
         return reply({ message: "برای تغییر مجوز روزانه، دقیقاً یکی از شناسه جلسه، نام کلاس یا گزینه همه کلاس‌ها را مشخص کنید." }, 400);
       }
       let query = admin.from("weekly_schedule_entries")
-        .update({ activated_at: enabled ? new Date().toISOString() : null, activated_by: callerName })
+        .update({ activated_at: activatedAt, activated_by: callerName })
         .eq("tenant_school_id", school).not("online_class_id", "is", null);
       if (entryId) query = query.eq("id", entryId);
       else if (className) query = query.eq("class_name", className);
       if (weekday) query = query.eq("weekday", weekday);
       const { data, error } = await query.select("id,weekday,class_name,activated_at");
       if (error) throw error;
-      return reply({ ok: true, updated: data?.length ?? 0, enabled });
+      const rows = data ?? [];
+      const mismatched = rows.filter((row: any) => enabled
+        ? !row.activated_at || Math.abs(Date.parse(row.activated_at) - Date.parse(activatedAt)) > 5000
+        : row.activated_at !== null);
+      if (mismatched.length) {
+        console.error("daily classroom activation persistence mismatch", JSON.stringify({
+          expected_enabled: enabled,
+          updated_rows: rows.length,
+          mismatched_rows: mismatched.length,
+          sample_ids: mismatched.slice(0, 5).map((row: any) => row.id),
+        }));
+        return reply({
+          message: "وضعیت مجوز روزانه در پایگاه داده به‌درستی ذخیره نشد؛ هیچ پیام فعال‌شدن قطعی صادر نشد. دوباره تلاش کنید یا گزارش خطا را بررسی کنید.",
+        }, 500);
+      }
+      return reply({
+        ok: true, updated: rows.length, enabled,
+        activated_at: enabled ? activatedAt : null,
+      });
     }
 
     if (action === "list_weekly_schedule") {
