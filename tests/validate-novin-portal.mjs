@@ -67,7 +67,7 @@ assert.ok(parentAdmin.includes('action === "reset_student_accounts"') && parentA
 assert.ok(parentAdmin.includes('eq("tenant_school_id", schoolId)') && parentAdmin.includes('must_change_password: true') && schoolLogin.includes('["student", "parent"].includes(expectedRole)'), "Student accounts remain school-scoped and may use their issued password without a forced first-login reset");
 assert.ok(schoolLogin.includes('["student", "parent"].includes(expectedRole)') && schoolLogin.includes("password_changed_at: new Date().toISOString()"), "Student and parent legacy first-login markers must be cleared after all portal checks");
 const parentStudentClearIndex = schoolLogin.indexOf('if (["student", "parent"].includes(expectedRole)');
-const activeMembershipIndex = schoolLogin.indexOf('if (![...membershipRoles].some');
+const activeMembershipIndex = schoolLogin.indexOf('![...membershipRoles].some(role => roleAllowed(role, expectedRole))');
 const subscriptionCheckIndex = schoolLogin.indexOf("if (!hasActiveSubscription)");
 const studentRosterCheckIndex = schoolLogin.indexOf("if (!student?.class_name)");
 assert.ok(parentStudentClearIndex > activeMembershipIndex && parentStudentClearIndex > subscriptionCheckIndex && parentStudentClearIndex > studentRosterCheckIndex, "Student and parent reset markers must only be cleared after membership, subscription and student roster checks");
