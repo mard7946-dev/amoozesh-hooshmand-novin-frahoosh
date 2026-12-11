@@ -21,6 +21,7 @@ const adHocMeetingsApi = readFileSync(new URL("../supabase/functions/classroom-m
 const adHocMeetingTokenApi = readFileSync(new URL("../supabase/functions/classroom-realtime-token/index.ts", import.meta.url), "utf8");
 const adHocMeetingMigration = readFileSync(new URL("../supabase/migrations/20261109000000_classroom_ad_hoc_meetings.sql", import.meta.url), "utf8");
 const realtimeMeetingPage = readFileSync(new URL("../classroom/realtime.html", import.meta.url), "utf8");
+const serviceWorker = readFileSync(new URL("../service-worker.js", import.meta.url), "utf8");
 
 assert.ok(realtimeMeetingPage.includes("livekit-client@2.15.6") && realtimeMeetingPage.includes("livekitRoom.connect(credentials.server_url,credentials.token"), "Active classroom must connect to LiveKit using server-issued credentials");
 assert.ok(!/JitsiMeetExternalAPI|meet\\.jit\\.si|jitsiApi/i.test(realtimeMeetingPage), "Active classroom client must not depend on Jitsi");
@@ -139,5 +140,12 @@ assert.ok(manualDailyCronMigration.includes("CREATE OR REPLACE FUNCTION public.r
 assert.ok(manualDailyCronMigration.includes("school_code = 'FRAH001'"), "The manual activation exception must be scoped by the exact school code");
 assert.ok((manualDailyCronMigration.match(/v_manual_school_id IS NULL OR [wc]\.tenant_school_id IS DISTINCT FROM v_manual_school_id/g) || []).length >= 3, "Legacy weekly schedule and room updates must exclude the manual-activation school");
 assert.ok(manualDailyCronMigration.includes("w.tenant_school_id = v_manual_school_id"), "Automatic room closing must also exclude rooms attached to the manual-activation school");
+
+assert.ok(serviceWorker.includes("frahoosh-pwa-v5") && serviceWorker.includes("STATIC_DESTINATIONS"), "Static asset caching must use a new cache version and explicit request destinations");
+assert.ok(serviceWorker.includes("request.method !== 'GET'") && serviceWorker.includes("url.origin !== self.location.origin"), "Service worker must not cache non-GET or cross-origin requests");
+assert.ok(serviceWorker.includes("isPublicStaticAsset(request, url)") && serviceWorker.includes("STATIC_FILE.test(url.pathname)"), "Only same-origin static file requests may use the runtime asset cache");
+assert.ok(serviceWorker.includes("request.headers.has('authorization')") && /no-store\|private/.test(serviceWorker), "Authenticated and private/no-store responses must never be added to the static cache");
+assert.ok(serviceWorker.includes("MAX_STATIC_ENTRIES") && serviceWorker.includes("cache.keys()"), "Runtime static asset cache must have a bounded entry count");
+assert.ok(serviceWorker.includes("if (request.mode === 'navigate')") && serviceWorker.includes("catch (_)"), "Navigation remains network-first and cache failures must not break successful asset requests");
 
 console.log("Static checks passed: classroom controls, portal workflows, bulk parent Excel import, school-scoped links, and page script syntax.");
