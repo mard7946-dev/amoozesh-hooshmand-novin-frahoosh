@@ -25,7 +25,7 @@ assert.ok(platformManagement.includes("owner_auth_user_id") && platformManagemen
 assert.ok(platformManagement.includes("must_change_password: false") && platformManagement.includes("updateUserById(managerUserId"), "Platform-admin reset must allow immediate login with the reset credential");
 
 assert.ok(html.includes('id="schoolCodeRow"') && html.includes('id="schoolCode"'), "Portal must collect a school code for every role");
-assert.ok(html.includes("school_code:document.getElementById('schoolCode').value.trim()"), "Portal must submit the selected school code");
+assert.ok(html.includes("schoolCodeLock?\'FRAH001\':normalizeSchoolCode(schoolCodeInput.value)") && html.includes("schoolCodeLock?\'FRAH001\':document.getElementById(\'schoolCode\').value.trim()"), "Portal must submit the selected school code, or the fixed FRAH001 code in its dedicated link");
 const schoolLogin = readFileSync("supabase/functions/school-portal-login/index.ts", "utf8");
 assert.ok(schoolLogin.includes("body?.school_code") && schoolLogin.includes('.eq("tenant_school_id", school.id)') && schoolLogin.includes("profiles?.length"), "School login must resolve the authenticated account profile inside the selected school");
 assert.ok(schoolLogin.includes('.eq("school_code", schoolCode)') && schoolLogin.includes('school.status !== "active"') && schoolLogin.includes('normalizeSchoolCode(row.school_code) === schoolCode'), "School login must resolve exact or normalized school codes and reject missing or inactive schools");
