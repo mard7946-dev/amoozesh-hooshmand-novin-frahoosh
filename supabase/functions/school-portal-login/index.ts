@@ -123,13 +123,25 @@ Deno.serve(async (req: Request) => {
       return reply({ message: "کد مدرسه معتبر یا فعال نیست؛ آن را بررسی کنید." }, 403);
     }
 
-    // An auth user may have more than one profile (or school membership).
-    // Resolve the profile inside the school selected on this login attempt.
-    const { data: profiles, error: profileError } = await admin.from("account_settings")
-      .select("username,national_code,display_name,role,auth_user_id,tenant_school_id")
-      .eq("auth_user_id", login.user.id)
-      .eq("tenant_school_id", school.id)
-      .limit(20);
+    // These independent checks all use the same authenticated user and selected
+    // school. Run them concurrently to avoid serial database round trips on login.
+    const [profileResult, membershipResult, subscriptionResult, authUserLookup] = await Promise.all([
+      admin.from("account_settings")
+        .select("username,national_code,display_name,role,auth_user_id,tenant_school_id")
+        .eq("auth_user_id", login.user.id)
+        .eq("tenant_school_id", school.id)
+        .limit(20),
+      admin.from("school_memberships")
+        .select("role").eq("school_id", school.id)
+        .eq("auth_user_id", login.user.id).eq("is_active", true),
+      admin.from("school_subscriptions")
+        .select("status,starts_at,ends_at,grace_days")
+        .eq("school_id", school.id)
+        .in("status", ["active", "past_due"])
+        .limit(100),
+      admin.auth.admin.getUserById(login.user.id),
+    ]);
+    const { data: profiles, error: profileError } = profileResult;
 
     if (profileError || !profiles?.length) {
       console.error("school portal profile lookup failed", JSON.stringify({
@@ -143,8 +155,7 @@ Deno.serve(async (req: Request) => {
       console.warn("school portal role profile not found", JSON.stringify({ requestedRole: expectedRole, profileCount: profiles.length }));
       return reply({ message: "برای این نقش در مدرسه انتخاب‌شده پرونده فعالی پیدا نشد؛ نقش و کد مدرسه را بررسی کنید." }, 403);
     }
-    const { data: memberships, error: membershipError } = await admin.from("school_memberships")
-      .select("role").eq("school_id", school.id).eq("auth_user_id", login.user.id).eq("is_active", true);
+    const { data: memberships, error: membershipError } = membershipResult;
     if (membershipError) {
       console.error("school portal membership lookup failed", membershipError.message);
       return reply({ message: "بررسی سمت‌های فعال حساب انجام نشد؛ کمی بعد دوباره تلاش کنید." }, 503);
@@ -165,11 +176,7 @@ Deno.serve(async (req: Request) => {
 
 
 
-    const { data: subscriptions, error: subscriptionError } = await admin.from("school_subscriptions")
-      .select("status,starts_at,ends_at,grace_days")
-      .eq("school_id", school.id)
-      .in("status", ["active", "past_due"])
-      .limit(100);
+    const { data: subscriptions, error: subscriptionError } = subscriptionResult;
 
     if (subscriptionError) {
       console.error("school subscription lookup failed", subscriptionError.message);
@@ -187,7 +194,7 @@ Deno.serve(async (req: Request) => {
       return reply({ message: "اشتراک این مدرسه فعال نیست؛ برای تمدید با پشتیبانی فراهوش تماس بگیرید." }, 403);
     }
 
-    const { data: authUserResult, error: authUserError } = await admin.auth.admin.getUserById(login.user.id);
+    const { data: authUserResult, error: authUserError } = authUserLookup;
     if (authUserError || !authUserResult.user) {
       console.error("school portal auth metadata lookup failed", authUserError?.message ?? "missing user");
       return reply({ message: "وضعیت امنیتی حساب بررسی نشد؛ دوباره تلاش کنید." }, 503);
