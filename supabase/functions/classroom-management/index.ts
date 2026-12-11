@@ -668,7 +668,7 @@ Deno.serve(async (req: Request) => {
       const clock = getTehranClock();
       const activatedAt = new Date().toISOString();
       const { data, error } = await admin.from("weekly_schedule_entries")
-        .update({ activated_at: enabled ? activatedAt : null, activated_by: callerName })
+        .update({ activated_at: activatedAt, activated_by: callerName })
         .eq("tenant_school_id", school).not("online_class_id", "is", null)
         .select("id");
       if (error) throw error;
