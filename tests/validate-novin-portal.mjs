@@ -409,3 +409,18 @@ assert.ok(managerAssistant.includes("data.attendance") && managerAssistant.inclu
 assert.ok(managerAssistant.includes("formatToParts") && managerAssistant.includes("todayJalali"), "Manager assistant must compare attendance dates using Persian calendar parts");
 assert.ok(managerAssistant.includes('["pending","در انتظار","در انتظار بررسی"'), "Manager assistant must count only explicit pending workflow statuses");
 assert.ok(managerAssistant.includes("academic-review.html") && managerAssistant.includes("family-invitations-review.html") && managerAssistant.includes("reports.html"), "Manager assistant must link to existing operational modules");
+
+const loginByUsernameSource = readFileSync("supabase/functions/login-by-username/index.ts", "utf8");
+const schoolPortalLoginSource = readFileSync("supabase/functions/school-portal-login/index.ts", "utf8");
+assert.ok(loginByUsernameSource.includes('const normalizedPasswordDigits = normalizeDigits(password)') &&
+  loginByUsernameSource.includes('const normalizedNumericPassword = /^\\d+$/.test(normalizedPasswordDigits)') &&
+  loginByUsernameSource.includes('normalizedNumericPassword !== password'),
+  "All roles must accept equivalent Persian/Arabic digits for numeric-only passwords after exact matching fails");
+assert.ok(loginByUsernameSource.includes('new Set<string>([original, value])'),
+  "Username lookup must match both legacy stored digit forms and normalized input");
+assert.ok(schoolPortalLoginSource.includes('if (!profile)') &&
+  !schoolPortalLoginSource.includes('?? profiles[0]') &&
+  schoolPortalLoginSource.includes('!roleAllowed(profile.role, expectedRole)'),
+  "Portal must never fall back to another role profile or let a membership substitute for the selected role profile");
+assert.ok(loginByUsernameSource.includes('membership.school_id === selectedSchoolId'),
+  "Membership validation must remain tied to the exact selected school");
