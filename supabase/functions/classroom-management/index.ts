@@ -686,7 +686,7 @@ Deno.serve(async (req: Request) => {
       const className = clean(body.class_name);
       const hasAll = body.all === true;
       const requestedWeekday = norm(body.weekday).replace(/\s+/g, "");
-      const weekdays = ["شنبه", "یکشنبه", "دوشنبه", "سهشنبه", "چهارشنبه", "پنجشنبه", "جمعه"];
+      const weekdays = ["شنبه", "یکشنبه", "دوشنبه", "سه‌شنبه", "چهارشنبه", "پنجشنبه", "جمعه"];
       const weekday = weekdays.find(day => norm(day).replace(/\s+/g, "") === requestedWeekday) ?? "";
       if (body.weekday && !weekday) return reply({ message: "روز انتخاب‌شده معتبر نیست." }, 400);
       if ([Boolean(entryId), Boolean(className), hasAll].filter(Boolean).length !== 1) {
