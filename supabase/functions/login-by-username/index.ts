@@ -206,7 +206,7 @@ Deno.serve(async (req: Request) => {
   // numeric code, while preserving exact password matching for every other case.
   const studentNationalCode = normalizeDigits(clean(username));
   const normalizedStudentInitialPassword =
-    requestedRole === "student" && /^\\d{10}$/.test(studentNationalCode) &&
+    requestedRole === "student" && /^\d{10}$/.test(studentNationalCode) &&
       normalizeDigits(password).trim() === studentNationalCode
       ? studentNationalCode
       : null;
