@@ -693,8 +693,11 @@ Deno.serve(async (req: Request) => {
       if ([Boolean(entryId), Boolean(className), hasAll].filter(Boolean).length !== 1) {
         return reply({ message: "برای تغییر مجوز روزانه، دقیقاً یکی از شناسه جلسه، نام کلاس یا گزینه همه کلاس‌ها را مشخص کنید." }, 400);
       }
+      const activationUpdate = enabled
+        ? { activated_at: activatedAt, activated_by: callerName }
+        : { activated_at: null, activated_by: null };
       let query = admin.from("weekly_schedule_entries")
-        .update({ activated_at: activatedAt, activated_by: callerName })
+        .update(activationUpdate)
         .eq("tenant_school_id", school).not("online_class_id", "is", null);
       if (entryId) query = query.eq("id", entryId);
       else if (className) query = query.eq("class_name", className);
@@ -702,23 +705,46 @@ Deno.serve(async (req: Request) => {
       const { data, error } = await query.select("id,weekday,class_name,activated_at");
       if (error) throw error;
       const rows = data ?? [];
-      const mismatched = rows.filter((row: any) => enabled
-        ? !row.activated_at || Math.abs(Date.parse(row.activated_at) - Date.parse(activatedAt)) > 5000
-        : row.activated_at !== null);
-      if (mismatched.length) {
+      if (!rows.length) {
+        return reply({ message: "برای فیلتر انتخاب‌شده هیچ جلسه آنلاین متصل پیدا نشد؛ هیچ مجوزی تغییر نکرد." }, 404);
+      }
+
+      // Verify with a separate SELECT so success is based on persisted database state,
+      // not only the representation returned by the UPDATE request.
+      const updatedIds = rows.map((row: any) => Number(row.id)).filter((id: number) => Number.isInteger(id) && id > 0);
+      const { data: persistedRows, error: persistenceError } = await admin.from("weekly_schedule_entries")
+        .select("id,activated_at,activated_by")
+        .eq("tenant_school_id", school).in("id", updatedIds);
+      if (persistenceError) {
+        console.error("daily classroom activation read-back failed", persistenceError.message);
+        return reply({ message: "ثبت مجوز انجام شد، اما تأیید نهایی از پایگاه داده ممکن نشد؛ وضعیت را تازه‌سازی کنید." }, 503);
+      }
+      const persistedById = new Map((persistedRows ?? []).map((row: any) => [Number(row.id), row]));
+      const mismatched = rows.filter((row: any) => {
+        const persisted: any = persistedById.get(Number(row.id));
+        if (!persisted) return true;
+        if (!enabled) return persisted.activated_at !== null || persisted.activated_by !== null;
+        const persistedAt = Date.parse(persisted.activated_at ?? "");
+        return !Number.isFinite(persistedAt)
+          || Math.abs(persistedAt - Date.parse(activatedAt)) > 5000
+          || persisted.activated_by !== callerName;
+      });
+      if (persistedRows?.length !== rows.length || mismatched.length) {
         console.error("daily classroom activation persistence mismatch", JSON.stringify({
           expected_enabled: enabled,
           updated_rows: rows.length,
+          read_back_rows: persistedRows?.length ?? 0,
           mismatched_rows: mismatched.length,
           sample_ids: mismatched.slice(0, 5).map((row: any) => row.id),
         }));
         return reply({
-          message: "وضعیت مجوز روزانه در پایگاه داده به‌درستی ذخیره نشد؛ هیچ پیام فعال‌شدن قطعی صادر نشد. دوباره تلاش کنید یا گزارش خطا را بررسی کنید.",
+          message: "مجوز روزانه در پایگاه داده ثبت نهایی نشد؛ پنل مدیریت موفقیت کاذب نشان نمی‌دهد. دوباره تلاش کنید و در صورت تکرار، گزارش خطا را بررسی کنید.",
         }, 500);
       }
       return reply({
-        ok: true, updated: rows.length, enabled,
+        ok: true, updated: persistedRows?.length ?? 0, enabled,
         activated_at: enabled ? activatedAt : null,
+        expires_at: enabled ? new Date(Date.parse(activatedAt) + 50 * 60_000).toISOString() : null,
       });
     }
 
