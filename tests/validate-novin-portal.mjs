@@ -29,6 +29,11 @@ assert.ok(schoolLogin.includes("body?.school_code") && schoolLogin.includes('.eq
 assert.ok(schoolLogin.includes('.eq("school_code", schoolCode)') && schoolLogin.includes('school.status !== "active"') && schoolLogin.includes('normalizeSchoolCode(row.school_code) === schoolCode'), "School login must resolve exact or normalized school codes and reject missing or inactive schools");
 assert.ok(schoolLogin.includes('.eq("tenant_school_id", school.id)'), "Student lookup must be restricted to the selected school");
 assert.ok(schoolLogin.includes("hasActiveSubscription"), "School login must require an active school subscription");
+assert.ok(schoolLogin.includes("Promise.all([") &&
+  schoolLogin.includes("const [profileResult, membershipResult, subscriptionResult, authUserLookup]"),
+  "Independent profile, membership, subscription, and auth metadata checks must run concurrently to reduce login latency");
+assert.ok(html.includes("button.disabled=true;notice.textContent='';try{const authUrl=supabaseUrl+'/functions/v1/school-portal-login';"),
+  "Login must not display a blocking authentication-wait message while the server validates credentials");
 const schoolNameWithZwnj = "دبیرستان سردار شهید حاجی\u200cزاده ۲";
 const schoolNameForDisplay = schoolNameWithZwnj.replace(/[\u200f\u202a-\u202e]/g, "").trim();
 assert.equal(schoolNameForDisplay, schoolNameWithZwnj, "School login display name must preserve the Persian ZWNJ in حاجی‌زاده");
