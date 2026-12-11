@@ -294,28 +294,8 @@ Deno.serve(async (req: Request) => {
   const accountRole = clean(account.data?.role).toLowerCase();
 
   // Students and parents use the same simple school-issued credential flow as
-  // teachers: after the exact password and selected-school membership have
-  // already been verified, an old forced-reset marker must not block entry.
-  // Clear the marker server-side so parent RLS helpers also unlock the account.
-  if (mustChange && ["student", "parent"].includes(accountRole) &&
-      requestedRole === accountRole) {
-    const nextAppMetadata = {
-      ...(data.user.app_metadata ?? {}),
-      must_change_password: false,
-      password_changed_at: new Date().toISOString(),
-    };
-    const { error: metadataError } = await admin.auth.admin.updateUserById(data.user.id, {
-      app_metadata: nextAppMetadata,
-    });
-    if (metadataError) {
-      console.error("student/parent first-login marker clear failed", JSON.stringify({
-        role: accountRole, code: metadataError.code ?? null,
-      }));
-      return respond({ message: "ورود تأیید شد، اما فعال‌سازی دسترسی حساب کامل نشد؛ دوباره تلاش کنید." }, 503);
-    }
-    data.user.app_metadata = nextAppMetadata;
-  }
-
+  // teachers. Their legacy reset markers are cleared by school-portal-login only
+  // after the full school, membership, subscription and profile checks succeed.
   // Initial password rotation remains optional for students, parents and teachers.
   if (mustChange && !["student", "parent", "teacher"].includes(accountRole)) {
     if (accountRole === "manager" && requestedRole === "manager") {
