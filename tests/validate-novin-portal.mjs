@@ -15,6 +15,7 @@ assert.ok(html.includes("educational_deputy:'deputy'") && html.includes("executi
 assert.ok(html.includes('id="exitConfirmLayer"') && html.includes('id="confirmExit"') && html.includes('id="cancelExit"'), "Logout must require confirmation in a centered modal dialog");
 assert.ok(html.includes('location.replace(new URL("index.html",location.href).toString())') && html.includes('document.getElementById("confirmExit").addEventListener("click"'), "Confirmed logout must return to the branded main landing page");
 assert.ok(html.includes("document.getElementById('home').onclick=()=>performPortalExit()"), "The in-panel logout button must exit directly without opening the confirmation modal");
+assert.ok(html.includes("let step=params.get('step')||'home';") && html.includes("step=next;"), "The active portal step must track login-to-panel transitions so the back handler remains enabled after a fresh login");
 assert.ok(html.includes('window.addEventListener("popstate",()=>{if(step!=="panel")return;const layer=document.getElementById("exitConfirmLayer");if(layer.hidden){layer.hidden=false;document.getElementById("confirmExit").focus();}'), "Using the device/browser back action from the authenticated panel must show the confirmation modal");
 assert.ok(html.includes("history.pushState({frahooshPanelGuard:true}"), "The panel must keep a history guard so device back can be intercepted");
 
