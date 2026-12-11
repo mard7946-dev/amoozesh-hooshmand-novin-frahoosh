@@ -228,12 +228,9 @@ Deno.serve(async (req: Request) => {
       return reply({ password_changed: true, message: "رمز عبور با موفقیت تغییر کرد. اکنون با رمز جدید وارد شوید." });
     }
 
-    if (expectedRole === "parent" && mustChangeParentPassword) {
-      return reply({
-        must_change_password: true,
-        message: "برای نخستین ورود، ابتدا باید رمز عبور اولیه را تغییر دهید.",
-      }, 428);
-    }
+    // Parent first-login reset is optional, like student and teacher accounts.
+    // login-by-username clears the legacy marker only after valid password,
+    // role, school and active membership checks have succeeded.
 
     let className = "";
     if (expectedRole === "student") {
