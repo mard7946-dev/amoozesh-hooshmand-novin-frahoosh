@@ -685,6 +685,10 @@ Deno.serve(async (req: Request) => {
       const entryId = asInt(body.entry_id);
       const className = clean(body.class_name);
       const hasAll = body.all === true;
+      const requestedWeekday = norm(body.weekday).replace(/\s+/g, "");
+      const weekdays = ["شنبه", "یکشنبه", "دوشنبه", "سه‌شنبه", "چهارشنبه", "پنجشنبه", "جمعه"];
+      const weekday = weekdays.find(day => norm(day).replace(/\s+/g, "") === requestedWeekday) ?? "";
+      if (body.weekday && !weekday) return reply({ message: "روز انتخاب‌شده معتبر نیست." }, 400);
       if ([Boolean(entryId), Boolean(className), hasAll].filter(Boolean).length !== 1) {
         return reply({ message: "برای تغییر مجوز روزانه، دقیقاً یکی از شناسه جلسه، نام کلاس یا گزینه همه کلاس‌ها را مشخص کنید." }, 400);
       }
@@ -693,7 +697,8 @@ Deno.serve(async (req: Request) => {
         .eq("tenant_school_id", school).not("online_class_id", "is", null);
       if (entryId) query = query.eq("id", entryId);
       else if (className) query = query.eq("class_name", className);
-      const { data, error } = await query.select("id,activated_at");
+      if (weekday) query = query.eq("weekday", weekday);
+      const { data, error } = await query.select("id,weekday,class_name,activated_at");
       if (error) throw error;
       return reply({ ok: true, updated: data?.length ?? 0, enabled });
     }
