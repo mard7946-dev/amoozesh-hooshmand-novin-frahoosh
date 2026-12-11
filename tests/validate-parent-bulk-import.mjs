@@ -61,7 +61,7 @@ const adminUsers = readFileSync("supabase/functions/admin-manage-users/index.ts"
 assert.match(adminUsers, /if \(action === "ensure_student_account"\)/);
 assert.match(adminUsers, /\.eq\("tenant_school_id", schoolId\)\.eq\("national_code", code\)/);
 assert.match(adminUsers, /حساب ورود دانش‌آموز از قبل وجود دارد؛ رمز قبلی بدون تغییر حفظ شد/);
-assert.match(adminUsers, /must_change_password: true/);
+assert.match(adminUsers, /must_change_password: false/, "New student accounts must be usable immediately without forced password rotation");
 assert.match(adminUsers, /temporary_password: code/);
 
 assert.match(adminUsers, /if \(action === "create_student_profile"\)/);

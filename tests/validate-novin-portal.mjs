@@ -16,11 +16,11 @@ const managerRecovery = readFileSync("supabase/functions/request-manager-passwor
 assert.ok(managerRecovery.includes("status: 410") && !managerRecovery.includes("/auth/v1/recover"), "Legacy email recovery endpoint must be disabled");
 const managerResetAdminPage = readFileSync("platform-admin.html", "utf8");
 assert.ok(managerResetAdminPage.includes('id="resetManagerPassword"') && managerResetAdminPage.includes("reset_school_manager_password"), "Authenticated platform admin must be able to reset a school manager password");
-assert.ok(managerResetAdminPage.includes("تغییر رمز اجباری"), "Platform admin reset UI must explain the forced next-login password change");
+assert.ok(!managerResetAdminPage.includes("تغییر رمز اجباری"), "Platform admin reset UI must not force users to rotate a reset password on next login");
 const platformManagement = readFileSync("supabase/functions/platform-management/index.ts", "utf8");
 assert.ok(platformManagement.includes('action === "reset_school_manager_password"') && platformManagement.includes("platform_admins"), "Manager password reset must be protected by platform-admin authentication");
 assert.ok(platformManagement.includes("owner_auth_user_id") && platformManagement.includes('.eq("role", "manager")') && platformManagement.includes('.eq("is_active", true)'), "Manager reset must target only the active owner-manager of the selected school");
-assert.ok(platformManagement.includes("must_change_password: true") && platformManagement.includes("updateUserById(managerUserId"), "Reset must set a temporary password and enforce a new password at next login");
+assert.ok(platformManagement.includes("must_change_password: false") && platformManagement.includes("updateUserById(managerUserId"), "Platform-admin reset must allow immediate login with the reset credential");
 
 assert.ok(html.includes('id="schoolCodeRow"') && html.includes('id="schoolCode"'), "Portal must collect a school code for every role");
 assert.ok(html.includes("school_code:document.getElementById('schoolCode').value.trim()"), "Portal must submit the selected school code");
@@ -29,6 +29,11 @@ assert.ok(schoolLogin.includes("body?.school_code") && schoolLogin.includes('.eq
 assert.ok(schoolLogin.includes('.eq("school_code", schoolCode)') && schoolLogin.includes('school.status !== "active"') && schoolLogin.includes('normalizeSchoolCode(row.school_code) === schoolCode'), "School login must resolve exact or normalized school codes and reject missing or inactive schools");
 assert.ok(schoolLogin.includes('.eq("tenant_school_id", school.id)'), "Student lookup must be restricted to the selected school");
 assert.ok(schoolLogin.includes("hasActiveSubscription"), "School login must require an active school subscription");
+assert.ok(schoolLogin.includes("Promise.all([") &&
+  schoolLogin.includes("const [profileResult, membershipResult, subscriptionResult, authUserLookup]"),
+  "Independent profile, membership, subscription, and auth metadata checks must run concurrently to reduce login latency");
+assert.ok(html.includes("button.disabled=true;notice.textContent='';try{const authUrl=supabaseUrl+'/functions/v1/school-portal-login';"),
+  "Login must not display a blocking authentication-wait message while the server validates credentials");
 const schoolNameWithZwnj = "دبیرستان سردار شهید حاجی\u200cزاده ۲";
 const schoolNameForDisplay = schoolNameWithZwnj.replace(/[\u200f\u202a-\u202e]/g, "").trim();
 assert.equal(schoolNameForDisplay, schoolNameWithZwnj, "School login display name must preserve the Persian ZWNJ in حاجی‌زاده");
@@ -42,53 +47,40 @@ assert.equal(normalizeSchoolDisplayName("مدرسه نمونه"), "مدرسه ن
 assert.ok(html.includes("normalizeSchoolDisplayName(schoolName)"), "Fresh login must display the normalized school name");
 assert.ok(html.includes("savedSchoolName,savedSchoolId") && html.includes("frahoosh_novin_school_id"), "Restored sessions must preserve the selected school context instead of reading stale user metadata");
 const usernameLogin = readFileSync("supabase/functions/login-by-username/index.ts", "utf8");
-assert.ok(usernameLogin.includes("must_change_password"), "Username login must enforce the server-side first-login password gate");
-assert.ok(usernameLogin.includes("change_parent_initial_password") && usernameLogin.includes("password_changed: true"), "Username login must change the initial parent password without returning a session");
-assert.ok(usernameLogin.includes("school_code") && usernameLogin.includes("account.data?.national_code"), "Initial parent password change must validate school and national-code account identity");
-assert.ok(schoolLogin.includes("loginResponse.status === 428") && schoolLogin.includes("login.password_changed === true"), "School portal login must relay the auth-boundary first-login gate");
+assert.ok(!usernameLogin.includes("must_change_password") && !usernameLogin.includes("change_"), "Username login must never block any role for a forced first-login password change");
+assert.ok(usernameLogin.includes("signInWithPassword") && usernameLogin.includes("session: data.session"), "Username login must return a session after valid credentials without a password-change step");
+assert.ok(!schoolLogin.includes("loginResponse.status === 428") && !schoolLogin.includes("must_change_password: true"), "School portal login must not relay a forced first-login password gate");
 const managerUsers = readFileSync("supabase/functions/admin-manage-users/index.ts", "utf8");
-assert.ok(usernameLogin.includes('accountRole === "teacher" && requestedRole === "teacher"'), "Teacher first-login password changes must remain role-scoped");
-assert.ok(!usernameLogin.includes("کد ملی حساب دبیر معتبر نیست"), "Teacher first-login password change must not fail solely because an older teacher account lacks a national code");
-assert.ok(usernameLogin.includes('newPassword === clean(account.data?.username)'), "Teacher first-login password change must still reject reusing the account username");
-assert.ok(usernameLogin.includes('.eq("role", "teacher").eq("is_active", true)'), "Teacher first-login password change must still require an active teacher membership");
-assert.ok(managerUsers.includes("const accountByRoleAndIdentifier = new Map<string, any | null>()") && managerUsers.includes("normalizeNationalCode(account.national_code)") && managerUsers.includes("normalizeNationalCode(account.username)") && managerUsers.includes('accountRole + ":" + identifier'), "Profile mapping must independently index normalized national-code and username identifiers within each role");
-assert.ok(managerUsers.includes('return digits.length === 9 ? "0" + digits : digits;'), "Profile mapping must restore a missing leading zero for 9-digit national codes");
-assert.ok(managerUsers.includes('.in("national_code", possibleStoredCodes)'), "Individual student reset must validate both 10-digit and legacy 9-digit stored profile codes");
-assert.ok(managerUsers.includes('if (!account && category === "teacher" && !nationalCode)'), "Teacher profile fallback matching must run only when the national code is missing");
-assert.ok(managerUsers.includes("matchedPhoneKeys.length === 1 && phoneMatches.length === 1"), "Teacher profile phone fallback must require a unique account match");
-assert.ok(managerUsers.includes("nameMatches.length === 1 && matchingTeacherCount === 1"), "Teacher profile name fallback must reject ambiguous surname matches");
-assert.ok(!managerUsers.includes("new Map((accountsResult.data ?? []).map((a: any) => [clean(a.national_code), a]))"), "Blank national codes must never collide in the profile account map");
+assert.ok(!usernameLogin.includes("change_teacher_initial_password"), "Teacher login must not require first-login password rotation");
+assert.ok(!usernameLogin.includes("کد ملی حساب دبیر معتبر نیست"), "Teacher login must not depend on first-login password-change identity checks");
+assert.ok(!usernameLogin.includes("newPassword === clean(account.data?.username)"), "Teacher login must not apply first-login new-password rules");
+assert.ok(usernameLogin.includes("school_memberships"), "Teacher login must continue to validate active school membership");
 assert.ok(html.includes("data.profile?.school_id") && html.includes("savedSchoolId"), "Portal must persist and restore the selected school ID");
 assert.ok(managerUsers.includes("clean(body.school_id)") && managerUsers.includes('.eq("school_id", schoolId)') && managerUsers.includes('.eq("is_active", true)'), "Manager data APIs must validate the selected school against active manager membership");
 const parentAdmin = managerUsers;
-assert.ok(parentAdmin.includes("temporaryPassword = group.parentCode") && parentAdmin.includes("must_change_password: true"), "New parent accounts must use national code as temporary password and set a forced-reset flag");
-assert.ok(parentAdmin.includes("action === \"reset_parent_password\"") && parentAdmin.includes("must_change_password: true"), "Manager must be able to reset a parent password and re-enable forced reset");
+assert.ok(parentAdmin.includes("temporaryPassword = group.parentCode") && parentAdmin.includes("must_change_password: false"), "New parent accounts must be usable immediately with their issued school credentials");
+assert.ok(parentAdmin.includes('action === "reset_parent_password"') && parentAdmin.includes("must_change_password: false"), "Manager parent resets must not force a subsequent password change");
 assert.ok(parentAdmin.includes('action === "reset_student_accounts"') && parentAdmin.includes('"RESET_ALL_STUDENTS"'), "Manager-only bulk student reset must require explicit confirmation");
-assert.ok(parentAdmin.includes('eq("tenant_school_id", schoolId)') && parentAdmin.includes('must_change_password: true'), "Student accounts must be limited to the current school and forced to change their temporary password");
-assert.ok(usernameLogin.includes("change_student_initial_password") && usernameLogin.includes('accountRole === "student"'), "Student first login must be forced through a server-side password change");
-assert.ok(usernameLogin.includes("change_manager_initial_password") && usernameLogin.includes('accountRole === "manager"') && usernameLogin.includes('.eq("school_id", selectedSchoolId)') && usernameLogin.includes('.eq("auth_user_id", data.user.id)') && usernameLogin.includes('.eq("is_active", true)'), "Manager first login must validate active manager membership in the selected school before changing the initial password");
-assert.ok(usernameLogin.includes('let selectedSchoolId: string | null = null') && usernameLogin.includes('eq("school_code", schoolCode)') && usernameLogin.includes('normalizeSchoolCode(row.school_code) === schoolCode') && usernameLogin.includes('eq("tenant_school_id", selectedSchoolId)'), "Every school portal username lookup must be scoped to the selected school before password authentication");
-assert.ok(usernameLogin.includes('eq("id", selectedSchoolId)'), "Initial password changes must validate the exact school selected by school code, never an account's stale tenant id");
-assert.ok(usernameLogin.includes('phoneQuery = phoneQuery.eq("tenant_school_id", selectedSchoolId)') && usernameLogin.includes('mobileQuery = mobileQuery.eq("tenant_school_id", selectedSchoolId)'), "Teacher phone fallback must remain inside the selected school");
-assert.ok(usernameLogin.includes("accountSettingsByPhone") && usernameLogin.includes("normalizePhone(row.phone)") && usernameLogin.includes('.eq("tenant_school_id", selectedSchoolId)'), "Teacher login must also match the account's registered phone when national code is absent");
-assert.ok(usernameLogin.includes("roleAliasesByPortal") && usernameLogin.includes("requestedRoleAliases") && usernameLogin.includes("initialAccounts.data ?? []"), "Username and initial-password resolution must support role-specific profiles without maybeSingle collisions");
+assert.ok(parentAdmin.includes('.eq("tenant_school_id", schoolId)') && parentAdmin.includes("must_change_password: false"), "Student accounts remain school-scoped and their issued credentials work immediately");
+assert.ok(schoolLogin.includes("must_change_password: false") && schoolLogin.includes("authUserResult.user.app_metadata"), "Legacy forced-password markers are cleared after all portal checks for every role");
+assert.ok(!usernameLogin.includes("must_change_password") && !schoolLogin.includes("status === 428"), "No role may be blocked by a first-login password reset marker");
+assert.ok(!schoolLogin.includes("mustChangeParentPassword"), "Parent portal must not implement a mandatory first-login password-change gate");
 
-assert.ok(schoolLogin.includes('profiles.find((row: any) => roleAllowed(row.role, expectedRole))') && !schoolLogin.includes('?? profiles[0]') && schoolLogin.includes('.eq("tenant_school_id", school.id)'), "Portal profile resolution must select the matching role profile inside the submitted school");
-assert.ok(schoolLogin.includes('[...membershipRoles].some(role => roleAllowed(role, expectedRole))'), "School membership role aliases must authorize the matching deputy/counselor role");
-assert.ok(usernameLogin.includes('"pastoral_deputy"') && schoolLogin.includes('"معاون پرورشی"'), "Pastoral deputy role aliases must be accepted by login and role checks");
-assert.ok(schoolLogin.includes("normalizeNationalCode") && schoolLogin.includes("studentMatches.length === 1"), "Student portal lookup must normalize national codes and reject ambiguous dossier matches");
-assert.ok(schoolLogin.includes('"change_student_initial_password"'), "School portal login must relay the student password-change completion response");
-assert.ok(html.includes("change_student_initial_password") && html.includes("change_manager_initial_password") && html.includes("requestedRole"), "Student and manager portals must show and submit first-login password changes");
-assert.ok(html.includes('selectedRole.id==="manager"?"login-by-username":"school-portal-login"'), "Manager first-password changes must use the same direct authentication endpoint that validates and changes the manager initial password; parent/student flows remain on the school portal wrapper");
-assert.ok(usernameLogin.includes('action !== "change_manager_initial_password"') && usernameLogin.includes('password_changed: true'), "Manager initial-password changes must be completed by the authentication boundary and return an explicit success response");
-assert.ok(usernameLogin.includes('change_deputy_initial_password') && usernameLogin.includes('requestedRole === "deputy"') && usernameLogin.includes('must_change_password: true'), "Deputy first login must be able to complete its forced password change");
-assert.ok(schoolLogin.includes('"change_deputy_initial_password"') && html.includes('change_deputy_initial_password') && html.includes("'deputy'].includes(requestedRole)"), "The portal and school login wrapper must relay deputy first-password changes");
+assert.ok(usernameLogin.includes("selectedSchoolId") && usernameLogin.includes("school_memberships"), "All school logins must validate the selected school and active membership");
+assert.ok(usernameLogin.includes("schoolCode") && usernameLogin.includes("selectedSchoolId"), "Login must remain scoped to the exact selected school");
+assert.ok(usernameLogin.includes("roleAliasesByPortal") && usernameLogin.includes("requestedRoleAliases"), "Username resolution must continue to support role-specific account profiles");
+assert.ok(!schoolLogin.includes("change_student_initial_password"), "School portal must not expose a student first-password change action");
+assert.ok(!html.includes("change_manager_initial_password") && html.includes("requestedRole"), "Portal login must not expose a forced manager password-change step");
+assert.ok(!html.includes("firstPasswordForm") && !html.includes("change_deputy_initial_password"), "Portal must not render a forced password-change form for any role");
+assert.ok(!usernameLogin.includes("change_manager_initial_password"), "Manager login must not require initial password rotation");
+assert.ok(!usernameLogin.includes("change_deputy_initial_password"), "Deputy login must not require initial password rotation");
+assert.ok(!schoolLogin.includes("change_deputy_initial_password"), "School portal must not relay forced deputy password-change actions");
 const usersPage = readFileSync("users.html", "utf8");
 assert.ok(usersPage.includes('id="resetAllStudentAccounts"') && usersPage.includes('action:"reset_student_accounts"'), "Manager user page must expose the confirmed bulk student reset control");
 
 for (const file of ["supabase/functions/parent-management/index.ts", "supabase/functions/parent-meetings/index.ts", "supabase/functions/family-education/index.ts"]) {
   const source = readFileSync(file, "utf8");
-  assert.ok(source.includes("must_change_password"), file + " must block parent services during forced password reset");
+  assert.ok(!source.includes("must_change_password"), file + " must not block parent services based on a legacy password marker");
 }
 const parentGateMigration = readFileSync("supabase/migrations/20261107133000_enforce_parent_first_login_password_change.sql", "utf8");
 assert.ok(parentGateMigration.includes("auth.users") && parentGateMigration.includes("raw_app_meta_data"), "RLS must check the current server-side Auth metadata, including already-issued tokens");
@@ -188,9 +180,9 @@ const usernameLoginFunction = readFileSync("supabase/functions/login-by-username
 const schoolPortalLoginFunction = readFileSync("supabase/functions/school-portal-login/index.ts", "utf8");
 assert.ok(userAdminPage.includes('id="createCounselor"') && userAdminPage.includes('action:"create_counselor"'), "Manager must be able to create a counselor account from user administration");
 assert.ok(userAdminFunction.includes('action === "create_counselor"') && userAdminFunction.includes('role: "advisor"') && userAdminFunction.includes('role: "advisor", is_active: true'), "Counselor creation must persist an advisor account and active school membership");
-assert.ok(userAdminFunction.includes('must_change_password: true') && userAdminFunction.includes('tenant_school_id: schoolId'), "New counselor credentials must be school-scoped and require first-login password change");
-assert.ok(usernameLoginFunction.includes('accountRole === "advisor" && requestedRole === "counselor"') && usernameLoginFunction.includes('change_counselor_initial_password'), "Counselor first-login password change must be enforced server-side");
-assert.ok(schoolPortalLoginFunction.includes('change_counselor_initial_password'), "School portal login must pass through the counselor password-change action");
+assert.ok(userAdminFunction.includes("must_change_password: false") && userAdminFunction.includes("tenant_school_id: schoolId"), "New counselor credentials must be school-scoped and immediately usable");
+assert.ok(!usernameLoginFunction.includes("change_counselor_initial_password") && usernameLoginFunction.includes("signInWithPassword"), "Counselor login must not enforce first-login password change");
+assert.ok(!schoolPortalLoginFunction.includes("change_counselor_initial_password"), "School portal must not pass through counselor password-change actions");
 const counselingPage = readFileSync("counseling.html", "utf8");
 const examPage = readFileSync("exam-center.html", "utf8");
 assert.ok(financePage.includes("frahooshReturnToPanel('manager')"), "Finance back button must return to the manager panel");

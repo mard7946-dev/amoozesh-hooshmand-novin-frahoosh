@@ -308,7 +308,7 @@ Deno.serve(async (req: Request) => {
         ...(target.user.app_metadata ?? {}),
         role: "manager",
         school_id: schoolId,
-        must_change_password: true,
+        must_change_password: false,
         password_reset_at: new Date().toISOString(),
         password_reset_by: auth.user.id,
       };
@@ -371,7 +371,7 @@ Deno.serve(async (req: Request) => {
       const internalEmail = "manager+" + crypto.randomUUID() + "@frahoosh.invalid";
       const { data: created, error: createError } = await admin.auth.admin.createUser({
         email: internalEmail, password: initialPassword, email_confirm: true,
-        app_metadata: { role: "manager", must_change_password: true, school_id: schoolId },
+        app_metadata: { role: "manager", must_change_password: false, school_id: schoolId },
         user_metadata: { display_name: displayName, username, school_id: schoolId },
       });
       if (createError || !created.user) {
