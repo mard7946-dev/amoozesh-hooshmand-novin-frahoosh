@@ -25,6 +25,9 @@ const serviceWorker = readFileSync(new URL("../service-worker.js", import.meta.u
 const loginByUsername = readFileSync(new URL("../supabase/functions/login-by-username/index.ts", import.meta.url), "utf8");
 
 assert.ok(realtimeMeetingPage.includes("livekit-client@2.15.6") && realtimeMeetingPage.includes("livekitRoom.connect(credentials.server_url,credentials.token"), "Active classroom must connect to LiveKit using server-issued credentials");
+assert.ok(realtimeMeetingPage.includes('mediaParticipants.find(participant=>participant.id==="user-"+String(person.user_id))'), "Microphone moderation must target the authenticated LiveKit participant identity, independently of whiteboard presence");
+assert.ok(realtimeMeetingPage.includes('livekitRoom.remoteParticipants.has("user-"+userId)'), "Microphone permission must reject stale or disconnected roster entries");
+assert.ok(realtimeMeetingPage.includes("await livekitRoom.localParticipant.publishData(payload,{reliable:true,destinationIdentities:[identity]})"), "Microphone permission updates must be delivered reliably to the selected student only");
 assert.ok(!/JitsiMeetExternalAPI|meet\\.jit\\.si|jitsiApi/i.test(realtimeMeetingPage), "Active classroom client must not depend on Jitsi");
 assert.ok(adHocMeetingTokenApi.includes("createLiveKitParticipantToken") && adHocMeetingTokenApi.includes("...livekit"), "Classroom authorization must issue LiveKit participant credentials");
 const classroomHome = readFileSync(new URL("../classroom/index.html", import.meta.url), "utf8");
