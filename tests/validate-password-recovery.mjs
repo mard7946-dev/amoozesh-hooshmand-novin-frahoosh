@@ -8,6 +8,10 @@ const migration = readFileSync(new URL("../supabase/migrations/20261206022432_pa
 const config = readFileSync(new URL("../supabase/config.toml", import.meta.url), "utf8");
 
 assert.ok(portal.includes('id="openRecovery"'), "Shared portal login must expose password recovery for all roles");
+assert.ok(portal.includes('if(["student","parent"].includes(selectedRole?.id)){document.getElementById("recoveryIdentity").value=normalizeDigits(usernameInput.value.trim());}'), "Student and parent recovery must prefill the national-code identity from their already-entered username");
+assert.ok(portal.includes('id="loginRecoveryHint"') && portal.includes("رمز اولیه دانش‌آموز معمولاً کد ملی ثبت‌شده است") && portal.includes("شماره همراه ثبت‌شده در پرونده مدرسه"), "Failed login must provide role-specific, actionable recovery guidance");
+assert.ok(portal.includes('catch(error){recoveryLayer.hidden=false;recoveryForm.hidden=false;recoveryStatus.textContent='), "Recovery failures must remain visible instead of hiding the dialog and its error");
+
 assert.ok(portal.includes('id="recoveryForm"') && portal.includes('id="recoveryConfirmLayer"'), "Self recovery must have a form and a separate confirmation dialog");
 assert.ok(portal.includes('id="confirmRecovery"') && portal.includes('id="dismissRecovery"') && portal.includes("تأیید و ادامه بازنشانی") && portal.includes("انصراف"), "The confirmation dialog must expose explicit confirm and cancel buttons");
 assert.ok(portal.indexOf('id="confirmRecovery"') < portal.indexOf('functions/v1/password-recovery'), "The recovery request must be initiated only by the explicit confirmation handler");
