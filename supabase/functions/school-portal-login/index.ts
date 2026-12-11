@@ -23,6 +23,20 @@ const normalize = (value: unknown) => clean(value)
   .toLowerCase();
 const normalizeNationalCode = (value: unknown) => normalize(value).replace(/\D/g, "");
 
+async function findActiveSchool(admin: any, schoolCode: string) {
+  const exact = await admin.from("schools").select("id,name,school_code,status")
+    .eq("school_code", schoolCode).limit(2);
+  if (exact.error) return { school: null, error: exact.error, ambiguous: false };
+  if ((exact.data ?? []).length === 1) return { school: exact.data[0], error: null, ambiguous: false };
+  if ((exact.data ?? []).length > 1) return { school: null, error: null, ambiguous: true };
+  const active = await admin.from("schools").select("id,name,school_code,status")
+    .eq("status", "active").limit(500);
+  if (active.error) return { school: null, error: active.error, ambiguous: false };
+  const matches = (active.data ?? []).filter((row: { school_code?: string | null }) =>
+    normalizeSchoolCode(row.school_code) === schoolCode);
+  return { school: matches.length === 1 ? matches[0] : null, error: null, ambiguous: matches.length > 1 };
+}
+
 function roleAllowed(actual: string, expected: string) {
   const a = normalize(actual), e = normalize(expected);
   const manager = ["manager", "مدیر", "مدیر مدرسه"];
@@ -102,11 +116,18 @@ Deno.serve(async (req: Request) => {
     const admin = createClient(url, serviceKey, {
       auth: { persistSession: false, autoRefreshToken: false },
     });
-    const { data: school, error: schoolError } = await admin.from("schools")
-      .select("id,name,school_code,status")
-      .eq("school_code", schoolCode).maybeSingle();
-    if (schoolError || !school || school.status !== "active") {
-      return reply({ message: "مدرسه انتخاب‌شده فعال نیست یا کد مدرسه معتبر نیست." }, 403);
+    const schoolLookup = await findActiveSchool(admin, schoolCode);
+    const school = schoolLookup.school;
+    if (schoolLookup.error) {
+      console.error("school portal school lookup failed", schoolLookup.error.code);
+      return reply({ message: "بررسی کد مدرسه انجام نشد؛ دوباره تلاش کنید." }, 503);
+    }
+    if (schoolLookup.ambiguous) {
+      console.error("school portal school code is ambiguous");
+      return reply({ message: "کد مدرسه در سامانه نیازمند بررسی مدیر است؛ با پشتیبانی تماس بگیرید." }, 409);
+    }
+    if (!school || school.status !== "active") {
+      return reply({ message: "کد مدرسه معتبر یا فعال نیست؛ آن را بررسی کنید." }, 403);
     }
 
     // An auth user may have more than one profile (or school membership).
@@ -124,7 +145,11 @@ Deno.serve(async (req: Request) => {
       }));
       return reply({ message: "کد مدرسه با پرونده حساب کاربری مطابقت ندارد یا حساب در این مدرسه ثبت نشده است." }, 403);
     }
-    const profile = profiles.find((row: any) => roleAllowed(row.role, expectedRole)) ?? profiles[0];
+    const profile = profiles.find((row: any) => roleAllowed(row.role, expectedRole));
+    if (!profile) {
+      console.warn("school portal role profile not found", JSON.stringify({ requestedRole: expectedRole, profileCount: profiles.length }));
+      return reply({ message: "برای این نقش در مدرسه انتخاب‌شده پرونده فعالی پیدا نشد؛ نقش و کد مدرسه را بررسی کنید." }, 403);
+    }
     const { data: memberships, error: membershipError } = await admin.from("school_memberships")
       .select("role").eq("school_id", school.id).eq("auth_user_id", login.user.id).eq("is_active", true);
     if (membershipError) {
@@ -135,7 +160,7 @@ Deno.serve(async (req: Request) => {
       return reply({ message: "عضویت فعال این حساب در مدرسه تأیید نشد." }, 403);
     }
     const membershipRoles = new Set((memberships ?? []).map((item: any) => normalize(item.role)));
-    if (!roleAllowed(profile.role, expectedRole) &&
+    if (!roleAllowed(profile.role, expectedRole) ||
         ![...membershipRoles].some(role => roleAllowed(role, expectedRole))) {
       return reply({ message: "این حساب مجوز ورود به بخش انتخاب‌شده را ندارد." }, 403);
     }

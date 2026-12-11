@@ -26,7 +26,7 @@ assert.ok(html.includes('id="schoolCodeRow"') && html.includes('id="schoolCode"'
 assert.ok(html.includes("school_code:document.getElementById('schoolCode').value.trim()"), "Portal must submit the selected school code");
 const schoolLogin = readFileSync("supabase/functions/school-portal-login/index.ts", "utf8");
 assert.ok(schoolLogin.includes("body?.school_code") && schoolLogin.includes('.eq("tenant_school_id", school.id)') && schoolLogin.includes("profiles?.length"), "School login must resolve the authenticated account profile inside the selected school");
-assert.ok(schoolLogin.includes('.eq("school_code", schoolCode)') && schoolLogin.includes('school.status !== "active"'), "School login must resolve the submitted school code and reject missing or inactive schools");
+assert.ok(schoolLogin.includes('.eq("school_code", schoolCode)') && schoolLogin.includes('school.status !== "active"') && schoolLogin.includes('normalizeSchoolCode(row.school_code) === schoolCode'), "School login must resolve exact or normalized school codes and reject missing or inactive schools");
 assert.ok(schoolLogin.includes('.eq("tenant_school_id", school.id)'), "Student lookup must be restricted to the selected school");
 assert.ok(schoolLogin.includes("hasActiveSubscription"), "School login must require an active school subscription");
 const schoolNameWithZwnj = "دبیرستان سردار شهید حاجی\u200cزاده ۲";
@@ -67,13 +67,13 @@ assert.ok(parentAdmin.includes('action === "reset_student_accounts"') && parentA
 assert.ok(parentAdmin.includes('eq("tenant_school_id", schoolId)') && parentAdmin.includes('must_change_password: true'), "Student accounts must be limited to the current school and forced to change their temporary password");
 assert.ok(usernameLogin.includes("change_student_initial_password") && usernameLogin.includes('accountRole === "student"'), "Student first login must be forced through a server-side password change");
 assert.ok(usernameLogin.includes("change_manager_initial_password") && usernameLogin.includes('accountRole === "manager"') && usernameLogin.includes('.eq("school_id", selectedSchoolId)') && usernameLogin.includes('.eq("auth_user_id", data.user.id)') && usernameLogin.includes('.eq("is_active", true)'), "Manager first login must validate active manager membership in the selected school before changing the initial password");
-assert.ok(usernameLogin.includes('let selectedSchoolId: string | null = null') && usernameLogin.includes('eq("school_code", schoolCode)') && usernameLogin.includes('eq("tenant_school_id", selectedSchoolId)'), "Every school portal username lookup must be scoped to the selected school before password authentication");
+assert.ok(usernameLogin.includes('let selectedSchoolId: string | null = null') && usernameLogin.includes('eq("school_code", schoolCode)') && usernameLogin.includes('normalizeSchoolCode(row.school_code) === schoolCode') && usernameLogin.includes('eq("tenant_school_id", selectedSchoolId)'), "Every school portal username lookup must be scoped to the selected school before password authentication");
 assert.ok(usernameLogin.includes('eq("id", selectedSchoolId)'), "Initial password changes must validate the exact school selected by school code, never an account's stale tenant id");
 assert.ok(usernameLogin.includes('phoneQuery = phoneQuery.eq("tenant_school_id", selectedSchoolId)') && usernameLogin.includes('mobileQuery = mobileQuery.eq("tenant_school_id", selectedSchoolId)'), "Teacher phone fallback must remain inside the selected school");
 assert.ok(usernameLogin.includes("accountSettingsByPhone") && usernameLogin.includes("normalizePhone(row.phone)") && usernameLogin.includes('.eq("tenant_school_id", selectedSchoolId)'), "Teacher login must also match the account's registered phone when national code is absent");
 assert.ok(usernameLogin.includes("roleAliasesByPortal") && usernameLogin.includes("requestedRoleAliases") && usernameLogin.includes("initialAccounts.data ?? []"), "Username and initial-password resolution must support role-specific profiles without maybeSingle collisions");
 
-assert.ok(schoolLogin.includes('profiles.find((row: any) => roleAllowed(row.role, expectedRole))') && schoolLogin.includes('.eq("tenant_school_id", school.id)'), "Portal profile resolution must select the matching role profile inside the submitted school");
+assert.ok(schoolLogin.includes('profiles.find((row: any) => roleAllowed(row.role, expectedRole))') && !schoolLogin.includes('?? profiles[0]') && schoolLogin.includes('.eq("tenant_school_id", school.id)'), "Portal profile resolution must select the matching role profile inside the submitted school");
 assert.ok(schoolLogin.includes('[...membershipRoles].some(role => roleAllowed(role, expectedRole))'), "School membership role aliases must authorize the matching deputy/counselor role");
 assert.ok(usernameLogin.includes('"pastoral_deputy"') && schoolLogin.includes('"معاون پرورشی"'), "Pastoral deputy role aliases must be accepted by login and role checks");
 assert.ok(schoolLogin.includes("normalizeNationalCode") && schoolLogin.includes("studentMatches.length === 1"), "Student portal lookup must normalize national codes and reject ambiguous dossier matches");
@@ -409,3 +409,18 @@ assert.ok(managerAssistant.includes("data.attendance") && managerAssistant.inclu
 assert.ok(managerAssistant.includes("formatToParts") && managerAssistant.includes("todayJalali"), "Manager assistant must compare attendance dates using Persian calendar parts");
 assert.ok(managerAssistant.includes('["pending","در انتظار","در انتظار بررسی"'), "Manager assistant must count only explicit pending workflow statuses");
 assert.ok(managerAssistant.includes("academic-review.html") && managerAssistant.includes("family-invitations-review.html") && managerAssistant.includes("reports.html"), "Manager assistant must link to existing operational modules");
+
+const loginByUsernameSource = readFileSync("supabase/functions/login-by-username/index.ts", "utf8");
+const schoolPortalLoginSource = readFileSync("supabase/functions/school-portal-login/index.ts", "utf8");
+assert.ok(loginByUsernameSource.includes('const normalizedPasswordDigits = normalizeDigits(password)') &&
+  loginByUsernameSource.includes('const normalizedNumericPassword = /^\\d+$/.test(normalizedPasswordDigits)') &&
+  loginByUsernameSource.includes('normalizedNumericPassword !== password'),
+  "All roles must accept equivalent Persian/Arabic digits for numeric-only passwords after exact matching fails");
+assert.ok(loginByUsernameSource.includes('new Set<string>([original, value])'),
+  "Username lookup must match both legacy stored digit forms and normalized input");
+assert.ok(schoolPortalLoginSource.includes('if (!profile)') &&
+  !schoolPortalLoginSource.includes('?? profiles[0]') &&
+  schoolPortalLoginSource.includes('!roleAllowed(profile.role, expectedRole)'),
+  "Portal must never fall back to another role profile or let a membership substitute for the selected role profile");
+assert.ok(loginByUsernameSource.includes('membership.school_id === selectedSchoolId'),
+  "Membership validation must remain tied to the exact selected school");
