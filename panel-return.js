@@ -25,7 +25,7 @@
     window.addEventListener('pagehide', () => classroomSessionChannel.close(), { once: true });
   }
 
-  window.frahooshReturnToPanel = function (fallbackRole) {
+  function navigateToPanel(fallbackRole) {
     const storedRole = sessionStorage.getItem('frahoosh_novin_role') || '';
     const queryRole = new URLSearchParams(location.search).get('role') || '';
     const role = storedRole || fallbackRole || queryRole || 'teacher';
@@ -33,5 +33,38 @@
     target.searchParams.set('step', 'panel');
     target.searchParams.set('role', role);
     location.assign(target.href);
+  }
+  function showPanelReturnConfirmation(fallbackRole) {
+    if (document.getElementById('frahooshPanelReturnConfirm')) return;
+    const overlay = document.createElement('div');
+    overlay.id = 'frahooshPanelReturnConfirm';
+    overlay.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:rgba(4,10,20,.72);display:grid;place-items:center;padding:18px;font-family:Tahoma,Arial,sans-serif;direction:rtl';
+    const dialog = document.createElement('section');
+    dialog.setAttribute('role','dialog'); dialog.setAttribute('aria-modal','true');
+    dialog.style.cssText = 'width:min(100%,390px);background:#fff;color:#172033;border:1px solid #d8dee9;border-radius:18px;padding:24px 20px;box-shadow:0 24px 70px #0006;text-align:center';
+    const title = document.createElement('h2'); title.textContent = 'آیا می‌خواهید این صفحه را ترک کنید؟';
+    title.style.cssText = 'font-size:17px;line-height:1.9;margin:0 0 22px;font-weight:700';
+    const actions = document.createElement('div'); actions.style.cssText = 'display:flex;justify-content:center;gap:12px;flex-wrap:wrap';
+    const yes = document.createElement('button'); yes.type='button'; yes.textContent='بله';
+    yes.style.cssText = 'min-width:110px;border:0;border-radius:10px;padding:11px 22px;background:#15803d;color:#fff;font:700 14px Tahoma;cursor:pointer';
+    const no = document.createElement('button'); no.type='button'; no.textContent='خیر';
+    no.style.cssText = 'min-width:110px;border:1px solid #cbd5e1;border-radius:10px;padding:11px 22px;background:#f8fafc;color:#172033;font:700 14px Tahoma;cursor:pointer';
+    yes.onclick=()=>{overlay.remove();navigateToPanel(fallbackRole)};
+    no.onclick=()=>overlay.remove();
+    overlay.onclick=e=>{if(e.target===overlay)overlay.remove()};
+    actions.append(yes,no); dialog.append(title,actions); overlay.append(dialog); document.body.append(overlay); no.focus();
+  }
+  window.frahooshReturnToPanel = function (fallbackRole, options) {
+    if (options && options.confirmed === true) { navigateToPanel(fallbackRole); return; }
+    showPanelReturnConfirmation(fallbackRole);
   };
+  document.addEventListener('click', event => {
+    const control=event.target&&event.target.closest?event.target.closest('button,a,[role="button"],input[type="button"],input[type="submit"]'):null;
+    if(!control)return;
+    const label=(control.innerText||control.textContent||control.value||'').replace(/\\s+/g,' ').trim();
+    if(!label.includes('بازگشت به پنل'))return;
+    event.preventDefault(); event.stopPropagation();
+    if(event.stopImmediatePropagation)event.stopImmediatePropagation();
+    window.frahooshReturnToPanel(new URLSearchParams(location.search).get('role')||'');
+  },true);
 })();
