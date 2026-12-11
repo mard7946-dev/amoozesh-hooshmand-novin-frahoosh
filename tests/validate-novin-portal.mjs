@@ -3,6 +3,10 @@ import assert from "node:assert/strict";
 import { Script } from "node:vm";
 
 const html = readFileSync("portal.html", "utf8");
+const landing = readFileSync("index.html", "utf8");
+for (const role of ["manager", "deputy", "teacher", "parent", "student", "counselor"]) {
+  assert.ok(landing.includes(`portal.html?step=login&role=${role}&school=FRAH001`), `The school-branded landing page must open the ${role} portal with the fixed FRAH001 school context`);
+}
 assert.ok(html.includes("تدوین هوشمند برنامه هفتگی") && html.includes("classroom/weekly-timetable-builder.html?v=20261118-manager-menu-1"), "Manager portal must expose and route the weekly timetable builder");
 assert.ok(html.includes("selectedRole.id==='manager'&&name==='تدوین هوشمند برنامه هفتگی'") && html.includes("portalAuthUserRole!=='manager'"), "Weekly timetable builder navigation must require an authenticated manager session");
 assert.ok(html.includes("async function restorePanelOrShowEntry()") && html.includes("openAuthenticatedPanel(panelRole,savedRole"), "Returning to step=panel must restore the authenticated user's role-specific panel");
@@ -420,8 +424,9 @@ assert.ok(loginByUsernameSource.includes('membership.school_id === selectedSchoo
   "Membership validation must remain tied to the exact selected school");
 
 assert.ok(html.includes('id="exitConfirmLayer"') && html.includes('id="confirmExit"') && html.includes('id="cancelExit"'), "Portal exit must require confirmation in a centered modal dialog");
-assert.ok(html.includes("آیا مطمئن هستید که می‌خواهید از برنامه خارج شوید؟") && html.includes("بله، خارج شو"), "Exit confirmation must clearly ask the user before signing out");
+assert.ok(html.includes("آیا قصد خروج از برنامه رو دارید؟") && html.includes(">بله</button>") && html.includes(">خیر</button>"), "Exit confirmation must use the exact requested Persian prompt and yes/no labels");
 assert.ok(html.includes("layer.hidden=false;document.getElementById('confirmExit').focus()"), "Selecting exit must show the confirmation dialog without immediately clearing the session");
 assert.ok(html.includes('document.getElementById("confirmExit").addEventListener("click"') && html.includes('sessionStorage.removeItem(key)') && html.includes('location.replace(new URL("index.html"'), "Session cleanup and navigation must happen only after explicit exit confirmation");
 assert.ok(html.includes('schoolCodeInput.readOnly=true') && html.includes("schoolCodeInput.setAttribute('readonly','readonly')"), "Dedicated FRAH001 link must make the school-code field read-only");
+assert.ok(landing.includes("school=FRAH001"), "School landing page must preserve the dedicated school code in portal navigation");
 assert.ok(html.includes("schoolCodeLock?'FRAH001':normalizeSchoolCode(schoolCodeInput.value)") && html.includes("schoolCodeLock?'FRAH001':document.getElementById('schoolCode').value.trim()"), "Dedicated FRAH001 link must submit the fixed school code for login and recovery even if the input value is modified programmatically");
