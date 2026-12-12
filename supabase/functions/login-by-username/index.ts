@@ -268,6 +268,7 @@ Deno.serve(async (req: Request) => {
   let portalProfile: Record<string, any> | null = null;
   let memberships: Array<{ role?: string | null; school_id?: string | null }> = [];
   let subscriptionActive: boolean | null = null;
+  let portalClassName = "";
   if (requestedRole) {
     const expected = requestedRoleAliases;
     if (!expected.length || !selectedSchoolId) return respond({ message: "نقش ورود معتبر نیست." }, 400);
@@ -278,6 +279,7 @@ Deno.serve(async (req: Request) => {
       account.tenant_school_id === selectedSchoolId
     ) ?? null;
     if (!portalProfile) return respond({ message: "این حساب اجازه ورود به پنل انتخاب‌شده را ندارد." }, 403);
+    const verifiedProfile = portalProfile;
 
     // Membership and subscription are independent after the Auth user is known.
     const membershipQuery = admin.from("school_memberships").select("role, school_id")
@@ -289,7 +291,7 @@ Deno.serve(async (req: Request) => {
     const studentRosterQuery = requestedRole === "student"
       ? admin.from("students").select("class_name,national_code")
           .eq("tenant_school_id", selectedSchoolId)
-          .eq("national_code", clean(portalProfile.national_code)).limit(2)
+          .eq("national_code", clean(verifiedProfile.national_code)).limit(2)
       : Promise.resolve({ data: null, error: null });
     const [membershipResult, subscriptionResult, studentRosterResult] = await Promise.all([
       membershipQuery, subscriptionQuery, studentRosterQuery,
@@ -303,14 +305,13 @@ Deno.serve(async (req: Request) => {
       expected.includes(clean(membership.role)) && membership.school_id === selectedSchoolId)) {
       return respond({ message: "عضویت فعال برای این پنل ثبت نشده است." }, 403);
     }
-    let portalClassName = "";
     if (requestedRole === "student") {
       if (studentRosterResult.error) {
         console.error("login-by-username student roster lookup failed", JSON.stringify({ code: studentRosterResult.error.code ?? null }));
         return respond({ message: "بررسی پرونده دانش‌آموز انجام نشد؛ دوباره تلاش کنید." }, 503);
       }
       let studentMatches = studentRosterResult.data ?? [];
-      if (!studentMatches.length && normalizeNationalCode(portalProfile.national_code)) {
+      if (!studentMatches.length && normalizeNationalCode(verifiedProfile.national_code)) {
         const { data: schoolStudents, error: schoolStudentsError } = await admin.from("students")
           .select("class_name,national_code").eq("tenant_school_id", selectedSchoolId).limit(5000);
         if (schoolStudentsError) {
@@ -318,7 +319,7 @@ Deno.serve(async (req: Request) => {
           return respond({ message: "بررسی پرونده دانش‌آموز انجام نشد؛ دوباره تلاش کنید." }, 503);
         }
         studentMatches = (schoolStudents ?? []).filter((row: any) =>
-          normalizeNationalCode(row.national_code) === normalizeNationalCode(portalProfile.national_code));
+          normalizeNationalCode(row.national_code) === normalizeNationalCode(verifiedProfile.national_code));
       }
       const student = studentMatches.length === 1 ? studentMatches[0] : null;
       if (!student?.class_name) return respond({ message: "پرونده یا کلاس ثبت‌شده برای این دانش‌آموز در مدرسه انتخاب‌شده پیدا نشد؛ اطلاعات پرونده را با مدرسه بررسی کنید." }, 403);
