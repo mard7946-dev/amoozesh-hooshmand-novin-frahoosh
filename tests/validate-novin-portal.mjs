@@ -442,3 +442,16 @@ assert.ok(html.includes('document.getElementById("confirmExit").addEventListener
 assert.ok(html.includes('schoolCodeInput.readOnly=true') && html.includes("schoolCodeInput.setAttribute('readonly','readonly')"), "Dedicated FRAH001 link must make the school-code field read-only");
 assert.ok(landing.includes("school=FRAH001"), "School landing page must preserve the dedicated school code in portal navigation");
 assert.ok(html.includes("schoolCodeLock?'FRAH001':normalizeSchoolCode(schoolCodeInput.value)") && html.includes("schoolCodeLock?'FRAH001':document.getElementById('schoolCode').value.trim()"), "Dedicated FRAH001 link must submit the fixed school code for login and recovery even if the input value is modified programmatically");
+
+
+const portalLoginTimingLogger = schoolPortalLoginSource.match(/const logPerf = \(stage: string, details: Record<string, string \| number \| boolean> = \{\}\) => \{[\s\S]*?\n  \};/)?.[0] ?? "";
+assert.ok(portalLoginTimingLogger.includes("performance.now()") &&
+  portalLoginTimingLogger.includes("duration_ms") &&
+  portalLoginTimingLogger.includes("elapsed_ms") &&
+  schoolPortalLoginSource.includes('"school_portal_login_perf"'),
+  "The outer school portal login must expose structured stage and total timing diagnostics");
+assert.ok(schoolPortalLoginSource.includes('logPerf("username_login_upstream", { upstream_status: loginResponse.status, upstream_ok: loginResponse.ok })') &&
+  schoolPortalLoginSource.includes('logPerf("login_success")'),
+  "Portal login diagnostics must measure the internal username-login hop and successful end-to-end server path");
+assert.ok(!/username|password|access_token|refresh_token|school_id|tenant_school_id/i.test(portalLoginTimingLogger),
+  "Portal login timing logs must never include credentials, tokens, or school identifiers");
