@@ -70,6 +70,8 @@ Deno.serve(async (req: Request) => {
 
   try {
     const db = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+    // Per-request verified school context; avoids a second, fail-open school lookup.
+    let verifiedSchoolCode = "";
     const dependencies: TeamsLaunchDependencies = {
       authenticate: async (token) => {
         const { data: auth, error: authError } = await db.auth.getUser(token);
@@ -98,6 +100,8 @@ Deno.serve(async (req: Request) => {
         const membershipMatches = (membershipsResult.data ?? []).some(item =>
           item.is_active === true && roleOf(item.role) === role);
         const school = schoolResult.data;
+        if (!school) return null;
+        verifiedSchoolCode = clean(school.school_code).toUpperCase();
         const now = new Date();
         const subscriptionActive = subscriptionIsActive(subscriptionsResult.data, now);
         const schoolActive = school?.status === "active";
@@ -128,8 +132,7 @@ Deno.serve(async (req: Request) => {
 
         const now = new Date();
         const clock = getTehranClock(now);
-        const manualMode = (await db.from("schools").select("school_code").eq("id", schoolId).maybeSingle())
-          .data?.school_code === "FRAH001";
+        const manualMode = verifiedSchoolCode === "FRAH001";
         const duration = Math.max(5, Math.min(240, Number(room.duration) || 50));
         const activatedAt = clean(entry.activated_at);
         const manualActive = manualMode && isDailyActivationActive(activatedAt, now, duration);
