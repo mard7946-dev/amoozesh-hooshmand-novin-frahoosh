@@ -86,7 +86,7 @@ async function apiAll(path,pageSize=1000){
   return rows;
 }
 function financeLetterhead(){const fy=($('fiscalYear')?.value||'۱۴۰۶-۱۴۰۵').replace(/\s*-\s*/g,' - ');return '<header class="finance-letterhead"><div>مدیریت آموزش و پرورش شهرستان قدس</div><h1>'+escapeHtml(schoolName)+'</h1><strong>سال تحصیلی '+escapeHtml(fy)+'</strong></header>';}
-function printDocument(title,content){const w=window.open('','_blank');if(!w){message('اجازه بازشدن پنجره چاپ را بدهید.');return;}w.document.write('<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><title>'+escapeHtml(title)+'</title><style>body{font-family:Tahoma,Arial;padding:24px;color:#111}h1{font-size:22px}table{width:100%;border-collapse:collapse;margin-top:16px}th,td{border:1px solid #777;padding:8px;text-align:right}th{background:#eee}.summary{padding:10px;border:1px solid #777;margin:12px 0}.finance-letterhead{text-align:center;border-bottom:2px solid #222;padding:0 0 12px;margin:0 0 18px}.finance-letterhead div{font-weight:bold;font-size:16px}.finance-letterhead h1{font-size:20px;margin:8px 0}.finance-letterhead strong{font-size:14px}@media print{body{padding:0}}</style><body>'+financeLetterhead()+content+'<script src="panel-return.js?v=20261212-confirm-return"></script></body></html>');w.document.close();w.onload=()=>w.print();}
+function printDocument(title,content){const w=window.open('','_blank');if(!w){message('اجازه بازشدن پنجره چاپ را بدهید.');return;}w.document.write('<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><title>'+escapeHtml(title)+'</title><style>body{font-family:Tahoma,Arial;padding:24px;color:#111}h1{font-size:22px}table{width:100%;border-collapse:collapse;margin-top:16px}th,td{border:1px solid #777;padding:8px;text-align:right}th{background:#eee}.summary{padding:10px;border:1px solid #777;margin:12px 0}.finance-letterhead{text-align:center;border-bottom:2px solid #222;padding:0 0 12px;margin:0 0 18px}.finance-letterhead div{font-weight:bold;font-size:16px}.finance-letterhead h1{font-size:20px;margin:8px 0}.finance-letterhead strong{font-size:14px}@media print{body{padding:0}}</style><body>'+financeLetterhead()+content+'</body></html>');w.document.close();w.onload=()=>w.print();}
 function escapeHtml(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function goTab(tab){document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===tab)));['overview','voucher','purchases','parents','reports'].forEach(id=>$(id).classList.toggle('hidden',id!==tab));}
 document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>goTab(b.dataset.tab)));
@@ -299,4 +299,4 @@ $('exportPurchaseCsv').onclick=()=>{
 };
 
 loadAll();
-</script></body></html>
+</script><script src="panel-return.js?v=20261212-confirm-return"></script></body></html>
