@@ -161,3 +161,22 @@ Official references:
 - https://learn.microsoft.com/en-us/graph/api/resources/attendancerecord?view=graph-rest-1.0
 - https://learn.microsoft.com/en-us/graph/api/resources/attendanceinterval?view=graph-rest-1.0
 - https://learn.microsoft.com/en-us/graph/api/attendancerecord-list?view=graph-rest-1.0
+
+
+## Timetable-to-Teams provisioning adapter added
+
+A pure server-side adapter now maps the shape of the existing `weekly_schedule_entries` rows into Graph `onlineMeeting/createOrGet` request objects. It does not call Graph or query the database itself.
+
+Inputs must come from trusted server-side queries and approved school configuration:
+- schedule rows are scoped to the authenticated school's `tenant_school_id`;
+- the selected period and Tehran weekday must match the requested Gregorian occurrence date;
+- class names are resolved through an explicit trusted class-name-to-code map (no fuzzy class inference);
+- each timetable `teacher_id` must resolve through an approved server-side teacher-to-Entra-organizer map; missing organizers block the entire period;
+- exactly nine distinct class rows are required; incomplete periods, duplicate schedule IDs, unknown classes, cross-school rows, wrong periods/weekdays, invalid dates/times, and invalid time ranges are rejected;
+- Tehran local bell times are converted to absolute ISO timestamps before being sent to Graph;
+- the meeting `externalId` includes the school, canonical class, recurring timetable row ID, and Gregorian occurrence date. Repeating weekly rows therefore create separate meeting identities for separate dates while retries for the same date remain deterministic.
+
+Implementation: `classroom/teams/schedule-adapter.ts`
+Tests: `tests/teams-schedule-adapter.test.ts`
+
+This is still a mapping contract, not a live provisioning integration. No database lookup, Entra identity map, organizer assignment, Graph call, or join URL persistence is active. The real timetable's class-name aliases and teacher organizer assignments must be reviewed by the school administrator before any meeting creation is enabled.
