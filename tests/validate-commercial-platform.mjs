@@ -115,10 +115,10 @@ assert.ok(publish.includes("platform-admin.html"), "Pages artifact must include 
 console.log("Commercial platform checks passed: privileged API, audited SQL RPCs, school/subscription UI, secret-free browser code, and deployment packaging.");
 
 const schoolPortalLogin = readFileSync("supabase/functions/school-portal-login/index.ts", "utf8");
-assert.ok(schoolPortalLogin.includes('.eq("is_active", true)'), "School portal login must query only active school memberships");
-assert.ok(schoolPortalLogin.includes("if (!memberships?.length)"), "School portal login must reject accounts without an active school membership");
-assert.ok(schoolPortalLogin.indexOf("if (!memberships?.length)") < schoolPortalLogin.indexOf("const membershipRoles"), "Active membership must be enforced before role authorization");
-console.log("School portal authentication checks passed: active school membership is mandatory before issuing a portal session.");
+const usernameLogin = readFileSync("supabase/functions/login-by-username/index.ts", "utf8");
+assert.ok(usernameLogin.includes('.eq("is_active", true)') && usernameLogin.includes("if (!memberships.some("), "Authentication must query and require only active school memberships");
+assert.ok(schoolPortalLogin.includes("if (!memberships.length ||") && schoolPortalLogin.includes("login.subscription_active !== true"), "School portal must reject missing membership or subscription context before issuing a session");
+console.log("School portal authentication checks passed: active school membership and subscription are mandatory before issuing a portal session.");
 
 const rosterPolicyMigration = readFileSync("supabase/migrations/20261106193946_scope_student_roster_read_to_teacher_schedule_20261106.sql", "utf8");
 assert.ok(rosterPolicyMigration.includes('DROP POLICY IF EXISTS "staff students select"') && rosterPolicyMigration.includes('DROP POLICY IF EXISTS "students staff read"'), "Broad all-staff student roster policies must be removed");

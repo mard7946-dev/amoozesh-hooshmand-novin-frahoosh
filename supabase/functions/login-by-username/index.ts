@@ -19,6 +19,9 @@ function normalizeDigits(value: string) {
     .replace(/[۰-۹]/g, d => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)))
     .replace(/[٠-٩]/g, d => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)));
 }
+function normalizeNationalCode(value: unknown) {
+  return normalizeDigits(clean(value)).replace(/\D/g, "");
+}
 async function findActiveSchool(admin: any, schoolCode: string) {
   const exact = await admin.from("schools").select("id,name,school_code,status")
     .eq("school_code", schoolCode).eq("status", "active").limit(2);
@@ -108,6 +111,8 @@ Deno.serve(async (req: Request) => {
   };
   const requestedRoleAliases = roleAliasesByPortal[requestedRole] ?? [];
   let selectedSchoolId: string | null = null;
+  let selectedSchool: { id: string; name: string; school_code: string; status: string } | null = null;
+  const requireActiveSubscription = body?.require_active_subscription === true;
 
   // Resolve the selected school before looking up any school user's username.
   // This prevents cross-school username collisions and keeps phone fallbacks tenant-scoped.
@@ -116,7 +121,7 @@ Deno.serve(async (req: Request) => {
       return respond({ message: "کد مدرسه معتبر نیست." }, 400);
     }
     const schoolLookup = await findActiveSchool(admin, schoolCode);
-    const selectedSchool = schoolLookup.school;
+    const resolvedSchool = schoolLookup.school;
     if (schoolLookup.error) {
       console.error("school-code lookup failed", schoolLookup.error.code);
       return respond({ message: "بررسی مدرسه انجام نشد؛ دوباره تلاش کنید." }, 503);
@@ -125,29 +130,35 @@ Deno.serve(async (req: Request) => {
       console.error("school-code lookup ambiguous", JSON.stringify({ role: requestedRole }));
       return respond({ message: "کد مدرسه در سامانه نیازمند بررسی مدیر است؛ با پشتیبانی تماس بگیرید." }, 409);
     }
-    if (!selectedSchool) {
+    if (!resolvedSchool) {
       console.warn("login-by-username rejected", JSON.stringify({ stage: "school_not_found", role: requestedRole }));
       return respond({ message: "نام کاربری یا رمز عبور صحیح نیست؛ کد مدرسه را بررسی کنید." }, 401);
     }
-    selectedSchoolId = selectedSchool.id;
+    selectedSchool = resolvedSchool;
+    selectedSchoolId = resolvedSchool.id;
   }
 
   const emails = new Set<string>();
-  const addEmails = (rows: Array<{ email?: string | null }> | null) => {
+  const accountCandidates: Array<Record<string, any>> = [];
+  const addAccounts = (rows: Array<Record<string, any>> | null) => {
     for (const row of rows ?? []) {
       const email = clean(row.email).toLowerCase();
-      if (email && email.includes("@")) emails.add(email);
+      if (email && email.includes("@")) {
+        emails.add(email);
+        accountCandidates.push({ ...row, email });
+      }
     }
   };
+  const accountProfileColumns = "email,username,national_code,display_name,role,auth_user_id,tenant_school_id";
 
   try {
     // Resolve account usernames on the server; never expose account emails to the client.
-    let byUsernameQuery = admin.from("account_settings").select("email").in("username", variants);
+    let byUsernameQuery = admin.from("account_settings").select(accountProfileColumns).in("username", variants);
     if (selectedSchoolId) byUsernameQuery = byUsernameQuery.eq("tenant_school_id", selectedSchoolId);
     if (requestedRoleAliases.length) byUsernameQuery = byUsernameQuery.in("role", requestedRoleAliases);
     const byUsername = await byUsernameQuery.limit(10);
     if (byUsername.error) throw byUsername.error;
-    addEmails(byUsername.data);
+    addAccounts(byUsername.data);
 
     // If the username is a mobile number, support teachers whose account username
     // is still their national code and whose phone is stored in the teachers table.
@@ -157,10 +168,10 @@ Deno.serve(async (req: Request) => {
       if (requestedRole === "teacher" && selectedSchoolId) {
         const enteredPhone = normalizePhone(username);
         const accountSettingsByPhone = await admin.from("account_settings")
-          .select("email,phone").eq("tenant_school_id", selectedSchoolId)
+          .select("email,phone,username,national_code,display_name,role,auth_user_id,tenant_school_id").eq("tenant_school_id", selectedSchoolId)
           .in("role", requestedRoleAliases).limit(500);
         if (accountSettingsByPhone.error) throw accountSettingsByPhone.error;
-        addEmails((accountSettingsByPhone.data ?? []).filter((row: { phone?: string | null }) =>
+        addAccounts((accountSettingsByPhone.data ?? []).filter((row: { phone?: string | null }) =>
           normalizePhone(row.phone) === enteredPhone));
       }
       if (!emails.size) {
@@ -183,21 +194,21 @@ Deno.serve(async (req: Request) => {
       const codes = [...new Set([...(byPhone.error ? [] : byPhone.data ?? []), ...(byMobile.error ? [] : byMobile.data ?? [])]
         .map((row: { national_code?: string | null }) => clean(row.national_code)).filter(Boolean))];
       if (codes.length) {
-        let byCodeQuery = admin.from("account_settings").select("email").in("national_code", codes);
+        let byCodeQuery = admin.from("account_settings").select(accountProfileColumns).in("national_code", codes);
         if (selectedSchoolId) byCodeQuery = byCodeQuery.eq("tenant_school_id", selectedSchoolId);
         if (requestedRoleAliases.length) byCodeQuery = byCodeQuery.in("role", requestedRoleAliases);
         const byCode = await byCodeQuery.limit(10);
         if (byCode.error) throw byCode.error;
-        addEmails(byCode.data);
+        addAccounts(byCode.data);
       }
       }
       if (!emails.size) {
-        let byCodeQuery = admin.from("account_settings").select("email").in("national_code", variants);
+        let byCodeQuery = admin.from("account_settings").select(accountProfileColumns).in("national_code", variants);
         if (selectedSchoolId) byCodeQuery = byCodeQuery.eq("tenant_school_id", selectedSchoolId);
         if (requestedRoleAliases.length) byCodeQuery = byCodeQuery.in("role", requestedRoleAliases);
         const byCode = await byCodeQuery.limit(10);
         if (byCode.error) throw byCode.error;
-        addEmails(byCode.data);
+        addAccounts(byCode.data);
       }
     }
   } catch (error) {
@@ -252,41 +263,113 @@ Deno.serve(async (req: Request) => {
     return respond({ message: "نام کاربری یا رمز عبور صحیح نیست؛ اطلاعات ورود را بررسی کنید یا از بازیابی رمز عبور استفاده کنید." }, 401);
   }
 
-  // Validate requested portal role against the user's school account and active membership.
+  // Reuse the school-scoped account row resolved before Auth; avoid a second
+  // account_settings round trip after password verification.
+  let portalProfile: Record<string, any> | null = null;
+  let memberships: Array<{ role?: string | null; school_id?: string | null }> = [];
+  let subscriptionActive: boolean | null = null;
+  let portalClassName = "";
   if (requestedRole) {
     const expected = requestedRoleAliases;
-    if (!expected.length) return respond({ message: "نقش ورود معتبر نیست." }, 400);
-    let accountRowsQuery = admin.from("account_settings")
-      .select("role, tenant_school_id, national_code, username")
-      .eq("email", email).eq("auth_user_id", data.user.id);
-    if (selectedSchoolId) accountRowsQuery = accountRowsQuery.eq("tenant_school_id", selectedSchoolId);
-    const { data: accountRows, error: accountError } = await accountRowsQuery.limit(10);
-    if (accountError) {
-      console.error("login-by-username role lookup failed", JSON.stringify({ code: accountError.code ?? null }));
-      return respond({ message: "بررسی سطح دسترسی انجام نشد؛ دوباره تلاش کنید." }, 503);
-    }
-    const eligible = (accountRows ?? []).filter((account: { role?: string | null; tenant_school_id?: string | null }) =>
-      expected.includes(clean(account.role)) && Boolean(account.tenant_school_id) &&
-      (!selectedSchoolId || account.tenant_school_id === selectedSchoolId));
-    if (!eligible.length) return respond({ message: "این حساب اجازه ورود به پنل انتخاب‌شده را ندارد." }, 403);
-    const schoolIds = selectedSchoolId
-      ? [selectedSchoolId]
-      : [...new Set(eligible.map((account: { tenant_school_id?: string | null }) => account.tenant_school_id as string))];
-    const { data: memberships, error: membershipError } = await admin
-      .from("school_memberships").select("role, school_id")
-      .eq("auth_user_id", data.user.id).eq("is_active", true).in("school_id", schoolIds).limit(10);
-    if (membershipError) {
-      console.error("login-by-username membership check failed", JSON.stringify({ code: membershipError.code ?? null }));
+    if (!expected.length || !selectedSchoolId) return respond({ message: "نقش ورود معتبر نیست." }, 400);
+    portalProfile = accountCandidates.find((account) =>
+      clean(account.email).toLowerCase() === email &&
+      clean(account.auth_user_id) === data.user.id &&
+      expected.includes(clean(account.role)) &&
+      account.tenant_school_id === selectedSchoolId
+    ) ?? null;
+    if (!portalProfile) return respond({ message: "این حساب اجازه ورود به پنل انتخاب‌شده را ندارد." }, 403);
+    const verifiedProfile = portalProfile;
+
+    // Membership and subscription are independent after the Auth user is known.
+    const membershipQuery = admin.from("school_memberships").select("role, school_id")
+      .eq("auth_user_id", data.user.id).eq("is_active", true).eq("school_id", selectedSchoolId).limit(20);
+    const subscriptionQuery = requireActiveSubscription
+      ? admin.from("school_subscriptions").select("status,starts_at,ends_at,grace_days")
+          .eq("school_id", selectedSchoolId).in("status", ["active", "past_due"]).limit(100)
+      : Promise.resolve({ data: null, error: null });
+    const studentRosterQuery = requestedRole === "student"
+      ? admin.from("students").select("class_name,national_code")
+          .eq("tenant_school_id", selectedSchoolId)
+          .eq("national_code", clean(verifiedProfile.national_code)).limit(2)
+      : Promise.resolve({ data: null, error: null });
+    const [membershipResult, subscriptionResult, studentRosterResult] = await Promise.all([
+      membershipQuery, subscriptionQuery, studentRosterQuery,
+    ]);
+    if (membershipResult.error) {
+      console.error("login-by-username membership lookup failed", JSON.stringify({ code: membershipResult.error.code ?? null }));
       return respond({ message: "بررسی عضویت مدرسه انجام نشد؛ دوباره تلاش کنید." }, 503);
     }
-    if (!(memberships ?? []).some((membership: { role?: string | null; school_id?: string | null }) =>
-      expected.includes(clean(membership.role)) && (!selectedSchoolId || membership.school_id === selectedSchoolId))) {
+    memberships = membershipResult.data ?? [];
+    if (!memberships.some((membership) =>
+      expected.includes(clean(membership.role)) && membership.school_id === selectedSchoolId)) {
       return respond({ message: "عضویت فعال برای این پنل ثبت نشده است." }, 403);
+    }
+    if (requestedRole === "student") {
+      if (studentRosterResult.error) {
+        console.error("login-by-username student roster lookup failed", JSON.stringify({ code: studentRosterResult.error.code ?? null }));
+        return respond({ message: "بررسی پرونده دانش‌آموز انجام نشد؛ دوباره تلاش کنید." }, 503);
+      }
+      let studentMatches = studentRosterResult.data ?? [];
+      if (!studentMatches.length && normalizeNationalCode(verifiedProfile.national_code)) {
+        const { data: schoolStudents, error: schoolStudentsError } = await admin.from("students")
+          .select("class_name,national_code").eq("tenant_school_id", selectedSchoolId).limit(5000);
+        if (schoolStudentsError) {
+          console.error("login-by-username normalized student roster lookup failed", JSON.stringify({ code: schoolStudentsError.code ?? null }));
+          return respond({ message: "بررسی پرونده دانش‌آموز انجام نشد؛ دوباره تلاش کنید." }, 503);
+        }
+        studentMatches = (schoolStudents ?? []).filter((row: any) =>
+          normalizeNationalCode(row.national_code) === normalizeNationalCode(verifiedProfile.national_code));
+      }
+      const student = studentMatches.length === 1 ? studentMatches[0] : null;
+      if (!student?.class_name) return respond({ message: "پرونده یا کلاس ثبت‌شده برای این دانش‌آموز در مدرسه انتخاب‌شده پیدا نشد؛ اطلاعات پرونده را با مدرسه بررسی کنید." }, 403);
+      portalClassName = clean(student.class_name);
+    }
+    if (requireActiveSubscription) {
+      if (subscriptionResult.error) {
+        console.error("login-by-username subscription lookup failed", JSON.stringify({ code: subscriptionResult.error.code ?? null }));
+        return respond({ message: "بررسی وضعیت اشتراک مدرسه انجام نشد؛ کمی بعد دوباره تلاش کنید." }, 503);
+      }
+      const now = Date.now();
+      subscriptionActive = (subscriptionResult.data ?? []).some((subscription: any) => {
+        const startsAt = Date.parse(subscription.starts_at);
+        const endsAt = Date.parse(subscription.ends_at);
+        const graceMs = Math.max(0, Number(subscription.grace_days) || 0) * 86400000;
+        return Number.isFinite(startsAt) && Number.isFinite(endsAt) &&
+          now >= startsAt && now <= endsAt + graceMs;
+      });
+      if (!subscriptionActive) return respond({ message: "اشتراک این مدرسه فعال نیست؛ برای تمدید با پشتیبانی فراهوش تماس بگیرید." }, 403);
     }
   }
 
+  const membershipRoles = new Set(memberships.map((item) => clean(item.role).toLowerCase()));
+  const availableRoles: string[] = [];
+  if (["executive","educational","cultural","deputy","executive_deputy","educational_deputy","pastoral_deputy"]
+      .includes(clean(portalProfile?.role).toLowerCase()) ||
+      [...membershipRoles].some((role) => ["executive","educational","cultural","deputy","executive_deputy","educational_deputy","pastoral_deputy"].includes(role))) {
+    availableRoles.push("deputy");
+  }
+  if (clean(portalProfile?.role).toLowerCase() === "teacher" || membershipRoles.has("teacher")) availableRoles.push("teacher");
+
   // A valid school-issued username/password is sufficient for every role.
-  // Role, school and active membership checks above remain mandatory. No
-  // first-login password rotation is required.
-  return respond({ session: data.session, user: data.user });
+  // Role, school, active membership and (for the portal) subscription checks remain mandatory.
+  // No first-login password rotation is required.
+  return respond({
+    session: data.session,
+    user: data.user,
+    ...(requestedRole ? {
+      profile: {
+        username: clean(portalProfile?.username),
+        display_name: clean(portalProfile?.display_name) || clean(portalProfile?.username),
+        role: clean(portalProfile?.role),
+        class_name: portalClassName,
+        auth_user_id: data.user.id,
+        tenant_school_id: selectedSchoolId,
+      },
+      school: selectedSchool,
+      memberships,
+      subscription_active: subscriptionActive,
+      available_roles: availableRoles,
+    } : {}),
+  });
 });

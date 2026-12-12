@@ -99,154 +99,57 @@ Deno.serve(async (req: Request) => {
     const loginResponse = await fetch(url + "/functions/v1/login-by-username", {
       method: "POST",
       headers: { "Content-Type": "application/json", "apikey": anonKey },
-      body: JSON.stringify({ username, password, role: expectedRole, school_code: schoolCode }),
+      body: JSON.stringify({
+        username, password, role: expectedRole, school_code: schoolCode,
+        require_active_subscription: true,
+      }),
     });
     const login = await loginResponse.json().catch(() => ({}));
     if (!loginResponse.ok) {
       const status = loginResponse.status >= 400 && loginResponse.status <= 599 ? loginResponse.status : 502;
       return reply({ message: login.message || "ورود ناموفق بود؛ دوباره تلاش کنید." }, status);
     }
-    if (!login.session?.access_token || !login.user?.id) {
+    if (!login.session?.access_token || !login.user?.id || !login.profile || !login.school) {
       return reply({ message: "پاسخ سرویس احراز هویت ناقص است؛ دوباره تلاش کنید." }, 502);
     }
 
     const admin = createClient(url, serviceKey, {
       auth: { persistSession: false, autoRefreshToken: false },
     });
-    const schoolLookup = await findActiveSchool(admin, schoolCode);
-    const school = schoolLookup.school;
-    if (schoolLookup.error) {
-      console.error("school portal school lookup failed", schoolLookup.error.code);
-      return reply({ message: "بررسی کد مدرسه انجام نشد؛ دوباره تلاش کنید." }, 503);
-    }
-    if (schoolLookup.ambiguous) {
-      console.error("school portal school code is ambiguous");
-      return reply({ message: "کد مدرسه در سامانه نیازمند بررسی مدیر است؛ با پشتیبانی تماس بگیرید." }, 409);
-    }
-    if (!school || school.status !== "active") {
-      return reply({ message: "کد مدرسه معتبر یا فعال نیست؛ آن را بررسی کنید." }, 403);
-    }
-
-    // These independent checks all use the same authenticated user and selected
-    // school. Run them concurrently to avoid serial database round trips on login.
-    const [profileResult, membershipResult, subscriptionResult, authUserLookup] = await Promise.all([
-      admin.from("account_settings")
-        .select("username,national_code,display_name,role,auth_user_id,tenant_school_id")
-        .eq("auth_user_id", login.user.id)
-        .eq("tenant_school_id", school.id)
-        .limit(20),
-      admin.from("school_memberships")
-        .select("role").eq("school_id", school.id)
-        .eq("auth_user_id", login.user.id).eq("is_active", true),
-      admin.from("school_subscriptions")
-        .select("status,starts_at,ends_at,grace_days")
-        .eq("school_id", school.id)
-        .in("status", ["active", "past_due"])
-        .limit(100),
-      admin.auth.admin.getUserById(login.user.id),
-    ]);
-    const { data: profiles, error: profileError } = profileResult;
-
-    if (profileError || !profiles?.length) {
-      console.error("school portal profile lookup failed", JSON.stringify({
-        code: profileError?.code ?? null,
-        message: profileError?.message ?? null,
-      }));
+    // The authentication endpoint already verified the active school, account,
+    // role, membership and subscription. Reuse that verified context instead of
+    // querying the same records again in this second function.
+    const school = login.school;
+    const profile = login.profile;
+    const memberships = Array.isArray(login.memberships) ? login.memberships : [];
+    if (school.status !== "active" || profile.tenant_school_id !== school.id ||
+        profile.auth_user_id !== login.user.id || !roleAllowed(profile.role, expectedRole)) {
       return reply({ message: "کد مدرسه با پرونده حساب کاربری مطابقت ندارد یا حساب در این مدرسه ثبت نشده است." }, 403);
     }
-    const profile = profiles.find((row: any) => roleAllowed(row.role, expectedRole));
-    if (!profile) {
-      console.warn("school portal role profile not found", JSON.stringify({ requestedRole: expectedRole, profileCount: profiles.length }));
-      return reply({ message: "برای این نقش در مدرسه انتخاب‌شده پرونده فعالی پیدا نشد؛ نقش و کد مدرسه را بررسی کنید." }, 403);
-    }
-    const { data: memberships, error: membershipError } = membershipResult;
-    if (membershipError) {
-      console.error("school portal membership lookup failed", membershipError.message);
-      return reply({ message: "بررسی سمت‌های فعال حساب انجام نشد؛ کمی بعد دوباره تلاش کنید." }, 503);
-    }
-    if (!memberships?.length) {
+    const membershipRoles = new Set<string>(memberships.map((item: any) => normalize(item.role)));
+    if (!memberships.length ||
+        ![...membershipRoles].some(role => roleAllowed(role, expectedRole))) {
       return reply({ message: "عضویت فعال این حساب در مدرسه تأیید نشد." }, 403);
     }
-    const membershipRoles = new Set((memberships ?? []).map((item: any) => normalize(item.role)));
-    if (!roleAllowed(profile.role, expectedRole) ||
-        ![...membershipRoles].some(role => roleAllowed(role, expectedRole))) {
-      return reply({ message: "این حساب مجوز ورود به بخش انتخاب‌شده را ندارد." }, 403);
+    if (login.subscription_active !== true) {
+      return reply({ message: "اشتراک این مدرسه فعال نیست؛ برای تمدید با پشتیبانی فراهوش تماس بگیرید." }, 403);
     }
     const availableRoles: string[] = [];
     if (roleAllowed(profile.role, "deputy") ||
         [...membershipRoles].some(role => roleAllowed(role, "deputy"))) availableRoles.push("deputy");
     if (roleAllowed(profile.role, "teacher") ||
         [...membershipRoles].some(role => roleAllowed(role, "teacher"))) availableRoles.push("teacher");
-
-
-
-    const { data: subscriptions, error: subscriptionError } = subscriptionResult;
-
-    if (subscriptionError) {
-      console.error("school subscription lookup failed", subscriptionError.message);
-      return reply({ message: "بررسی وضعیت اشتراک مدرسه انجام نشد؛ کمی بعد دوباره تلاش کنید." }, 503);
-    }
-    const now = Date.now();
-    const hasActiveSubscription = (subscriptions ?? []).some(subscription => {
-      const startsAt = Date.parse(subscription.starts_at);
-      const endsAt = Date.parse(subscription.ends_at);
-      const graceMs = Math.max(0, Number(subscription.grace_days) || 0) * 86400000;
-      return Number.isFinite(startsAt) && Number.isFinite(endsAt) &&
-        now >= startsAt && now <= endsAt + graceMs;
-    });
-    if (!hasActiveSubscription) {
-      return reply({ message: "اشتراک این مدرسه فعال نیست؛ برای تمدید با پشتیبانی فراهوش تماس بگیرید." }, 403);
-    }
-
-    const { data: authUserResult, error: authUserError } = authUserLookup;
-    if (authUserError || !authUserResult.user) {
-      console.error("school portal auth metadata lookup failed", authUserError?.message ?? "missing user");
-      return reply({ message: "وضعیت امنیتی حساب بررسی نشد؛ دوباره تلاش کنید." }, 503);
-    }
-    let className = "";
-    if (expectedRole === "student") {
-      const { data: exactStudents, error: exactStudentError } = await admin.from("students")
-        .select("class_name,national_code")
-        .eq("tenant_school_id", school.id)
-        .eq("national_code", profile.national_code)
-        .limit(2);
-      if (exactStudentError) {
-        console.error("school portal student lookup failed", JSON.stringify({
-          code: exactStudentError.code ?? null, message: exactStudentError.message ?? null,
-        }));
-        return reply({ message: "بررسی پرونده دانش‌آموز انجام نشد؛ دوباره تلاش کنید." }, 503);
-      }
-      let studentMatches = exactStudents ?? [];
-      if (!studentMatches.length && normalizeNationalCode(profile.national_code)) {
-        const { data: schoolStudents, error: schoolStudentsError } = await admin.from("students")
-          .select("class_name,national_code")
-          .eq("tenant_school_id", school.id)
-          .limit(5000);
-        if (schoolStudentsError) {
-          console.error("school portal normalized student lookup failed", JSON.stringify({
-            code: schoolStudentsError.code ?? null, message: schoolStudentsError.message ?? null,
-          }));
-          return reply({ message: "بررسی پرونده دانش‌آموز انجام نشد؛ دوباره تلاش کنید." }, 503);
-        }
-        studentMatches = (schoolStudents ?? []).filter((row: any) =>
-          normalizeNationalCode(row.national_code) === normalizeNationalCode(profile.national_code));
-      }
-      const student = studentMatches.length === 1 ? studentMatches[0] : null;
-      if (!student?.class_name) {
-        console.error("school portal student lookup did not resolve one class record", JSON.stringify({
-          matchCount: studentMatches.length, hasNationalCode: Boolean(normalizeNationalCode(profile.national_code)),
-        }));
-        return reply({ message: "پرونده یا کلاس ثبت‌شده برای این دانش‌آموز در مدرسه انتخاب‌شده پیدا نشد؛ اطلاعات پرونده را با مدرسه بررسی کنید." }, 403);
-      }
-      className = clean(student.class_name);
+    const className = expectedRole === "student" ? clean(profile.class_name) : ""; 
+    if (expectedRole === "student" && !className) {
+      return reply({ message: "پرونده یا کلاس ثبت‌شده برای این دانش‌آموز در مدرسه انتخاب‌شده پیدا نشد؛ اطلاعات پرونده را با مدرسه بررسی کنید." }, 403);
     }
 
     // Clear any legacy forced-password marker for every role only after
     // authentication, school, profile, active membership, subscription and
     // (for students) unique class-roster checks have all succeeded.
-    if (authUserResult.user.app_metadata?.must_change_password === true) {
+    if (login.user.app_metadata?.must_change_password === true) {
       const nextAppMetadata = {
-        ...(authUserResult.user.app_metadata ?? {}),
+        ...(login.user.app_metadata ?? {}),
         must_change_password: false,
       };
       const { error: metadataError } = await admin.auth.admin.updateUserById(login.user.id, {

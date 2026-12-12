@@ -34,13 +34,14 @@ assert.ok(platformManagement.includes("must_change_password: false") && platform
 assert.ok(html.includes('id="schoolCodeRow"') && html.includes('id="schoolCode"'), "Portal must collect a school code for every role");
 assert.ok(html.includes("schoolCodeLock?\'FRAH001\':normalizeSchoolCode(schoolCodeInput.value)") && html.includes("schoolCodeLock?\'FRAH001\':document.getElementById(\'schoolCode\').value.trim()"), "Portal must submit the selected school code, or the fixed FRAH001 code in its dedicated link");
 const schoolLogin = readFileSync("supabase/functions/school-portal-login/index.ts", "utf8");
-assert.ok(schoolLogin.includes("body?.school_code") && schoolLogin.includes('.eq("tenant_school_id", school.id)') && schoolLogin.includes("profiles?.length"), "School login must resolve the authenticated account profile inside the selected school");
+const usernameLogin = readFileSync("supabase/functions/login-by-username/index.ts", "utf8");
+assert.ok(schoolLogin.includes("body?.school_code") && usernameLogin.includes("accountCandidates.find") && usernameLogin.includes("account.tenant_school_id === selectedSchoolId"), "School login must reuse the authenticated account profile resolved inside the selected school");
 assert.ok(schoolLogin.includes('.eq("school_code", schoolCode)') && schoolLogin.includes('school.status !== "active"') && schoolLogin.includes('normalizeSchoolCode(row.school_code) === schoolCode'), "School login must resolve exact or normalized school codes and reject missing or inactive schools");
-assert.ok(schoolLogin.includes('.eq("tenant_school_id", school.id)'), "Student lookup must be restricted to the selected school");
-assert.ok(schoolLogin.includes("hasActiveSubscription"), "School login must require an active school subscription");
-assert.ok(schoolLogin.includes("Promise.all([") &&
-  schoolLogin.includes("const [profileResult, membershipResult, subscriptionResult, authUserLookup]"),
-  "Independent profile, membership, subscription, and auth metadata checks must run concurrently to reduce login latency");
+assert.ok(usernameLogin.includes('.eq("tenant_school_id", selectedSchoolId)') && usernameLogin.includes("studentRosterQuery"), "Account and student roster lookups must remain restricted to the selected school");
+assert.ok(usernameLogin.includes("requireActiveSubscription") && usernameLogin.includes("subscriptionActive ="), "School login must require an active school subscription");
+assert.ok(usernameLogin.includes("Promise.all([") &&
+  usernameLogin.includes("membershipQuery, subscriptionQuery, studentRosterQuery"),
+  "Independent membership, subscription, and student roster checks must run concurrently to reduce login latency");
 assert.ok(html.includes("button.disabled=true;notice.textContent='';try{const authUrl=supabaseUrl+'/functions/v1/school-portal-login';"),
   "Login must not display a blocking authentication-wait message while the server validates credentials");
 const schoolNameWithZwnj = "دبیرستان سردار شهید حاجی\u200cزاده ۲";
@@ -55,7 +56,6 @@ assert.equal(normalizeSchoolDisplayName("دبیرستان سردار شهید ح
 assert.equal(normalizeSchoolDisplayName("مدرسه نمونه"), "مدرسه نمونه", "Other school names must not be rewritten");
 assert.ok(html.includes("normalizeSchoolDisplayName(schoolName)"), "Fresh login must display the normalized school name");
 assert.ok(html.includes("savedSchoolName,savedSchoolId") && html.includes("frahoosh_novin_school_id"), "Restored sessions must preserve the selected school context instead of reading stale user metadata");
-const usernameLogin = readFileSync("supabase/functions/login-by-username/index.ts", "utf8");
 assert.ok(!usernameLogin.includes("must_change_password") && !usernameLogin.includes("change_"), "Username login must never block any role for a forced first-login password change");
 assert.ok(usernameLogin.includes("signInWithPassword") && usernameLogin.includes("session: data.session"), "Username login must return a session after valid credentials without a password-change step");
 assert.ok(!schoolLogin.includes("loginResponse.status === 428") && !schoolLogin.includes("must_change_password: true"), "School portal login must not relay a forced first-login password gate");
@@ -71,7 +71,7 @@ assert.ok(parentAdmin.includes("temporaryPassword = group.parentCode") && parent
 assert.ok(parentAdmin.includes('action === "reset_parent_password"') && parentAdmin.includes("must_change_password: false"), "Manager parent resets must not force a subsequent password change");
 assert.ok(parentAdmin.includes('action === "reset_student_accounts"') && parentAdmin.includes('"RESET_ALL_STUDENTS"'), "Manager-only bulk student reset must require explicit confirmation");
 assert.ok(parentAdmin.includes('.eq("tenant_school_id", schoolId)') && parentAdmin.includes("must_change_password: false"), "Student accounts remain school-scoped and their issued credentials work immediately");
-assert.ok(schoolLogin.includes("must_change_password: false") && schoolLogin.includes("authUserResult.user.app_metadata"), "Legacy forced-password markers are cleared after all portal checks for every role");
+assert.ok(schoolLogin.includes("must_change_password: false") && schoolLogin.includes("login.user.app_metadata"), "Legacy forced-password markers are cleared after all portal checks for every role");
 assert.ok(!usernameLogin.includes("must_change_password") && !schoolLogin.includes("status === 428"), "No role may be blocked by a first-login password reset marker");
 assert.ok(!schoolLogin.includes("mustChangeParentPassword"), "Parent portal must not implement a mandatory first-login password-change gate");
 
@@ -419,7 +419,7 @@ assert.ok(loginByUsernameSource.includes('const normalizedPasswordDigits = norma
   "All roles must accept equivalent Persian/Arabic digits for numeric-only passwords after exact matching fails");
 assert.ok(loginByUsernameSource.includes('new Set<string>([original, value])'),
   "Username lookup must match both legacy stored digit forms and normalized input");
-assert.ok(schoolPortalLoginSource.includes('if (!profile)') &&
+assert.ok(schoolPortalLoginSource.includes("profile.tenant_school_id !== school.id") &&
   !schoolPortalLoginSource.includes('?? profiles[0]') &&
   schoolPortalLoginSource.includes('!roleAllowed(profile.role, expectedRole)'),
   "Portal must never fall back to another role profile or let a membership substitute for the selected role profile");
