@@ -126,7 +126,7 @@ Deno.serve(async (req: Request) => {
         profile.auth_user_id !== login.user.id || !roleAllowed(profile.role, expectedRole)) {
       return reply({ message: "کد مدرسه با پرونده حساب کاربری مطابقت ندارد یا حساب در این مدرسه ثبت نشده است." }, 403);
     }
-    const membershipRoles = new Set(memberships.map((item: any) => normalize(item.role)));
+    const membershipRoles = new Set<string>(memberships.map((item: any) => normalize(item.role)));
     if (!memberships.length ||
         ![...membershipRoles].some(role => roleAllowed(role, expectedRole))) {
       return reply({ message: "عضویت فعال این حساب در مدرسه تأیید نشد." }, 403);
