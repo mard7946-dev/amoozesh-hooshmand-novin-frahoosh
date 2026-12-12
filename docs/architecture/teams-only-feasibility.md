@@ -140,3 +140,24 @@ Only after all gates pass, submit a separate migration/cutover PR and obtain exp
 
 ## Current conclusion
 Teams is a plausible replacement for the classroom runtime and has sufficient per-meeting nominal capacity for the current class rosters. It is not yet proven for nine concurrent rooms, verified school identity, or the school's Android/PDF workflow. The next valid engineering deliverable is a tenant-free mocked Graph adapter contract and tests, followed by a real one-room pilot only after an authorized school administrator provides a test tenant and approved app/organizer setup.
+
+## Attendance normalization contract added in the Teams-only branch
+
+A tenant-free normalizer now converts Graph attendance report records into one Frahoosh-scoped row per attendee interval. It follows the documented Graph `attendanceRecord` and `attendanceInterval` fields:
+- Graph report collection input may be `attendanceRecords` (expanded report) or `value` (list attendanceRecords response).
+- Multiple join/leave intervals remain separate rows; null Graph timestamps remain null and are never fabricated.
+- Invalid timestamps, negative/non-integer durations, and leave-before-join intervals are rejected.
+- School, class, schedule occurrence, meeting, and report scope come from trusted server context, not the Graph attendee payload.
+- Identity is matched only by Graph `identity.id` against a server-supplied verified identity map. Email and display name are not matching keys.
+- Unknown identity IDs are `unmatched`; records without an identity ID are `unverified`. Neither is silently counted as a verified Frahoosh student.
+- The normalizer deliberately omits attendee email and display name from its normalized output to reduce retained personal data.
+
+Implementation: `classroom/teams/attendance-normalizer.ts`
+Tests: `tests/teams-attendance-normalizer.test.ts`
+
+This remains a pure, mocked contract. It does not call Graph, persist attendance, schedule ingestion, prove organizer permissions, or connect to Frahoosh reporting. The Graph attendance records API requires the documented `OnlineMeetingArtifact.Read.All` permission and (for app-only access) an application access policy granted by an authorized tenant administrator.
+
+Official references:
+- https://learn.microsoft.com/en-us/graph/api/resources/attendancerecord?view=graph-rest-1.0
+- https://learn.microsoft.com/en-us/graph/api/resources/attendanceinterval?view=graph-rest-1.0
+- https://learn.microsoft.com/en-us/graph/api/attendancerecord-list?view=graph-rest-1.0
