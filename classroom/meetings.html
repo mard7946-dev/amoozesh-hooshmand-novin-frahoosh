@@ -70,5 +70,5 @@ $("back").addEventListener("click",()=>{if(window.frahooshReturnToPanel)window.f
 async function boot(){if(!token){say("برای مدیریت جلسه ابتدا از پنل فراهوش وارد شوید.",true);$("create").disabled=true;return;}if(!(["manager","مدیر","مدیریت"].includes(role)||role.includes("مدیر"))){say("این بخش فقط برای مدیر مدرسه فعال است.",true);$("create").disabled=true;return;}await load();}
 boot();
 </script>
-<script src="../panel-return.js?v=20261106-return"></script>
+<script src="../panel-return.js?v=20261212-global-confirm-fix1"></script>
 </body></html>
