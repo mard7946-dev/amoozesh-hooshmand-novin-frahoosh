@@ -35,13 +35,14 @@ assert.ok(html.includes('id="schoolCodeRow"') && html.includes('id="schoolCode"'
 assert.ok(html.includes("schoolCodeLock?\'FRAH001\':normalizeSchoolCode(schoolCodeInput.value)") && html.includes("schoolCodeLock?\'FRAH001\':document.getElementById(\'schoolCode\').value.trim()"), "Portal must submit the selected school code, or the fixed FRAH001 code in its dedicated link");
 const schoolLogin = readFileSync("supabase/functions/school-portal-login/index.ts", "utf8");
 const usernameLogin = readFileSync("supabase/functions/login-by-username/index.ts", "utf8");
+const loginRpcMigration = readFileSync("supabase/migrations/20261212100000_aggregate_school_portal_login_lookups.sql", "utf8");
 assert.ok(schoolLogin.includes("body?.school_code") && usernameLogin.includes("accountCandidates.find") && usernameLogin.includes("account.tenant_school_id === selectedSchoolId"), "School login must reuse the authenticated account profile resolved inside the selected school");
 assert.ok(schoolLogin.includes('.eq("school_code", schoolCode)') && schoolLogin.includes('school.status !== "active"') && schoolLogin.includes('normalizeSchoolCode(row.school_code) === schoolCode'), "School login must resolve exact or normalized school codes and reject missing or inactive schools");
-assert.ok(usernameLogin.includes('.eq("tenant_school_id", selectedSchoolId)') && usernameLogin.includes("studentRosterQuery"), "Account and student roster lookups must remain restricted to the selected school");
+assert.ok(usernameLogin.includes('admin.rpc(\n        "resolve_school_portal_login"') && loginRpcMigration.includes("a.tenant_school_id = v_school_id") && loginRpcMigration.includes("st.tenant_school_id = p_school_id"), "Aggregated account and student roster lookups must remain restricted to the selected school");
 assert.ok(usernameLogin.includes("requireActiveSubscription") && usernameLogin.includes("subscriptionActive ="), "School login must require an active school subscription");
-assert.ok(usernameLogin.includes("Promise.all([") &&
-  usernameLogin.includes("membershipQuery, subscriptionQuery, studentRosterQuery"),
-  "Independent membership, subscription, and student roster checks must run concurrently to reduce login latency");
+assert.ok(usernameLogin.includes('p_auth_user_id: null') && usernameLogin.includes("p_auth_user_id: data.user.id") &&
+  loginRpcMigration.includes("m.is_active = true") && loginRpcMigration.includes("ss.status in ('active', 'past_due')"),
+  "The two RPC phases must preserve account ownership, active membership, and subscription checks");
 assert.ok(html.includes("button.disabled=true;notice.textContent='';try{const authUrl=supabaseUrl+'/functions/v1/school-portal-login';"),
   "Login must not display a blocking authentication-wait message while the server validates credentials");
 const schoolNameWithZwnj = "دبیرستان سردار شهید حاجی\u200cزاده ۲";
@@ -63,7 +64,11 @@ const managerUsers = readFileSync("supabase/functions/admin-manage-users/index.t
 assert.ok(!usernameLogin.includes("change_teacher_initial_password"), "Teacher login must not require first-login password rotation");
 assert.ok(!usernameLogin.includes("کد ملی حساب دبیر معتبر نیست"), "Teacher login must not depend on first-login password-change identity checks");
 assert.ok(!usernameLogin.includes("newPassword === clean(account.data?.username)"), "Teacher login must not apply first-login new-password rules");
-assert.ok(usernameLogin.includes("school_memberships"), "Teacher login must continue to validate active school membership");
+assert.ok(usernameLogin.includes('admin.rpc(\n        "resolve_school_portal_login"') &&
+  usernameLogin.includes("accessContext?.account_authorized !== true") &&
+  usernameLogin.includes("memberships.some((membership) =>") &&
+  loginRpcMigration.includes("m.is_active = true"),
+  "Teacher login must continue to require account ownership and active school membership through the restricted RPC");
 assert.ok(html.includes("data.profile?.school_id") && html.includes("savedSchoolId"), "Portal must persist and restore the selected school ID");
 assert.ok(managerUsers.includes("clean(body.school_id)") && managerUsers.includes('.eq("school_id", schoolId)') && managerUsers.includes('.eq("is_active", true)'), "Manager data APIs must validate the selected school against active manager membership");
 const parentAdmin = managerUsers;
@@ -75,7 +80,9 @@ assert.ok(schoolLogin.includes("must_change_password: false") && schoolLogin.inc
 assert.ok(!usernameLogin.includes("must_change_password") && !schoolLogin.includes("status === 428"), "No role may be blocked by a first-login password reset marker");
 assert.ok(!schoolLogin.includes("mustChangeParentPassword"), "Parent portal must not implement a mandatory first-login password-change gate");
 
-assert.ok(usernameLogin.includes("selectedSchoolId") && usernameLogin.includes("school_memberships"), "All school logins must validate the selected school and active membership");
+assert.ok(usernameLogin.includes("selectedSchoolId") && usernameLogin.includes("p_school_id: selectedSchoolId") &&
+  loginRpcMigration.includes("m.school_id = p_school_id") && loginRpcMigration.includes("m.is_active = true"),
+  "All school logins must validate the selected school and active membership through the school-scoped RPC");
 assert.ok(usernameLogin.includes("schoolCode") && usernameLogin.includes("selectedSchoolId"), "Login must remain scoped to the exact selected school");
 assert.ok(usernameLogin.includes("roleAliasesByPortal") && usernameLogin.includes("requestedRoleAliases"), "Username resolution must continue to support role-specific account profiles");
 assert.ok(!schoolLogin.includes("change_student_initial_password"), "School portal must not expose a student first-password change action");

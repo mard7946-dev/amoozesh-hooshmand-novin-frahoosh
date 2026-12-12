@@ -116,7 +116,11 @@ console.log("Commercial platform checks passed: privileged API, audited SQL RPCs
 
 const schoolPortalLogin = readFileSync("supabase/functions/school-portal-login/index.ts", "utf8");
 const usernameLogin = readFileSync("supabase/functions/login-by-username/index.ts", "utf8");
-assert.ok(usernameLogin.includes('.eq("is_active", true)') && usernameLogin.includes("if (!memberships.some("), "Authentication must query and require only active school memberships");
+const loginRpcMigration = readFileSync("supabase/migrations/20261212100000_aggregate_school_portal_login_lookups.sql", "utf8");
+assert.ok(usernameLogin.includes("if (!memberships.some(") && loginRpcMigration.includes("m.is_active = true") &&
+  loginRpcMigration.includes("revoke all on function public.resolve_school_portal_login") &&
+  loginRpcMigration.includes("to service_role"),
+  "Authentication must require active school memberships through a service-role-only RPC");
 assert.ok(schoolPortalLogin.includes("if (!memberships.length ||") && schoolPortalLogin.includes("login.subscription_active !== true"), "School portal must reject missing membership or subscription context before issuing a session");
 console.log("School portal authentication checks passed: active school membership and subscription are mandatory before issuing a portal session.");
 
