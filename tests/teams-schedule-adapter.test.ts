@@ -9,7 +9,7 @@ import { FRAHOOSH_CLASS_CODES } from "../classroom/teams/class-meeting-plan.ts";
 const rows: FrahooshWeeklyScheduleRow[] = FRAHOOSH_CLASS_CODES.map((classCode, index) => ({
   id: `weekly-row-${index + 1}`,
   tenant_school_id: "school-uuid-frah001",
-  class_name: `کلاس ${classCode}`,
+  class_name: `کلاس ${classCode}`,\n  weekday: "شنبه",
   period: "۱",
   subject: "ریاضی",
   teacher_id: String(100 + index),
