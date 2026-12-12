@@ -146,7 +146,9 @@ Deno.serve(async (req: Request) => {
         let startAt = dateTime(clock.date, entry.start_time) ?? "";
         let endAt = dateTime(clock.date, entry.end_time) ?? "";
         if (manualMode) {
-          if (manualActive) {
+          if (roomClosed) {
+            status = roomStatus === "closed" || roomStatus === "ended" ? "ended" : "cancelled";
+          } else if (manualActive) {
             const startMs = Date.parse(activatedAt);
             startAt = new Date(startMs).toISOString();
             endAt = new Date(startMs + duration * 60_000).toISOString();
