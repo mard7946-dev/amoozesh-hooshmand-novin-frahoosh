@@ -359,3 +359,58 @@ test("requests an authoritative snapshot when a retried pending operation is acc
     globalThis.WebSocket = originalWebSocket;
   }
 });
+
+
+test("queues classroom chat while offline and replays it once after reconnect", async () => {
+  FakeWebSocket.instances = [];
+  FakeWebSocket.autoOpen = true;
+  globalThis.WebSocket = FakeWebSocket;
+  globalThis.fetch = async () => Response.json({
+    ticket: "offline-chat-ticket",
+    roomId: "room_12345678901234567890",
+  });
+  try {
+    const client = new BoardCollaborationClient({
+      endpoint: "https://board.example",
+      connectTimeoutMs: 100,
+      ackTimeoutMs: 1000,
+      reconnectBaseDelayMs: 1000,
+    });
+    await client.connect({
+      accessToken: "supabase-user-session",
+      roomId: 42,
+      scheduleEntryId: 99,
+      activeRole: "teacher",
+    });
+
+    FakeWebSocket.instances[0].close(1006);
+    if (client.reconnectTimer) clearTimeout(client.reconnectTimer);
+    client.reconnectTimer = null;
+
+    const chat = { type: "chat.send", text: "پیام هنگام قطعی", opId: "offline-chat-1" };
+    assert.equal(client.send(chat), true);
+    assert.deepEqual(client.outboundQueue, [chat]);
+
+    const resumedSocket = new FakeWebSocket("wss://board.example/api/rooms/room/ws", ["frahoosh-board-v1"]);
+    resumedSocket.readyState = FakeWebSocket.OPEN;
+    client.socket = resumedSocket;
+    client.handleSocketMessage({
+      data: JSON.stringify({
+        type: "board.snapshot",
+        revision: 0,
+        state: { pages: [{ items: [] }], pageIndex: 0 },
+      }),
+    });
+
+    const replayed = resumedSocket.sent.map(value => JSON.parse(value)).filter(message => message.opId === chat.opId);
+    assert.deepEqual(replayed, [chat], "queued chat must be replayed once with its original operation ID");
+    assert.equal(client.outboundQueue.length, 0);
+    assert.equal(client.pendingOps.has(chat.opId), true, "replayed chat must remain pending until its server ACK");
+    client.handleSocketMessage({ data: JSON.stringify({ type: "ack", opId: chat.opId }) });
+    assert.equal(client.pendingOps.has(chat.opId), false);
+    client.close();
+  } finally {
+    globalThis.fetch = originalFetch;
+    globalThis.WebSocket = originalWebSocket;
+  }
+});
