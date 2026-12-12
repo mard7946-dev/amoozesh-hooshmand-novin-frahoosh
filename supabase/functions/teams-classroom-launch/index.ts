@@ -51,7 +51,7 @@ function subscriptionIsActive(rows: any[] | null, now: Date): boolean {
   return (rows ?? []).some(row => {
     if (!["active","past_due"].includes(clean(row.status))) return false;
     const start = Date.parse(row.starts_at), end = Date.parse(row.ends_at);
-    const grace = Math.max(0, Math.min(365, Number(row.grace_days) || 0));
+    const grace = Math.max(0, Number(row.grace_days) || 0);
     return Number.isFinite(start) && Number.isFinite(end) &&
       now.getTime() >= start && now.getTime() <= end + grace * 86_400_000;
   });
