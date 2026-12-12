@@ -37,7 +37,7 @@ self.addEventListener('fetch', event => {
   if (request.method !== 'GET' || url.origin !== self.location.origin || !url.pathname.startsWith(BASE)) return;
   if (request.mode === 'navigate') {
     event.respondWith((async () => {
-      const cached = await caches.match(request);
+      const cached = await caches.match(request) || (url.pathname === BASE + 'portal.html' ? await caches.match(BASE + 'portal.html') : null);
       const network = fetch(request).then(async response => {
         const cacheControl = response.headers.get('cache-control') || '';
         const vary = response.headers.get('vary') || '';
@@ -62,7 +62,7 @@ self.addEventListener('fetch', event => {
       const timeout = new Promise(resolve => {
         timeoutId = setTimeout(() => resolve(null), 1200);
       });
-      const fresh = await Promise.race([network, timeout]);
+      const fresh = await Promise.race([network.catch(() => null), timeout]);
       clearTimeout(timeoutId);
       if (fresh) return fresh;
 
