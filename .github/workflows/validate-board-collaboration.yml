@@ -1,0 +1,32 @@
+name: Validate isolated board collaboration service
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "docs/prototypes/collaboration-worker/**"
+      - ".github/workflows/validate-board-collaboration.yml"
+  push:
+    branches: [prototype/jitsi-classroom-evaluation]
+    paths:
+      - "docs/prototypes/collaboration-worker/**"
+      - ".github/workflows/validate-board-collaboration.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: docs/prototypes/collaboration-worker
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install isolated test dependencies
+        run: npm install --no-audit --no-fund --legacy-peer-deps
+      - name: Validate code, browser adapter and Durable Object behavior
+        run: npm run validate

@@ -1,0 +1,652 @@
+const encoder = new TextEncoder();
+const decoder = new TextDecoder();
+
+const MAX_TOKEN_TTL_SECONDS = 600;
+const TICKET_TTL_MS = 90_000;
+const MAX_MESSAGE_BYTES = 1_000_000;
+const MAX_STATE_BYTES = 5_000_000;
+const MAX_ROOM_CONNECTIONS = 80;
+const MAX_MESSAGES_PER_WINDOW = 100;
+const RATE_WINDOW_MS = 10_000;
+
+export class RoomAuthError extends Error {
+  constructor(message, status = 401) {
+    super(message);
+    this.name = "RoomAuthError";
+    this.status = status;
+  }
+}
+
+function base64UrlToBytes(value) {
+  if (!/^[A-Za-z0-9_-]+$/.test(value)) throw new Error("Invalid base64url");
+  const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
+  const binary = atob(normalized + "=".repeat((4 - normalized.length % 4) % 4));
+  return Uint8Array.from(binary, (char) => char.charCodeAt(0));
+}
+
+function bytesToBase64Url(bytes) {
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
+
+async function importHmacKey(secret) {
+  if (typeof secret !== "string" || encoder.encode(secret).byteLength < 32) {
+    throw new RoomAuthError("Room token service is not configured", 503);
+  }
+  return crypto.subtle.importKey(
+    "raw",
+    encoder.encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["verify"],
+  );
+}
+
+export function isValidRoomId(roomId) {
+  return typeof roomId === "string" && /^[A-Za-z0-9_-]{20,128}$/.test(roomId);
+}
+
+export async function verifyRoomToken(token, env, nowMs = Date.now()) {
+  if (typeof token !== "string" || token.length > 4096) throw new RoomAuthError("Missing or invalid room token");
+  const parts = token.split(".");
+  if (parts.length !== 3) throw new RoomAuthError("Malformed room token");
+
+  let header;
+  let claims;
+  try {
+    header = JSON.parse(decoder.decode(base64UrlToBytes(parts[0])));
+    claims = JSON.parse(decoder.decode(base64UrlToBytes(parts[1])));
+  } catch {
+    throw new RoomAuthError("Malformed room token");
+  }
+
+  if (header?.alg !== "HS256" || header?.typ !== "JWT") {
+    throw new RoomAuthError("Unsupported room token algorithm");
+  }
+
+  let valid = false;
+  try {
+    const key = await importHmacKey(env.ROOM_TOKEN_SECRET);
+    valid = await crypto.subtle.verify(
+      "HMAC",
+      key,
+      base64UrlToBytes(parts[2]),
+      encoder.encode(parts[0] + "." + parts[1]),
+    );
+  } catch (error) {
+    if (error instanceof RoomAuthError) throw error;
+  }
+  if (!valid) throw new RoomAuthError("Invalid room token signature");
+
+  const now = Math.floor(nowMs / 1000);
+  const expectedIssuer = env.JWT_ISSUER || "frahoosh-classroom";
+  const expectedAudience = env.JWT_AUDIENCE || "frahoosh-board";
+  const audienceMatches = claims.aud === expectedAudience
+    || (Array.isArray(claims.aud) && claims.aud.includes(expectedAudience));
+
+  if (claims.iss !== expectedIssuer || !audienceMatches) throw new RoomAuthError("Invalid room token issuer or audience");
+  if (typeof claims.sub !== "string" || claims.sub.length < 1 || claims.sub.length > 128) {
+    throw new RoomAuthError("Invalid room token subject");
+  }
+  if (!isValidRoomId(claims.room)) throw new RoomAuthError("Invalid room identifier");
+  if (claims.role !== "teacher" && claims.role !== "student") throw new RoomAuthError("Unsupported classroom role", 403);
+  if (!Number.isInteger(claims.iat) || !Number.isInteger(claims.exp)) throw new RoomAuthError("Invalid room token time claims");
+  if (claims.iat > now + 30 || claims.exp <= now || claims.exp - claims.iat > MAX_TOKEN_TTL_SECONDS) {
+    throw new RoomAuthError("Room token has expired or has an invalid lifetime");
+  }
+  if (claims.nbf !== undefined && (!Number.isInteger(claims.nbf) || claims.nbf > now + 30)) {
+    throw new RoomAuthError("Room token is not active yet");
+  }
+  if (typeof claims.jti !== "string" || claims.jti.length < 12 || claims.jti.length > 128) {
+    throw new RoomAuthError("Room token is missing a valid token ID");
+  }
+
+  return {
+    userId: claims.sub,
+    roomId: claims.room,
+    role: claims.role,
+    tokenId: claims.jti,
+    tokenExpiresAt: claims.exp * 1000,
+  };
+}
+
+function isAllowedOrigin(origin, env) {
+  if (!origin || typeof env.ALLOWED_ORIGINS !== "string") return false;
+  return env.ALLOWED_ORIGINS.split(",").map((item) => item.trim()).filter(Boolean).includes(origin);
+}
+
+function corsHeaders(origin, env) {
+  if (!isAllowedOrigin(origin, env)) return {};
+  return {
+    "Access-Control-Allow-Origin": origin,
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Access-Control-Allow-Headers": "Authorization, Content-Type",
+    "Access-Control-Max-Age": "600",
+    "Vary": "Origin",
+  };
+}
+
+function jsonResponse(data, status = 200, headers = {}) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", ...headers },
+  });
+}
+
+function errorMessage(ws, code, message, opId) {
+  const payload = { type: "error", code, message };
+  if (opId) payload.opId = opId;
+  try { ws.send(JSON.stringify(payload)); } catch {}
+}
+
+function byteLength(value) {
+  return encoder.encode(value).byteLength;
+}
+
+function isFiniteCoordinate(value) {
+  return typeof value === "number" && Number.isFinite(value) && Math.abs(value) <= 100_000;
+}
+
+export function canPerformMutation(session, type) {
+  if (type === "board.item.add") return session?.canWrite === true;
+  if (["board.page.add", "board.page.clear", "board.state.replace", "permission.set"].includes(type)) return session?.role === "teacher";
+  return type === "board.state.request" || type === "ping";
+}
+
+export function validateBoardItem(item) {
+  if (!item || typeof item !== "object" || Array.isArray(item)) return false;
+  if (!["path", "line", "arrow", "rect", "text", "image"].includes(item.type)) return false;
+
+  if (item.type === "image") {
+    return typeof item.src === "string"
+      && /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(item.src)
+      && item.src.length <= 300_000
+      && Number.isFinite(item.width) && item.width > 0 && item.width <= 5000
+      && Number.isFinite(item.height) && item.height > 0 && item.height <= 5000;
+  }
+
+  if (typeof item.color !== "string" || !/^#[0-9a-f]{6}$/i.test(item.color)) return false;
+  if (!Number.isFinite(item.size) || item.size < 1 || item.size > 40) return false;
+
+  if (item.type === "path") {
+    return Array.isArray(item.points)
+      && item.points.length >= 1
+      && item.points.length <= 3000
+      && item.points.every((point) => point && isFiniteCoordinate(point.x) && isFiniteCoordinate(point.y))
+      && (item.erase === undefined || typeof item.erase === "boolean");
+  }
+  if (item.type === "line" || item.type === "arrow") {
+    return isFiniteCoordinate(item.x1) && isFiniteCoordinate(item.y1)
+      && isFiniteCoordinate(item.x2) && isFiniteCoordinate(item.y2);
+  }
+  if (item.type === "rect") {
+    return isFiniteCoordinate(item.x) && isFiniteCoordinate(item.y)
+      && isFiniteCoordinate(item.w) && isFiniteCoordinate(item.h);
+  }
+  if (item.type === "text") {
+    return isFiniteCoordinate(item.x) && isFiniteCoordinate(item.y)
+      && typeof item.text === "string" && item.text.length <= 1000
+      && Number.isFinite(item.fontSize) && item.fontSize >= 10 && item.fontSize <= 160;
+  }
+  return false;
+}
+
+export function validateBoardState(state) {
+  if (!state || typeof state !== "object" || Array.isArray(state)) return false;
+  if (!Array.isArray(state.pages) || state.pages.length < 1 || state.pages.length > 100) return false;
+  if (!Number.isInteger(state.pageIndex) || state.pageIndex < 0 || state.pageIndex >= state.pages.length) return false;
+  let totalItems = 0;
+  for (const page of state.pages) {
+    if (!page || typeof page !== "object" || !Array.isArray(page.items)) return false;
+    totalItems += page.items.length;
+    if (page.items.length > 3000 || !page.items.every(validateBoardItem)) return false;
+  }
+  if (totalItems > 5000) return false;
+  return byteLength(JSON.stringify(state)) <= MAX_STATE_BYTES;
+}
+
+async function sha256Base64Url(value) {
+  const digest = await crypto.subtle.digest("SHA-256", encoder.encode(value));
+  return bytesToBase64Url(new Uint8Array(digest));
+}
+
+function getState(sql) {
+  const row = sql.exec("SELECT revision, state_json FROM room_state WHERE id = 1").toArray()[0];
+  return { revision: row.revision, state: JSON.parse(row.state_json) };
+}
+
+function persistState(sql, state, revision) {
+  const json = JSON.stringify(state);
+  if (byteLength(json) > MAX_STATE_BYTES) throw new Error("BOARD_STATE_TOO_LARGE");
+  sql.exec(
+    "UPDATE room_state SET revision = ?, state_json = ?, updated_at = ? WHERE id = 1",
+    revision,
+    json,
+    Date.now(),
+  );
+}
+
+export class BoardRoom {
+  constructor(ctx, env) {
+    this.ctx = ctx;
+    this.env = env;
+    this.ctx.blockConcurrencyWhile(async () => {
+      this.ctx.storage.sql.exec(`
+        CREATE TABLE IF NOT EXISTS room_state (
+          id INTEGER PRIMARY KEY CHECK (id = 1),
+          revision INTEGER NOT NULL,
+          state_json TEXT NOT NULL,
+          updated_at INTEGER NOT NULL
+        )
+      `);
+      this.ctx.storage.sql.exec(`
+        CREATE TABLE IF NOT EXISTS tickets (
+          token_hash TEXT PRIMARY KEY,
+          user_id TEXT NOT NULL,
+          role TEXT NOT NULL,
+          display_name TEXT NOT NULL DEFAULT '',
+          expires_at INTEGER NOT NULL
+        )
+      `);
+      this.ctx.storage.sql.exec(`
+        CREATE TABLE IF NOT EXISTS used_tokens (
+          token_id TEXT PRIMARY KEY,
+          expires_at INTEGER NOT NULL
+        )
+      `);
+      this.ctx.storage.sql.exec(
+        "INSERT OR IGNORE INTO room_state (id, revision, state_json, updated_at) VALUES (1, 0, ?, ?)",
+        JSON.stringify({ pages: [{ items: [] }], pageIndex: 0 }),
+        Date.now(),
+      );
+    });
+  }
+
+  async fetch(request) {
+    const url = new URL(request.url);
+    if (url.pathname.endsWith("/ticket") && request.method === "POST") return this.createTicket(request);
+    if (url.pathname.endsWith("/ws") && request.method === "GET") return this.connectWebSocket(request);
+    return new Response("Not found", { status: 404 });
+  }
+
+  async createTicket(request) {
+    let claims;
+    try {
+      claims = await request.json();
+    } catch {
+      return jsonResponse({ error: "Invalid verified claims" }, 400);
+    }
+    if (!claims || !claims.userId || !claims.roomId || !claims.tokenId
+      || !["teacher", "student"].includes(claims.role)
+      || !Number.isFinite(claims.tokenExpiresAt) || claims.tokenExpiresAt <= Date.now()) {
+      return jsonResponse({ error: "Invalid verified claims" }, 400);
+    }
+
+    const now = Date.now();
+    this.ctx.storage.sql.exec("DELETE FROM used_tokens WHERE expires_at <= ?", now);
+    this.ctx.storage.sql.exec("DELETE FROM tickets WHERE expires_at <= ?", now);
+    const tokenUse = this.ctx.storage.sql.exec(
+      "INSERT INTO used_tokens (token_id, expires_at) VALUES (?, ?) ON CONFLICT(token_id) DO NOTHING RETURNING token_id",
+      claims.tokenId,
+      claims.tokenExpiresAt,
+    ).toArray();
+    if (!tokenUse.length) return jsonResponse({ error: "Room token has already been used" }, 409);
+
+    const rawTicket = bytesToBase64Url(crypto.getRandomValues(new Uint8Array(32)));
+    const ticketHash = await sha256Base64Url(rawTicket);
+    const expiresAt = Math.min(now + TICKET_TTL_MS, claims.tokenExpiresAt);
+    this.ctx.storage.sql.exec(
+      "INSERT INTO tickets (token_hash, user_id, role, display_name, expires_at) VALUES (?, ?, ?, ?, ?)",
+      ticketHash,
+      claims.userId,
+      claims.role,
+      String(claims.displayName || claims.userId).slice(0, 80),
+      expiresAt,
+    );
+    return jsonResponse({ ticket: rawTicket, roomId: claims.roomId, expiresAt });
+  }
+
+  async connectWebSocket(request) {
+    if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") {
+      return new Response("Expected WebSocket upgrade", { status: 426 });
+    }
+    const url = new URL(request.url);
+    const ticket = url.searchParams.get("ticket");
+    if (!ticket || ticket.length > 128) return jsonResponse({ error: "Missing connection ticket" }, 401);
+
+    const ticketHash = await sha256Base64Url(ticket);
+    const now = Date.now();
+    const rows = this.ctx.storage.sql.exec(
+      "DELETE FROM tickets WHERE token_hash = ? AND expires_at > ? RETURNING user_id, role, display_name",
+      ticketHash,
+      now,
+    ).toArray();
+    const ticketRow = rows[0];
+    if (!ticketRow) return jsonResponse({ error: "Ticket expired or already used" }, 401);
+
+    const currentSockets = this.ctx.getWebSockets();
+    if (currentSockets.length >= MAX_ROOM_CONNECTIONS) {
+      return jsonResponse({ error: "Room is at its prototype connection limit" }, 429);
+    }
+
+    const pair = new WebSocketPair();
+    const [client, server] = Object.values(pair);
+    this.ctx.acceptWebSocket(server);
+    const session = {
+      userId: ticketRow.user_id,
+      role: ticketRow.role,
+      displayName: ticketRow.display_name || ticketRow.user_id,
+      canWrite: ticketRow.role === "teacher",
+      rateWindow: [],
+    };
+    server.serializeAttachment(session);
+
+    server.send(JSON.stringify({ type: "session.info", userId: session.userId, role: session.role, displayName: session.displayName, canWrite: session.canWrite }));
+    server.send(JSON.stringify({ type: "participants.snapshot", participants: this.listParticipants() }));
+    const current = getState(this.ctx.storage.sql);
+    server.send(JSON.stringify({ type: "board.snapshot", revision: current.revision, state: current.state }));
+    this.broadcast({ type: "participant.joined", participant: { userId: session.userId, role: session.role, displayName: session.displayName, canWrite: session.canWrite } }, server);
+    return new Response(null, {
+      status: 101,
+      webSocket: client,
+      headers: { "Sec-WebSocket-Protocol": "frahoosh-board-v1" },
+    });
+  }
+
+  webSocketMessage(ws, message) {
+    const session = ws.deserializeAttachment();
+    if (!session) {
+      ws.close(1008, "Missing session");
+      return;
+    }
+    const text = typeof message === "string" ? message : decoder.decode(message);
+    if (byteLength(text) > MAX_MESSAGE_BYTES) {
+      errorMessage(ws, "MESSAGE_TOO_LARGE", "پیام تخته بیش از حد بزرگ است.");
+      return;
+    }
+
+    const now = Date.now();
+    const recent = (session.rateWindow || []).filter((stamp) => now - stamp < RATE_WINDOW_MS);
+    if (recent.length >= MAX_MESSAGES_PER_WINDOW) {
+      errorMessage(ws, "RATE_LIMITED", "سرعت ارسال پیام بیش از حد مجاز است.");
+      return;
+    }
+    recent.push(now);
+    session.rateWindow = recent;
+    ws.serializeAttachment(session);
+
+    let messageData;
+    try {
+      messageData = JSON.parse(text);
+    } catch {
+      errorMessage(ws, "INVALID_JSON", "قالب پیام معتبر نیست.");
+      return;
+    }
+    if (!messageData || typeof messageData !== "object" || Array.isArray(messageData)) {
+      errorMessage(ws, "INVALID_MESSAGE", "پیام معتبر نیست.");
+      return;
+    }
+
+    const opId = typeof messageData.opId === "string" ? messageData.opId.slice(0, 80) : undefined;
+    if (messageData.type === "ping") {
+      ws.send(JSON.stringify({ type: "pong", at: now }));
+      return;
+    }
+    if (messageData.type === "board.state.request") {
+      const current = getState(this.ctx.storage.sql);
+      ws.send(JSON.stringify({ type: "board.snapshot", revision: current.revision, state: current.state }));
+      return;
+    }
+
+    if (messageData.type === "board.item.add") {
+      if (!canPerformMutation(session, "board.item.add")) return errorMessage(ws, "WRITE_FORBIDDEN", "اجازهٔ نوشتن روی تخته برای این حساب فعال نیست.", opId);
+      const pageIndex = messageData.pageIndex;
+      if (!Number.isInteger(pageIndex) || !validateBoardItem(messageData.item)) {
+        return errorMessage(ws, "INVALID_BOARD_ITEM", "محتوای ارسالی تخته معتبر نیست.", opId);
+      }
+      const current = getState(this.ctx.storage.sql);
+      if (pageIndex < 0 || pageIndex >= current.state.pages.length) {
+        return errorMessage(ws, "INVALID_PAGE", "صفحهٔ انتخاب‌شده وجود ندارد.", opId);
+      }
+      current.state.pages[pageIndex].items.push(messageData.item);
+      const revision = current.revision + 1;
+      try {
+        persistState(this.ctx.storage.sql, current.state, revision);
+      } catch {
+        return errorMessage(ws, "BOARD_STATE_TOO_LARGE", "حجم تخته به سقف آزمایشی رسیده است.", opId);
+      }
+      this.broadcast({ type: "board.item.add", pageIndex, item: messageData.item, revision, actorId: session.userId }, ws);
+      ws.send(JSON.stringify({ type: "ack", opId, revision }));
+      return;
+    }
+
+    if (messageData.type === "board.page.add") {
+      if (!canPerformMutation(session, "board.page.add")) return errorMessage(ws, "TEACHER_ONLY", "افزودن صفحه فقط برای دبیر مجاز است.", opId);
+      const current = getState(this.ctx.storage.sql);
+      if (current.state.pages.length >= 100) return errorMessage(ws, "PAGE_LIMIT", "تعداد صفحه‌ها به سقف آزمایشی رسیده است.", opId);
+      current.state.pages.push({ items: [] });
+      current.state.pageIndex = current.state.pages.length - 1;
+      const revision = current.revision + 1;
+      persistState(this.ctx.storage.sql, current.state, revision);
+      this.broadcast({ type: "board.page.add", state: current.state, revision, actorId: session.userId }, ws);
+      ws.send(JSON.stringify({ type: "ack", opId, revision }));
+      return;
+    }
+
+    if (messageData.type === "board.page.clear") {
+      if (!canPerformMutation(session, "board.page.clear")) return errorMessage(ws, "TEACHER_ONLY", "پاک‌کردن صفحه فقط برای دبیر مجاز است.", opId);
+      const current = getState(this.ctx.storage.sql);
+      const pageIndex = messageData.pageIndex;
+      if (!Number.isInteger(pageIndex) || pageIndex < 0 || pageIndex >= current.state.pages.length) {
+        return errorMessage(ws, "INVALID_PAGE", "صفحهٔ انتخاب‌شده وجود ندارد.", opId);
+      }
+      current.state.pages[pageIndex].items = [];
+      const revision = current.revision + 1;
+      persistState(this.ctx.storage.sql, current.state, revision);
+      this.broadcast({ type: "board.page.clear", pageIndex, revision, actorId: session.userId }, ws);
+      ws.send(JSON.stringify({ type: "ack", opId, revision }));
+      return;
+    }
+
+    if (messageData.type === "board.state.replace") {
+      if (!canPerformMutation(session, "board.state.replace")) return errorMessage(ws, "TEACHER_ONLY", "بازنشانی یا بازگردانی کامل تخته فقط برای دبیر مجاز است.", opId);
+      if (!validateBoardState(messageData.state)) return errorMessage(ws, "INVALID_BOARD_STATE", "وضعیت جدید تخته معتبر نیست.", opId);
+      const current = getState(this.ctx.storage.sql);
+      const revision = current.revision + 1;
+      persistState(this.ctx.storage.sql, messageData.state, revision);
+      this.broadcast({ type: "board.snapshot", state: messageData.state, revision, actorId: session.userId }, ws);
+      ws.send(JSON.stringify({ type: "ack", opId, revision }));
+      return;
+    }
+
+    if (messageData.type === "permission.set") {
+      if (!canPerformMutation(session, "permission.set")) return errorMessage(ws, "TEACHER_ONLY", "تغییر مجوز نوشتن فقط برای دبیر مجاز است.", opId);
+      if (typeof messageData.userId !== "string" || messageData.userId.length > 128 || typeof messageData.canWrite !== "boolean") {
+        return errorMessage(ws, "INVALID_PERMISSION", "درخواست تغییر مجوز معتبر نیست.", opId);
+      }
+      let matched = false;
+      for (const connected of this.ctx.getWebSockets()) {
+        const attachment = connected.deserializeAttachment();
+        if (attachment?.userId === messageData.userId && attachment.role === "student") {
+          attachment.canWrite = messageData.canWrite;
+          connected.serializeAttachment(attachment);
+          matched = true;
+        }
+      }
+      this.broadcast({ type: "permission.updated", userId: messageData.userId, canWrite: messageData.canWrite });
+      ws.send(JSON.stringify({ type: "ack", opId, updated: matched }));
+      return;
+    }
+
+    errorMessage(ws, "UNKNOWN_MESSAGE", "نوع پیام پشتیبانی نمی‌شود.", opId);
+  }
+
+  listParticipants() {
+    const unique = new Map();
+    for (const socket of this.ctx.getWebSockets()) {
+      const session = socket.deserializeAttachment();
+      if (!session) continue;
+      unique.set(session.userId, {
+        userId: session.userId,
+        role: session.role,
+        displayName: session.displayName || session.userId,
+        canWrite: session.role === "teacher" || session.canWrite === true,
+      });
+    }
+    return [...unique.values()];
+  }
+
+  broadcast(payload, except = null) {
+    const serialized = JSON.stringify(payload);
+    for (const socket of this.ctx.getWebSockets()) {
+      if (socket === except) continue;
+      try { socket.send(serialized); } catch {}
+    }
+  }
+
+  webSocketClose(ws, code, reason) {
+    const session = ws.deserializeAttachment();
+    const remaining = this.ctx.getWebSockets().filter((socket) => socket !== ws);
+    if (session?.userId) {
+      const sameUserStillConnected = remaining.some((socket) =>
+        socket.deserializeAttachment()?.userId === session.userId
+      );
+      if (!sameUserStillConnected) this.broadcast({ type: "participant.left", userId: session.userId });
+    }
+
+    if (session?.role === "teacher" && !remaining.some((socket) =>
+      socket.deserializeAttachment()?.role === "teacher"
+    )) {
+      for (const socket of remaining) {
+        const attachment = socket.deserializeAttachment();
+        if (attachment?.role === "student" && attachment.canWrite) {
+          attachment.canWrite = false;
+          socket.serializeAttachment(attachment);
+          this.broadcast({ type: "permission.updated", userId: attachment.userId, canWrite: false });
+        }
+      }
+    }
+    try { if (code !== 1006) ws.close(code, reason); } catch {}
+  }
+
+  webSocketError(ws) {
+    try { ws.close(1011, "WebSocket error"); } catch {}
+  }
+}
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    const origin = request.headers.get("Origin");
+    const headers = corsHeaders(origin, env);
+
+    if (request.method === "OPTIONS") {
+      if (!isAllowedOrigin(origin, env)) return new Response("Origin not allowed", { status: 403 });
+      return new Response(null, { status: 204, headers });
+    }
+
+    if (url.pathname === "/health" && request.method === "GET") {
+      return jsonResponse({ ok: true, service: "frahoosh-board-collaboration", mode: "supabase-schedule-authorized" });
+    }
+
+    if (url.pathname === "/api/tickets" && request.method === "POST") {
+      if (origin && !isAllowedOrigin(origin, env)) return jsonResponse({ error: "Origin not allowed" }, 403, headers);
+      const authorizationHeader = request.headers.get("Authorization") || "";
+      const bearer = authorizationHeader.match(/^Bearer ([A-Za-z0-9_.-]+)$/)?.[1];
+      if (!bearer) return jsonResponse({ error: "نشست معتبر فراهوش لازم است." }, 401, headers);
+      if (!env.SUPABASE_URL || !env.SUPABASE_PUBLISHABLE_KEY) {
+        return jsonResponse({ error: "اتصال امن به سامانهٔ فراهوش تنظیم نشده است." }, 503, headers);
+      }
+
+      try {
+        const body = await request.json().catch(() => ({}));
+        const onlineClassId = Number(body.room_id);
+        const scheduleEntryId = Number(body.schedule_entry_id);
+        if (!Number.isSafeInteger(onlineClassId) || onlineClassId < 1
+          || !Number.isSafeInteger(scheduleEntryId) || scheduleEntryId < 1) {
+          return jsonResponse({ error: "کلاس و زنگ انتخاب‌شده معتبر نیست." }, 400, headers);
+        }
+        const requestedRole = typeof body.active_role === "string" ? body.active_role.trim() : "";
+        if (requestedRole && !["teacher", "student"].includes(requestedRole)) {
+          return jsonResponse({ error: "نقش انتخاب‌شده برای تخته معتبر نیست." }, 400, headers);
+        }
+
+        const authResponse = await fetch(env.SUPABASE_URL.replace(/\/+$/, "") + "/functions/v1/classroom-authorize", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "apikey": env.SUPABASE_PUBLISHABLE_KEY,
+            "Authorization": "Bearer " + bearer,
+          },
+          body: JSON.stringify({
+            room_id: onlineClassId,
+            schedule_entry_id: scheduleEntryId,
+            ...(requestedRole ? { active_role: requestedRole } : {}),
+          }),
+        });
+        const authorization = await authResponse.json().catch(() => ({}));
+        if (!authResponse.ok || authorization?.ok !== true || !authorization?.room) {
+          return jsonResponse({
+            error: authorization?.message || "مجوز ورود به این زنگ در فراهوش تأیید نشد.",
+            service_disabled: authorization?.service_disabled === true,
+          }, authResponse.status || 403, headers);
+        }
+        if (Number(authorization.room.id) !== onlineClassId
+          || Number(authorization.room.schedule_entry_id) !== scheduleEntryId) {
+          return jsonResponse({ error: "کلاس و زنگ تأییدشده با درخواست یکسان نیست." }, 403, headers);
+        }
+
+        const rawRole = String(authorization.profile?.role || "").trim().toLocaleLowerCase("fa");
+        const role = ["teacher", "دبیر", "معلم"].some((value) => rawRole.includes(value))
+          ? "teacher"
+          : ["student", "دانش‌آموز", "دانش آموز"].some((value) => rawRole.includes(value))
+            ? "student" : "";
+        if (!role) return jsonResponse({ error: "فقط دبیر و دانش‌آموز مجاز به ورود به تخته هستند." }, 403, headers);
+
+        const roomId = await sha256Base64Url("frahoosh-board-v1:" + scheduleEntryId + ":" + onlineClassId);
+        const displayName = String(authorization.profile?.display_name || authorization.profile?.username || role)
+          .replace(/[\u0000-\u001f\u007f\u200e\u200f\u202a-\u202e]/g, "")
+          .replace(/\s+/g, " ").trim().slice(0, 80) || role;
+        const claims = {
+          userId: crypto.randomUUID(),
+          displayName,
+          role,
+          roomId,
+          tokenId: crypto.randomUUID(),
+          tokenExpiresAt: Date.now() + TICKET_TTL_MS,
+        };
+        const room = env.BOARD_ROOMS.getByName(roomId);
+        const internalRequest = new Request("https://board-room.internal/ticket", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(claims),
+        });
+        const ticketResponse = await room.fetch(internalRequest);
+        const ticketPayload = await ticketResponse.json().catch(() => ({}));
+        return jsonResponse({
+          ...ticketPayload,
+          profile: { display_name: displayName, role },
+          room: authorization.room,
+          role,
+        }, ticketResponse.status, headers);
+      } catch (error) {
+        return jsonResponse({
+          error: error instanceof Error ? error.message : "صدور مجوز تخته انجام نشد.",
+        }, 503, headers);
+      }
+    }
+
+    const wsMatch = url.pathname.match(/^\/api\/rooms\/([A-Za-z0-9_-]{20,128})\/ws$/);
+    if (wsMatch && request.method === "GET") {
+      if (!isAllowedOrigin(origin, env)) return new Response("Origin not allowed", { status: 403 });
+      if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") {
+        return new Response("Expected WebSocket upgrade", { status: 426 });
+      }
+      const room = env.BOARD_ROOMS.getByName(wsMatch[1]);
+      return room.fetch(request);
+    }
+
+    return jsonResponse({ error: "Not found" }, 404);
+  },
+};
