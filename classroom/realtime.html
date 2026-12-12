@@ -960,11 +960,26 @@ async function enterRoom(room,scheduleEntryId,adHoc=null){
   const {Room,RoomEvent}=LK;
   livekitRoom=new Room({adaptiveStream:true,dynacast:true,audioCaptureDefaults:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
   const mount=$("meetingMount");mount.replaceChildren();mount.classList.add("camera-active");
+  const showAudioPlaybackControl=()=>{
+   const control=$("audioStart");
+   control.classList.remove("hidden");control.disabled=false;
+   control.setAttribute("aria-label","فعال‌کردن پخش صدای کلاس");
+  };
   const attachTrack=(track,participant)=>{
    const element=track.attach();element.autoplay=true;
    if(track.kind==="video"){element.playsInline=true;element.classList.add("livekit-video-tile");}
-   else{element.style.display="none";}
+   else{
+    // Keep remote audio elements attached but visually unobtrusive. Some mobile
+    // browsers throttle or suppress media elements styled with display:none.
+    element.muted=false;element.volume=1;element.setAttribute("playsinline","");
+    Object.assign(element.style,{position:"absolute",width:"1px",height:"1px",overflow:"hidden",clipPath:"inset(50%)",pointerEvents:"none"});
+   }
    element.dataset.participant=participant.identity;mount.appendChild(element);
+   if(track.kind==="audio"){
+    if(!livekitRoom?.canPlaybackAudio)showAudioPlaybackControl();
+    const playback=element.play();
+    if(playback&&typeof playback.catch==="function")playback.catch(()=>showAudioPlaybackControl());
+   }
   };
   const detachTrack=track=>track.detach().forEach(element=>element.remove());
   const updateParticipants=()=>{
@@ -1003,7 +1018,7 @@ async function enterRoom(room,scheduleEntryId,adHoc=null){
     },20000);
    }
   });
-  livekitRoom.on(RoomEvent.AudioPlaybackStatusChanged,()=>{const needsGesture=!livekitRoom.canPlaybackAudio;$("audioStart").classList.toggle("hidden",!needsGesture);$("audioStart").disabled=!needsGesture;if(needsGesture){$("mediaConnectHint").textContent="برای شنیدن صدای کلاس، یک بار دکمهٔ «فعال‌کردن پخش صدای کلاس» را لمس کنید.";$("audioStart").classList.remove("hidden");}});
+  livekitRoom.on(RoomEvent.AudioPlaybackStatusChanged,()=>{const needsGesture=!livekitRoom.canPlaybackAudio;$("audioStart").classList.toggle("hidden",!needsGesture);$("audioStart").disabled=!needsGesture;if(needsGesture){$("mediaConnectHint").textContent="برای شنیدن صدای کلاس، یک بار دکمهٔ صدای کلاس را لمس کنید.";$("audioStart").classList.remove("hidden");}});
   livekitRoom.on(RoomEvent.MediaDevicesError,error=>{const message=String(error?.message||"مجوز یا دستگاه میکروفون/دوربین در دسترس نیست.");$("mediaConnectHint").textContent=message;say(message);});
   livekitRoom.on(RoomEvent.TrackSubscriptionFailed,(trackSid,participant)=>say("دریافت رسانهٔ "+(participant?.name||"یکی از شرکت‌کنندگان")+" ناموفق بود؛ اتصال شبکه را بررسی کنید."));
   livekitRoom.on(RoomEvent.TrackSubscribed,(track,publication,participant)=>attachTrack(track,participant));
@@ -1099,7 +1114,7 @@ async function enterRoom(room,scheduleEntryId,adHoc=null){
  }
 }
 $("lowBandwidthToggle").addEventListener("click",async()=>{lowBandwidthAuto=false;if(lowBandwidthRecoveryTimer)clearTimeout(lowBandwidthRecoveryTimer);lowBandwidthRecoveryTimer=null;await applyLowBandwidthMode(!lowBandwidthMode);});
-$("audioStart").addEventListener("click",async()=>{if(!livekitRoom)return;const control=$("audioStart");control.disabled=true;try{await livekitRoom.startAudio();control.classList.add("hidden");$("mediaConnectHint").textContent="پخش صدای کلاس فعال شد.";}catch(error){control.disabled=false;say("پخش صدای کلاس فعال نشد؛ دوباره دکمه را لمس کنید.");}});
+$("audioStart").addEventListener("click",async()=>{if(!livekitRoom)return;const control=$("audioStart");control.disabled=true;try{await livekitRoom.startAudio();for(const element of $("meetingMount").querySelectorAll("audio")){element.muted=false;element.volume=1;await element.play();}if(!livekitRoom.canPlaybackAudio)throw new Error("مرورگر هنوز اجازه پخش صدای کلاس را نداده است.");control.classList.add("hidden");$("mediaConnectHint").textContent="پخش صدای کلاس فعال شد.";}catch(error){control.disabled=false;control.classList.remove("hidden");say("پخش صدای کلاس فعال نشد؛ یک بار دیگر دکمهٔ صدا را لمس کنید.");}});
 function syncMicrophoneButton(){
  if(!livekitRoom)return;
  micOn=Boolean(livekitRoom.localParticipant.isMicrophoneEnabled);
