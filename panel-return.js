@@ -75,8 +75,8 @@
     ].filter(Boolean).join(' ');
     const label = rawLabel.normalize('NFKC')
       .replace(/[ي]/g, 'ی').replace(/[ك]/g, 'ک')
-      .replace(/[\\u200B-\\u200D\\uFEFF]/g, '')
-      .replace(/\\s+/g, ' ').trim();
+      .replace(/[\u200B-\u200D\uFEFF]/g, '')
+      .replace(/\s+/g, ' ').trim();
     if (!label.includes('بازگشت به پنل')) return;
     event.preventDefault();
     event.stopPropagation();
