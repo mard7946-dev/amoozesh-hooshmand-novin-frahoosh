@@ -30,6 +30,13 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+      - name: Validate aggregated school portal login RPC migration
+        env:
+          PGPASSWORD: test-password
+        run: |
+          createdb -h 127.0.0.1 -p 5432 -U frahoosh_test frahoosh_login_rpc_test
+          trap 'dropdb -h 127.0.0.1 -p 5432 -U frahoosh_test frahoosh_login_rpc_test' EXIT
+          psql -h 127.0.0.1 -p 5432 -U frahoosh_test -d frahoosh_login_rpc_test -v ON_ERROR_STOP=1 -f tests/login-rpc-migration.sql
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
