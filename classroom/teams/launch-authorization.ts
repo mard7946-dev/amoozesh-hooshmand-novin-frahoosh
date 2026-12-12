@@ -99,6 +99,8 @@ export function evaluateTeamsLaunchAccess(input: {
   teacherLink?: VerifiedTeacherLink | null;
   meeting?: TeamsMeetingMapping | null;
   now: Date;
+  /** Skip meeting lookup during the first identity-only authorization pass. */
+  requireMeeting?: boolean;
 }): TeamsLaunchDecision {
   const { principal, occurrence } = input;
 
@@ -146,6 +148,10 @@ export function evaluateTeamsLaunchAccess(input: {
     }
   } else {
     return { allowed: false, status: 403, code: "role_not_allowed" };
+  }
+
+  if (input.requireMeeting === false) {
+    return { allowed: true, access: principal.role, joinUrl: null };
   }
 
   const meeting = input.meeting;
@@ -241,6 +247,7 @@ export function createTeamsLaunchHandler(dependencies: TeamsLaunchDependencies) 
       // First authorize school, role, roster/teacher assignment and session window.
       const identityDecision = evaluateTeamsLaunchAccess({
         principal, occurrence, studentLink, teacherLink, now: (dependencies.now ?? (() => new Date()))(),
+        requireMeeting: false,
       });
       if (!identityDecision.allowed) {
         return json({ error: identityDecision.code }, identityDecision.status);
