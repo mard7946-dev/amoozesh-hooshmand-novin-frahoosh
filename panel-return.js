@@ -61,7 +61,7 @@
   document.addEventListener('click', event => {
     const control=event.target&&event.target.closest?event.target.closest('button,a,[role="button"],input[type="button"],input[type="submit"]'):null;
     if(!control)return;
-    const label=(control.innerText||control.textContent||control.value||'').replace(/\\s+/g,' ').trim();
+    const label=(control.innerText||control.textContent||control.value||'').replace(/\s+/g,' ').trim();
     if(!label.includes('بازگشت به پنل'))return;
     event.preventDefault(); event.stopPropagation();
     if(event.stopImmediatePropagation)event.stopImmediatePropagation();
