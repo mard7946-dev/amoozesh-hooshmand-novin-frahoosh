@@ -1,10 +1,9 @@
 /**
- * Tenant-free class-to-meeting identity contract.
+ * Tenant-free class-occurrence to meeting identity contract.
  *
- * The three cores are administrative groupings only. Every class receives its
- * own Teams meeting identity; this module never creates or joins a meeting.
+ * A weekly timetable row repeats. Therefore the same row ID on two dates
+ * MUST produce two distinct meeting external IDs.
  */
-
 export const FRAHOOSH_SCHOOL_CODE = "FRAH001";
 
 export const CLASS_CORE_GROUPS = {
@@ -24,8 +23,10 @@ export type FrahooshCoreId = keyof typeof CLASS_CORE_GROUPS;
 
 export interface ScheduledClassMeeting {
   classCode: FrahooshClassCode;
-  /** Stable unique identifier of this scheduled lesson in Frahoosh. */
+  /** Stable unique ID of the recurring timetable row. */
   scheduleEventId: string;
+  /** Gregorian occurrence date in YYYY-MM-DD, not the Shamsi display date. */
+  occurrenceDate: string;
 }
 
 export interface PlannedClassMeeting extends ScheduledClassMeeting {
@@ -47,9 +48,17 @@ function validateScheduleEventId(value: string): void {
     value.length > 120 ||
     !/^[A-Za-z0-9._:-]+$/.test(value)
   ) {
-    throw new TypeError(
-      "scheduleEventId must be 1-120 characters using letters, numbers, dot, underscore, colon, or hyphen",
-    );
+    throw new TypeError("scheduleEventId must be 1-120 safe ASCII characters");
+  }
+}
+
+function validateOccurrenceDate(value: string): void {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    throw new TypeError("occurrenceDate must use Gregorian YYYY-MM-DD");
+  }
+  const parsed = new Date(`${value}T00:00:00.000Z`);
+  if (!Number.isFinite(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== value) {
+    throw new TypeError("occurrenceDate is not a real calendar date");
   }
 }
 
@@ -73,6 +82,7 @@ export function buildClassMeetingPlan(
       throw new Error(`Duplicate class in period: ${lesson.classCode}`);
     }
     validateScheduleEventId(lesson.scheduleEventId);
+    validateOccurrenceDate(lesson.occurrenceDate);
     if (seenEventIds.has(lesson.scheduleEventId)) {
       throw new Error("Every class meeting must have a distinct Frahoosh schedule event ID");
     }
@@ -86,9 +96,10 @@ export function buildClassMeetingPlan(
     return {
       classCode: lesson.classCode,
       scheduleEventId: lesson.scheduleEventId,
+      occurrenceDate: lesson.occurrenceDate,
       schoolCode: FRAHOOSH_SCHOOL_CODE,
       coreId,
-      externalId: `frahoosh:${FRAHOOSH_SCHOOL_CODE}:class:${lesson.classCode}:event:${lesson.scheduleEventId}`,
+      externalId: `frahoosh:${FRAHOOSH_SCHOOL_CODE}:date:${lesson.occurrenceDate}:class:${lesson.classCode}:event:${lesson.scheduleEventId}`,
     };
   });
 }
