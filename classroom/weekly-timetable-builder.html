@@ -38,4 +38,4 @@ $("generate").onclick=()=>{try{const input=readInput(),r=FrahooshWeeklyTimetable
 $("export").onclick=()=>{if(!resultRows.length)return;const blob=new Blob([csv(resultRows)],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="frahoosh-weekly-timetable-draft.csv";a.click();URL.revokeObjectURL(url)};
 $("clear").onclick=()=>{if(!confirm("تمام اطلاعات فرم پاک شود؟"))return;["periods","teachers","requirements","alternating","preview","metrics"].forEach(id=>$(id).replaceChildren());$("days").querySelectorAll("input").forEach(x=>x.checked=false);$("result").textContent="فرم پاک شد؛ برنامه فعال مدرسه تغییری نکرده است.";$("export").disabled=true;resultRows=[]};
 $("back").onclick=()=>location.href="../portal.html?step=panel&role=manager";$("reload").onclick=()=>authorize().catch(e=>status(e.message,true));authorize().catch(e=>status(e.message,true));
-</script></body></html>
+</script><script src="../panel-return.js?v=20261212-global-confirm-fix1"></script></body></html>
