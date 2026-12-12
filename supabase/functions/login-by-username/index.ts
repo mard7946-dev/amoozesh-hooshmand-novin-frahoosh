@@ -61,6 +61,18 @@ Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return respond({ message: "درخواست نامعتبر است." }, 405);
 
+  const requestStartedAt = performance.now();
+  let stageStartedAt = requestStartedAt;
+  const logPerf = (stage: string) => {
+    const now = performance.now();
+    console.info("login_perf", JSON.stringify({
+      stage,
+      duration_ms: Math.round(now - stageStartedAt),
+      elapsed_ms: Math.round(now - requestStartedAt),
+    }));
+    stageStartedAt = now;
+  };
+
   const body = await req.json().catch(() => ({}));
   const username = clean(body?.username);
   const password = String(body?.password ?? "");
@@ -114,34 +126,18 @@ Deno.serve(async (req: Request) => {
   let selectedSchool: { id: string; name: string; school_code: string; status: string } | null = null;
   const requireActiveSubscription = body?.require_active_subscription === true;
 
-  // Resolve the selected school before looking up any school user's username.
-  // This prevents cross-school username collisions and keeps phone fallbacks tenant-scoped.
-  if (requestedRole) {
-    if (!/^[A-Z0-9-]{3,40}$/.test(schoolCode)) {
-      return respond({ message: "کد مدرسه معتبر نیست." }, 400);
-    }
-    const schoolLookup = await findActiveSchool(admin, schoolCode);
-    const resolvedSchool = schoolLookup.school;
-    if (schoolLookup.error) {
-      console.error("school-code lookup failed", schoolLookup.error.code);
-      return respond({ message: "بررسی مدرسه انجام نشد؛ دوباره تلاش کنید." }, 503);
-    }
-    if (schoolLookup.ambiguous) {
-      console.error("school-code lookup ambiguous", JSON.stringify({ role: requestedRole }));
-      return respond({ message: "کد مدرسه در سامانه نیازمند بررسی مدیر است؛ با پشتیبانی تماس بگیرید." }, 409);
-    }
-    if (!resolvedSchool) {
-      console.warn("login-by-username rejected", JSON.stringify({ stage: "school_not_found", role: requestedRole }));
-      return respond({ message: "نام کاربری یا رمز عبور صحیح نیست؛ کد مدرسه را بررسی کنید." }, 401);
-    }
-    selectedSchool = resolvedSchool;
-    selectedSchoolId = resolvedSchool.id;
+  // Validate the school code before starting the parallel school/account lookup.
+  if (requestedRole && !/^[A-Z0-9-]{3,40}$/.test(schoolCode)) {
+    return respond({ message: "کد مدرسه معتبر نیست." }, 400);
   }
 
   const emails = new Set<string>();
   const accountCandidates: Array<Record<string, any>> = [];
-  const addAccounts = (rows: Array<Record<string, any>> | null) => {
+  const addAccounts = (rows: Array<Record<string, any>> | null, tenantSchoolId = selectedSchoolId) => {
     for (const row of rows ?? []) {
+      // Usernames are globally unique (account_settings primary key), so lookup
+      // can run beside school resolution; enforce the tenant match before use.
+      if (tenantSchoolId && row.tenant_school_id !== tenantSchoolId) continue;
       const email = clean(row.email).toLowerCase();
       if (email && email.includes("@")) {
         emails.add(email);
@@ -152,11 +148,36 @@ Deno.serve(async (req: Request) => {
   const accountProfileColumns = "email,username,national_code,display_name,role,auth_user_id,tenant_school_id";
 
   try {
-    // Resolve account usernames on the server; never expose account emails to the client.
+    // account_settings.username is globally unique. Resolve it in parallel with
+    // the selected school, then enforce tenant + role before accepting the row.
     let byUsernameQuery = admin.from("account_settings").select(accountProfileColumns).in("username", variants);
-    if (selectedSchoolId) byUsernameQuery = byUsernameQuery.eq("tenant_school_id", selectedSchoolId);
     if (requestedRoleAliases.length) byUsernameQuery = byUsernameQuery.in("role", requestedRoleAliases);
-    const byUsername = await byUsernameQuery.limit(10);
+
+    let byUsername: any;
+    if (requestedRole) {
+      const [schoolLookup, usernameLookup] = await Promise.all([
+        findActiveSchool(admin, schoolCode),
+        byUsernameQuery.limit(10),
+      ]);
+      const resolvedSchool = schoolLookup.school;
+      if (schoolLookup.error) {
+        console.error("school-code lookup failed", schoolLookup.error.code);
+        return respond({ message: "بررسی مدرسه انجام نشد؛ دوباره تلاش کنید." }, 503);
+      }
+      if (schoolLookup.ambiguous) {
+        console.error("school-code lookup ambiguous", JSON.stringify({ role: requestedRole }));
+        return respond({ message: "کد مدرسه در سامانه نیازمند بررسی مدیر است؛ با پشتیبانی تماس بگیرید." }, 409);
+      }
+      if (!resolvedSchool) {
+        console.warn("login-by-username rejected", JSON.stringify({ stage: "school_not_found", role: requestedRole }));
+        return respond({ message: "نام کاربری یا رمز عبور صحیح نیست؛ کد مدرسه را بررسی کنید." }, 401);
+      }
+      selectedSchool = resolvedSchool;
+      selectedSchoolId = resolvedSchool.id;
+      byUsername = usernameLookup;
+    } else {
+      byUsername = await byUsernameQuery.limit(10);
+    }
     if (byUsername.error) throw byUsername.error;
     addAccounts(byUsername.data);
 
@@ -225,6 +246,7 @@ Deno.serve(async (req: Request) => {
     }));
     return respond({ message: "بررسی حساب انجام نشد؛ کمی بعد دوباره تلاش کنید." }, 503);
   }
+  logPerf("school_and_account_resolution");
 
   // Avoid trying multiple accounts for one input, and never disclose whether a username exists.
   if (emails.size !== 1) {
@@ -248,6 +270,7 @@ Deno.serve(async (req: Request) => {
       password: normalizedNumericPassword,
     }));
   }
+  logPerf("password_auth");
   if (error || !data.session || !data.user) {
     const authErrorStatus = Number((error as { status?: number } | null)?.status ?? 0);
     const authErrorCode = clean((error as { code?: string } | null)?.code ?? "");
@@ -342,6 +365,7 @@ Deno.serve(async (req: Request) => {
     }
   }
 
+  logPerf("school_access_checks");
   const membershipRoles = new Set(memberships.map((item) => clean(item.role).toLowerCase()));
   const availableRoles: string[] = [];
   if (["executive","educational","cultural","deputy","executive_deputy","educational_deputy","pastoral_deputy"]
@@ -354,6 +378,7 @@ Deno.serve(async (req: Request) => {
   // A valid school-issued username/password is sufficient for every role.
   // Role, school, active membership and (for the portal) subscription checks remain mandatory.
   // No first-login password rotation is required.
+  logPerf("login_total_before_response");
   return respond({
     session: data.session,
     user: data.user,
