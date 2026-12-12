@@ -65,7 +65,7 @@ Deno.test("weekly recurrence on a later date receives new external IDs", () => {
 Deno.test("rejects cross-school rows and rows from a different period", () => {
   for (const invalidRows of [
     rows.map((row, index) => index === 0 ? { ...row, tenant_school_id: "other-school" } : row),
-    rows.map((row, index) => index === 0 ? { ...row, period: 2 } : row),
+    rows.map((row, index) => index === 0 ? { ...row, period: 2 } : row),\n    rows.map((row, index) => index === 0 ? { ...row, weekday: "یکشنبه" } : row),
   ]) {
     let rejected = false;
     try { buildTeamsMeetingProvisioningBatch(invalidRows, context); } catch { rejected = true; }
