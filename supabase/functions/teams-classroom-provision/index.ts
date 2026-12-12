@@ -90,7 +90,7 @@ Deno.serve(async (req: Request) => {
       .select("role,auth_user_id,tenant_school_id")
       .eq("auth_user_id", auth.user.id).limit(2);
     if (profileError || !profiles || profiles.length !== 1 ||
-        normalize(profiles[0].role) !== "manager" || !profiles[0].tenant_school_id ||
+        !["manager","مدیر","مدیریت","مدیر مدرسه","مدیریت مدرسه"].includes(normalize(profiles[0].role)) || !profiles[0].tenant_school_id ||
         profiles[0].auth_user_id !== auth.user.id) {
       return reply({ error: "school_manager_required" }, 403);
     }
@@ -102,7 +102,7 @@ Deno.serve(async (req: Request) => {
     ]);
     if (schoolError || membershipError || !school || school.status !== "active" ||
         clean(school.school_code).toUpperCase() !== "FRAH001" ||
-        !(memberships ?? []).some((item: any) => item.is_active === true && normalize(item.role) === "manager")) {
+        !(memberships ?? []).some((item: any) => item.is_active === true && ["manager","مدیر","مدیریت","مدیر مدرسه","مدیریت مدرسه"].includes(normalize(item.role)))) {
       return reply({ error: "school_scope_denied" }, 403);
     }
 
@@ -168,7 +168,7 @@ Deno.serve(async (req: Request) => {
         online_class_id: Number(source.online_class_id),
         occurrence_date: occurrenceDate,
         period,
-        class_name: item.classCode,
+        class_name: String(source.class_name),
         external_id: item.meeting.externalId,
         organizer_auth_user_id: null,
         organizer_entra_user_id: item.organizerEntraObjectId,
