@@ -141,7 +141,8 @@ export function buildTeamsMeetingProvisioningBatch(
   }
   const tenantSchoolId = requiredText(context.tenantSchoolId, "tenantSchoolId");
   const occurrenceDate = requiredText(context.occurrenceDate, "occurrenceDate");
-  const requestedPeriod = periodNumber(context.period);\n  const expectedWeekday = tehranWeekday(occurrenceDate);
+  const requestedPeriod = periodNumber(context.period);
+  const expectedWeekday = tehranWeekday(occurrenceDate);
   if (!(context.classCodeByName instanceof Map) ||
       !(context.organizerEntraIdByTeacherId instanceof Map)) {
     throw new TypeError("Trusted class and organizer mappings must be provided as server-side Maps");
