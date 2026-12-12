@@ -20,7 +20,12 @@ for (const [name, html] of [["student", studentPage], ["parent", parentPage]]) {
 
 assert.ok(classroom.includes("membershipRoles.has(norm(value))"), "student access requires active school membership");
 assert.ok(!loginApi.includes("must_change_password") && !loginApi.includes("change_student_initial_password") && !loginApi.includes("change_parent_initial_password"), "Student and parent login must not require a first-login password change");
-assert.ok(loginApi.includes("school_memberships") && loginApi.includes("selectedSchoolId"), "Student and parent login must retain school-scoped active membership checks");
+const loginRpcMigration = readFileSync("supabase/migrations/20261212100000_aggregate_school_portal_login_lookups.sql", "utf8");
+assert.ok(loginApi.includes("p_school_id: selectedSchoolId") &&
+  loginApi.includes("memberships.some((membership) =>") &&
+  loginRpcMigration.includes("m.school_id = p_school_id") &&
+  loginRpcMigration.includes("m.is_active = true"),
+  "Student and parent login must retain school-scoped active membership checks through the restricted RPC");
 const studentSummary = classroom.slice(
   classroom.indexOf('if (action === "student_academic_summary") {'),
   classroom.indexOf('if (action === "discipline_review") {')
