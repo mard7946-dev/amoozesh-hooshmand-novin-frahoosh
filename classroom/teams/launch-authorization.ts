@@ -123,17 +123,21 @@ export function createTeamsLaunchHandler(deps: TeamsLaunchDependencies) {
       if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return json({ error: "invalid_request_body" }, 400);
       body = parsed as Record<string, unknown>;
     } catch { return json({ error: "invalid_request_body" }, 400); }
-    if (Object.keys(body).some(k => k !== "schedule_entry_id") ||
-        !nonEmpty(body.schedule_entry_id) || body.schedule_entry_id.length > 120 ||
-        !/^\d+$/.test(body.schedule_entry_id))
+    const rawScheduleId = body.schedule_entry_id;
+    const scheduleEntryId = typeof rawScheduleId === "number" && Number.isSafeInteger(rawScheduleId) && rawScheduleId > 0
+      ? String(rawScheduleId)
+      : typeof rawScheduleId === "string" && rawScheduleId.length <= 120 && /^\d+$/.test(rawScheduleId)
+        ? rawScheduleId
+        : "";
+    if (Object.keys(body).some(k => k !== "schedule_entry_id") || !scheduleEntryId)
       return json({ error: "only_schedule_entry_id_is_accepted" }, 400);
     try {
       const p = await deps.authenticate(match[1]);
       if (!p) return json({ error: "invalid_session" }, 401);
       if (!p.activeSchoolMembership || !nonEmpty(p.schoolId) || !nonEmpty(p.authUserId))
         return json({ error: "inactive_school_membership" }, 403);
-      const o = await deps.loadOccurrence(p.schoolId, body.schedule_entry_id);
-      if (!o || o.schoolId !== p.schoolId || o.scheduleEntryId !== body.schedule_entry_id)
+      const o = await deps.loadOccurrence(p.schoolId, scheduleEntryId);
+      if (!o || o.schoolId !== p.schoolId || o.scheduleEntryId !== scheduleEntryId)
         return json({ error: "schedule_occurrence_not_found" }, 404);
 
       if (p.role === "manager") {
