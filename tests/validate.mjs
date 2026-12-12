@@ -164,3 +164,5 @@ assert.ok(!schoolPortalLogin.includes("admin.auth.admin.getUserById"), "Portal l
 assert.ok(!schoolPortalLogin.includes('from("school_memberships")') && !schoolPortalLogin.includes('from("school_subscriptions")'), "Portal login must not repeat school membership or subscription queries already completed by authentication");
 assert.ok(loginByUsername.includes("accountCandidates.find") && !loginByUsername.includes("accountRowsQuery"), "Username login must reuse the scoped account row rather than querying it again after Auth");
 assert.ok(loginByUsername.includes("Promise.all([membershipQuery, subscriptionQuery])"), "Membership and subscription checks must run concurrently");
+
+assert.ok(loginByUsername.includes("studentRosterQuery") && loginByUsername.includes("Promise.all([") && loginByUsername.includes("class_name: portalClassName"), "Student roster validation must be included in the concurrent login checks without exposing national code in the returned profile");
