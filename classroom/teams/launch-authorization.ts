@@ -85,7 +85,8 @@ function validTime(value: string): number {
 function isTrustedTeamsJoinUrl(value: string): boolean {
   try {
     const url = new URL(value);
-    return url.origin === "https://teams.microsoft.com" &&\n      !url.username && !url.password && url.pathname.startsWith("/l/meetup-join/");
+    return url.origin === "https://teams.microsoft.com" &&
+      !url.username && !url.password && url.pathname.startsWith("/l/meetup-join/");
   } catch {
     return false;
   }
@@ -220,7 +221,10 @@ export function createTeamsLaunchHandler(dependencies: TeamsLaunchDependencies) 
         principal.schoolId,
         body.schedule_entry_id,
       );
-      if (!occurrence || occurrence.schoolId !== principal.schoolId ||\n          occurrence.scheduleEntryId !== body.schedule_entry_id) {\n        return json({ error: "schedule_occurrence_not_found" }, 404);\n      }
+      if (!occurrence || occurrence.schoolId !== principal.schoolId ||
+          occurrence.scheduleEntryId !== body.schedule_entry_id) {
+        return json({ error: "schedule_occurrence_not_found" }, 404);
+      }
 
       if (principal.role === "manager") {
         const decision = evaluateTeamsLaunchAccess({
