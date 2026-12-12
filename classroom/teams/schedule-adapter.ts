@@ -9,6 +9,7 @@ export interface FrahooshWeeklyScheduleRow {
   id: string | number;
   tenant_school_id: string;
   class_name: string;
+  weekday: string;
   period: string | number;
   subject: string;
   teacher_id: string | number | null;
@@ -53,6 +54,19 @@ function normalizeDigits(value: string): string {
 
 function normalizedClassName(value: string): string {
   return normalizeDigits(clean(value)).replace(/\s+/g, "").toLocaleLowerCase("fa");
+}
+
+function normalizedWeekday(value: unknown): string {
+  return normalizeDigits(clean(value)).replace(/[\u200c\s]/g, "").toLocaleLowerCase("fa");
+}
+
+function tehranWeekday(date: string): string {
+  const value = new Date(`${date}T12:00:00.000Z`);
+  if (!Number.isFinite(value.getTime())) throw new TypeError("Occurrence date is invalid");
+  return normalizedWeekday(new Intl.DateTimeFormat("fa-IR", {
+    timeZone: "Asia/Tehran",
+    weekday: "long",
+  }).format(value));
 }
 
 function periodNumber(value: unknown): number {
@@ -127,7 +141,7 @@ export function buildTeamsMeetingProvisioningBatch(
   }
   const tenantSchoolId = requiredText(context.tenantSchoolId, "tenantSchoolId");
   const occurrenceDate = requiredText(context.occurrenceDate, "occurrenceDate");
-  const requestedPeriod = periodNumber(context.period);
+  const requestedPeriod = periodNumber(context.period);\n  const expectedWeekday = tehranWeekday(occurrenceDate);
   if (!(context.classCodeByName instanceof Map) ||
       !(context.organizerEntraIdByTeacherId instanceof Map)) {
     throw new TypeError("Trusted class and organizer mappings must be provided as server-side Maps");
