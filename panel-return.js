@@ -58,13 +58,31 @@
     if (options && options.confirmed === true) { navigateToPanel(fallbackRole); return; }
     showPanelReturnConfirmation(fallbackRole);
   };
+  // Intercept every visible return-to-panel control before page handlers run.
+  // Use textContent plus accessible labels so icon wrappers and mobile layouts
+  // cannot bypass the guard. The capture listener also covers dynamically
+  // created controls and legacy inline location/history handlers.
   document.addEventListener('click', event => {
-    const control=event.target&&event.target.closest?event.target.closest('button,a,[role="button"],input[type="button"],input[type="submit"]'):null;
-    if(!control)return;
-    const label=(control.innerText||control.textContent||control.value||'').replace(/\s+/g,' ').trim();
-    if(!label.includes('بازگشت به پنل'))return;
-    event.preventDefault(); event.stopPropagation();
-    if(event.stopImmediatePropagation)event.stopImmediatePropagation();
-    window.frahooshReturnToPanel(new URLSearchParams(location.search).get('role')||'');
-  },true);
+    const target = event.target;
+    const control = target && target.closest
+      ? target.closest('button,a,[role="button"],input[type="button"],input[type="submit"]')
+      : null;
+    if (!control) return;
+    const rawLabel = [
+      control.textContent, control.getAttribute('aria-label'),
+      control.getAttribute('title'), control.value,
+      control.getAttribute('data-action')
+    ].filter(Boolean).join(' ');
+    const label = rawLabel.normalize('NFKC')
+      .replace(/[ي]/g, 'ی').replace(/[ك]/g, 'ک')
+      .replace(/[\\u200B-\\u200D\\uFEFF]/g, '')
+      .replace(/\\s+/g, ' ').trim();
+    if (!label.includes('بازگشت به پنل')) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (event.stopImmediatePropagation) event.stopImmediatePropagation();
+    const fallbackRole = sessionStorage.getItem('frahoosh_novin_role')
+      || new URLSearchParams(location.search).get('role') || '';
+    window.frahooshReturnToPanel(fallbackRole);
+  }, true);
 })();
