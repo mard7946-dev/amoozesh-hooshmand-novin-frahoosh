@@ -184,6 +184,9 @@ export function buildTeamsMeetingProvisioningBatch(
       context.organizerEntraIdByTeacherId.get(teacherId),
       "approved organizer Entra ID",
     );
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(organizerEntraObjectId)) {
+      throw new TypeError("Approved organizer Entra ID must be a GUID");
+    }
     const subject = requiredText(row.subject, "schedule.subject");
     const startDateTime = tehranWallTimeToIso(occurrenceDate, requiredText(row.start_time, "schedule.start_time"));
     const endDateTime = tehranWallTimeToIso(occurrenceDate, requiredText(row.end_time, "schedule.end_time"));
