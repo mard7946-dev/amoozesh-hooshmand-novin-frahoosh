@@ -114,11 +114,17 @@ A successful static build or a single-user meeting is not evidence that the nine
 
 ## Current implementation phase
 
-Phase 0 — architecture and feasibility only:
+Phase 0 — architecture and feasibility:
 - Confirm Microsoft 365 A1 eligibility and tenant prerequisites with an authorized school administrator.
 - Verify Graph online-meeting creation and attendance-report access with a test tenant/account.
 - Verify organizer concurrency and the Android/Whiteboard workflow.
-- Produce a threat model and data model for school-scoped meeting mapping.
-- Only then implement a minimal vertical slice on an isolated feature branch.
+- Preserve the Teams-only target and keep all legacy classroom runtime code untouched.
 
-No production data, Supabase schema, Edge Function, Cloudflare resource, GitHub Pages deployment, or Microsoft tenant configuration is changed by this document.
+Phase 0.5 — isolated launch-security prototype (PR #437; draft, not merged):
+- Add a pure authorization contract and a proposed `teams-classroom-launch` Supabase Edge Function. It verifies the Supabase Auth user, active school membership, school subscription, student roster or exact teacher timetable username, and the date-specific Teams meeting mapping.
+- Add a proposed `teams_class_meetings` migration. It is separate from all LiveKit/Jitsi/Cloudflare tables and legacy meeting URL columns; browser roles receive no direct table privileges.
+- Preserve FRAH001's manual daily activation behavior. Ordinary student/teacher access respects platform/school toggles and the session window; the school manager retains own-school test access only when an exact provisioned Teams meeting exists.
+- Read-only live schema audit found 242 student roster rows (240 with matching student accounts), and 138 of 144 timetable rows have a matching teacher account username. Six unmatched timetable rows fail closed and need school-data correction before those teachers can use the Teams path.
+- CI tests the proposed migration in an isolated PostgreSQL database and type-checks/tests the launch authorization. These checks do not prove live RLS, real Supabase identity resolution, Microsoft tenant permissions, or Teams behavior.
+
+No migration has been applied to the live Supabase project, no Edge Function has been deployed, and no production data, Cloudflare resource, GitHub Pages deployment, or Microsoft tenant configuration has been changed.
