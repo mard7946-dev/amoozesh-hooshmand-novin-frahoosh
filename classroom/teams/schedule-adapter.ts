@@ -167,6 +167,9 @@ export function buildTeamsMeetingProvisioningBatch(
     if (periodNumber(row.period) !== requestedPeriod) {
       throw new Error("Timetable row belongs to a different period");
     }
+    if (normalizedWeekday(row.weekday) !== expectedWeekday) {
+      throw new Error("Timetable row belongs to a different Tehran weekday");
+    }
     const scheduleEntryId = requiredText(row.id, "schedule.id");
     if (!/^[A-Za-z0-9._:-]{1,120}$/.test(scheduleEntryId) || seenEntryIds.has(scheduleEntryId)) {
       throw new Error("Schedule entry ID is unsafe or duplicated");
