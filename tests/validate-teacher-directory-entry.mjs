@@ -20,7 +20,12 @@ assert.ok(adminApi.includes("managerMembership") && adminApi.includes('eq("is_ac
 assert.ok(!portal.includes("firstPasswordForm") && !portal.includes("change_teacher_initial_password"), "Teacher and deputy must enter directly without a forced password-change form");
 assert.ok(!schoolLogin.includes('"change_teacher_initial_password"'), "Portal login wrapper must not relay forced teacher password-change actions");
 assert.ok(!usernameLogin.includes("change_teacher_initial_password") && !usernameLogin.includes("must_change_password"), "Authentication boundary must not force teacher or deputy password rotation");
-assert.ok(usernameLogin.includes("school_memberships"), "Teacher and deputy login must still require active school membership");
+const loginRpcMigration = readFileSync(new URL("../supabase/migrations/20261212100000_aggregate_school_portal_login_lookups.sql", import.meta.url), "utf8");
+assert.ok(usernameLogin.includes("p_school_id: selectedSchoolId") &&
+  usernameLogin.includes("memberships.some((membership) =>") &&
+  loginRpcMigration.includes("m.school_id = p_school_id") &&
+  loginRpcMigration.includes("m.is_active = true"),
+  "Teacher and deputy login must still require active school membership through the school-scoped RPC");
 
 for (const [name, html] of [["directory.html", directory], ["portal.html", portal]]) {
   const scripts = [...html.matchAll(/<script(\s[^>]*)?>([\s\S]*?)<\/script>/gi)]
