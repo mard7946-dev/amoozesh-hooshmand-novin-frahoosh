@@ -39,7 +39,7 @@ Deno.test("requests an app-only Graph token and reuses it until the refresh wind
 
   now += 56 * 60 * 1000;
   await provider.getAccessToken();
-  if (calls !== 2) throw new Error("Token must refresh before expiry");
+  if (Number(calls) !== 2) throw new Error("Token must refresh before expiry");
 });
 
 Deno.test("coalesces concurrent token requests into one identity request", async () => {
