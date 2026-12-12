@@ -163,6 +163,17 @@ assert.ok(schoolPortalLogin.includes("login.subscription_active !== true"), "Por
 assert.ok(!schoolPortalLogin.includes("admin.auth.admin.getUserById"), "Portal login must reuse Auth user metadata returned by the successful sign-in");
 assert.ok(!schoolPortalLogin.includes('from("school_memberships")') && !schoolPortalLogin.includes('from("school_subscriptions")'), "Portal login must not repeat school membership or subscription queries already completed by authentication");
 assert.ok(loginByUsername.includes("accountCandidates.find") && !loginByUsername.includes("accountRowsQuery"), "Username login must reuse the scoped account row rather than querying it again after Auth");
-assert.ok(loginByUsername.includes("Promise.all([") && loginByUsername.includes("membershipQuery, subscriptionQuery, studentRosterQuery"), "Membership, subscription, and student roster checks must run concurrently");
-
-assert.ok(loginByUsername.includes("studentRosterQuery") && loginByUsername.includes("Promise.all([") && loginByUsername.includes("class_name: portalClassName"), "Student roster validation must be included in the concurrent login checks without exposing national code in the returned profile");
+const loginRpcMigration = readFileSync(new URL("../supabase/migrations/20261212100000_aggregate_school_portal_login_lookups.sql", import.meta.url), "utf8");
+assert.ok((loginByUsername.split('"resolve_school_portal_login"').length - 1) === 2, "School login must use exactly two aggregated RPC calls, before and after Supabase Auth");
+assert.ok(loginByUsername.includes("p_auth_user_id: null") && loginByUsername.includes("p_auth_user_id: data.user.id") &&
+  loginByUsername.includes("accessContext?.account_authorized !== true") &&
+  loginByUsername.includes("memberships.some((membership) =>") &&
+  loginRpcMigration.includes("m.is_active = true"),
+  "Post-authentication RPC must preserve account ownership and require an active membership in the selected school");
+assert.ok(loginByUsername.includes("accessContext.student_match_count") && loginByUsername.includes("accessContext.student_class_name") &&
+  loginRpcMigration.includes("st.tenant_school_id = p_school_id") &&
+  loginRpcMigration.includes("student_match_count"),
+  "Student roster validation must remain school-scoped and return only the matched class name, not the national code");
+assert.ok(loginByUsername.includes("accessContext.subscription_active === true") &&
+  loginRpcMigration.includes("ss.status in ('active', 'past_due')"),
+  "Subscription validation must remain in the aggregated RPC and reject inactive subscriptions");
