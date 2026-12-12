@@ -93,7 +93,7 @@ Deno.test("rejects shared schedule event IDs, unsafe IDs, and invalid dates", ()
   try {
     buildClassMeetingPlan(lessons.map((item, index) => ({
       ...item, occurrenceDate: index === 0 ? "2026-02-30" : item.occurrenceDate,
-    }));
+    })));
   } catch (error) { invalidDateRejected = error instanceof TypeError; }
   if (!invalidDateRejected) throw new Error("Invalid occurrence dates must be rejected");
 });
