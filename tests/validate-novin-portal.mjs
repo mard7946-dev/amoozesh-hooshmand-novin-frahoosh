@@ -64,7 +64,11 @@ const managerUsers = readFileSync("supabase/functions/admin-manage-users/index.t
 assert.ok(!usernameLogin.includes("change_teacher_initial_password"), "Teacher login must not require first-login password rotation");
 assert.ok(!usernameLogin.includes("کد ملی حساب دبیر معتبر نیست"), "Teacher login must not depend on first-login password-change identity checks");
 assert.ok(!usernameLogin.includes("newPassword === clean(account.data?.username)"), "Teacher login must not apply first-login new-password rules");
-assert.ok(usernameLogin.includes("school_memberships"), "Teacher login must continue to validate active school membership");
+assert.ok(usernameLogin.includes('admin.rpc(\n        "resolve_school_portal_login"') &&
+  usernameLogin.includes("accessContext?.account_authorized !== true") &&
+  usernameLogin.includes("memberships.some((membership) =>") &&
+  loginRpcMigration.includes("m.is_active = true"),
+  "Teacher login must continue to require account ownership and active school membership through the restricted RPC");
 assert.ok(html.includes("data.profile?.school_id") && html.includes("savedSchoolId"), "Portal must persist and restore the selected school ID");
 assert.ok(managerUsers.includes("clean(body.school_id)") && managerUsers.includes('.eq("school_id", schoolId)') && managerUsers.includes('.eq("is_active", true)'), "Manager data APIs must validate the selected school against active manager membership");
 const parentAdmin = managerUsers;
@@ -76,7 +80,9 @@ assert.ok(schoolLogin.includes("must_change_password: false") && schoolLogin.inc
 assert.ok(!usernameLogin.includes("must_change_password") && !schoolLogin.includes("status === 428"), "No role may be blocked by a first-login password reset marker");
 assert.ok(!schoolLogin.includes("mustChangeParentPassword"), "Parent portal must not implement a mandatory first-login password-change gate");
 
-assert.ok(usernameLogin.includes("selectedSchoolId") && usernameLogin.includes("school_memberships"), "All school logins must validate the selected school and active membership");
+assert.ok(usernameLogin.includes("selectedSchoolId") && usernameLogin.includes("p_school_id: selectedSchoolId") &&
+  loginRpcMigration.includes("m.school_id = p_school_id") && loginRpcMigration.includes("m.is_active = true"),
+  "All school logins must validate the selected school and active membership through the school-scoped RPC");
 assert.ok(usernameLogin.includes("schoolCode") && usernameLogin.includes("selectedSchoolId"), "Login must remain scoped to the exact selected school");
 assert.ok(usernameLogin.includes("roleAliasesByPortal") && usernameLogin.includes("requestedRoleAliases"), "Username resolution must continue to support role-specific account profiles");
 assert.ok(!schoolLogin.includes("change_student_initial_password"), "School portal must not expose a student first-password change action");
