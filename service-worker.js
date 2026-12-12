@@ -1,7 +1,8 @@
 const BASE = new URL(self.registration.scope).pathname.replace(/\/?$/, '/');
-const VERSION = 'frahoosh-pwa-v5';
+const VERSION = 'frahoosh-pwa-v6';
 const CORE = [
   BASE,
+  BASE + 'portal.html',
   BASE + 'manifest.webmanifest',
   BASE + 'icons/frahoosh-192.svg',
   BASE + 'icons/frahoosh-512.svg',
@@ -35,12 +36,40 @@ self.addEventListener('fetch', event => {
   const url = new URL(request.url);
   if (request.method !== 'GET' || url.origin !== self.location.origin || !url.pathname.startsWith(BASE)) return;
   if (request.mode === 'navigate') {
-    event.respondWith(
-      fetch(request).then(response => {
-        if (response && response.ok) caches.open(VERSION).then(cache => cache.put(request, response.clone()));
+    event.respondWith((async () => {
+      const cached = await caches.match(request);
+      const network = fetch(request).then(async response => {
+        const cacheControl = response.headers.get('cache-control') || '';
+        const vary = response.headers.get('vary') || '';
+        if (response && response.ok && response.type === 'basic' &&
+            !/\b(?:no-store|private)\b/i.test(cacheControl) && vary.trim() !== '*') {
+          try {
+            const cache = await caches.open(VERSION);
+            await cache.put(request, response.clone());
+          } catch (_) {
+            // A navigation must still succeed if the browser cannot update its cache.
+          }
+        }
         return response;
-      }).catch(() => caches.match(request).then(cached => cached || caches.match(BASE)))
-    );
+      });
+
+      if (!cached) {
+        try { return await network; }
+        catch (_) { return (await caches.match(BASE)) || Response.error(); }
+      }
+
+      let timeoutId;
+      const timeout = new Promise(resolve => {
+        timeoutId = setTimeout(() => resolve(null), 1200);
+      });
+      const fresh = await Promise.race([network, timeout]);
+      clearTimeout(timeoutId);
+      if (fresh) return fresh;
+
+      // Keep refreshing in the background; show the last known static page now.
+      network.catch(() => {});
+      return cached;
+    })());
     return;
   }
   if (CORE.includes(url.pathname)) {
