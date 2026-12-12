@@ -9,7 +9,8 @@ import { FRAHOOSH_CLASS_CODES } from "../classroom/teams/class-meeting-plan.ts";
 const rows: FrahooshWeeklyScheduleRow[] = FRAHOOSH_CLASS_CODES.map((classCode, index) => ({
   id: `weekly-row-${index + 1}`,
   tenant_school_id: "school-uuid-frah001",
-  class_name: `کلاس ${classCode}`,\n  weekday: "شنبه",
+  class_name: `کلاس ${classCode}`,
+  weekday: "شنبه",
   period: "۱",
   subject: "ریاضی",
   teacher_id: String(100 + index),
@@ -65,7 +66,8 @@ Deno.test("weekly recurrence on a later date receives new external IDs", () => {
 Deno.test("rejects cross-school rows and rows from a different period", () => {
   for (const invalidRows of [
     rows.map((row, index) => index === 0 ? { ...row, tenant_school_id: "other-school" } : row),
-    rows.map((row, index) => index === 0 ? { ...row, period: 2 } : row),\n    rows.map((row, index) => index === 0 ? { ...row, weekday: "یکشنبه" } : row),
+    rows.map((row, index) => index === 0 ? { ...row, period: 2 } : row),
+    rows.map((row, index) => index === 0 ? { ...row, weekday: "یکشنبه" } : row),
   ]) {
     let rejected = false;
     try { buildTeamsMeetingProvisioningBatch(invalidRows, context); } catch { rejected = true; }
