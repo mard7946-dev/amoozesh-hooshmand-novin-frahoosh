@@ -26,7 +26,7 @@ const context: TeamsScheduleAdapterContext = {
   classCodeByName: new Map(rows.map((row, index) => [row.class_name, FRAHOOSH_CLASS_CODES[index]])),
   organizerEntraIdByTeacherId: new Map(rows.map((row) => [
     String(row.teacher_id),
-    `entra-organizer-${row.teacher_id}`,
+    `00000000-0000-4000-8000-${String(row.teacher_id).padStart(12, "0")}`,
   ])),
 };
 
