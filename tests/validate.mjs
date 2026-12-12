@@ -147,7 +147,7 @@ assert.ok(manualDailyCronMigration.includes("w.tenant_school_id = v_manual_schoo
 
 assert.ok(loginByUsername.includes("normalizedPasswordDigits") && loginByUsername.includes("normalizedNumericPassword") && loginByUsername.includes("if ((error || !data.session || !data.user) &&") && loginByUsername.includes("password: normalizedNumericPassword"), "All roles must accept equivalent Persian/Arabic numeric-only passwords only after the exact password attempt fails");
 assert.ok(rootPortal.includes('id="togglePassword"') && rootPortal.includes("passwordInput.type=reveal?'text':'password'"), "Portal login must let users reveal and verify the password they entered");
-assert.ok(serviceWorker.includes("frahoosh-pwa-v5") && serviceWorker.includes("STATIC_DESTINATIONS"), "Static asset caching must use a new cache version and explicit request destinations");
+assert.ok(serviceWorker.includes("const VERSION = 'frahoosh-pwa-v6'") && serviceWorker.includes("STATIC_DESTINATIONS"), "Static asset caching must use the bumped cache version and explicit request destinations");
 assert.ok(serviceWorker.includes("request.method !== 'GET'") && serviceWorker.includes("url.origin !== self.location.origin"), "Service worker must not cache non-GET or cross-origin requests");
 assert.ok(serviceWorker.includes("isPublicStaticAsset(request, url)") && serviceWorker.includes("STATIC_FILE.test(url.pathname)"), "Only same-origin static file requests may use the runtime asset cache");
 assert.ok(serviceWorker.includes("request.headers.has('authorization')") && /no-store|private/.test(serviceWorker), "Authenticated and private/no-store responses must never be added to the static cache");
