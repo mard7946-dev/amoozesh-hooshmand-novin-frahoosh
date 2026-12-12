@@ -21,3 +21,6 @@ verify_jwt = false
 # Teams launch requires a valid Supabase user JWT at the platform gateway and verifies it again in the handler.
 [functions.teams-classroom-launch]
 verify_jwt = true
+
+[functions.teams-classroom-provision]
+verify_jwt = true
