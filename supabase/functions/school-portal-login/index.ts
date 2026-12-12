@@ -139,42 +139,9 @@ Deno.serve(async (req: Request) => {
         [...membershipRoles].some(role => roleAllowed(role, "deputy"))) availableRoles.push("deputy");
     if (roleAllowed(profile.role, "teacher") ||
         [...membershipRoles].some(role => roleAllowed(role, "teacher"))) availableRoles.push("teacher");
-    let className = "";
-    if (expectedRole === "student") {
-      const { data: exactStudents, error: exactStudentError } = await admin.from("students")
-        .select("class_name,national_code")
-        .eq("tenant_school_id", school.id)
-        .eq("national_code", profile.national_code)
-        .limit(2);
-      if (exactStudentError) {
-        console.error("school portal student lookup failed", JSON.stringify({
-          code: exactStudentError.code ?? null, message: exactStudentError.message ?? null,
-        }));
-        return reply({ message: "بررسی پرونده دانش‌آموز انجام نشد؛ دوباره تلاش کنید." }, 503);
-      }
-      let studentMatches = exactStudents ?? [];
-      if (!studentMatches.length && normalizeNationalCode(profile.national_code)) {
-        const { data: schoolStudents, error: schoolStudentsError } = await admin.from("students")
-          .select("class_name,national_code")
-          .eq("tenant_school_id", school.id)
-          .limit(5000);
-        if (schoolStudentsError) {
-          console.error("school portal normalized student lookup failed", JSON.stringify({
-            code: schoolStudentsError.code ?? null, message: schoolStudentsError.message ?? null,
-          }));
-          return reply({ message: "بررسی پرونده دانش‌آموز انجام نشد؛ دوباره تلاش کنید." }, 503);
-        }
-        studentMatches = (schoolStudents ?? []).filter((row: any) =>
-          normalizeNationalCode(row.national_code) === normalizeNationalCode(profile.national_code));
-      }
-      const student = studentMatches.length === 1 ? studentMatches[0] : null;
-      if (!student?.class_name) {
-        console.error("school portal student lookup did not resolve one class record", JSON.stringify({
-          matchCount: studentMatches.length, hasNationalCode: Boolean(normalizeNationalCode(profile.national_code)),
-        }));
-        return reply({ message: "پرونده یا کلاس ثبت‌شده برای این دانش‌آموز در مدرسه انتخاب‌شده پیدا نشد؛ اطلاعات پرونده را با مدرسه بررسی کنید." }, 403);
-      }
-      className = clean(student.class_name);
+    const className = expectedRole === "student" ? clean(profile.class_name) : ""; 
+    if (expectedRole === "student" && !className) {
+      return reply({ message: "پرونده یا کلاس ثبت‌شده برای این دانش‌آموز در مدرسه انتخاب‌شده پیدا نشد؛ اطلاعات پرونده را با مدرسه بررسی کنید." }, 403);
     }
 
     // Clear any legacy forced-password marker for every role only after
