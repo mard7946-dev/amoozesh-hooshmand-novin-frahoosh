@@ -17,3 +17,7 @@ verify_jwt = false
 # The scheduled expiry worker authenticates its own private cron header.
 [functions.classroom-media-permission-expiry]
 verify_jwt = false
+
+# Teams launch requires a valid Supabase user JWT at the platform gateway and verifies it again in the handler.
+[functions.teams-classroom-launch]
+verify_jwt = true
