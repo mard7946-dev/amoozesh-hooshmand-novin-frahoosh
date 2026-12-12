@@ -229,7 +229,7 @@ begin
         and ss.status in ('active', 'past_due')
         and pg_catalog.now() >= ss.starts_at
         and pg_catalog.now() <= ss.ends_at
-          + (pg_catalog.greatest(ss.grace_days, 0) * interval '1 day')
+          + ((case when ss.grace_days > 0 then ss.grace_days else 0 end) * interval '1 day')
     )
     into v_subscription_active;
   end if;
