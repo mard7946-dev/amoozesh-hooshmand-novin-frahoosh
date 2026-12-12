@@ -155,3 +155,12 @@ assert.ok(serviceWorker.includes("MAX_STATIC_ENTRIES") && serviceWorker.includes
 assert.ok(serviceWorker.includes("if (request.mode === 'navigate')") && serviceWorker.includes("catch (_)"), "Navigation remains network-first and cache failures must not break successful asset requests");
 
 console.log("Static checks passed: classroom controls, portal workflows, bulk parent Excel import, school-scoped links, and page script syntax.");
+
+
+const schoolPortalLogin = readFileSync(new URL("../supabase/functions/school-portal-login/index.ts", import.meta.url), "utf8");
+assert.ok(schoolPortalLogin.includes("require_active_subscription: true"), "Portal login must request subscription validation from the shared authentication function");
+assert.ok(schoolPortalLogin.includes("login.subscription_active !== true"), "Portal login must reject missing or inactive subscription context");
+assert.ok(!schoolPortalLogin.includes("admin.auth.admin.getUserById"), "Portal login must reuse Auth user metadata returned by the successful sign-in");
+assert.ok(!schoolPortalLogin.includes('from("school_memberships")') && !schoolPortalLogin.includes('from("school_subscriptions")'), "Portal login must not repeat school membership or subscription queries already completed by authentication");
+assert.ok(loginByUsername.includes("accountCandidates.find") && !loginByUsername.includes("accountRowsQuery"), "Username login must reuse the scoped account row rather than querying it again after Auth");
+assert.ok(loginByUsername.includes("Promise.all([membershipQuery, subscriptionQuery])"), "Membership and subscription checks must run concurrently");
