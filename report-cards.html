@@ -104,4 +104,4 @@ $("records").addEventListener("click",async e=>{const button=e.target.closest("b
 $("printOneBtn").addEventListener("click",()=>{const subjects=subjectNames.map((s,i)=>{const grade=excelGrade(document.querySelector("[data-score='"+i+"']")?.value??"");return grade?{subject:s,teacher:document.querySelector("[data-teacher='"+i+"']")?.value?.trim()||"",...grade}:null});if(subjects.some(x=>!x||!x.teacher))return setStatus("ابتدا کارنامه را کامل و ذخیره کنید.",true);const raw={student_name:$("studentName").value,grade:$("grade").value,class_name:$("className").value,academic_year:$("year").value,term:$("term").value,subjects};printCards([raw])});
 $("backBtn").addEventListener("click",()=>location.href="portal.html?step=panel&role="+encodeURIComponent(role==="manager"?"manager":"deputy"));
 load();
-</script></body></html>
+</script><script src="panel-return.js?v=20261212-global-confirm-fix1"></script></body></html>
