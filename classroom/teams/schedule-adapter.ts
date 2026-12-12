@@ -13,6 +13,7 @@ export interface FrahooshWeeklyScheduleRow {
   period: string | number;
   subject: string;
   teacher_id: string | number | null;
+  teacher_username?: string | null;
   start_time: string;
   end_time: string;
 }
@@ -179,7 +180,7 @@ export function buildTeamsMeetingProvisioningBatch(
     const classCode = normalizedClassMap.get(normalizedClassName(requiredText(row.class_name, "schedule.class_name")));
     if (!classCode) throw new Error("Timetable class is not in the approved nine-class mapping");
 
-    const teacherId = requiredText(row.teacher_id, "schedule.teacher_id");
+    const teacherId = requiredText(row.teacher_username ?? row.teacher_id, "schedule.teacher_username");
     const organizerEntraObjectId = requiredText(
       context.organizerEntraIdByTeacherId.get(teacherId),
       "approved organizer Entra ID",
