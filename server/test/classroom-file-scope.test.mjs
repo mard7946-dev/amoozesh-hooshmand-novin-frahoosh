@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { resolveAuthorizedClassroomFileScope } from "../supabase/functions/_shared/classroom-file-scope.mjs";
+import { resolveAuthorizedClassroomFileScope } from "../../supabase/functions/_shared/classroom-file-scope.mjs";
 
 const schoolId = "11111111-2222-4333-8444-555555555555";
 
