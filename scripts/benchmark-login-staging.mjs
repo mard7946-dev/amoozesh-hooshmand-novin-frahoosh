@@ -15,6 +15,23 @@ function percentile(values, fraction) {
   return Math.round(sorted[Math.min(sorted.length - 1, Math.ceil(fraction * sorted.length) - 1)]);
 }
 
+function normalizeRouteValue(value) {
+  return String(value ?? "").normalize("NFKC")
+    .replace(/[۰-۹]/g, digit => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit)))
+    .replace(/[٠-٩]/g, digit => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit)))
+    .replace(/ي/g, "ی").replace(/ك/g, "ک").trim().toLowerCase();
+}
+
+function processorIndex(schoolCode, username) {
+  const key = normalizeRouteValue(schoolCode) + "|" + normalizeRouteValue(username);
+  let hash = 0x811c9dc5;
+  for (let index = 0; index < key.length; index++) {
+    hash ^= key.charCodeAt(index);
+    hash = Math.imul(hash, 0x01000193);
+  }
+  return (hash >>> 0) % 3;
+}
+
 function loadConfig(env = process.env) {
   if (env.FRAHOOSH_STAGING_ONLY !== REQUIRED_CONFIRMATION) {
     throw new Error("Staging-only guard missing; no requests were sent.");
@@ -28,11 +45,39 @@ function loadConfig(env = process.env) {
       url.pathname !== "/" || url.search || url.hash) {
     throw new Error("Staging URL must exactly match https://<staging-project-ref>.supabase.co.");
   }
-  const anonKey = String(env.FRAHOOSH_STAGING_ANON_KEY ?? "").trim();
-  if (!anonKey) throw new Error("Staging anon key is missing.");
   const mode = String(env.FRAHOOSH_STAGING_LOGIN_MODE ?? "direct").trim();
-  if (!["direct", "compatibility"].includes(mode)) {
-    throw new Error("Login mode must be direct or compatibility.");
+  if (!["direct", "compatibility", "processors"].includes(mode)) {
+    throw new Error("Login mode must be direct, compatibility or processors.");
+  }
+  const anonKey = String(env.FRAHOOSH_STAGING_ANON_KEY ?? "").trim();
+  if (mode !== "processors" && !anonKey) throw new Error("Staging anon key is missing.");
+  let processorUrls = [];
+  let origin = "";
+  if (mode === "processors") {
+    try {
+      processorUrls = JSON.parse(String(env.FRAHOOSH_STAGING_PROCESSOR_URLS_JSON ?? ""));
+    } catch {
+      throw new Error("Exactly three staging Worker URLs are required.");
+    }
+    if (!Array.isArray(processorUrls) || processorUrls.length !== 3) {
+      throw new Error("Exactly three staging Worker URLs are required.");
+    }
+    processorUrls = processorUrls.map(value => {
+      const endpoint = new URL(String(value));
+      if (endpoint.protocol !== "https:" || !endpoint.hostname.endsWith(".workers.dev") ||
+          endpoint.port || endpoint.pathname !== "/login" || endpoint.search || endpoint.hash) {
+        throw new Error("Each processor URL must be an HTTPS workers.dev /login endpoint.");
+      }
+      return endpoint.href;
+    });
+    if (new Set(processorUrls).size !== 3) throw new Error("Processor URLs must be unique.");
+    const rawOrigin = String(env.FRAHOOSH_STAGING_ORIGIN ?? "").trim();
+    const parsedOrigin = new URL(rawOrigin);
+    if (parsedOrigin.origin !== rawOrigin ||
+        (parsedOrigin.protocol !== "https:" && !(parsedOrigin.protocol === "http:" && parsedOrigin.hostname === "localhost"))) {
+      throw new Error("A staging HTTPS origin (or localhost for local tests) is required.");
+    }
+    origin = parsedOrigin.origin;
   }
   let users;
   try {
@@ -64,7 +109,7 @@ function loadConfig(env = process.env) {
   for (const [group, expected] of Object.entries(GROUP_COUNTS)) {
     if (counts[group] !== expected) throw new Error("Incorrect fabricated test-user count for " + group + ".");
   }
-  return { url: url.origin, projectRef, anonKey, mode, users };
+  return { url: url.origin, projectRef, anonKey, mode, processorUrls, origin, users };
 }
 
 async function run() {
@@ -78,15 +123,20 @@ async function run() {
   const functionName = config.mode === "direct" ? "login-by-username" : "school-portal-login";
   const endpoint = config.url + "/functions/v1/" + functionName;
   const results = await Promise.all(config.users.map(async user => {
+    const nodeIndex = config.mode === "processors" ? processorIndex(user.school_code, user.username) : null;
+    const requestEndpoint = nodeIndex === null ? endpoint : config.processorUrls[nodeIndex];
+    const expectedNode = nodeIndex === null ? null : "node-" + (nodeIndex + 1);
     const started = performance.now();
     try {
-      const response = await fetch(endpoint, {
+      const headers = { "Content-Type": "application/json" };
+      if (config.mode === "processors") headers.Origin = config.origin;
+      else {
+        headers.apikey = config.anonKey;
+        headers.Authorization = "Bearer " + config.anonKey;
+      }
+      const response = await fetch(requestEndpoint, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "apikey": config.anonKey,
-          "Authorization": "Bearer " + config.anonKey,
-        },
+        headers,
         body: JSON.stringify({
           username: user.username,
           password: user.password,
@@ -98,23 +148,29 @@ async function run() {
       });
       const payload = await response.json().catch(() => ({}));
       const latency = Math.round(performance.now() - started);
-      const groupMatches = config.mode !== "direct" ||
+      const groupMatches = config.mode === "compatibility" ||
         payload.profile?.classroom_group_id === user.expected_group;
       const sessionValid = Boolean(payload.session?.access_token && payload.user?.id);
+      const actualNode = response.headers.get("x-frahoosh-login-node");
+      const processorMismatch = config.mode === "processors" && actualNode !== expectedNode;
       return {
         group: user.expected_group,
+        processor: expectedNode,
         latency,
         status: response.status,
-        ok: response.ok && sessionValid && groupMatches,
+        ok: response.ok && sessionValid && groupMatches && !processorMismatch,
         groupMismatch: response.ok && !groupMatches,
+        processorMismatch,
       };
     } catch {
       return {
         group: user.expected_group,
+        processor: expectedNode,
         latency: Math.round(performance.now() - started),
         status: 0,
         ok: false,
         groupMismatch: false,
+        processorMismatch: false,
       };
     }
   }));
@@ -142,6 +198,15 @@ async function run() {
     successes: results.filter(item => item.ok).length,
     failures: results.filter(item => !item.ok).length,
     group_mismatches: results.filter(item => item.groupMismatch).length,
+    processor_mismatches: results.filter(item => item.processorMismatch).length,
+    processors: config.mode === "processors" ? Object.fromEntries(["node-1", "node-2", "node-3"].map(node => {
+      const subset = results.filter(item => item.processor === node);
+      return [node, {
+        requests: subset.length,
+        successes: subset.filter(item => item.ok).length,
+        p95_ms: percentile(subset.map(item => item.latency), 0.95),
+      }];
+    })) : undefined,
     latency_ms: {
       p50: percentile(latencies, 0.50),
       p95,
@@ -151,7 +216,7 @@ async function run() {
     failures_by_http_status: failuresByStatus,
     groups,
     target_p95_ms: 3000,
-    target_met: results.every(item => item.ok) && p95 !== null && p95 <= 3000,
+    target_met: results.every(item => item.ok) && p95 !== null && p95 <= 3000 && results.every(item => !item.processorMismatch),
   };
   console.log(JSON.stringify(summary, null, 2));
   if (!summary.target_met) process.exitCode = 2;
