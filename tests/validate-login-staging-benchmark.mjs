@@ -16,11 +16,17 @@ assert.ok(source.includes('users.length !== 242') &&
   "Benchmark must use the exact three-group fabricated test cohort");
 assert.ok(source.includes('"login-by-username" : "school-portal-login"') &&
   source.includes('require_active_subscription: true'),
-  "Benchmark must compare direct and compatibility login modes while enforcing active staging subscription");
+  "Benchmark must retain direct and compatibility modes while enforcing active staging subscription");
+assert.ok(source.includes('["direct", "compatibility", "processors"]') &&
+  source.includes("FRAHOOSH_STAGING_PROCESSOR_URLS_JSON") &&
+  source.includes("FRAHOOSH_STAGING_ORIGIN") &&
+  source.includes("actualNode !== expectedNode") &&
+  source.includes("payload.profile?.classroom_group_id === user.expected_group"),
+  "Benchmark must verify the three selected processor nodes and server-trusted student group");
 assert.ok(source.includes('Promise.all(config.users.map') && source.includes('AbortSignal.timeout(20000)'),
   "Benchmark must send one bounded-time request per synthetic account without retry loops");
 assert.ok(source.includes('p50: percentile') && source.includes('p95') && source.includes('p99') &&
-  source.includes('target_p95_ms: 3000'),
+  source.includes('target_p95_ms: 3000') && source.includes("processor_mismatches"),
   "Benchmark must report p50/p95/p99 and the three-second p95 target");
 assert.ok(!source.includes('console.log(user.username') && !source.includes('console.log(user.password') &&
   !source.includes('access_token:') && !source.includes('refresh_token:'),
