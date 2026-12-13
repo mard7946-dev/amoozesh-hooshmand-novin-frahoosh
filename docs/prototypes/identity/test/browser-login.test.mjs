@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { chromium } from "playwright";
 
 const enabled = process.env.POC_BROWSER === "1";
-const baseUrl = "http://localhost:8090";
+const baseUrl = "http://127.0.0.1:8090";
 const username = process.env.POC_TEST_USERNAME ?? "";
 const password = process.env.POC_TEST_PASSWORD ?? "";
 
@@ -22,7 +22,7 @@ test("completes a browser Authorization Code + PKCE login against local Keycloak
     const content = await page.locator("main").innerText();
     assert.match(content, /frahoosh-poc-student/);
     assert.match(content, /شناسهٔ پایدار sub/);
-    assert.doesNotMatch(content, /access_token|id_token/);
+    assert.doesNotMatch(content, /eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/);
     const cookies = await page.context().cookies(baseUrl);
     const sessionCookie = cookies.find(cookie => cookie.name === "frahoosh_poc_session");
     assert.ok(sessionCookie);
