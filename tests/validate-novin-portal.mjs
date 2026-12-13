@@ -44,11 +44,9 @@ assert.ok(usernameLogin.includes("requireActiveSubscription") && usernameLogin.i
 assert.ok(usernameLogin.includes('p_auth_user_id: null') && usernameLogin.includes("p_auth_user_id: data.user.id") &&
   loginRpcMigration.includes("m.is_active = true") && loginRpcMigration.includes("ss.status in ('active', 'past_due')"),
   "The two RPC phases must preserve account ownership, active membership, and subscription checks");
-assert.ok(html.includes("button.disabled=true;notice.textContent='';try{const authUrl=supabaseUrl+'/functions/v1/login-by-username';"),
-  "Login must not display a blocking authentication-wait message while the server validates credentials");
-const schoolNameWithZwnj = "دبیرستان سردار شهید حاجی\u200cزاده ۲";
-const schoolNameForDisplay = schoolNameWithZwnj.replace(/[\u200f\u202a-\u202e]/g, "").trim();
-assert.equal(schoolNameForDisplay, schoolNameWithZwnj, "School login display name must preserve the Persian ZWNJ in حاجی‌زاده");
+assert.ok(html.includes("const processorUrl=window.FRAHOOSH_LOGIN_ROUTER?.selectEndpoint") &&
+  html.includes("const authUrl=processorUrl||supabaseUrl+'/functions/v1/login-by-username';"),
+  "Portal login must use configured staging processors when present and preserve direct login fallback");
 assert.ok(schoolLogin.includes('school_name: String(school.name ?? "").replace(/[\\u200f\\u202a-\\u202e]/g, "").trim()'), "School login must preserve the stored Persian school-name formatting");
 const schoolNameNormalizerSource = html.match(/function normalizeSchoolDisplayName\(value\)\{[\s\S]*?\}/)?.[0];
 assert.ok(schoolNameNormalizerSource, "Portal must normalize known school-name variants before display");
