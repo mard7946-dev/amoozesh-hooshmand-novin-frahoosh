@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { clearLegacyPasswordMarker } from "../supabase/functions/_shared/legacy-password-marker-cleanup.mjs";
+import { getTrustedClientIp } from "../supabase/functions/_shared/auth-ip-forwarding.mjs";
 
 const portal = readFileSync("portal.html", "utf8");
 const login = readFileSync("supabase/functions/login-by-username/index.ts", "utf8");
@@ -21,6 +22,19 @@ assert.ok(login.includes("requireActiveSubscription") && login.includes("subscri
   "Direct login must preserve subscription and unique student roster checks");
 assert.ok(login.includes("signInWithPassword") && login.includes("normalizedNumericPassword !== password"),
   "Direct login must preserve exact password validation and Persian/Arabic numeric keypad compatibility");
+
+assert.ok(login.includes('Deno.env.get("SUPABASE_AUTH_IP_FORWARDING_ENABLED")') &&
+  login.includes('serviceKey.startsWith("sb_secret_")') &&
+  login.includes('"Sb-Forwarded-For": trustedClientIp') &&
+  login.includes('getTrustedClientIp(req.headers)'),
+  "Auth IP forwarding must be opt-in, require a modern secret API key, and use only a trusted gateway IP");
+
+assert.equal(getTrustedClientIp(new Headers({ "cf-connecting-ip": "203.0.113.42" })), "203.0.113.42");
+assert.equal(getTrustedClientIp(new Headers({ "cf-connecting-ip": "2001:db8::1" })), "2001:db8::1");
+assert.equal(getTrustedClientIp(new Headers({ "cf-connecting-ip": "999.1.1.1" })), null);
+assert.equal(getTrustedClientIp(new Headers({ "cf-connecting-ip": "203.0.113.1, 198.51.100.2" })), null);
+assert.equal(getTrustedClientIp(new Headers({ "x-forwarded-for": "203.0.113.42" })), null,
+  "Caller-controlled forwarding headers must never be trusted");
 assert.ok(login.includes("school_id: selectedSchoolId") && login.includes("school_name: String(selectedSchool?.name") &&
   login.includes("available_roles: availableRoles") && login.includes("user: requestedRole ? { id: data.user.id } : data.user"),
   "Direct login must return the school and role context expected by the existing portal");
