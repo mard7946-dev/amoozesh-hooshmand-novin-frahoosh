@@ -49,6 +49,7 @@ Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return respond({ message: "درخواست نامعتبر است." }, 405);
 
+  const requestId = crypto.randomUUID();
   const requestStartedAt = performance.now();
   let stageStartedAt = requestStartedAt;
   let authIpMode = "function_egress_ip";
@@ -56,6 +57,7 @@ Deno.serve(async (req: Request) => {
     const now = performance.now();
     console.info("login_perf", JSON.stringify({
       stage,
+      request_id: requestId,
       duration_ms: Math.round(now - stageStartedAt),
       elapsed_ms: Math.round(now - requestStartedAt),
       auth_ip_mode: authIpMode,
@@ -298,7 +300,7 @@ Deno.serve(async (req: Request) => {
       auth_status: authErrorStatus || null,
     }));
     if (authErrorStatus === 429 || /rate|too_many|over_request/i.test(authErrorCode)) {
-      return respond({ message: "تعداد تلاش‌های ورود بیش از حد مجاز است؛ ۱۵ دقیقه دیگر دوباره تلاش کنید." }, 429);
+      return respond({ message: "تعداد درخواست‌های ورود بیش از حد مجاز است؛ کمی بعد دوباره تلاش کنید." }, 429);
     }
     return respond({ message: "نام کاربری یا رمز عبور صحیح نیست؛ اطلاعات ورود را بررسی کنید یا از بازیابی رمز عبور استفاده کنید." }, 401);
   }
