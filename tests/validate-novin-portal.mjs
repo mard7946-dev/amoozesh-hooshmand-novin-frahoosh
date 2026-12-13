@@ -35,6 +35,7 @@ assert.ok(html.includes('id="schoolCodeRow"') && html.includes('id="schoolCode"'
 assert.ok(html.includes("schoolCodeLock?\'FRAH001\':normalizeSchoolCode(schoolCodeInput.value)") && html.includes("schoolCodeLock?\'FRAH001\':document.getElementById(\'schoolCode\').value.trim()"), "Portal must submit the selected school code, or the fixed FRAH001 code in its dedicated link");
 const schoolLogin = readFileSync("supabase/functions/school-portal-login/index.ts", "utf8");
 const usernameLogin = readFileSync("supabase/functions/login-by-username/index.ts", "utf8");
+const legacyPasswordMarkerCleanup = readFileSync("supabase/functions/_shared/legacy-password-marker-cleanup.mjs", "utf8");
 const loginRpcMigration = readFileSync("supabase/migrations/20261212100000_aggregate_school_portal_login_lookups.sql", "utf8");
 assert.ok(schoolLogin.includes("body?.school_code") && usernameLogin.includes("accountCandidates.find") && usernameLogin.includes("account.tenant_school_id === selectedSchoolId"), "School login must reuse the authenticated account profile resolved inside the selected school");
 assert.ok(schoolLogin.includes('.eq("school_code", schoolCode)') && schoolLogin.includes('school.status !== "active"') && schoolLogin.includes('normalizeSchoolCode(row.school_code) === schoolCode'), "School login must resolve exact or normalized school codes and reject missing or inactive schools");
@@ -57,7 +58,7 @@ assert.equal(normalizeSchoolDisplayName("دبیرستان سردار شهید ح
 assert.equal(normalizeSchoolDisplayName("مدرسه نمونه"), "مدرسه نمونه", "Other school names must not be rewritten");
 assert.ok(html.includes("normalizeSchoolDisplayName(schoolName)"), "Fresh login must display the normalized school name");
 assert.ok(html.includes("savedSchoolName,savedSchoolId") && html.includes("frahoosh_novin_school_id"), "Restored sessions must preserve the selected school context instead of reading stale user metadata");
-assert.ok(!usernameLogin.includes("change_student_initial_password") && !usernameLogin.includes("change_teacher_initial_password") && usernameLogin.includes("must_change_password: false"), "Username login must not force password rotation and may only clear the legacy marker after successful authorization");
+assert.ok(!usernameLogin.includes("change_student_initial_password") && !usernameLogin.includes("change_teacher_initial_password") && usernameLogin.includes("clearLegacyPasswordMarker(admin, data.user, requestedRole)") && legacyPasswordMarkerCleanup.includes("must_change_password: false"), "Username login must not force password rotation and may only clear the legacy marker after successful authorization");
 assert.ok(usernameLogin.includes("signInWithPassword") && usernameLogin.includes("session: data.session"), "Username login must return a session after valid credentials without a password-change step");
 assert.ok(!schoolLogin.includes("loginResponse.status === 428") && !schoolLogin.includes("must_change_password: true"), "School portal login must not relay a forced first-login password gate");
 const managerUsers = readFileSync("supabase/functions/admin-manage-users/index.ts", "utf8");
