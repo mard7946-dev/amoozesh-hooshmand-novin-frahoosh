@@ -29,6 +29,10 @@ assert.ok(login.includes('Deno.env.get("SUPABASE_AUTH_IP_FORWARDING_ENABLED")') 
   login.includes('getTrustedClientIp(req.headers)'),
   "Auth IP forwarding must be opt-in, require a modern secret API key, and use only a trusted gateway IP");
 
+assert.ok(login.includes("request_id: requestId") &&
+  login.includes("کمی بعد دوباره تلاش کنید") && !login.includes("۱۵ دقیقه دیگر دوباره تلاش کنید"),
+  "Login timing logs must be correlatable without PII and rate-limit guidance must not invent a fixed wait");
+
 assert.equal(getTrustedClientIp(new Headers({ "cf-connecting-ip": "203.0.113.42" })), "203.0.113.42");
 assert.equal(getTrustedClientIp(new Headers({ "cf-connecting-ip": "2001:db8::1" })), "2001:db8::1");
 assert.equal(getTrustedClientIp(new Headers({ "cf-connecting-ip": "999.1.1.1" })), null);
