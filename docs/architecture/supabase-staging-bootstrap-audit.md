@@ -489,3 +489,19 @@
 به همین دلیل از این خروجی برای تولید migration اجرایی استفاده نشد. ساخت ۲۱۳ جدول صرفاً از روی TypeScript types، بدون RLS و function/trigger definitions، یک staging ظاهراً آماده اما ناامن می‌سازد.
 
 **وضعیت bootstrap: مسدود تا دریافت baseline ساختاری قابل اعتماد.** در این مرحله اقدام امن، تکمیل ممیزی و تهیهٔ طرح baseline است؛ نه اعمال DDL حدسی روی staging.
+
+
+## اعتبارسنجی مخزن پس از تکمیل ممیزی
+
+Commit نهایی مستندات ممیزی: `465e48bf2893469f41e4755f0d313e70984b9c0e`.
+
+در اجرای GitHub Actions مرتبط با همین commit، هر هفت workflow زیر با موفقیت پایان یافتند:
+- Validate personalized exam papers
+- Validate classroom prototype
+- Validate Portal, Parent Panel, Settings, Reports, and Commercial Platform
+- Validate Realtime SFU prototype
+- Validate LiveKit classroom integration
+- Validate classroom provider routing
+- Deploy Frahoosh shared classroom board Worker — فقط مرحلهٔ validation موفق شد و job انتشار `skipped` بود.
+
+این نتایج فقط اعتبارسنجی کد و پیکربندی داخل CI را تأیید می‌کنند؛ به معنی اجرای migration روی Supabase یا آزمون واقعی با حساب‌های staging نیستند.
