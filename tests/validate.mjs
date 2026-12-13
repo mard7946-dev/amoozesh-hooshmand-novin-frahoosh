@@ -25,9 +25,8 @@ const serviceWorker = readFileSync(new URL("../service-worker.js", import.meta.u
 const loginByUsername = readFileSync(new URL("../supabase/functions/login-by-username/index.ts", import.meta.url), "utf8");
 
 const portalSource = readFileSync(new URL("../portal.html", import.meta.url), "utf8");
-const teacherManagementSource = readFileSync(new URL("../classroom/management.html", import.meta.url), "utf8");
 assert.ok(portalSource.includes("['manager','teacher','student'].includes(classroomRole)?'classroom/schedule.html':'classroom/'"), "Manager, teacher, and student classroom entry must use the LiveKit-backed schedule route");
-assert.ok(teacherManagementSource.includes("new URL('realtime.html',location.href)") && !teacherManagementSource.includes("new URL('index.html',location.href)"), "Teacher room entry from classroom management must open the LiveKit classroom, not the legacy P2P page");
+assert.ok(classroomManagement.includes("new URL('realtime.html',location.href)") && !classroomManagement.includes("new URL('index.html',location.href)"), "Teacher room entry from classroom management must open the LiveKit classroom, not the legacy P2P page");
 assert.ok(realtimeMeetingPage.includes("livekit-client@2.15.6"), "LiveKit client must remain pinned to the verified SDK version");
 assert.ok(realtimeMeetingPage.includes("livekit-client@2.15.6") && realtimeMeetingPage.includes("livekitRoom.connect(credentials.server_url,credentials.token"), "Active classroom must connect to LiveKit using server-issued credentials");
 assert.ok(realtimeMeetingPage.includes('mediaParticipants.find(participant=>participant.id==="user-"+String(person.user_id))'), "Microphone moderation must target the authenticated LiveKit participant identity, independently of whiteboard presence");
