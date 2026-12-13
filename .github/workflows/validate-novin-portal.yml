@@ -112,6 +112,11 @@ on:
       - 'tests/validate-login-staging-benchmark.mjs'
       - 'scripts/benchmark-login-staging.mjs'
       - '.github/workflows/validate-novin-portal.yml'
+      - 'portal-login-processors-config.js'
+      - 'portal-login-router.js'
+      - 'services/login-processors/**'
+      - 'tests/validate-portal-login-router.mjs'
+      - 'tests/validate-login-processors-config.mjs'
   pull_request:
     branches: [main]
     paths:
@@ -170,6 +175,11 @@ on:
       - 'supabase/migrations/20261031210000_restrict_sensitive_public_rpcs.sql'
       - 'tests/validate-commercial-platform.mjs'
       - '.github/workflows/validate-novin-portal.yml'
+      - 'portal-login-processors-config.js'
+      - 'portal-login-router.js'
+      - 'services/login-processors/**'
+      - 'tests/validate-portal-login-router.mjs'
+      - 'tests/validate-login-processors-config.mjs'
   workflow_dispatch:
 
 permissions:
@@ -191,6 +201,12 @@ jobs:
         run: |
           node --check scripts/benchmark-login-staging.mjs
           node tests/validate-login-staging-benchmark.mjs
+      - name: Validate three staging login processors and browser routing
+        run: |
+          node --check services/login-processors/shared/src/index.mjs
+          node --test services/login-processors/test/login-processors.test.mjs
+          node tests/validate-portal-login-router.mjs
+          node tests/validate-login-processors-config.mjs
       - name: Validate one-time password recovery and role-specific identity checks
         run: node tests/validate-password-recovery.mjs
       - name: Validate multi-child parent linking and identity matching
