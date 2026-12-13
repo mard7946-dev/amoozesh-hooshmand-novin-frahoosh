@@ -27,7 +27,7 @@ const worker = readFileSync("services/login-processors/shared/src/index.mjs", "u
 assert.ok(worker.includes('"/functions/v1/login-by-username"'));
 assert.ok(worker.includes('BLOCKED_PRODUCTION_PROJECT_REF = "gtmmllcxhdejwjjnyzrh"'));
 assert.ok(worker.includes('redirect: "manual"'));
-assert.ok(worker.includes('"Cache-Control", "no-store, private"'));
+assert.ok(worker.includes('headers.set("Cache-Control", "no-store, private")'));
 assert.ok(worker.includes('payload.require_active_subscription !== true'));
 assert.ok(worker.includes('Object.hasOwn(payload, "classroom_group_id")'));
 assert.ok(!worker.includes("console.log(username") && !worker.includes("console.log(password"));
