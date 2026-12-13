@@ -593,3 +593,33 @@ Commit نهایی مستندات ممیزی: `465e48bf2893469f41e4755f0d313e7098
 ### نتیجهٔ این تطبیق
 
 مسئله فقط «۲۵۰ فایل گم‌شده» نیست. تصویر دقیق‌تر این است که تاریخچهٔ فعلی پایگاه و تاریخچهٔ قابل‌بازتولید در GitHub از نظر timestamp و در ۱۹۵ نام موضوعی نیز از نظر پوشش متفاوت‌اند. بنابراین نمی‌توان صرفاً timestampهای فایل‌ها را به تاریخچهٔ پایگاه تغییر داد یا ۵۵ مورد را بدون بررسی SQL به‌عنوان migrationهای معادل پذیرفت.
+
+
+## بررسی اثر ۹ فایل بدون تطبیق نام موضوعی
+
+برای جلوگیری از نتیجه‌گیری اشتباه از روی نام‌ها، اشیای اصلی مورد انتظار در ۹ فایل قدیمیِ بدون تطبیق نام موضوعی با queryهای صرفاً کاتالوگی در پایگاه اصلی بررسی شدند. نتیجهٔ وجود اشیای اصلی:
+
+| فایل مخزن | اثر اصلی بررسی‌شده | نتیجه در پایگاه اصلی |
+|---|---|---|
+| `20261029093000_user_profile_fields.sql` | ستون‌های father_name/religion/sect در teachers و father_name در staff | همه موجود |
+| `20261105093000_discipline_record_sequence_audit.sql` | deleted_at و جدول discipline_record_audit | هر دو موجود |
+| `20261105094500_discipline_proposal_actor.sql` | actor_username در discipline_score_proposals | موجود |
+| `20261105103000_apply_approved_discipline_score_adjustments.sql` | student_grade_adjustments و approve_discipline_score_proposal | هر دو موجود |
+| `20261107110000_parent_child_relationship_type.sql` | ستون و constraint نوع رابطه در parent_children | هر دو موجود |
+| `20261118110000_exam_seats_id_sequence.sql` | identity و sequence وابستهٔ exam_seats.id | موجود |
+| `20261126190000_fix_platform_manager_school_tenant_assignment.sql` | توابع private.frahoosh_set_tenant_school و frahoosh_platform_attach_school_manager | هر دو موجود |
+| `20261206070000_classroom_attendance.sql` | جدول classroom_attendance و RLS | هر دو موجود؛ جدول در منبع ستون‌های اضافی last_seen_at و disconnect_reason نیز دارد |
+| `20261207170000_classroom_file_sharing.sql` | bucket خصوصی classroom-board-files، سقف ۱۵ MiB و MIMEهای مورد انتظار | موجود و مطابق تنظیمات فایل |
+
+این کنترل‌ها فقط وجود اشیای اصلی را تأیید می‌کنند؛ تمام indexها، grants، policyها، بدنهٔ تابع‌ها یا اثر دقیق هر migration را اثبات نمی‌کنند.
+
+فایل دهمِ بدون تطبیق نام موضوعی، `20261213100000_classroom_group_data_scoping.sql`، migration جدید همین شاخه است و انتظار می‌رود هنوز در منبع production ثبت نشده باشد.
+
+## تأیید عدم اعمال migration گروه‌بندی در پایگاه اصلی
+
+در query کاتالوگ منبع:
+- جدول `classroom_attendance` وجود دارد اما ستون `classroom_group_id` هنوز وجود ندارد.
+- جدول `classroom_teacher_activity` وجود دارد اما ستون `classroom_group_id` هنوز وجود ندارد.
+- version `20261213100000` در تاریخچهٔ migration منبع ثبت نشده است.
+
+این نتیجه با وضعیت مورد انتظار شاخهٔ آزمایشی سازگار است: migration گروه‌بندی فقط در PR است و به production اعمال نشده است.
