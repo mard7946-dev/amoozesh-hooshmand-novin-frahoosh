@@ -14,6 +14,7 @@ const sessions = new Map();
 let discoveryCache = null;
 
 const randomId = () => randomBytes(32).toString("base64url");
+const requestUrl = request => new URL(request.url ?? "/", "http://127.0.0.1");
 const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, character => ({
   "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
 }[character]));
@@ -111,7 +112,7 @@ async function handleLogin(request) {
 async function handleCallback(request) {
   const id = cookieValue(request);
   const session = id ? sessions.get(id) : null;
-  const url = new URL(request.url);
+  const url = requestUrl(request);
   const state = url.searchParams.get("state") ?? "";
   const code = url.searchParams.get("code") ?? "";
   const expectedState = session?.pending ? [...session.pending.keys()][0] ?? "" : "";
@@ -153,7 +154,7 @@ async function handleCallback(request) {
   return { status: 303, headers: headers({ Location: "/", "Set-Cookie": setSessionCookie(rotatedId) }), body: "" };
 }
 async function route(request) {
-  const url = new URL(request.url);
+  const url = requestUrl(request);
   if (request.method === "GET" && url.pathname === "/health") {
     return { status: 200, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
       body: JSON.stringify({ status: "ok", mode: "local-oidc-poc" }) };
