@@ -102,6 +102,14 @@ jobs:
           POC_LIVE: "1"
           POC_BROWSER: "1"
         run: npm test
+      - name: Collect local OIDC diagnostics on failure
+        if: failure()
+        working-directory: docs/prototypes/identity
+        run: |
+          docker compose logs --no-color keycloak identity-frontdoor gateway-1 gateway-2 gateway-3 || true
+          if [ -f /tmp/frahoosh-oidc-client.log ]; then
+            cat /tmp/frahoosh-oidc-client.log
+          fi
       - name: Stop local OIDC client
         if: always()
         run: |
