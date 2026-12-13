@@ -7,7 +7,10 @@ on:
       - "server/test/classroom-provider-routing.test.js"
       - "server/test/classroom-provider-edge-routing.test.mjs"
       - "server/test/classroom-group-data-scope.test.mjs"
+      - "server/test/classroom-file-scope.test.mjs"
       - "supabase/functions/_shared/classroom-provider-routing.mjs"
+      - "supabase/functions/_shared/classroom-file-scope.mjs"
+      - "supabase/functions/classroom-files/index.ts"
       - "supabase/functions/classroom-realtime-token/index.ts"
       - "supabase/functions/classroom-authorize/index.ts"
       - "supabase/functions/classroom-attendance/index.ts"
@@ -29,8 +32,10 @@ jobs:
         run: |
           node --check server/src/classroom-provider-routing.js
           node --check supabase/functions/_shared/classroom-provider-routing.mjs
+          node --check supabase/functions/_shared/classroom-file-scope.mjs
       - name: Test provider routing and URL safeguards
         run: |
           node --test server/test/classroom-provider-routing.test.js
           node --test server/test/classroom-provider-edge-routing.test.mjs
           node --test server/test/classroom-group-data-scope.test.mjs
+          node --test server/test/classroom-file-scope.test.mjs
