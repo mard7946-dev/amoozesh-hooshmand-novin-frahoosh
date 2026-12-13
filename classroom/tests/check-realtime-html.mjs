@@ -12,6 +12,7 @@ const classroomManagement = fs.readFileSync(new URL("../../supabase/functions/cl
 const classroomManagementPage = fs.readFileSync(new URL("../management.html", import.meta.url), "utf8");
 const classroomAttendance = fs.readFileSync(new URL("../../supabase/functions/classroom-attendance/index.ts", import.meta.url), "utf8");
 const classroomFiles = fs.readFileSync(new URL("../../supabase/functions/classroom-files/index.ts", import.meta.url), "utf8");
+const classroomFileScope = fs.readFileSync(new URL("../../supabase/functions/_shared/classroom-file-scope.mjs", import.meta.url), "utf8");
 const classroomFileStorageMigration = fs.readFileSync(new URL("../../supabase/migrations/20261207170000_classroom_file_sharing.sql", import.meta.url), "utf8");
 let inlineScripts = 0;
 for (const match of html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)) {
@@ -45,7 +46,7 @@ assert.ok(classroomAuthorize.includes("studentDisplayName = rosterName") && clas
 assert.ok(classroomAuthorize.includes("اطلاعات ثبت‌شده در فهرست کلاس همخوانی ندارد"), "missing or incomplete roster identity must be denied with a clear mismatch message");
 assert.ok(html.includes('id="classFilesPanel"') && html.includes('id="classFileUploadForm"') && html.includes('id="classFilesList"'), "class members must have a file upload and shared file list");
 assert.ok(html.includes('/functions/v1/classroom-files') && html.includes('uploadClassFileResumable(file)') && html.includes('classFilesRequest("list",null,{offset})'), "file upload and listing must use the authenticated server endpoint");
-assert.ok(classroomFiles.includes("classroom-authorize") && classroomFiles.includes("tenant_school_id") && classroomFiles.includes("schedule_entry_id"), "file access must re-check school, room and exact weekly schedule authorization on the server");
+assert.ok(classroomFiles.includes("classroom-authorize") && classroomFileScope.includes("tenant_school_id") && classroomFileScope.includes("requestedRoomId") && classroomFileScope.includes("requestedScheduleEntryId"), "file access must re-check school, room and exact weekly schedule authorization on the server");
 assert.ok(classroomFiles.includes('const isManager = ["manager", "مدیر", "مدیریت"].includes(role)') && html.includes('normalizedRole==="manager"'), "school managers must have scoped access to classroom files while testing");
 assert.ok(classroomFiles.includes("createSignedUrl") && classroomFiles.includes("classroom-board-files") && classroomFiles.includes("15 * 1024 * 1024"), "class files must stay private, use expiring download URLs and enforce a size limit");
 assert.ok(classroomFiles.includes("{ limit, offset, sortBy: { column: \"created_at\", order: \"desc\" } }") && classroomFiles.includes("next_offset") && classroomFiles.includes("has_more"), "classroom file listing must expose bounded offset pagination without changing its authorization scope");
