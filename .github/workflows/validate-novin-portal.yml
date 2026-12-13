@@ -172,6 +172,8 @@ jobs:
           node-version: '22'
       - name: Validate portal, parent panel, settings, reports access, and JavaScript
         run: node tests/validate-novin-portal.mjs
+      - name: Validate direct fast-path portal login and trusted group routing
+        run: node tests/validate-login-fast-path.mjs
       - name: Validate one-time password recovery and role-specific identity checks
         run: node tests/validate-password-recovery.mjs
       - name: Validate multi-child parent linking and identity matching
