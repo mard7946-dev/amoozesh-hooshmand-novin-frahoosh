@@ -432,7 +432,7 @@ assert.ok(schoolPortalLoginSource.includes("profile.tenant_school_id !== school.
   "Portal must never fall back to another role profile or let a membership substitute for the selected role profile");
 assert.ok(loginByUsernameSource.includes('membership.school_id === selectedSchoolId'),
   "Membership validation must remain tied to the exact selected school");
-assert.ok(loginByUsernameSource.includes("resolveTrustedClassroomGroup(portalClassName)") && loginByUsernameSource.includes("classroom_group_id: classroomGroupId") && loginByUsernameSource.includes("school_id: selectedSchoolId"),
+assert.ok(loginByUsernameSource.includes("resolveTrustedClassroomGroup(portalClassName)") && loginByUsernameSource.includes("classroom_group_id: classroomGroupId") && loginByUsernameSource.includes("school_id: selectedSchoolId") && loginByUsernameSource.includes("available_roles: availableRoles"),
   "The direct login response must expose school context and derive the student's group from the trusted roster class");
 
 assert.ok(html.includes('id="exitConfirmLayer"') && html.includes('id="confirmExit"') && html.includes('id="cancelExit"'), "Portal exit must require confirmation in a centered modal dialog");
