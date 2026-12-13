@@ -570,6 +570,7 @@ test("shared-file listing and download stay inside the currently authorized clas
     });
   };
   const envWithFiles = {
+    ALLOWED_ORIGINS: "https://prototype.example",
     SUPABASE_URL: "https://frahoosh.example",
     SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test",
     BOARD_ROOMS: {
