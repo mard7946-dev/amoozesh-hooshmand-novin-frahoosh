@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import worker, { MAX_BODY_BYTES, resolveTarget } from "../services/login-processors/shared/src/index.mjs";
+import worker, { MAX_BODY_BYTES, resolveTarget } from "../shared/src/index.mjs";
 
 const origin = "https://staging.example.test";
 const env = {
