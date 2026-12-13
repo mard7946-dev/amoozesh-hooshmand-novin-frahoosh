@@ -35,3 +35,11 @@ export function resolveTrustedClassroomGroup(className) {
     status: groupId ? "mapped_livekit" : "unmapped_livekit",
   });
 }
+
+/**
+ * Stable namespace for group-owned classroom data. Unknown/ad-hoc classes are
+ * isolated in their own namespace and never fall back to another group.
+ */
+export function classroomStorageScopeSegment(className) {
+  return resolveTrustedClassroomGroup(className).groupId ?? "unmapped";
+}
