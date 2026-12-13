@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
+import { clearLegacyPasswordMarker } from "../supabase/functions/_shared/legacy-password-marker-cleanup.mjs";
 
 const portal = readFileSync("portal.html", "utf8");
 const login = readFileSync("supabase/functions/login-by-username/index.ts", "utf8");
@@ -25,10 +26,23 @@ assert.ok(login.includes("school_id: selectedSchoolId") && login.includes("schoo
 assert.ok(login.includes("resolveTrustedClassroomGroup(portalClassName)") &&
   login.includes("classroom_group_id: classroomGroupId"),
   "The student group must be derived server-side from the roster class returned by the trusted RPC");
-assert.ok(login.includes("deferLegacyPasswordMarkerCleanup") &&
-  login.includes("admin.auth.admin.updateUserById(data.user.id") &&
-  login.includes("must_change_password: false"),
+assert.ok(login.includes("deferLegacyPasswordMarkerCleanup") && login.includes("clearLegacyPasswordMarker(admin, data.user, requestedRole)"),
   "Direct login must retain legacy metadata cleanup only after all authorization checks succeed");
+let updateCalls = 0;
+const fakeAdmin = { auth: { admin: { updateUserById: async (id, patch) => {
+  updateCalls++;
+  assert.equal(id, "test-user");
+  assert.equal(patch.app_metadata.must_change_password, false);
+  assert.equal(patch.app_metadata.keep, "value");
+  return { error: null };
+} } } };
+const noMarker = await clearLegacyPasswordMarker(fakeAdmin, { id: "test-user", app_metadata: { keep: "value" } }, "student");
+assert.equal(noMarker.changed, false);
+assert.equal(updateCalls, 0, "A normal login must not perform an unnecessary Auth metadata update");
+const marker = await clearLegacyPasswordMarker(fakeAdmin, { id: "test-user", app_metadata: { must_change_password: true, keep: "value" } }, "student");
+assert.equal(marker.changed, true);
+assert.equal(updateCalls, 1, "Only a legacy-marked account may trigger the metadata cleanup");
+
 assert.ok(wrapper.includes("defer_legacy_password_marker_cleanup: true"),
   "The compatibility wrapper must defer marker cleanup to avoid duplicating the admin update");
 assert.ok(!login.includes("body?.classroom_group_id") && !login.includes("body?.group_id"),
