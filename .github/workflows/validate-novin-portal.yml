@@ -207,6 +207,11 @@ jobs:
           node --test services/login-processors/test/login-processors.test.mjs
           node tests/validate-portal-login-router.mjs
           node tests/validate-login-processors-config.mjs
+      - name: Dry-run all three Wrangler configurations (no deployment)
+        run: |
+          npx --yes wrangler@4 deploy --dry-run --config services/login-processors/node-1/wrangler.toml
+          npx --yes wrangler@4 deploy --dry-run --config services/login-processors/node-2/wrangler.toml
+          npx --yes wrangler@4 deploy --dry-run --config services/login-processors/node-3/wrangler.toml
       - name: Validate one-time password recovery and role-specific identity checks
         run: node tests/validate-password-recovery.mjs
       - name: Validate multi-child parent linking and identity matching
