@@ -20,6 +20,12 @@ test("completes a browser Authorization Code + PKCE login against local Keycloak
 
     await page.goto(baseUrl, { waitUntil: "domcontentloaded" });
     await page.getByRole("link", { name: "ورود آزمایشی با Keycloak" }).click();
+    const preAuthCookies = await page.context().cookies(baseUrl);
+    const preAuthCookie = preAuthCookies.find(cookie => cookie.name === "frahoosh_poc_session");
+    assert.ok(preAuthCookie, "pre-authentication session cookie must be created");
+    assert.equal(preAuthCookie.httpOnly, true);
+    assert.equal(preAuthCookie.sameSite, "Lax");
+
     await page.locator("#username").fill(username);
     await page.locator("#password").fill(password);
     await page.locator("#kc-login").click();
@@ -47,10 +53,14 @@ test("completes a browser Authorization Code + PKCE login against local Keycloak
     assert.ok(sessionCookie);
     assert.equal(sessionCookie.httpOnly, true);
     assert.equal(sessionCookie.sameSite, "Lax");
+    assert.notEqual(sessionCookie.value, preAuthCookie.value, "session ID must rotate after authentication");
     assert.equal(sessionCookie.value.includes("."), false);
+
     await page.getByRole("link", { name: "خروج از نشست آزمایشی" }).click();
     await page.waitForURL(url => url.origin === baseUrl && url.pathname === "/", { timeout: 5000 });
     await page.getByRole("link", { name: "ورود آزمایشی با Keycloak" }).waitFor();
+    const postLogoutCookies = await page.context().cookies(baseUrl);
+    assert.equal(postLogoutCookies.some(cookie => cookie.name === "frahoosh_poc_session"), false);
   } finally {
     await browser.close();
   }
