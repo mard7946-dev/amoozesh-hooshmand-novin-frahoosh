@@ -505,3 +505,91 @@ Commit نهایی مستندات ممیزی: `465e48bf2893469f41e4755f0d313e7098
 - Deploy Frahoosh shared classroom board Worker — فقط مرحلهٔ validation موفق شد و job انتشار `skipped` بود.
 
 این نتایج فقط اعتبارسنجی کد و پیکربندی داخل CI را تأیید می‌کنند؛ به معنی اجرای migration روی Supabase یا آزمون واقعی با حساب‌های staging نیستند.
+
+
+## تطبیق تکمیلی بر اساس نام نرمال‌شده (heuristic، نه اثبات هم‌ارزی SQL)
+
+چون بسیاری از فایل‌ها timestamp متفاوتی از تاریخچهٔ پایگاه دارند، یک تطبیق دوم بر اساس نام موضوعی انجام شد: حذف timestampهای ابتدای نام و تاریخ‌های درج‌شده در slug، سپس مقایسهٔ دقیق نام باقی‌مانده.
+
+نتیجه:
+- از ۶۵ فایل خارج از تاریخچهٔ دقیق، **۵۵ فایل** نام موضوعی متناظر با یک migration ثبت‌شده در پایگاه دارند؛ version آنها متفاوت است.
+- **۱۰ فایل** نه version مشترک دارند و نه نام موضوعی دقیقاً متناظر.
+- از ۲۵۰ نسخهٔ پایگاه بدون فایل هم‌version، **۱۹۵ مورد** پس از نرمال‌سازی هم نام موضوعی متناظر در مخزن ندارند.
+- **۵۵ مورد** از آن ۲۵۰ مورد، نام موضوعی متناظر با یکی از فایل‌های مخزن دارند؛ اینها همان تغییر timestamp/version هستند.
+
+این تطبیق فقط شباهت نام را نشان می‌دهد و **به هیچ‌وجه ثابت نمی‌کند محتوای SQL دو migration یکسان است**. برای تأیید هم‌ارزی باید محتوای SQL تاریخی و فایل فعلی با هم مقایسه شوند.
+
+### ۵۵ مورد با نام موضوعی متناظر ولی version متفاوت
+
+- فایل `20261030070000_school_bulletin_private_attachments.sql` ↔ تاریخچهٔ پایگاه `20261030081728` / `school_bulletin_private_attachments`
+- فایل `20261030100000_school_settings_and_server_registry.sql` ↔ تاریخچهٔ پایگاه `20261030091149` / `school_settings_and_server_registry`
+- فایل `20261030113000_parent_association_requests.sql` ↔ تاریخچهٔ پایگاه `20261030100028` / `parent_association_requests`
+- فایل `20261030140000_family_invitation_manager_approval.sql` ↔ تاریخچهٔ پایگاه `20261030111041` / `family_invitation_manager_approval`
+- فایل `20261030143000_family_invitation_schoolwide_audience.sql` ↔ تاریخچهٔ پایگاه `20261030111533` / `family_invitation_schoolwide_audience`
+- فایل `20261030150000_family_invitation_batch_approval.sql` ↔ تاریخچهٔ پایگاه `20261030111708` / `family_invitation_batch_approval`
+- فایل `20261030160000_independent_assessment_builder.sql` ↔ تاریخچهٔ پایگاه `20261030123236` / `independent_assessment_builder`
+- فایل `20261031150000_backfill_school_memberships_for_existing_accounts.sql` ↔ تاریخچهٔ پایگاه `20261031022207` / `backfill_school_memberships_for_existing_accounts`
+- فایل `20261031180000_commercial_platform_management.sql` ↔ تاریخچهٔ پایگاه `20261031152619` / `commercial_platform_management`
+- فایل `20261031190000_school_manager_invitation.sql` ↔ تاریخچهٔ پایگاه `20261031152628` / `school_manager_invitation`
+- فایل `20261031210000_restrict_sensitive_public_rpcs.sql` ↔ تاریخچهٔ پایگاه `20261031152636` / `restrict_sensitive_public_rpcs`
+- فایل `20261105090000_praise_discipline_score_proposals.sql` ↔ تاریخچهٔ پایگاه `20261105030518` / `praise_discipline_score_proposals`
+- فایل `20261106182234_pin_search_path_on_teacher_exam_share_rpcs_20261106.sql` ↔ تاریخچهٔ پایگاه `20261106182308` / `pin_search_path_on_teacher_exam_share_rpcs_20261106`
+- فایل `20261106182310_remove_anon_public_table_access_and_unsafe_table_privileges_20261106.sql` ↔ تاریخچهٔ پایگاه `20261106182517` / `remove_anon_public_table_access_and_unsafe_table_privileges_20261106`
+- فایل `20261106182420_pin_search_path_on_remaining_service_and_trigger_definers_20261106.sql` ↔ تاریخچهٔ پایگاه `20261106182706` / `pin_search_path_on_remaining_service_and_trigger_definers_20261106`
+- فایل `20261107021800_add_classroom_realtime_meeting_registry.sql` ↔ تاریخچهٔ پایگاه `20261107021839` / `add_classroom_realtime_meeting_registry_20261107`
+- فایل `20261107133000_enforce_parent_first_login_password_change.sql` ↔ تاریخچهٔ پایگاه `20261107094211` / `enforce_parent_first_login_password_change`
+- فایل `20261107150000_atomic_finance_voucher_creation.sql` ↔ تاریخچهٔ پایگاه `20261107122600` / `atomic_finance_voucher_creation`
+- فایل `20261108170000_classroom_exam_verification.sql` ↔ تاریخچهٔ پایگاه `20261108174537` / `classroom_exam_verification_20261108`
+- فایل `20261108220000_classroom_verification_by_period.sql` ↔ تاریخچهٔ پایگاه `20261108183236` / `classroom_verification_by_period`
+- فایل `20261109000000_classroom_ad_hoc_meetings.sql` ↔ تاریخچهٔ پایگاه `20261108192006` / `classroom_ad_hoc_meetings`
+- فایل `20261113120000_exam_entry_cards.sql` ↔ تاریخچهٔ پایگاه `20261113025631` / `exam_entry_cards`
+- فایل `20261113150000_platform_classroom_control_and_demo_trials.sql` ↔ تاریخچهٔ پایگاه `20261113142132` / `platform_classroom_control_and_demo_trials`
+- فایل `20261113170000_allow_internal_manager_auth_identity.sql` ↔ تاریخچهٔ پایگاه `20261113153647` / `allow_internal_manager_auth_identity`
+- فایل `20261113190000_central_question_bank.sql` ↔ تاریخچهٔ پایگاه `20261113193337` / `central_question_bank`
+- فایل `20261113200000_school_learning_library.sql` ↔ تاریخچهٔ پایگاه `20261113182640` / `20261113200000_school_learning_library`
+- فایل `20261114080000_question_paper_approval_workflow.sql` ↔ تاریخچهٔ پایگاه `20261114042536` / `question_paper_approval_workflow`
+- فایل `20261114090000_guarded_shahid_ghadir_manager_replacement.sql` ↔ تاریخچهٔ پایگاه `20261114183344` / `guarded_shahid_ghadir_manager_replacement`
+- فایل `20261114120000_question_subject_grade_vaults.sql` ↔ تاریخچهٔ پایگاه `20261114054138` / `question_subject_grade_vaults`
+- فایل `20261114181000_generalize_school_manager_replacement.sql` ↔ تاریخچهٔ پایگاه `20261114190128` / `generalize_school_manager_replacement`
+- فایل `20261115100000_remove_subscription_pricing_and_extend_demo_trial.sql` ↔ تاریخچهٔ پایگاه `20261115020115` / `remove_subscription_pricing_and_extend_demo_trial`
+- فایل `20261115130000_classroom_single_use_guest_invites.sql` ↔ تاریخچهٔ پایگاه `20261115181440` / `classroom_single_use_guest_invites_20261115`
+- فایل `20261117120000_school_purchase_invoices.sql` ↔ تاریخچهٔ پایگاه `20261117032430` / `school_purchase_invoices`
+- فایل `20261117150000_school_cashbook.sql` ↔ تاریخچهٔ پایگاه `20261117034904` / `school_cashbook`
+- فایل `20261117170000_classroom_two_hosts_ten_guests.sql` ↔ تاریخچهٔ پایگاه `20261117125652` / `classroom_two_hosts_ten_guests`
+- فایل `20261118100000_school_exam_planner.sql` ↔ تاریخچهٔ پایگاه `20261117053125` / `school_exam_planner`
+- فایل `20261118130000_professional_school_report_cards.sql` ↔ تاریخچهٔ پایگاه `20261117142924` / `professional_school_report_cards`
+- فایل `20261118143000_report_card_class_teacher_assignments.sql` ↔ تاریخچهٔ پایگاه `20261117145830` / `report_card_class_teacher_assignments`
+- فایل `20261118160000_classroom_shared_guest_invites.sql` ↔ تاریخچهٔ پایگاه `20261118174017` / `classroom_shared_guest_invites_20261118`
+- فایل `20261119110000_school_planning_center.sql` ↔ تاریخچهٔ پایگاه `20261119033323` / `school_planning_center`
+- فایل `20261119190000_classroom_guest_invites_30_day_validity.sql` ↔ تاریخچهٔ پایگاه `20261119183157` / `classroom_guest_invites_30_day_validity`
+- فایل `20261125070000_add_semantic_registration_deduplication.sql` ↔ تاریخچهٔ پایگاه `20261125043154` / `add_semantic_registration_deduplication`
+- فایل `20261126120000_school_bulletin_audience_roles.sql` ↔ تاریخچهٔ پایگاه `20261126045215` / `school_bulletin_audience_roles`
+- فایل `20261126210000_per_school_online_class_control.sql` ↔ تاریخچهٔ پایگاه `20261127015542` / `per_school_online_class_control`
+- فایل `20261128060000_fix_platform_manager_tenant_assignment.sql` ↔ تاریخچهٔ پایگاه `20261128044257` / `fix_platform_manager_tenant_assignment`
+- فایل `20261128193000_student_photo_vault_and_exam_card_status.sql` ↔ تاریخچهٔ پایگاه `20261128184904` / `student_photo_vault_and_exam_card_status`
+- فایل `20261130120000_classroom_guest_reconnect_sessions.sql` ↔ تاریخچهٔ پایگاه `20261130031834` / `classroom_guest_reconnect_sessions`
+- فایل `20261204100000_manager_release_student_exam_cards.sql` ↔ تاریخچهٔ پایگاه `20261204203514` / `manager_release_student_exam_cards`
+- فایل `20261205060000_classroom_board_file_storage.sql` ↔ تاریخچهٔ پایگاه `20261205022858` / `classroom_board_file_storage`
+- فایل `20261206022432_password_recovery_one_time_registry.sql` ↔ تاریخچهٔ پایگاه `20261206033042` / `password_recovery_one_time_registry`
+- فایل `20261207143000_classroom_roster_and_file_types.sql` ↔ تاریخچهٔ پایگاه `20261207180426` / `classroom_roster_and_file_types`
+- فایل `20261207190000_classroom_attendance_activity_reports.sql` ↔ تاریخچهٔ پایگاه `20261207191704` / `classroom_attendance_activity_reports`
+- فایل `20261210130000_classroom_microphone_permission_leases.sql` ↔ تاریخچهٔ پایگاه `20261210134051` / `20261210130000_classroom_microphone_permission_leases`
+- فایل `20261211070000_preserve_manual_daily_classroom_activation.sql` ↔ تاریخچهٔ پایگاه `20261211061707` / `preserve_manual_daily_classroom_activation`
+- فایل `20261212100000_aggregate_school_portal_login_lookups.sql` ↔ تاریخچهٔ پایگاه `20261212075005` / `aggregate_school_portal_login_lookups`
+
+### ۱۰ فایل بدون version یا نام موضوعی متناظر در تاریخچهٔ پایگاه
+
+- `20261029093000` — `20261029093000_user_profile_fields.sql`
+- `20261105093000` — `20261105093000_discipline_record_sequence_audit.sql`
+- `20261105094500` — `20261105094500_discipline_proposal_actor.sql`
+- `20261105103000` — `20261105103000_apply_approved_discipline_score_adjustments.sql`
+- `20261107110000` — `20261107110000_parent_child_relationship_type.sql`
+- `20261118110000` — `20261118110000_exam_seats_id_sequence.sql`
+- `20261126190000` — `20261126190000_fix_platform_manager_school_tenant_assignment.sql`
+- `20261206070000` — `20261206070000_classroom_attendance.sql`
+- `20261207170000` — `20261207170000_classroom_file_sharing.sql`
+- `20261213100000` — `20261213100000_classroom_group_data_scoping.sql`
+
+### نتیجهٔ این تطبیق
+
+مسئله فقط «۲۵۰ فایل گم‌شده» نیست. تصویر دقیق‌تر این است که تاریخچهٔ فعلی پایگاه و تاریخچهٔ قابل‌بازتولید در GitHub از نظر timestamp و در ۱۹۵ نام موضوعی نیز از نظر پوشش متفاوت‌اند. بنابراین نمی‌توان صرفاً timestampهای فایل‌ها را به تاریخچهٔ پایگاه تغییر داد یا ۵۵ مورد را بدون بررسی SQL به‌عنوان migrationهای معادل پذیرفت.
