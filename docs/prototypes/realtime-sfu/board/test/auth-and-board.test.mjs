@@ -509,6 +509,131 @@ test("identical class and schedule IDs are isolated between school tenants", asy
 });
 
 
+
+test("different classes and schedule bells within one school receive separate board rooms", async () => {
+  const originalFetch = globalThis.fetch;
+  let classId = 42;
+  let scheduleId = 99;
+  const roomNames = [];
+  globalThis.fetch = async (_url, options) => {
+    const requested = JSON.parse(options.body);
+    assert.equal(requested.room_id, classId);
+    assert.equal(requested.schedule_entry_id, scheduleId);
+    return Response.json({
+      ok: true,
+      profile: { user_id: "auth-teacher", role: "teacher", tenant_school_id: "school-a" },
+      room: { id: classId, schedule_entry_id: scheduleId, class_name: classId === 42 ? "9/1" : classId === 43 ? "9/3" : "7/1" },
+    });
+  };
+  const envWithRooms = {
+    SUPABASE_URL: "https://frahoosh.example",
+    SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test",
+    BOARD_ROOMS: {
+      getByName(roomId) {
+        roomNames.push(roomId);
+        return { async fetch() { return Response.json({ ticket: "one-time", roomId }); } };
+      },
+    },
+  };
+  const makeRequest = () => new Request("https://board.example/api/tickets", {
+    method: "POST",
+    headers: { Authorization: "Bearer user-session", "Content-Type": "application/json" },
+    body: JSON.stringify({ room_id: classId, schedule_entry_id: scheduleId, active_role: "teacher" }),
+  });
+  try {
+    for (const [nextClass, nextSchedule] of [[42, 99], [43, 100], [44, 101]]) {
+      classId = nextClass;
+      scheduleId = nextSchedule;
+      const response = await worker.fetch(makeRequest(), envWithRooms);
+      assert.equal(response.status, 200);
+    }
+    assert.equal(roomNames.length, 3);
+    assert.equal(new Set(roomNames).size, 3, "different scheduled classes in the same school must never share a Durable Object room");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("shared-file listing and download stay inside the currently authorized class room", async () => {
+  const originalFetch = globalThis.fetch;
+  const fileId = "123e4567-e89b-12d3-a456-426614174000";
+  const classRooms = [];
+  const filesByRoom = new Map();
+  const schoolId = "school-a";
+  let storageReads = 0;
+  globalThis.fetch = async (_url, options) => {
+    const requested = JSON.parse(options.body);
+    return Response.json({
+      ok: true,
+      profile: { user_id: "auth-teacher", role: "teacher", tenant_school_id: schoolId },
+      room: { id: Number(requested.room_id), schedule_entry_id: Number(requested.schedule_entry_id) },
+    });
+  };
+  const envWithFiles = {
+    SUPABASE_URL: "https://frahoosh.example",
+    SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test",
+    BOARD_ROOMS: {
+      getByName(roomId) {
+        classRooms.push(roomId);
+        return {
+          async fetch(request) {
+            const path = new URL(request.url).pathname;
+            if (path === "/files" && request.method === "GET") {
+              return Response.json({ files: filesByRoom.has(roomId) ? [{ file_id: fileId, file_name: "group-one.pdf" }] : [] });
+            }
+            if (path === "/files/" + fileId && request.method === "GET") {
+              const file = filesByRoom.get(roomId);
+              return file ? Response.json({ file }) : Response.json({ error: "File not found" }, { status: 404 });
+            }
+            return Response.json({ error: "Not found" }, { status: 404 });
+          },
+        };
+      },
+    },
+    BOARD_FILES: {
+      async get(objectKey) {
+        storageReads += 1;
+        return objectKey ? { body: new Response("private lesson file").body } : null;
+      },
+    },
+  };
+  const listRequest = (roomId, scheduleEntryId) => new Request("https://board.example/api/files/list", {
+    method: "POST",
+    headers: { Authorization: "Bearer teacher-session", Origin: "https://prototype.example", "Content-Type": "application/json" },
+    body: JSON.stringify({ room_id: roomId, schedule_entry_id: scheduleEntryId, active_role: "teacher" }),
+  });
+  const downloadRequest = (roomId, scheduleEntryId) => new Request(
+    "https://board.example/api/files/" + fileId + "?room_id=" + roomId + "&schedule_entry_id=" + scheduleEntryId + "&active_role=teacher",
+    { method: "GET", headers: { Authorization: "Bearer teacher-session", Origin: "https://prototype.example" } },
+  );
+  try {
+    const firstList = await worker.fetch(listRequest(42, 99), envWithFiles);
+    assert.equal(firstList.status, 200);
+    const firstRoom = classRooms.at(-1);
+    filesByRoom.set(firstRoom, {
+      file_id: fileId, object_key: "school-hash/" + firstRoom + "/" + fileId,
+      file_name: "group-one.pdf", content_type: "application/pdf", size_bytes: 100,
+    });
+
+    const secondList = await worker.fetch(listRequest(43, 100), envWithFiles);
+    const secondPayload = await secondList.json();
+    const secondRoom = classRooms.at(-1);
+    assert.equal(secondList.status, 200);
+    assert.notEqual(firstRoom, secondRoom);
+    assert.deepEqual(secondPayload.files, [], "group two must not list group one's file metadata");
+
+    const crossRoomDownload = await worker.fetch(downloadRequest(43, 100), envWithFiles);
+    assert.equal(crossRoomDownload.status, 404, "group two must not resolve a file ID stored only in group one's Durable Object");
+    assert.equal(storageReads, 0, "R2 must not be queried when the authorized room has no matching file metadata");
+
+    const ownRoomDownload = await worker.fetch(downloadRequest(42, 99), envWithFiles);
+    assert.equal(ownRoomDownload.status, 200);
+    assert.equal(storageReads, 1, "only the authorized room's matching metadata may resolve an R2 object");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test("guest invitation receives read-only access to the matching ad hoc board room", async () => {
   const originalFetch = globalThis.fetch;
   let selectedRoom = "";
