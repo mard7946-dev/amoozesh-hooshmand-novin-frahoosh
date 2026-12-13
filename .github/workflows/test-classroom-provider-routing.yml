@@ -1,0 +1,24 @@
+name: Validate classroom provider routing
+
+on:
+  pull_request:
+    paths:
+      - "server/src/classroom-provider-routing.js"
+      - "server/test/classroom-provider-routing.test.js"
+      - ".github/workflows/test-classroom-provider-routing.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  provider-routing:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.12.0"
+      - name: Check provider routing module syntax
+        run: node --check server/src/classroom-provider-routing.js
+      - name: Test provider routing and URL safeguards
+        run: node --test server/test/classroom-provider-routing.test.js
