@@ -17,7 +17,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22.12.0"
-      - name: Run OIDC discovery contract tests
+      - name: Install isolated PoC test dependency
+        working-directory: docs/prototypes/identity
+        run: npm install --no-audit --no-fund
+      - name: Run OIDC unit and discovery contract tests
         working-directory: docs/prototypes/identity
         run: |
           npm run check
@@ -42,9 +45,46 @@ jobs:
             sleep 2
           done
           test "$ready" = "1"
-      - name: Verify live OIDC discovery through every gateway
+      - name: Create an ephemeral synthetic OIDC user
         working-directory: docs/prototypes/identity
-        run: POC_LIVE=1 npm test
+        run: |
+          set -a
+          . ./.env
+          set +a
+          export POC_TEST_USERNAME=frahoosh-poc-student
+          export POC_TEST_PASSWORD="$(openssl rand -hex 24)"
+          node scripts/create-synthetic-user.mjs
+          echo "POC_TEST_USERNAME=$POC_TEST_USERNAME" >> "$GITHUB_ENV"
+          echo "POC_TEST_PASSWORD=$POC_TEST_PASSWORD" >> "$GITHUB_ENV"
+      - name: Start the local OIDC relying-party client
+        working-directory: docs/prototypes/identity
+        run: |
+          npm run start > /tmp/frahoosh-oidc-client.log 2>&1 &
+          echo $! > /tmp/frahoosh-oidc-client.pid
+          ready=0
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:8090/health >/dev/null; then
+              ready=1
+              break
+            fi
+            sleep 1
+          done
+          test "$ready" = "1"
+      - name: Install Chromium for real browser OIDC flow
+        working-directory: docs/prototypes/identity
+        run: npx playwright install --with-deps chromium
+      - name: Verify live gateway discovery and browser Authorization Code plus PKCE
+        working-directory: docs/prototypes/identity
+        env:
+          POC_LIVE: "1"
+          POC_BROWSER: "1"
+        run: npm test
+      - name: Stop local OIDC client
+        if: always()
+        run: |
+          if [ -f /tmp/frahoosh-oidc-client.pid ]; then
+            kill "$(cat /tmp/frahoosh-oidc-client.pid)" 2>/dev/null || true
+          fi
       - name: Stop isolated services and remove temporary database
         if: always()
         working-directory: docs/prototypes/identity
