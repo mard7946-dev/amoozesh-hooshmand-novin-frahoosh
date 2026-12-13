@@ -372,7 +372,7 @@ Deno.serve(async (req: Request) => {
   logPerf("login_total_before_response");
   return respond({
     session: data.session,
-    user: data.user,
+    user: requestedRole ? { id: data.user.id } : data.user,
     ...(requestedRole ? {
       profile: {
         username: clean(portalProfile?.username),
@@ -383,8 +383,6 @@ Deno.serve(async (req: Request) => {
         school_name: String(selectedSchool?.name ?? "").replace(/[\u200f\u202a-\u202e]/g, "").trim(),
         classroom_group_id: classroomGroupId,
         available_roles: availableRoles,
-        auth_user_id: data.user.id,
-        tenant_school_id: selectedSchoolId,
       },
       school: selectedSchool,
       memberships,
