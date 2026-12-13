@@ -1,4 +1,4 @@
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { chmod, mkdir, readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 
 const realmName = "frahoosh-poc";
@@ -25,7 +25,9 @@ realm.users = [{
 }];
 
 const importDirectory = resolve("realm-import");
-await mkdir(importDirectory, { recursive: true, mode: 0o700 });
+await mkdir(importDirectory, { recursive: true, mode: 0o755 });
+await chmod(importDirectory, 0o755);
 const destination = resolve(importDirectory, "frahoosh-poc-realm.json");
-await writeFile(destination, JSON.stringify(realm, null, 2) + "\n", { flag: "w", mode: 0o600 });
+await writeFile(destination, JSON.stringify(realm, null, 2) + "\n", { flag: "w", mode: 0o644 });
+await chmod(destination, 0o644);
 process.stdout.write("Created a temporary realm import with one synthetic local-only user.\n");
