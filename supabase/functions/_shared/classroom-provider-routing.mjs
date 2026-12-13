@@ -15,9 +15,8 @@ export function normalizeClassCode(value) {
     .trim()
     .replace(/[۰-۹]/g, digit => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit)))
     .replace(/[٠-٩]/g, digit => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit)))
-    .replace(/[\\s\\u200c\\u200f]+/g, "")
-    .replace(/[\\-–—]/g, "/")
-    .replace(/\\/+/g, "/");
+    .replace(/[\s\u200c\u200f]+/g, "")
+    .replace(/[-–—]/g, "/");
 }
 
 /**
