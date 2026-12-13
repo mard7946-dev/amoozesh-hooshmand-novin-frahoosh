@@ -24,6 +24,8 @@ on:
       - 'tests/validate-weekly-timetable-engine.mjs'
       - 'tests/validate-novin-portal.mjs'
       - 'tests/validate-login-fast-path.mjs'
+      - 'tests/validate-login-staging-benchmark.mjs'
+      - 'scripts/benchmark-login-staging.mjs'
       - 'tests/validate-parent-child-linking.mjs'
       - 'question-bank.html'
       - 'school-library.html'
@@ -107,6 +109,8 @@ on:
       - 'supabase/migrations/20261107150000_atomic_finance_voucher_creation.sql'
       - 'tests/validate-novin-portal.mjs'
       - 'tests/validate-login-fast-path.mjs'
+      - 'tests/validate-login-staging-benchmark.mjs'
+      - 'scripts/benchmark-login-staging.mjs'
       - '.github/workflows/validate-novin-portal.yml'
   pull_request:
     branches: [main]
@@ -143,6 +147,8 @@ on:
       - 'supabase/migrations/20261107133000_enforce_parent_first_login_password_change.sql'
       - 'tests/validate-novin-portal.mjs'
       - 'tests/validate-login-fast-path.mjs'
+      - 'tests/validate-login-staging-benchmark.mjs'
+      - 'scripts/benchmark-login-staging.mjs'
       - 'exam-planner.html'
       - 'exam-entry-cards.html'
       - 'supabase/functions/exam-entry-cards/index.ts'
@@ -181,6 +187,10 @@ jobs:
         run: node tests/validate-novin-portal.mjs
       - name: Validate direct fast-path portal login and trusted group routing
         run: node tests/validate-login-fast-path.mjs
+      - name: Validate staging-only login benchmark safeguards
+        run: |
+          node --check scripts/benchmark-login-staging.mjs
+          node tests/validate-login-staging-benchmark.mjs
       - name: Validate one-time password recovery and role-specific identity checks
         run: node tests/validate-password-recovery.mjs
       - name: Validate multi-child parent linking and identity matching
