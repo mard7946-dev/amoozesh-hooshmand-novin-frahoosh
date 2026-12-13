@@ -110,3 +110,20 @@
 ## تصمیم فعلی
 
 **توقف پیش از هر نوشتن به پایگاه آزمایشی.** شواهد فعلی برای طراحی مسیر امن کافی است، اما برای ساخت و اعمال baseline واقعی کافی نیست. اقدام بعدی باید تطبیق کامل migrationها و تهیهٔ schema-only baseline قابل بازبینی باشد. پایگاه اصلی، محیط آزمایشی و شاخهٔ اصلی تا آن زمان بدون تغییر می‌مانند.
+
+
+## تفاوت schemaها و extensionها بین دو پروژه
+
+فرادادهٔ schemaها و extensionها نیز به‌صورت read-only مقایسه شد:
+
+- schemaهای منبع شامل `private`، `cron` و `net` هستند؛ این سه schema در staging فعلی دیده نشدند.
+- extensionهای منبع: `pg_cron`، `pg_net`، `pg_stat_statements`، `pgcrypto`، `plpgsql`، `supabase_vault` و `uuid-ossp`.
+- extensionهای staging فعلی: `pg_stat_statements`، `pgcrypto`، `plpgsql`، `supabase_vault` و `uuid-ossp`.
+- بنابراین `pg_cron` و `pg_net` در staging فعلاً موجود نیستند. پیش از ساخت baseline باید مشخص شود کدام jobها و فراخوانی‌های شبکه‌ای به آنها وابسته‌اند؛ نصب یا فعال‌سازی آنها بدون بررسی نیاز، دسترسی و محدودیت‌های پلن انجام نمی‌شود.
+- schemaهای مدیریت‌شدهٔ `auth`، `storage`، `realtime`، `vault` و نقش‌های استاندارد Supabase در هر دو پروژه وجود دارند. اینها باید با سازوکار خود Supabase مدیریت شوند و نباید از dump عمومی منبع جایگزین شوند.
+
+## تکمیل بررسی تاریخچه
+
+- تعداد migrationهای منبع: ۲۶۰.
+- تعداد versionهای یکتا: ۲۶۰؛ version تکراری مشاهده نشد.
+- دو مقدار name تکراری هستند، اما versionهای آنها یکتا هستند. بنابراین تطبیق باید کلید اصلی version را مبنا قرار دهد، نه فقط name.
