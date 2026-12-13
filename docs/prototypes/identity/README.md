@@ -21,23 +21,21 @@ Docker و Docker Compose، Node.js نسخهٔ ۲۰ یا جدیدتر و npm.
 
 1. در همین پوشه، فایل .env.example را با نام .env کپی کنید.
 2. رمزهای داخل .env را با مقادیر تصادفی مخصوص همین محیط محلی جایگزین کنید. POSTGRES_PASSWORD و KC_DB_PASSWORD باید یکسان باشند. هیچ رمز واقعی مدرسه یا سرویس عملیاتی استفاده نکنید.
-3. سرویس‌های محلی را اجرا کنید:
-
-    docker compose up -d
-
-4. وابستگی آزمایش مرورگر را نصب کنید:
+3. وابستگی آزمایش مرورگر را نصب کنید:
 
     npm install
     npx playwright install chromium
 
-5. یک کاربر کاملاً ساختگی بسازید. این فرمان‌ها در shell سازگار با Bash هستند:
+4. یک کاربر کاملاً ساختگی با رمز تصادفی بسازید. این فرمان‌ها در shell سازگار با Bash هستند:
 
-    set -a
-    . ./.env
-    set +a
     export POC_TEST_USERNAME=frahoosh-poc-student
     export POC_TEST_PASSWORD="$(openssl rand -hex 24)"
     node scripts/create-synthetic-user.mjs
+
+   این فرمان فقط یک فایل موقت برای import محلی می‌سازد؛ فایل و رمز آن در مخزن ثبت نمی‌شوند.
+5. سرویس‌های محلی را اجرا کنید:
+
+    docker compose up -d
 
 6. صفحهٔ محلی ورود را اجرا کنید:
 
