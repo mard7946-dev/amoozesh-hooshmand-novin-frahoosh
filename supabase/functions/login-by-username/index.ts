@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { resolveTrustedClassroomGroup } from "../_shared/classroom-provider-routing.mjs";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -110,6 +111,9 @@ Deno.serve(async (req: Request) => {
   let selectedSchoolId: string | null = null;
   let selectedSchool: { id: string; name: string; school_code: string; status: string } | null = null;
   const requireActiveSubscription = body?.require_active_subscription === true;
+  // The legacy school-portal-login wrapper performs this cleanup itself; direct portal
+  // requests clean the marker here after every authorization check has succeeded.
+  const deferLegacyPasswordMarkerCleanup = body?.defer_legacy_password_marker_cleanup === true;
 
   // Validate the school code before starting the parallel school/account lookup.
   if (requestedRole && !/^[A-Z0-9-]{3,40}$/.test(schoolCode)) {
@@ -353,6 +357,21 @@ Deno.serve(async (req: Request) => {
   // Role, school, active membership and (for the portal) subscription checks remain mandatory.
   // No first-login password rotation is required.
   logPerf("login_total_before_response");
+  if (requestedRole && !deferLegacyPasswordMarkerCleanup && data.user.app_metadata?.must_change_password === true) {
+    const nextAppMetadata = { ...(data.user.app_metadata ?? {}), must_change_password: false };
+    const { error: metadataError } = await admin.auth.admin.updateUserById(data.user.id, {
+      app_metadata: nextAppMetadata,
+    });
+    if (metadataError) {
+      console.error("legacy password marker cleanup failed", JSON.stringify({
+        role: requestedRole, code: metadataError.code ?? null,
+      }));
+      return respond({ message: "ورود تأیید شد، اما فعال‌سازی حساب کامل نشد؛ دوباره تلاش کنید." }, 503);
+    }
+  }
+  const classroomGroupId = requestedRole === "student"
+    ? resolveTrustedClassroomGroup(portalClassName).groupId
+    : null;
   return respond({
     session: data.session,
     user: data.user,
@@ -362,6 +381,9 @@ Deno.serve(async (req: Request) => {
         display_name: clean(portalProfile?.display_name) || clean(portalProfile?.username),
         role: clean(portalProfile?.role),
         class_name: portalClassName,
+        school_id: selectedSchoolId,
+        school_name: String(selectedSchool?.name ?? "").replace(/[\\u200f\\u202a-\\u202e]/g, "").trim(),
+        classroom_group_id: classroomGroupId,
         auth_user_id: data.user.id,
         tenant_school_id: selectedSchoolId,
       },
