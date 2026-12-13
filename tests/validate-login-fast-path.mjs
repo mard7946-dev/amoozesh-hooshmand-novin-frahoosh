@@ -6,8 +6,9 @@ const portal = readFileSync("portal.html", "utf8");
 const login = readFileSync("supabase/functions/login-by-username/index.ts", "utf8");
 const wrapper = readFileSync("supabase/functions/school-portal-login/index.ts", "utf8");
 
-assert.ok(portal.includes("const authUrl=supabaseUrl+'/functions/v1/login-by-username';"),
-  "The user-facing portal must call login-by-username directly, removing the extra Edge Function request");
+assert.ok(portal.includes("const processorUrl=window.FRAHOOSH_LOGIN_ROUTER?.selectEndpoint") &&
+  portal.includes("const authUrl=processorUrl||supabaseUrl+'/functions/v1/login-by-username';"),
+  "The user-facing portal must use a configured staging processor when present and preserve the direct fast-path fallback");
 assert.ok(!portal.includes("const authUrl=supabaseUrl+'/functions/v1/school-portal-login';"),
   "The user-facing portal must not retain the old two-function login chain");
 assert.ok(login.includes('admin.rpc(\n        "resolve_school_portal_login"') &&
