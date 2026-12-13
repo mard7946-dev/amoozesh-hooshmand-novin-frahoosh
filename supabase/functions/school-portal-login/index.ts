@@ -102,6 +102,7 @@ Deno.serve(async (req: Request) => {
       body: JSON.stringify({
         username, password, role: expectedRole, school_code: schoolCode,
         require_active_subscription: true,
+        defer_legacy_password_marker_cleanup: true,
       }),
     });
     const login = await loginResponse.json().catch(() => ({}));
