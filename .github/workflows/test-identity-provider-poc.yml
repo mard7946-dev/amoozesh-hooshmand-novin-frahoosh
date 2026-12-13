@@ -1,0 +1,31 @@
+name: Validate isolated identity provider PoC
+
+on:
+  pull_request:
+    paths:
+      - "docs/prototypes/identity/**"
+      - ".github/workflows/test-identity-provider-poc.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  identity-poc-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.12.0"
+      - name: Run OIDC discovery contract tests
+        working-directory: docs/prototypes/identity
+        run: |
+          npm run check
+          npm test
+      - name: Validate imported realm JSON
+        run: node -e "JSON.parse(require('node:fs').readFileSync('docs/prototypes/identity/realm/frahoosh-poc-realm.json', 'utf8'))"
+      - name: Validate local Docker Compose topology
+        working-directory: docs/prototypes/identity
+        run: |
+          cp .env.example .env
+          docker compose config --quiet
