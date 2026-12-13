@@ -83,7 +83,7 @@ assert.ok(classroomAuthorize.includes("isClassroomBellActive(period, clock)") &&
 
 assert.ok(html.includes('function beginAttendance') && html.includes('function closeAttendance') && html.includes('/functions/v1/classroom-attendance'), "scheduled teacher and student sessions must open, heartbeat and close server attendance records");
 assert.ok(classroomAttendance.includes("resolveAuthorizedAttendanceScope") && classroomAttendance.includes("classroom_group_id: attendanceScope.groupId"), "attendance group IDs must come only from the trusted authorization scope");
-assert.doesNotMatch(classroomAttendance, /body\\?\\.?(?:class_name|classroom_group_id)/, "browser input must not override attendance class or group labels");
+assert.doesNotMatch(classroomAttendance, /body\\s*\\??\\.\\s*(?:class_name|classroom_group_id)/, "browser input must not override attendance class or group labels");
 assert.ok(html.includes('RoomEvent.ActiveSpeakersChanged') && html.includes('activityAudioSeconds') && html.includes('instrumentBoardActivity'), "teacher activity metrics must use local audio-level signals and actual board actions");
 assert.ok(html.includes('activityFileUploads') && html.includes('activityFileDownloads'), "teacher file usage events must be counted separately from file-reading duration");
 
