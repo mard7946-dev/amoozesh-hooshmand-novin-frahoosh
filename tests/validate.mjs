@@ -97,7 +97,7 @@ for (const [name, html] of [["index.html", landing], ["classroom.html", classroo
   for (const source of scripts) assert.doesNotThrow(() => new Function(source), name + " has invalid JS syntax");
 }
 
-assert.ok(rootPortal.includes("const entry=['teacher','student'].includes(classroomRole)?'classroom/schedule.html':'classroom/'") && rootPortal.includes("location.href=entry+'?role='"), "Teachers and students must land on their daily/weekly schedule before entering a classroom");
+assert.ok(rootPortal.includes("const entry=['manager','teacher','student'].includes(classroomRole)?'classroom/schedule.html':'classroom/'") && rootPortal.includes("location.href=entry+'?role='"), "Managers, teachers, and students must land on their authorized daily/weekly schedule before entering a classroom");
 assert.ok(classroomSchedule.includes("Asia/Tehran"), "Weekly schedule must use Iran local time");
 assert.ok(classroomSchedule.includes("data.schedule"), "Weekly schedule must render server-authorized schedule entries");
 assert.ok(classroomSchedule.includes("!lesson.id"), "Unlinked schedule slots must not expose a room-entry action");
