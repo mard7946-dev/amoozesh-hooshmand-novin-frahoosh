@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { classroomStorageScopeSegment } from "../_shared/classroom-provider-routing.mjs";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -82,6 +83,8 @@ Deno.serve(async (req: Request) => {
       return reply({ message: "ثبت حضور فقط برای دبیر و دانش‌آموز عضو کلاس مجاز است." }, 403);
     }
     const profile = authorization.profile;
+    const authorizedClassName = clean(authorization.room.class_name) || clean(profile.class_name);
+    const classroomGroupId = classroomStorageScopeSegment(authorizedClassName);
     const baseRow = {
       session_id: sessionId,
       tenant_school_id: clean(profile.tenant_school_id),
@@ -90,7 +93,8 @@ Deno.serve(async (req: Request) => {
       auth_user_id: authData.user.id,
       participant_name: clean(profile.display_name) || clean(profile.username) || "کاربر کلاس",
       participant_role: ["teacher","دبیر","معلم"].includes(role) ? "teacher" : "student",
-      class_name: clean(profile.class_name) || clean(authorization.room.class_name),
+      class_name: authorizedClassName,
+      classroom_group_id: classroomGroupId,
       last_seen_at: now,
     };
 
@@ -120,6 +124,7 @@ Deno.serve(async (req: Request) => {
         auth_user_id: authData.user.id,
         teacher_name: baseRow.participant_name,
         class_name: baseRow.class_name,
+        classroom_group_id: baseRow.classroom_group_id,
         event_type: clean(item.event_type),
         duration_seconds: Math.max(0, Math.min(60, Math.floor(Number(item.duration_seconds) || 0))),
         event_count: Math.max(1, Math.min(100, Math.floor(Number(item.event_count) || 1))),
