@@ -328,7 +328,8 @@ Deno.serve(async (req: Request) => {
         tenant_school_id: profile.tenant_school_id,
         active_role: role === "teacher" ? "teacher" : requestedRole || role,
       }, room: {
-        ...room, cloudflare_meeting_id: cloudflareMeetingId, schedule_entry_id: requestedEntryId,
+        ...room, class_name: clean(matchingEntry.class_name) || clean(room.class_name),
+        cloudflare_meeting_id: cloudflareMeetingId, schedule_entry_id: requestedEntryId,
         weekday: matchingEntry.weekday, period: matchingEntry.period,
         start_time: matchingEntry.start_time, end_time: matchingEntry.end_time,
         bell_start_at: manualDailyClassroomMode && matchingEntry.activated_at
