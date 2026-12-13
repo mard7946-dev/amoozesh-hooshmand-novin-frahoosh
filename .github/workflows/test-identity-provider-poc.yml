@@ -39,6 +39,16 @@ jobs:
           export POC_TEST_PASSWORD="$(openssl rand -hex 24)"
           echo "::add-mask::$POC_TEST_PASSWORD"
           node scripts/create-synthetic-user.mjs
+          node --input-type=module -e '
+            import { readFileSync } from "node:fs";
+            const data = JSON.parse(readFileSync("realm/frahoosh-poc-users-0.json", "utf8"));
+            if (data.realm !== "frahoosh-poc" || !Array.isArray(data.users) || data.users.length !== 1) {
+              throw new Error("Synthetic user file does not match Keycloak split-export format.");
+            }
+            if (data.users[0].username !== process.env.POC_TEST_USERNAME) {
+              throw new Error("Synthetic user file contains an unexpected username.");
+            }
+          '
           echo "POC_TEST_USERNAME=$POC_TEST_USERNAME" >> "$GITHUB_ENV"
           echo "POC_TEST_PASSWORD=$POC_TEST_PASSWORD" >> "$GITHUB_ENV"
       - name: Start isolated Keycloak and three gateways
