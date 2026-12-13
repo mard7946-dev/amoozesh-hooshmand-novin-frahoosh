@@ -356,7 +356,6 @@ Deno.serve(async (req: Request) => {
   // A valid school-issued username/password is sufficient for every role.
   // Role, school, active membership and (for the portal) subscription checks remain mandatory.
   // No first-login password rotation is required.
-  logPerf("login_total_before_response");
   if (requestedRole && !deferLegacyPasswordMarkerCleanup && data.user.app_metadata?.must_change_password === true) {
     const nextAppMetadata = { ...(data.user.app_metadata ?? {}), must_change_password: false };
     const { error: metadataError } = await admin.auth.admin.updateUserById(data.user.id, {
@@ -372,6 +371,7 @@ Deno.serve(async (req: Request) => {
   const classroomGroupId = requestedRole === "student"
     ? resolveTrustedClassroomGroup(portalClassName).groupId
     : null;
+  logPerf("login_total_before_response");
   return respond({
     session: data.session,
     user: data.user,
@@ -382,8 +382,9 @@ Deno.serve(async (req: Request) => {
         role: clean(portalProfile?.role),
         class_name: portalClassName,
         school_id: selectedSchoolId,
-        school_name: String(selectedSchool?.name ?? "").replace(/[\\u200f\\u202a-\\u202e]/g, "").trim(),
+        school_name: String(selectedSchool?.name ?? "").replace(/[\u200f\u202a-\u202e]/g, "").trim(),
         classroom_group_id: classroomGroupId,
+        available_roles: availableRoles,
         auth_user_id: data.user.id,
         tenant_school_id: selectedSchoolId,
       },
