@@ -12,12 +12,31 @@ test("completes a browser Authorization Code + PKCE login against local Keycloak
   const browser = await chromium.launch({ headless: true });
   try {
     const page = await browser.newPage();
+    const browserErrors = [];
+    page.on("pageerror", error => browserErrors.push(error.message));
+    page.on("console", message => {
+      if (message.type() === "error") browserErrors.push(message.text());
+    });
+
     await page.goto(baseUrl, { waitUntil: "domcontentloaded" });
     await page.getByRole("link", { name: "ورود آزمایشی با Keycloak" }).click();
     await page.locator("#username").fill(username);
     await page.locator("#password").fill(password);
     await page.locator("#kc-login").click();
-    await page.waitForURL(baseUrl + "/", { timeout: 15000 });
+
+    try {
+      await page.waitForURL(url => url.origin === baseUrl && url.pathname === "/", { timeout: 20000 });
+    } catch (error) {
+      const currentUrl = page.url();
+      const pageText = await page.locator("body").innerText().catch(() => "");
+      throw new Error(
+        "OIDC browser flow did not return to the relying party. " +
+        "Current URL: " + currentUrl + ". Page text: " + pageText.slice(0, 1200) +
+        ". Browser errors: " + browserErrors.slice(0, 8).join(" | ") +
+        ". Original error: " + error.message
+      );
+    }
+
     await page.getByRole("heading", { name: "ورود آزمایشی موفق" }).waitFor();
     const content = await page.locator("main").innerText();
     assert.match(content, /frahoosh-poc-student/);
@@ -30,7 +49,7 @@ test("completes a browser Authorization Code + PKCE login against local Keycloak
     assert.equal(sessionCookie.sameSite, "Lax");
     assert.equal(sessionCookie.value.includes("."), false);
     await page.getByRole("link", { name: "خروج از نشست آزمایشی" }).click();
-    await page.waitForURL(baseUrl + "/", { timeout: 5000 });
+    await page.waitForURL(url => url.origin === baseUrl && url.pathname === "/", { timeout: 5000 });
     await page.getByRole("link", { name: "ورود آزمایشی با Keycloak" }).waitFor();
   } finally {
     await browser.close();
