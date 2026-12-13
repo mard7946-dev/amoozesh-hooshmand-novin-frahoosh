@@ -1,5 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { resolveTrustedClassroomGroup } from "../_shared/classroom-provider-routing.mjs";
+import { getTrustedClientIp } from "../_shared/auth-ip-forwarding.mjs";
 import { clearLegacyPasswordMarker } from "../_shared/legacy-password-marker-cleanup.mjs";
 
 const cors = {
@@ -50,12 +51,14 @@ Deno.serve(async (req: Request) => {
 
   const requestStartedAt = performance.now();
   let stageStartedAt = requestStartedAt;
+  let authIpMode = "function_egress_ip";
   const logPerf = (stage: string) => {
     const now = performance.now();
     console.info("login_perf", JSON.stringify({
       stage,
       duration_ms: Math.round(now - stageStartedAt),
       elapsed_ms: Math.round(now - requestStartedAt),
+      auth_ip_mode: authIpMode,
     }));
     stageStartedAt = now;
   };
@@ -96,7 +99,27 @@ Deno.serve(async (req: Request) => {
   }
 
   const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
-  const auth = createClient(url, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
+
+  // Supabase Auth rate-limits /auth/v1/token by source IP. When explicitly
+  // enabled, forward only the Cloudflare gateway's client-IP header and only
+  // with a modern sb_secret_ key. Otherwise preserve the existing anon-key path.
+  const authIpForwardingEnabled = Deno.env.get("SUPABASE_AUTH_IP_FORWARDING_ENABLED") === "true";
+  const trustedClientIp = authIpForwardingEnabled ? getTrustedClientIp(req.headers) : null;
+  const useForwardedAuthIp = Boolean(authIpForwardingEnabled && trustedClientIp && serviceKey.startsWith("sb_secret_"));
+  const authClientOptions: any = {
+    auth: { persistSession: false, autoRefreshToken: false },
+  };
+  if (useForwardedAuthIp) {
+    authClientOptions.global = {
+      headers: { "Sb-Forwarded-For": trustedClientIp as string },
+    };
+    authIpMode = "forwarded_client_ip";
+  } else if (authIpForwardingEnabled) {
+    console.warn("login_auth_ip_forwarding_unavailable", JSON.stringify({
+      reason: !trustedClientIp ? "trusted_client_ip_missing" : "secret_api_key_required",
+    }));
+  }
+  const auth = createClient(url, useForwardedAuthIp ? serviceKey : anonKey, authClientOptions);
   const variants = usernameVariants(username);
   const requestedRole = clean(body?.role);
   const action = clean(body?.action);
