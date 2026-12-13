@@ -6,8 +6,12 @@ on:
       - "server/src/classroom-provider-routing.js"
       - "server/test/classroom-provider-routing.test.js"
       - "server/test/classroom-provider-edge-routing.test.mjs"
+      - "server/test/classroom-group-data-scope.test.mjs"
       - "supabase/functions/_shared/classroom-provider-routing.mjs"
       - "supabase/functions/classroom-realtime-token/index.ts"
+      - "supabase/functions/classroom-authorize/index.ts"
+      - "supabase/functions/classroom-attendance/index.ts"
+      - "supabase/migrations/*classroom_group_data_scoping.sql"
       - ".github/workflows/test-classroom-provider-routing.yml"
 
 permissions:
@@ -29,3 +33,4 @@ jobs:
         run: |
           node --test server/test/classroom-provider-routing.test.js
           node --test server/test/classroom-provider-edge-routing.test.mjs
+          node --test server/test/classroom-group-data-scope.test.mjs
