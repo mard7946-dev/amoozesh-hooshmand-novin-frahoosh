@@ -1,5 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { classroomStorageScopeSegment } from "../_shared/classroom-provider-routing.mjs";
+import { resolveAuthorizedAttendanceScope } from "../_shared/classroom-attendance-scope.mjs";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -75,7 +75,14 @@ Deno.serve(async (req: Request) => {
     if (!authorizationResponse.ok || !authorization?.ok || !authorization?.profile || !authorization?.room) {
       return reply({ message: authorization?.message || "مجوز ثبت حضور این زنگ تأیید نشد." }, authorizationResponse.status || 403);
     }
-    if (Number(authorization.room.id) !== roomId || Number(authorization.room.schedule_entry_id) !== scheduleEntryId) {
+    let attendanceScope;
+    try {
+      attendanceScope = resolveAuthorizedAttendanceScope({
+        authorization,
+        requestedRoomId: roomId,
+        requestedScheduleEntryId: scheduleEntryId,
+      });
+    } catch {
       return reply({ message: "کلاس و زنگ با مجوز سرور همخوانی ندارد." }, 403);
     }
     const role = clean(authorization.profile.role).toLocaleLowerCase("fa");
@@ -83,18 +90,16 @@ Deno.serve(async (req: Request) => {
       return reply({ message: "ثبت حضور فقط برای دبیر و دانش‌آموز عضو کلاس مجاز است." }, 403);
     }
     const profile = authorization.profile;
-    const authorizedClassName = clean(authorization.room.class_name) || clean(profile.class_name);
-    const classroomGroupId = classroomStorageScopeSegment(authorizedClassName);
     const baseRow = {
       session_id: sessionId,
-      tenant_school_id: clean(profile.tenant_school_id),
-      room_id: roomId,
-      schedule_entry_id: scheduleEntryId,
+      tenant_school_id: attendanceScope.schoolId,
+      room_id: attendanceScope.roomId,
+      schedule_entry_id: attendanceScope.scheduleEntryId,
       auth_user_id: authData.user.id,
       participant_name: clean(profile.display_name) || clean(profile.username) || "کاربر کلاس",
       participant_role: ["teacher","دبیر","معلم"].includes(role) ? "teacher" : "student",
-      class_name: authorizedClassName,
-      classroom_group_id: classroomGroupId,
+      class_name: attendanceScope.className,
+      classroom_group_id: attendanceScope.groupId,
       last_seen_at: now,
     };
 
