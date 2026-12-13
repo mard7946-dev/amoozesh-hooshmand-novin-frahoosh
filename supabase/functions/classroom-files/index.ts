@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { resolveAuthorizedClassroomFileScope } from "../_shared/classroom-file-scope.mjs";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -84,13 +85,21 @@ Deno.serve(async (req: Request) => {
     if (Number(authorization.room.id) !== roomId || Number(authorization.room.schedule_entry_id) !== scheduleEntryId) {
       return reply({ message: "کلاس و زنگ انتخاب‌شده با مجوز سرور همخوانی ندارد." }, 403);
     }
-    const schoolId = clean(authorization.profile.tenant_school_id);
-    if (!schoolId) return reply({ message: "مدرسه حساب کاربری مشخص نیست." }, 403);
+    let fileScope;
+    try {
+      fileScope = resolveAuthorizedClassroomFileScope({
+        authorization,
+        requestedRoomId: roomId,
+        requestedScheduleEntryId: scheduleEntryId,
+      });
+    } catch {
+      return reply({ message: "محدودهٔ امن فایل‌های این کلاس با مجوز سرور همخوانی ندارد." }, 403);
+    }
     if (action === "list" && (!Number.isSafeInteger(offset) || offset < 0 || offset > 100000 ||
       !Number.isSafeInteger(limit) || limit < 1 || limit > 50)) {
       return reply({ message: "درخواست صفحه‌بندی فایل‌ها معتبر نیست." }, 400);
     }
-    const prefix = schoolId + "/" + roomId + "/" + scheduleEntryId;
+    const prefix = fileScope.prefix;
     const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
     const storage = admin.storage.from(BUCKET);
     if (action === "prepare_upload") {
