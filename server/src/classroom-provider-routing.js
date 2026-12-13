@@ -19,7 +19,7 @@ const GROUP_KEYS = Object.freeze({
   'group-3': 'CLASSROOM_GROUP_3_PROVIDER',
 });
 const URL_KEYS = Object.freeze({
-  hehllo: 'CLASSROOM_HEHLL0_MEETING_URL',
+  hehllo: 'CLASSROOM_HEHLLO_MEETING_URL',
   zoho_meeting: 'CLASSROOM_ZOHO_MEETING_URL',
   ringcentral_video: 'CLASSROOM_RINGCENTRAL_MEETING_URL',
 });
