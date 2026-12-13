@@ -30,7 +30,7 @@ services:
       KC_HOSTNAME: http://idp.localtest.me:8080
       KC_HOSTNAME_STRICT: "true"
     volumes:
-      - ./realm:/opt/keycloak/data/import:ro
+      - ./realm-import:/opt/keycloak/data/import:ro
     depends_on:
       identity-db:
         condition: service_healthy
