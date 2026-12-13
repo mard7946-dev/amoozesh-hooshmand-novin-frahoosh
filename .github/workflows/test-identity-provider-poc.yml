@@ -25,7 +25,7 @@ jobs:
         run: |
           npm run check
           npm test
-      - name: Validate imported realm JSON
+      - name: Validate checked-in realm JSON
         run: node -e "JSON.parse(require('node:fs').readFileSync('docs/prototypes/identity/realm/frahoosh-poc-realm.json', 'utf8'))"
       - name: Validate local Docker Compose topology
         working-directory: docs/prototypes/identity
@@ -41,12 +41,17 @@ jobs:
           node scripts/create-synthetic-user.mjs
           node --input-type=module -e '
             import { readFileSync } from "node:fs";
-            const data = JSON.parse(readFileSync("realm/frahoosh-poc-users-0.json", "utf8"));
+            const data = JSON.parse(readFileSync("realm-import/frahoosh-poc-realm.json", "utf8"));
             if (data.realm !== "frahoosh-poc" || !Array.isArray(data.users) || data.users.length !== 1) {
-              throw new Error("Synthetic user file does not match Keycloak split-export format.");
+              throw new Error("Generated realm import does not contain exactly one synthetic user.");
             }
-            if (data.users[0].username !== process.env.POC_TEST_USERNAME) {
-              throw new Error("Synthetic user file contains an unexpected username.");
+            if (data.users[0].username !== process.env.POC_TEST_USERNAME ||
+                data.users[0].credentials?.[0]?.type !== "password") {
+              throw new Error("Generated realm import contains an unexpected synthetic account.");
+            }
+            const tracked = JSON.parse(readFileSync("realm/frahoosh-poc-realm.json", "utf8"));
+            if (Object.hasOwn(tracked, "users")) {
+              throw new Error("Synthetic user data must never be written into the tracked realm config.");
             }
           '
           echo "POC_TEST_USERNAME=$POC_TEST_USERNAME" >> "$GITHUB_ENV"
