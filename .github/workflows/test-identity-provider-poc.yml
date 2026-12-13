@@ -56,6 +56,10 @@ jobs:
           '
           echo "POC_TEST_USERNAME=$POC_TEST_USERNAME" >> "$GITHUB_ENV"
           echo "POC_TEST_PASSWORD=$POC_TEST_PASSWORD" >> "$GITHUB_ENV"
+      - name: Verify Keycloak container can read the generated realm import
+        working-directory: docs/prototypes/identity
+        run: |
+          docker compose run --rm --no-deps --entrypoint sh keycloak -c 'test -r /opt/keycloak/data/import/frahoosh-poc-realm.json'
       - name: Start isolated Keycloak and three gateways
         working-directory: docs/prototypes/identity
         run: |
