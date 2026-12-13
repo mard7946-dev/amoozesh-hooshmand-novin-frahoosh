@@ -1,0 +1,12 @@
+{
+  "name": "frahoosh-identity-poc",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "check": "node --check src/discovery-contract.mjs && node --check test/discovery-contract.test.mjs && node --check test/live-gateways.test.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
