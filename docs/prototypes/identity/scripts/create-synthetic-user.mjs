@@ -14,12 +14,17 @@ if (realm.realm !== realmName || !Array.isArray(realm.clients)) {
   throw new Error("The checked-in Keycloak realm configuration is invalid.");
 }
 
-// Include the one-off synthetic account in the realm import itself. This
-// avoids the separate users-file import path and keeps credentials out of git.
+// Include the one-off synthetic account in the realm import itself. Complete
+// the non-sensitive profile fields so Keycloak does not interrupt OIDC with
+// its mandatory VERIFY_PROFILE action during the browser test.
 realm.users = [{
   username,
+  email: "frahoosh-poc-student@example.invalid",
+  firstName: "Synthetic",
+  lastName: "Student",
   enabled: true,
   emailVerified: true,
+  requiredActions: [],
   attributes: { poc_subject: ["synthetic-user-001"] },
   credentials: [{ type: "password", value: password, temporary: false }],
 }];
