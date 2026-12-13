@@ -1,5 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { resolveTrustedClassroomGroup } from "../_shared/classroom-provider-routing.mjs";
+import { clearLegacyPasswordMarker } from "../_shared/legacy-password-marker-cleanup.mjs";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -356,14 +357,11 @@ Deno.serve(async (req: Request) => {
   // A valid school-issued username/password is sufficient for every role.
   // Role, school, active membership and (for the portal) subscription checks remain mandatory.
   // No first-login password rotation is required.
-  if (requestedRole && !deferLegacyPasswordMarkerCleanup && data.user.app_metadata?.must_change_password === true) {
-    const nextAppMetadata = { ...(data.user.app_metadata ?? {}), must_change_password: false };
-    const { error: metadataError } = await admin.auth.admin.updateUserById(data.user.id, {
-      app_metadata: nextAppMetadata,
-    });
-    if (metadataError) {
+  if (requestedRole && !deferLegacyPasswordMarkerCleanup) {
+    const markerCleanup = await clearLegacyPasswordMarker(admin, data.user, requestedRole);
+    if (markerCleanup.error) {
       console.error("legacy password marker cleanup failed", JSON.stringify({
-        role: requestedRole, code: metadataError.code ?? null,
+        role: requestedRole, code: markerCleanup.error.code ?? null,
       }));
       return respond({ message: "ورود تأیید شد، اما فعال‌سازی حساب کامل نشد؛ دوباره تلاش کنید." }, 503);
     }
