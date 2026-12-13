@@ -5,6 +5,9 @@ on:
     paths:
       - "server/src/classroom-provider-routing.js"
       - "server/test/classroom-provider-routing.test.js"
+      - "server/test/classroom-provider-edge-routing.test.mjs"
+      - "supabase/functions/_shared/classroom-provider-routing.mjs"
+      - "supabase/functions/classroom-realtime-token/index.ts"
       - ".github/workflows/test-classroom-provider-routing.yml"
 
 permissions:
@@ -19,6 +22,10 @@ jobs:
         with:
           node-version: "22.12.0"
       - name: Check provider routing module syntax
-        run: node --check server/src/classroom-provider-routing.js
+        run: |
+          node --check server/src/classroom-provider-routing.js
+          node --check supabase/functions/_shared/classroom-provider-routing.mjs
       - name: Test provider routing and URL safeguards
-        run: node --test server/test/classroom-provider-routing.test.js
+        run: |
+          node --test server/test/classroom-provider-routing.test.js
+          node --test server/test/classroom-provider-edge-routing.test.mjs
