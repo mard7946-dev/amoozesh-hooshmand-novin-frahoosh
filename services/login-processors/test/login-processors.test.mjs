@@ -20,7 +20,7 @@ const validPayload = {
 function request(path, { method = "POST", headers = {}, body } = {}) {
   return new Request("https://login-node.example" + path, {
     method,
-    headers: { Origin: origin, ...headers },
+    headers: { "Content-Type": "application/json", Origin: origin, ...headers },
     body: body === undefined ? undefined : typeof body === "string" ? body : JSON.stringify(body),
   });
 }
