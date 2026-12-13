@@ -10,7 +10,7 @@ const {
 const allowedEnv = {
   CLASSROOM_PROVIDER_ALLOWED_HOSTS: 'meet.example.edu, meetings.example.org',
   CLASSROOM_GROUP_1_PROVIDER: 'hehllo',
-  CLASSROOM_HEHLL0_MEETING_URL: 'https://meet.example.edu/session/abc',
+  CLASSROOM_HEHLLO_MEETING_URL: 'https://meet.example.edu/session/abc',
 };
 
 test('normalizes Persian digits and maps the nine school classes to three fixed groups', () => {
@@ -60,7 +60,7 @@ test('rejects missing URLs, non-HTTPS URLs, credentials, and unapproved hosts', 
   ]) {
     assert.throws(() => resolveClassroomProviderRoute({
       gradeClass: '9/1',
-      env: { ...allowedEnv, CLASSROOM_HEHLL0_MEETING_URL: meetingUrl },
+      env: { ...allowedEnv, CLASSROOM_HEHLLO_MEETING_URL: meetingUrl },
     }));
   }
 });
@@ -70,7 +70,7 @@ test('does not allow a hosted provider to route without an administrator host al
     gradeClass: '9/1',
     env: {
       CLASSROOM_GROUP_1_PROVIDER: 'hehllo',
-      CLASSROOM_HEHLL0_MEETING_URL: 'https://meet.example.edu/session/abc',
+      CLASSROOM_HEHLLO_MEETING_URL: 'https://meet.example.edu/session/abc',
     },
   }), /allowlisted/);
 });
