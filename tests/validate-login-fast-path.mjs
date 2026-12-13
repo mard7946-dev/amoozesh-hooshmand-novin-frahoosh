@@ -1,0 +1,37 @@
+import { readFileSync } from "node:fs";
+import assert from "node:assert/strict";
+
+const portal = readFileSync("portal.html", "utf8");
+const login = readFileSync("supabase/functions/login-by-username/index.ts", "utf8");
+const wrapper = readFileSync("supabase/functions/school-portal-login/index.ts", "utf8");
+
+assert.ok(portal.includes("const authUrl=supabaseUrl+'/functions/v1/login-by-username';"),
+  "The user-facing portal must call login-by-username directly, removing the extra Edge Function request");
+assert.ok(!portal.includes("const authUrl=supabaseUrl+'/functions/v1/school-portal-login';"),
+  "The user-facing portal must not retain the old two-function login chain");
+assert.ok(login.includes('admin.rpc(\n        "resolve_school_portal_login"') &&
+  login.includes("p_auth_user_id: data.user.id") &&
+  login.includes("accessContext?.account_authorized !== true") &&
+  login.includes("membership.school_id === selectedSchoolId"),
+  "Direct login must preserve both restricted RPC phases, account ownership and active school membership");
+assert.ok(login.includes("requireActiveSubscription") && login.includes("subscriptionActive = accessContext.subscription_active === true") &&
+  login.includes("studentMatchCount !== 1"),
+  "Direct login must preserve subscription and unique student roster checks");
+assert.ok(login.includes("signInWithPassword") && login.includes("normalizedNumericPassword !== password"),
+  "Direct login must preserve exact password validation and Persian/Arabic numeric keypad compatibility");
+assert.ok(login.includes("school_id: selectedSchoolId") && login.includes("school_name: String(selectedSchool?.name") &&
+  login.includes("available_roles: availableRoles"),
+  "Direct login must return the school and role context expected by the existing portal");
+assert.ok(login.includes("resolveTrustedClassroomGroup(portalClassName)") &&
+  login.includes("classroom_group_id: classroomGroupId"),
+  "The student group must be derived server-side from the roster class returned by the trusted RPC");
+assert.ok(login.includes("deferLegacyPasswordMarkerCleanup") &&
+  login.includes("admin.auth.admin.updateUserById(data.user.id") &&
+  login.includes("must_change_password: false"),
+  "Direct login must retain legacy metadata cleanup only after all authorization checks succeed");
+assert.ok(wrapper.includes("defer_legacy_password_marker_cleanup: true"),
+  "The compatibility wrapper must defer marker cleanup to avoid duplicating the admin update");
+assert.ok(!login.includes("body?.classroom_group_id") && !login.includes("body?.group_id"),
+  "A browser-supplied group identifier must never determine a student's server-side route");
+
+console.log("Direct portal login fast-path and trusted group routing checks passed.");
