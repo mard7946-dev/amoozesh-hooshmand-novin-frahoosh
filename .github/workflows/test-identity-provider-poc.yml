@@ -29,3 +29,23 @@ jobs:
         run: |
           cp .env.example .env
           docker compose config --quiet
+      - name: Start isolated Keycloak and three gateways
+        working-directory: docs/prototypes/identity
+        run: |
+          docker compose up -d
+          ready=0
+          for attempt in $(seq 1 90); do
+            if curl --fail --silent http://127.0.0.1:8080/realms/frahoosh-poc/.well-known/openid-configuration >/dev/null; then
+              ready=1
+              break
+            fi
+            sleep 2
+          done
+          test "$ready" = "1"
+      - name: Verify live OIDC discovery through every gateway
+        working-directory: docs/prototypes/identity
+        run: POC_LIVE=1 npm test
+      - name: Stop isolated services and remove temporary database
+        if: always()
+        working-directory: docs/prototypes/identity
+        run: docker compose down -v
