@@ -8,6 +8,7 @@ on:
       - "server/test/classroom-provider-edge-routing.test.mjs"
       - "server/test/classroom-group-data-scope.test.mjs"
       - "server/test/classroom-file-scope.test.mjs"
+      - "server/test/classroom-storage-config.test.mjs"
       - "supabase/functions/_shared/classroom-provider-routing.mjs"
       - "supabase/functions/_shared/classroom-file-scope.mjs"
       - "supabase/functions/classroom-files/index.ts"
@@ -39,3 +40,4 @@ jobs:
           node --test server/test/classroom-provider-edge-routing.test.mjs
           node --test server/test/classroom-group-data-scope.test.mjs
           node --test server/test/classroom-file-scope.test.mjs
+          node --test server/test/classroom-storage-config.test.mjs
