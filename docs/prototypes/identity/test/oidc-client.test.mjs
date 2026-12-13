@@ -69,8 +69,11 @@ test("rejects unsigned and non-RS256 tokens", () => {
 });
 
 test("rejects invalid signatures", () => {
-  const token = makeToken().replace(/.$/, "A");
-  assert.throws(() => validateIdToken(token, {
+  const parts = makeToken().split(".");
+  const signature = Buffer.from(parts[2], "base64url");
+  signature[0] ^= 0x01;
+  const tamperedToken = parts[0] + "." + parts[1] + "." + signature.toString("base64url");
+  assert.throws(() => validateIdToken(tamperedToken, {
     issuer, audience, nonce: "expected-nonce", jwks, now,
   }), /invalid_signature/);
 });
