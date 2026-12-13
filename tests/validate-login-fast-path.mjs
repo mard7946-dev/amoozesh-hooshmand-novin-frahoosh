@@ -21,7 +21,7 @@ assert.ok(login.includes("requireActiveSubscription") && login.includes("subscri
 assert.ok(login.includes("signInWithPassword") && login.includes("normalizedNumericPassword !== password"),
   "Direct login must preserve exact password validation and Persian/Arabic numeric keypad compatibility");
 assert.ok(login.includes("school_id: selectedSchoolId") && login.includes("school_name: String(selectedSchool?.name") &&
-  login.includes("available_roles: availableRoles"),
+  login.includes("available_roles: availableRoles") && login.includes("user: requestedRole ? { id: data.user.id } : data.user"),
   "Direct login must return the school and role context expected by the existing portal");
 assert.ok(login.includes("resolveTrustedClassroomGroup(portalClassName)") &&
   login.includes("classroom_group_id: classroomGroupId"),
