@@ -42,3 +42,20 @@ export function resolveAuthorizedAttendanceScope({
     groupId: classroomStorageScopeSegment(className),
   });
 }
+
+
+/**
+ * Confirms that an open attendance row belongs to the authenticated user
+ * and the exact server-authorized school, room, schedule and class.
+ */
+export function isMatchingOpenAttendanceSession(row, expected) {
+  if (!row || !expected) return false;
+  return String(row.session_id ?? "") === String(expected.sessionId ?? "") &&
+    String(row.auth_user_id ?? "") === String(expected.authUserId ?? "") &&
+    String(row.tenant_school_id ?? "") === String(expected.schoolId ?? "") &&
+    Number(row.room_id) === Number(expected.roomId) &&
+    Number(row.schedule_entry_id) === Number(expected.scheduleEntryId) &&
+    String(row.class_name ?? "") === String(expected.className ?? "") &&
+    String(row.classroom_group_id ?? "") === String(expected.groupId ?? "") &&
+    row.left_at == null;
+}
