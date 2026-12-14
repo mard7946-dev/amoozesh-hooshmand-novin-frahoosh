@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import worker from "./src/index.mjs";
+import worker from "../src/index.mjs";
 
 function roomName(index) {
   return "frahoosh-" + String(index).padStart(24, "0");
