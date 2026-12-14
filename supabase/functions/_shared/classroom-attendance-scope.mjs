@@ -10,6 +10,8 @@ function positiveSafeInteger(value) {
 /**
  * Attendance grouping is derived only from the successful classroom-authorize
  * response. Browser-supplied class/group labels are deliberately ignored.
+ * The authorized room class is authoritative; profile.class_name is not a
+ * fallback because it may be stale or unrelated to the active schedule entry.
  */
 export function resolveAuthorizedAttendanceScope({
   authorization,
@@ -31,7 +33,7 @@ export function resolveAuthorizedAttendanceScope({
     throw new Error("Requested classroom does not match the authorized classroom.");
   }
 
-  const className = String(authorization.room.class_name ?? authorization.profile.class_name ?? "").trim();
+  const className = String(authorization.room.class_name ?? "").trim();
   return Object.freeze({
     schoolId,
     roomId,
