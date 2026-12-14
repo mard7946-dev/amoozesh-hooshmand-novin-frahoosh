@@ -23,15 +23,15 @@ Therefore, pushing the 75 migrations to the new empty project is not a valid boo
 
 ## Required administrator-only preparation
 
-An authorized adult school/Supabase administrator must create a **schema-only** export from the source project using the Supabase CLI. The standard `supabase db dump` command excludes data by default; do not add `--data-only` or `--role-only`.
+An authorized adult school/Supabase administrator must create a **schema-only** export from the source project using the Supabase CLI v3 workflow. Check the installed version and `supabase db dump --help` first. The standard `supabase db dump` command excludes data by default; do not add `--data-only` or `--role-only`. CLI v3 requires explicit remote targeting for hosted projects.
 
 Example (run only by the authorized administrator in a private local workspace):
 
 ```sh
-supabase db dump --remote=<SOURCE_PROJECT_REF> -f ./frahoosh-schema-only.sql
+supabase db dump --file ./frahoosh-schema-only.sql --remote
 ```
 
-Before running, verify the source project reference with the administrator. The CLI prints the resolved target; stop if it is not the intended source project.
+Before running, the authorized administrator must link the private workspace to the source project they verified directly in the dashboard. The CLI prints the resolved target; stop if it is not the intended source project. Never run this from the public repository workspace or upload the raw dump.
 
 Important:
 - This command does not export table rows by default.
@@ -47,7 +47,7 @@ Important:
 - No Cloudflare Worker has been deployed or configured.
 - No production portal, GitHub Pages, or live secrets have been changed.
 
-## After the reviewed schema-only export is available
+See also [the staging schema baseline runbook](./staging-schema-baseline-runbook.md) for the full review checklist, isolated staging migration-history strategy, and synthetic validation gates.\n\n## After the reviewed schema-only export is available
 
 1. Compare the schema snapshot against all 75 repository migrations and identify which migrations are already represented in the snapshot.
 2. Design a safe baseline/migration-history strategy so existing migrations are not accidentally replayed over an already-current schema.
