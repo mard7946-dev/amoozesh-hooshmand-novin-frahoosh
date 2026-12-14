@@ -1,5 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { resolveAuthorizedAttendanceScope } from "../_shared/classroom-attendance-scope.mjs";
+import { isMatchingOpenAttendanceSession, resolveAuthorizedAttendanceScope } from "../_shared/classroom-attendance-scope.mjs";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -130,9 +130,15 @@ Deno.serve(async (req: Request) => {
       .is("left_at", null)
       .maybeSingle();
     if (ownedSessionError) throw ownedSessionError;
-    if (!ownedSession ||
-        String(ownedSession.class_name ?? "") !== attendanceScope.className ||
-        String(ownedSession.classroom_group_id ?? "") !== attendanceScope.groupId) {
+    if (!isMatchingOpenAttendanceSession(ownedSession, {
+      sessionId,
+      authUserId: authData.user.id,
+      schoolId: attendanceScope.schoolId,
+      roomId: attendanceScope.roomId,
+      scheduleEntryId: attendanceScope.scheduleEntryId,
+      className: attendanceScope.className,
+      groupId: attendanceScope.groupId,
+    })) {
       return reply({ message: "نشست فعال متعلق به این حساب و همین کلاس تأیید نشد." }, 409);
     }
 
