@@ -6,7 +6,8 @@ const origin = "https://staging.example.test";
 const env = {
   LOGIN_NODE_ID: "node-1",
   ALLOWED_ORIGINS: origin,
-  SUPABASE_LOGIN_URL: "https://abcdefghijklmnopqrst.supabase.co/functions/v1/login-by-username",
+  SUPABASE_LOGIN_URL: "https://wywxgdgvweujfrvyozjw.supabase.co/functions/v1/login-by-username",
+  SUPABASE_STAGING_PROJECT_REF: "wywxgdgvweujfrvyozjw",
   SUPABASE_ANON_KEY: "staging-publishable-key",
 };
 const validPayload = {
@@ -30,7 +31,7 @@ test("health endpoint reports node identity without exposing upstream secrets", 
   const payload = await response.json();
   assert.equal(response.status, 200);
   assert.deepEqual(payload, { status: "ok", node: "node-1", configured: true });
-  assert.equal(JSON.stringify(payload).includes("abcdefghijklmnopqrst"), false);
+  assert.equal(JSON.stringify(payload).includes("wywxgdgvweujfrvyozjw"), false);
   assert.equal(JSON.stringify(payload).includes("staging-publishable-key"), false);
 });
 
@@ -108,10 +109,18 @@ test("forwards only to the fixed staging login endpoint with the configured publ
   }
 });
 
-test("refuses the production Supabase project and malformed upstream URLs", () => {
+test("allows only the exact configured staging project and rejects production or unknown projects", () => {
   assert.equal(resolveTarget({
     ...env,
     SUPABASE_LOGIN_URL: "https://gtmmllcxhdejwjjnyzrh.supabase.co/functions/v1/login-by-username",
+  }), null);
+  assert.equal(resolveTarget({
+    ...env,
+    SUPABASE_LOGIN_URL: "https://abcdefghijklmnopqrst.supabase.co/functions/v1/login-by-username",
+  }), null);
+  assert.equal(resolveTarget({
+    ...env,
+    SUPABASE_STAGING_PROJECT_REF: "abcdefghijklmnopqrst",
   }), null);
   assert.equal(resolveTarget({
     ...env,
