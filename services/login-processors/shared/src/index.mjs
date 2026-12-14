@@ -36,7 +36,11 @@ function resolveTarget(env) {
         target.port || target.pathname !== "/functions/v1/login-by-username" ||
         target.search || target.hash) return null;
     const projectRef = target.hostname.slice(0, -suffix.length);
-    if (!/^[a-z0-9]{20}$/.test(projectRef) || projectRef === BLOCKED_PRODUCTION_PROJECT_REF) return null;
+    const expectedStagingRef = String(env.SUPABASE_STAGING_PROJECT_REF ?? "").trim();
+    if (!/^[a-z0-9]{20}$/.test(projectRef) ||
+        !/^[a-z0-9]{20}$/.test(expectedStagingRef) ||
+        projectRef !== expectedStagingRef ||
+        projectRef === BLOCKED_PRODUCTION_PROJECT_REF) return null;
     const anonKey = String(env.SUPABASE_ANON_KEY ?? "").trim();
     if (!anonKey) return null;
     return { href: target.href, anonKey };
