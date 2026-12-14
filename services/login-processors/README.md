@@ -6,7 +6,7 @@
 
 - هیچ Workerای حساب کاربری، رمز، هش رمز، نشست یا توکن را ذخیره نمی‌کند.
 - Worker فقط به مسیر ثابت `/functions/v1/login-by-username` در پروژهٔ staging مجاز است.
-- شناسهٔ پروژهٔ عملیاتی فراهوش در کد رد می‌شود.
+- مقصد Worker فقط با تطبیق دقیق `SUPABASE_STAGING_PROJECT_REF` تنظیم‌شده در پیکربندی با hostname مقصد پذیرفته می‌شود؛ پروژهٔ عملیاتی و هر پروژهٔ ناشناخته/دیگر رد می‌شوند.
 - Worker فقط publishable/anon key محیط staging را از Secret خودش به Supabase می‌فرستد؛ service-role key هرگز در Worker قرار نمی‌گیرد.
 - هر Worker فقط مبدأهای دقیق فهرست‌شده در `ALLOWED_ORIGINS` را می‌پذیرد. مقدار پیش‌فرض فقط localhost آزمایشی است.
 - هیچ retry خودکاری وجود ندارد؛ پاسخ‌های redirect نیز مسدود می‌شوند.
