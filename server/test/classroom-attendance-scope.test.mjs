@@ -65,3 +65,40 @@ test("missing authorized class never falls back to a potentially stale profile c
   assert.equal(scope.className, "");
   assert.equal(scope.groupId, "unmapped");
 });
+
+
+test("activity session ownership requires exact user, school, room, schedule, class, group and open state", async () => {
+  const { isMatchingOpenAttendanceSession } = await import("../../supabase/functions/_shared/classroom-attendance-scope.mjs");
+  const expected = {
+    sessionId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+    authUserId: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+    schoolId,
+    roomId: 101,
+    scheduleEntryId: 9001,
+    className: "9/1",
+    groupId: "group-1",
+  };
+  const row = {
+    session_id: expected.sessionId,
+    auth_user_id: expected.authUserId,
+    tenant_school_id: expected.schoolId,
+    room_id: expected.roomId,
+    schedule_entry_id: expected.scheduleEntryId,
+    class_name: expected.className,
+    classroom_group_id: expected.groupId,
+    left_at: null,
+  };
+  assert.equal(isMatchingOpenAttendanceSession(row, expected), true);
+  for (const [field, value] of [
+    ["auth_user_id", "cccccccc-cccc-4ccc-8ccc-cccccccccccc"],
+    ["tenant_school_id", "dddddddd-dddd-4ddd-8ddd-dddddddddddd"],
+    ["room_id", 202],
+    ["schedule_entry_id", 9002],
+    ["class_name", "9/3"],
+    ["classroom_group_id", "group-2"],
+    ["left_at", "2026-12-14T12:00:00.000Z"],
+  ]) {
+    assert.equal(isMatchingOpenAttendanceSession({ ...row, [field]: value }, expected), false, field);
+  }
+  assert.equal(isMatchingOpenAttendanceSession(null, expected), false);
+});
