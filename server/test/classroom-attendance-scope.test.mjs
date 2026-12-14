@@ -54,3 +54,14 @@ test("unknown class names are stored as unmapped, never as an official group", (
   });
   assert.equal(scope.groupId, "unmapped");
 });
+
+test("missing authorized class never falls back to a potentially stale profile class", () => {
+  const auth = authorization({ className: "" });
+  const scope = resolveAuthorizedAttendanceScope({
+    authorization: auth,
+    requestedRoomId: 101,
+    requestedScheduleEntryId: 9001,
+  });
+  assert.equal(scope.className, "");
+  assert.equal(scope.groupId, "unmapped");
+});
