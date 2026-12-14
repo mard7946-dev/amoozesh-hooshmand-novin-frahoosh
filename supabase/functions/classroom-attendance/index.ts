@@ -118,6 +118,24 @@ Deno.serve(async (req: Request) => {
       if (!updated) return reply({ message: "نشست حضور پیدا نشد یا قبلاً بسته شده است." }, 404);
     }
 
+    // Re-read the session after join/heartbeat. A caller-supplied UUID alone
+    // must never be enough to attach teacher activity to somebody else's row.
+    const { data: ownedSession, error: ownedSessionError } = await admin.from("classroom_attendance")
+      .select("session_id,auth_user_id,tenant_school_id,room_id,schedule_entry_id,class_name,classroom_group_id,left_at")
+      .eq("session_id", sessionId)
+      .eq("auth_user_id", authData.user.id)
+      .eq("tenant_school_id", attendanceScope.schoolId)
+      .eq("room_id", attendanceScope.roomId)
+      .eq("schedule_entry_id", attendanceScope.scheduleEntryId)
+      .is("left_at", null)
+      .maybeSingle();
+    if (ownedSessionError) throw ownedSessionError;
+    if (!ownedSession ||
+        String(ownedSession.class_name ?? "") !== attendanceScope.className ||
+        String(ownedSession.classroom_group_id ?? "") !== attendanceScope.groupId) {
+      return reply({ message: "نشست فعال متعلق به این حساب و همین کلاس تأیید نشد." }, 409);
+    }
+
     const activities = Array.isArray(body?.activities) ? body.activities.slice(0, 20) : [];
     if (activities.length) {
       if (baseRow.participant_role !== "teacher") return reply({ message: "ثبت شاخص‌های عملکرد فقط برای دبیر مجاز است." }, 403);
