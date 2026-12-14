@@ -2,12 +2,6 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import worker from "./src/index.mjs";
 
-const meetingIds = {
-  "9/1": "123e4567-e89b-12d3-a456-426614174001",
-  "9/3": "123e4567-e89b-12d3-a456-426614174002",
-  "7/1": "123e4567-e89b-12d3-a456-426614174003",
-};
-
 function roomName(index) {
   return "frahoosh-" + String(index).padStart(24, "0");
 }
