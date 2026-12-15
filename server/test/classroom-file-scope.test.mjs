@@ -79,6 +79,6 @@ test("group namespace is explicit even when room and schedule identifiers collid
   });
 
   assert.notEqual(first.prefix, second.prefix);
-  assert.match(first.prefix, /\\/group-1\\/404\\/9900$/);
-  assert.match(second.prefix, /\\/group-2\\/404\\/9900$/);
+  assert.equal(first.prefix, schoolId + "/group-1/404/9900");
+  assert.equal(second.prefix, schoolId + "/group-2/404/9900");
 });
