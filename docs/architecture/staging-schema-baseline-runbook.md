@@ -1,21 +1,31 @@
 # راهنمای آماده‌سازی امن baseline پایگاه staging فراهوش
 
-تاریخ: ۱۴۰۵/۰۹/۲۳ — ۲۰۲۶-۱۲-۱۴
+تاریخ به‌روزرسانی: ۱۴۰۵/۰۹/۲۴ — ۲۰۲۶-۱۲-۱۵
 
-## وضعیت فعلی که دوباره بررسی شد
+## وضعیت فعلی staging — بررسی فقط‌خواندنی
 
-| مورد | وضعیت |
+| مورد | وضعیت مشاهده‌شده |
 |---|---|
 | پروژه | `frahoosh-login-staging` |
 | شناسه پروژه | `wywxgdgvweujfrvyozjw` |
 | منطقه | `eu-west-1` |
 | وضعیت سرویس | `ACTIVE_HEALTHY` |
-| جدول‌های schema عمومی | ۰ |
-| migration ثبت‌شده در staging | ۰ |
+| جدول‌های schema عمومی | ۳: `schools`، `classroom_attendance`، `classroom_teacher_activity` |
+| ردیف‌های جدول‌های بالا | همگی صفر |
+| migration ثبت‌شده در staging | ۵ |
+| Edge Function منتشرشده | صفر |
+| جدول `account_settings` در staging | وجود ندارد |
+| جدول `teachers` در staging | وجود ندارد |
+| RPC `resolve_school_portal_login` در staging | وجود ندارد |
+| policyهای RLS در schema عمومی | هیچ policyای در فهرست مشاهده نشد؛ RLS هر سه جدول فعال است |
 | فایل migration در شاخه فعلی مخزن | ۷۵ |
 | migration ثبت‌شده در منبع production طبق ممیزی قبلی | ۲۶۰ |
 
-این بررسی فقط metadata، فهرست جدول‌ها و تاریخچه migration را خوانده است. هیچ ردیف دانش‌آموز، والد، دبیر یا حساب کاربری خوانده نشده و هیچ تغییری در staging یا production اعمال نشده است.
+پنج migration ثبت‌شده در staging عبارت‌اند از: `classroom_file_sharing`، `staging_test_schools_schema`، `classroom_attendance`، `classroom_attendance_activity_reports` و `classroom_group_data_scoping`.
+
+این بررسی فقط metadata، فهرست جدول‌ها، ستون‌ها، policyها، RPCهای مشخص و تاریخچه migration را خوانده است. هیچ ردیف دانش‌آموز، والد، دبیر یا حساب کاربری خوانده نشده و هیچ تغییری در staging یا production اعمال نشده است.
+
+**نتیجه عملی:** staging فعلی برای deploy و اجرای موفق `login-by-username` آماده نیست. تابع ورود به RPC `resolve_school_portal_login` و جدول‌های `account_settings` و `teachers` نیاز دارد؛ هیچ‌کدام در staging فعلی موجود نیستند. انتشار تابع بدون این وابستگی‌ها فقط یک endpoint خطادار می‌سازد.
 
 ## تصمیم معماری
 
