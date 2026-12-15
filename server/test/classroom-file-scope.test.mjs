@@ -27,8 +27,8 @@ test("authorized classes in different groups receive distinct room-scoped file p
   assert.equal(first.groupId, "group-1");
   assert.equal(second.groupId, "group-2");
   assert.notEqual(first.prefix, second.prefix);
-  assert.equal(first.prefix, schoolId + "/101/9001");
-  assert.equal(second.prefix, schoolId + "/202/9002");
+  assert.equal(first.prefix, schoolId + "/group-1/101/9001");
+  assert.equal(second.prefix, schoolId + "/group-2/202/9002");
 });
 
 test("tampering with the requested room or schedule cannot redirect storage scope", () => {
@@ -62,5 +62,23 @@ test("unmapped classes remain in their exact room namespace, not an official gro
     requestedScheduleEntryId: 9003,
   });
   assert.equal(scope.groupId, "unmapped");
-  assert.equal(scope.prefix, schoolId + "/303/9003");
+  assert.equal(scope.prefix, schoolId + "/unmapped/303/9003");
+});
+
+
+test("group namespace is explicit even when room and schedule identifiers collide", () => {
+  const first = resolveAuthorizedClassroomFileScope({
+    authorization: authorization({ roomId: 404, scheduleEntryId: 9900, className: "9/1" }),
+    requestedRoomId: 404,
+    requestedScheduleEntryId: 9900,
+  });
+  const second = resolveAuthorizedClassroomFileScope({
+    authorization: authorization({ roomId: 404, scheduleEntryId: 9900, className: "9/3" }),
+    requestedRoomId: 404,
+    requestedScheduleEntryId: 9900,
+  });
+
+  assert.notEqual(first.prefix, second.prefix);
+  assert.match(first.prefix, /\\/group-1\\/404\\/9900$/);
+  assert.match(second.prefix, /\\/group-2\\/404\\/9900$/);
 });
