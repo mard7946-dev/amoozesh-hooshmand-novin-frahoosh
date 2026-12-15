@@ -32,6 +32,6 @@ test("file storage is reached only after classroom authorization and trusted sco
 });
 
 test("downloads use short-lived signed URLs and never public bucket URLs", () => {
-  assert.match(edgeFunction, /createSignedUrl\(objectPath, 900, \{ download: true \}\)/);
+  assert.match(storageOperations, /createSignedUrl\(objectPath, 900, \{ download: true \}\)/);
   assert.doesNotMatch(edgeFunction, /getPublicUrl\s*\(/);
 });
