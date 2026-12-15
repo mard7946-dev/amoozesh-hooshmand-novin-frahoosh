@@ -1,5 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { resolveAuthorizedClassroomFileScope } from "../_shared/classroom-file-scope.mjs";
+import { createScopedSignedUpload, uploadScopedFile, listScopedFiles } from "../_shared/classroom-file-storage.mjs";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -111,8 +112,9 @@ Deno.serve(async (req: Request) => {
         return reply({ message: "مشخصات فایل برای بارگذاری امن و قابل ادامه معتبر نیست." }, 400);
       }
       const safeName = fileName.normalize("NFKC").replace(/[^\p{L}\p{N}._-]+/gu, "_").replace(/^\.+/g, "").slice(0, 80) || "class-file";
-      const objectPath = prefix + "/" + uploadId + "-" + safeName;
-      const { data: signedUpload, error: signedUploadError } = await storage.createSignedUploadUrl(objectPath, { upsert: true });
+      const { path: objectPath, data: signedUpload, error: signedUploadError } = await createScopedSignedUpload({
+        storage, prefix, uploadId, safeName,
+      });
       if (signedUploadError || !signedUpload?.token) {
         console.error("classroom-files signed upload preparation failed", signedUploadError?.message ?? "missing upload token");
         return reply({ message: "آماده‌سازی بارگذاری قابل ادامه انجام نشد؛ دوباره تلاش کنید." }, 503);
@@ -128,44 +130,19 @@ Deno.serve(async (req: Request) => {
         return reply({ message: "فقط PDF، تصویر، فایل Word/Excel/PowerPoint جدید و متن ساده مجاز است." }, 415);
       }
       const safeName = file.name.normalize("NFKC").replace(/[^\p{L}\p{N}._-]+/gu, "_").replace(/^\.+/g, "").slice(0, 80) || "class-file";
-      const objectPath = prefix + "/" + crypto.randomUUID() + "-" + safeName;
-      const { error: uploadError } = await storage.upload(objectPath, file, { contentType: file.type, cacheControl: "3600", upsert: false });
+      const { error: uploadError } = await uploadScopedFile({ storage, prefix, file, safeName });
       if (uploadError) {
         console.error("classroom-files upload failed", uploadError.message);
         return reply({ message: "بارگذاری فایل انجام نشد؛ دوباره تلاش کنید." }, 503);
       }
       return reply({ ok: true, file: { name: safeName, size: file.size, mime_type: file.type } });
     }
-    const { data: objects, error: listError } = await storage.list(prefix, { limit, offset, sortBy: { column: "created_at", order: "desc" } });
+    const { error: listError, files, nextOffset, hasMore } = await listScopedFiles({ storage, prefix, limit, offset });
     if (listError) {
       console.error("classroom-files list failed", listError.message);
       return reply({ message: "فهرست فایل‌های کلاس دریافت نشد." }, 503);
     }
-    const files = [];
-    const eligibleObjects = (objects ?? []).filter((object) => object?.name && object.id !== null);
-    // Sign in small concurrent batches: serial signing can exceed the Edge Function
-    // execution window when a class has many shared files.
-    for (let offset = 0; offset < eligibleObjects.length; offset += 8) {
-      const batch = eligibleObjects.slice(offset, offset + 8);
-      const signedBatch = await Promise.all(batch.map(async (object) => {
-        const objectPath = prefix + "/" + object.name;
-        const { data: signed, error: signedError } = await storage.createSignedUrl(objectPath, 900, { download: true });
-        if (signedError || !signed?.signedUrl) {
-          console.error("classroom-files signed URL failed", signedError?.message ?? "missing signed URL");
-          return null;
-        }
-        return {
-          name: object.name.replace(/^[0-9a-f-]{36}-/i, ""),
-          size: Number(object.metadata?.size ?? 0),
-          mime_type: clean(object.metadata?.mimetype),
-          created_at: clean(object.created_at),
-          signed_url: signed.signedUrl,
-        };
-      }));
-      files.push(...signedBatch.filter(Boolean));
-    }
-    const hasMore = (objects ?? []).length === limit;
-    return reply({ ok: true, files, next_offset: hasMore ? offset + (objects ?? []).length : null, has_more: hasMore });
+    return reply({ ok: true, files, next_offset: nextOffset, has_more: hasMore });
   } catch (error) {
     console.error("classroom-files failed", String(error));
     return reply({ message: "عملیات ارسال یا دریافت فایل انجام نشد؛ دوباره تلاش کنید." }, 500);
