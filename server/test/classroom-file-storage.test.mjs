@@ -91,6 +91,7 @@ test("browser-supplied path text cannot replace the authorized storage prefix", 
     prefix: authorized.prefix,
     file: { size: 12, type: "application/pdf" },
     safeName: "renamed.pdf",
+    objectPath: browserPath,
   });
 
   assert.notEqual(result.path, browserPath);
