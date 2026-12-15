@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 const bucketMigration = readFileSync(new URL("../../supabase/migrations/20261207170000_classroom_file_sharing.sql", import.meta.url), "utf8");
 const edgeFunction = readFileSync(new URL("../../supabase/functions/classroom-files/index.ts", import.meta.url), "utf8");
 const scopeHelper = readFileSync(new URL("../../supabase/functions/_shared/classroom-file-scope.mjs", import.meta.url), "utf8");
+const storageOperations = readFileSync(new URL("../../supabase/functions/_shared/classroom-file-storage.mjs", import.meta.url), "utf8");
 
 test("classroom attachment bucket stays private and capped at 15 MiB", () => {
   assert.match(bucketMigration, /'classroom-board-files'\s*,\s*'classroom-board-files'\s*,\s*false\s*,\s*15728640/);
