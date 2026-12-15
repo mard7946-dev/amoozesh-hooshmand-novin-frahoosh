@@ -38,6 +38,6 @@ export function resolveAuthorizedClassroomFileScope({
     roomId,
     scheduleEntryId,
     groupId,
-    prefix: schoolId + "/" + roomId + "/" + scheduleEntryId,
+    prefix: schoolId + "/" + groupId + "/" + roomId + "/" + scheduleEntryId,
   });
 }
