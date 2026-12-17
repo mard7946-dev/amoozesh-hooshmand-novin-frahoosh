@@ -120,3 +120,32 @@ supabase db dump --file ./frahoosh-schema-only.sql --remote
 - Supabase CLI v3 و تغییرات remote: https://supabase.com/changelog/supabase-cli-v3
 - Local development workflow: https://supabase.com/docs/guides/local-development/cli-workflows
 - Database migrations: https://supabase.com/docs/guides/deployment/database-migrations
+
+
+## به‌روزرسانی ممیزی فقط‌خواندنی — ۲۰۲۶-۱۲-۱۷
+
+برای اینکه کار به دریافت dump از مدیر وابسته نماند، metadata پایگاه منبع با اتصال فقط‌خواندنی بررسی شد. هیچ ردیف تجاری/دانش‌آموزی، Auth user، رمز، token یا مقدار secret خوانده نشد و هیچ تغییری روی منبع انجام نشد.
+
+نتیجهٔ مهم: برخلاف برداشت اولیه از staging، ساختار واقعی موردنیاز ورود در منبع وجود دارد و می‌توان آن را از metadata پایگاه استخراج و با کد فعلی تطبیق داد. اشیای لازم برای مسیر پایهٔ ورود عبارت‌اند از:
+
+- `public.schools`
+- `public.account_settings`
+- `public.school_memberships`
+- `public.school_subscriptions`
+- `public.students`
+- `public.teachers`
+- `public.resolve_school_portal_login(...)`
+
+برای شش جدول بالا، ستون‌ها، نوع داده، nullability، defaultها، constraintها، indexها و RLS/policyهای مرتبط از catalogها خوانده شدند. تعریف RPC نیز از `pg_get_functiondef` استخراج شد. هیچ دادهٔ ردیفی منتقل یا کپی نشده است.
+
+**محدودیت مهم:** این استخراج محدود، هنوز baseline کامل یا مجوز restore نیست. بعضی policyها به helper functionهای schema خصوصی `private` وابسته‌اند و باید وابستگی‌ها، grants، triggerها و مالکیت/مجوز اجرای RPC جداگانه بررسی شوند. همچنین `school_subscriptions` به `subscription_plans` وابسته است. بنابراین کپی مستقیم همین چند جدول بدون تکمیل dependency graph، RLS و seed ساختگی مجاز نیست.
+
+### مسیر اصلاح‌شده
+
+1. به‌جای درخواست dump کامل از مدیر، ابتدا یک baseline حداقلیِ مخصوص ورود staging از metadata واقعی و فایل‌های migration متناظر تهیه شود.
+2. وابستگی‌های RPC و policyها کامل استخراج و از نظر امنیتی بازبینی شوند؛ RPC فقط برای نقش سرویس مجاز باشد، مگر اینکه الگوی واقعی منبع چیز دیگری را ایجاب کند.
+3. schema حداقلی فقط روی staging اعمال و با catalog query پس از اعمال تطبیق داده شود.
+4. یک مدرسه آزمایشی و هویت‌های ساختگی از مسیر رسمی Supabase Auth ساخته شوند؛ هرگز `auth.users` با SQL دستی seed نشود.
+5. ابتدا یک ورود واقعی staging، سپس تست جداسازی دو گروه، و در پایان benchmark حساب‌های ساختگی انجام شود.
+
+تا وقتی این پنج مرحله و آزمون‌های منفی RLS/tenant isolation پاس نشده‌اند، staging برای تست ۲۴۲ حساب آماده اعلام نمی‌شود.
