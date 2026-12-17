@@ -156,7 +156,7 @@ supabase db dump --file ./frahoosh-schema-only.sql --remote
 این بخش جایگزین وضعیت قبلی «هیچ تغییری در staging اعمال نشده» برای baseline حداقلی ورود است؛ سایر ممنوعیت‌های production همچنان برقرارند.
 
 - migration با نام `staging_minimum_portal_login_baseline` فقط روی پروژه `wywxgdgvweujfrvyozjw` با موفقیت اعمال شد؛ نسخه ثبت‌شده در تاریخچه staging: `20261217022515`.
-- فایل متناظر در شاخه همین PR ثبت شد: `supabase/migrations/20261217022515_staging_minimum_portal_login_baseline.sql`.
+- فایل متناظر در شاخه همین PR ثبت شد: `supabase/staging-migrations/20261217022515_staging_minimum_portal_login_baseline.sql` (عمداً خارج از مسیر migration عملیاتی).
 - جدول‌های `account_settings`، `school_memberships`، `school_subscriptions`، `students` و `teachers` ایجاد شدند؛ جدول `schools` موجود بود.
 - تابع `resolve_school_portal_login` ایجاد شد. اجرای آن برای `service_role` مجاز و برای `anon` و `authenticated` رد می‌شود؛ این مورد با `has_function_privilege` بررسی شد.
 - RLS برای هر شش جدول فعال است و دسترسی مستقیم `public/anon/authenticated` revoke شده؛ دسترسی سرویس برای Edge Function باقی است.
