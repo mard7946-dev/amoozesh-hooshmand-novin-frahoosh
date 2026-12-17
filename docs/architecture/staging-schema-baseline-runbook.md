@@ -149,3 +149,29 @@ supabase db dump --file ./frahoosh-schema-only.sql --remote
 5. ابتدا یک ورود واقعی staging، سپس تست جداسازی دو گروه، و در پایان benchmark حساب‌های ساختگی انجام شود.
 
 تا وقتی این پنج مرحله و آزمون‌های منفی RLS/tenant isolation پاس نشده‌اند، staging برای تست ۲۴۲ حساب آماده اعلام نمی‌شود.
+
+
+## اجرای واقعی baseline حداقلی ورود در staging — ۲۰۲۶-۱۲-۱۷
+
+این بخش جایگزین وضعیت قبلی «هیچ تغییری در staging اعمال نشده» برای baseline حداقلی ورود است؛ سایر ممنوعیت‌های production همچنان برقرارند.
+
+- migration با نام `staging_minimum_portal_login_baseline` فقط روی پروژه `wywxgdgvweujfrvyozjw` با موفقیت اعمال شد؛ نسخه ثبت‌شده در تاریخچه staging: `20261217022515`.
+- فایل متناظر در شاخه همین PR ثبت شد: `supabase/migrations/20261217022515_staging_minimum_portal_login_baseline.sql`.
+- جدول‌های `account_settings`، `school_memberships`، `school_subscriptions`، `students` و `teachers` ایجاد شدند؛ جدول `schools` موجود بود.
+- تابع `resolve_school_portal_login` ایجاد شد. اجرای آن برای `service_role` مجاز و برای `anon` و `authenticated` رد می‌شود؛ این مورد با `has_function_privilege` بررسی شد.
+- RLS برای هر شش جدول فعال است و دسترسی مستقیم `public/anon/authenticated` revoke شده؛ دسترسی سرویس برای Edge Function باقی است.
+- مدرسهٔ ساختگی `Frahoosh Staging Synthetic School` با کد `STAGE-TEST-001` درج شد و `online_class_enabled=false` باقی ماند.
+- آزمون RPC در staging مدرسه را با `school_count=1` پیدا کرد و آرایه حساب‌ها خالی بود؛ شمار ردیف‌های account_settings، memberships، subscriptions، students و teachers همگی صفر است.
+- هیچ ردیف شخصی، حساب واقعی، رمز، secret یا Auth identity از production منتقل نشده است.
+
+### وضعیت پس از اعمال
+
+**موفق:** ایجاد schema حداقلی، ثبت migration، جداسازی مجوز RPC، RLS و آزمون lookup ساختگی.
+
+**هنوز انجام‌نشده:** ساخت Auth user آزمایشی از مسیر رسمی، درج حساب ساختگی با پیوند Auth، deploy تابع Edge روی staging، آزمون end-to-end رمز/نشست، آزمون دسترسی متقاطع دو گروه و benchmark ۲۴۲ حساب.
+
+ابزار اتصال فعلی Supabase در این نشست، عملیات Admin Auth برای ساخت کاربر آزمایشی ارائه نمی‌کند. درج مستقیم در `auth.users` ممنوع است؛ بنابراین تا فراهم‌شدن مسیر رسمی ساخت کاربر، deploy تابع ورود و ادعای موفقیت ورود واقعی انجام نمی‌شود.
+
+### یادداشت advisor
+
+advisor امنیتی فقط هشدار اطلاعاتی `rls_enabled_no_policy` را برای جداول RLS فعال بدون policy گزارش کرد. در baseline حداقلی، این وضعیت عمدی است: دسترسی مستقیم کلاینت revoke شده و فقط Edge Function با `service_role` باید به جداول دسترسی داشته باشد. هشدارهای performance نیز عمدتاً indexهای بدون استفاده در محیط خالی staging بودند؛ اینها به‌تنهایی دلیل تغییر index نیستند.
