@@ -1,5 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { createLiveKitRoom, createLiveKitParticipantToken } from "../_shared/livekit.ts";
+import { resolveTrustedClassroomGroup } from "../_shared/classroom-provider-routing.mjs";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -339,6 +340,9 @@ Deno.serve(async (req: Request) => {
       }
     }
 
+    // The class name is supplied by classroom-authorize after server-side roster/schedule checks.
+    const classroomRoute = resolveTrustedClassroomGroup(room?.class_name);
+
     const displayName = clean(authorization.profile?.display_name) || clean(profile.display_name) || clean(profile.username) || "کاربر فراهوش";
     const bellEndAt = Date.parse(room?.bell_end_at || "");
     const bellRemainingSeconds = isManager
@@ -373,6 +377,7 @@ Deno.serve(async (req: Request) => {
       expires_on: credentials.expires_at,
       profile: authorization.profile,
       class_participants: authorization.class_participants || [],
+      classroom_route: classroomRoute,
       room: {
         ...room,
         ...authorization.room,

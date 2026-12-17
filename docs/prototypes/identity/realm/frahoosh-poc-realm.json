@@ -1,0 +1,29 @@
+{
+  "realm": "frahoosh-poc",
+  "enabled": true,
+  "displayName": "Frahoosh Isolated Identity PoC",
+  "registrationAllowed": false,
+  "resetPasswordAllowed": false,
+  "rememberMe": false,
+  "loginWithEmailAllowed": false,
+  "duplicateEmailsAllowed": false,
+  "clients": [
+    {
+      "clientId": "frahoosh-poc-web",
+      "name": "Frahoosh local PoC browser client",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "redirectUris": ["http://127.0.0.1:8090/*"],
+      "webOrigins": ["http://127.0.0.1:8090"],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://127.0.0.1:8090/*"
+      }
+    }
+  ]
+}

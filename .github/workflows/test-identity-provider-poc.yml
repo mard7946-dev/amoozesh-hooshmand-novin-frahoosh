@@ -1,0 +1,125 @@
+name: Validate isolated identity provider PoC
+
+on:
+  pull_request:
+    paths:
+      - "docs/prototypes/identity/**"
+      - ".github/workflows/test-identity-provider-poc.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  identity-poc-contract:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.12.0"
+      - name: Install isolated PoC test dependency
+        working-directory: docs/prototypes/identity
+        run: npm install --no-audit --no-fund
+      - name: Run OIDC unit and discovery contract tests
+        working-directory: docs/prototypes/identity
+        run: |
+          npm run check
+          npm test
+      - name: Validate checked-in realm JSON
+        run: node -e "JSON.parse(require('node:fs').readFileSync('docs/prototypes/identity/realm/frahoosh-poc-realm.json', 'utf8'))"
+      - name: Validate local Docker Compose topology
+        working-directory: docs/prototypes/identity
+        run: |
+          cp .env.example .env
+          docker compose config --quiet
+      - name: Generate an ephemeral synthetic OIDC user
+        working-directory: docs/prototypes/identity
+        run: |
+          export POC_TEST_USERNAME=frahoosh-poc-student
+          export POC_TEST_PASSWORD="$(openssl rand -hex 24)"
+          echo "::add-mask::$POC_TEST_PASSWORD"
+          node scripts/create-synthetic-user.mjs
+          node --input-type=module -e '
+            import { readFileSync } from "node:fs";
+            const data = JSON.parse(readFileSync("realm-import/frahoosh-poc-realm.json", "utf8"));
+            if (data.realm !== "frahoosh-poc" || !Array.isArray(data.users) || data.users.length !== 1) {
+              throw new Error("Generated realm import does not contain exactly one synthetic user.");
+            }
+            if (data.users[0].username !== process.env.POC_TEST_USERNAME ||
+                data.users[0].credentials?.[0]?.type !== "password" ||
+                data.users[0].email !== "frahoosh-poc-student@example.invalid" ||
+                !data.users[0].firstName || !data.users[0].lastName ||
+                (data.users[0].requiredActions?.length ?? 0) !== 0) {
+              throw new Error("Generated realm import contains an incomplete synthetic profile.");
+            }
+            const tracked = JSON.parse(readFileSync("realm/frahoosh-poc-realm.json", "utf8"));
+            if (Object.hasOwn(tracked, "users")) {
+              throw new Error("Synthetic user data must never be written into the tracked realm config.");
+            }
+          '
+          echo "POC_TEST_USERNAME=$POC_TEST_USERNAME" >> "$GITHUB_ENV"
+          echo "POC_TEST_PASSWORD=$POC_TEST_PASSWORD" >> "$GITHUB_ENV"
+      - name: Verify Keycloak container can read the generated realm import
+        working-directory: docs/prototypes/identity
+        run: |
+          docker compose run --rm --no-deps --entrypoint sh keycloak -c 'test -r /opt/keycloak/data/import/frahoosh-poc-realm.json'
+      - name: Start isolated Keycloak and three gateways
+        working-directory: docs/prototypes/identity
+        run: |
+          docker compose up -d
+          ready=0
+          for attempt in $(seq 1 90); do
+            if curl --fail --silent http://127.0.0.1:8080/realms/frahoosh-poc/.well-known/openid-configuration >/dev/null; then
+              ready=1
+              break
+            fi
+            sleep 2
+          done
+          if [ "$ready" != "1" ]; then
+            docker compose logs --no-color
+            exit 1
+          fi
+      - name: Start the local OIDC relying-party client
+        working-directory: docs/prototypes/identity
+        run: |
+          npm run start > /tmp/frahoosh-oidc-client.log 2>&1 &
+          echo $! > /tmp/frahoosh-oidc-client.pid
+          ready=0
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:8090/health >/dev/null; then
+              ready=1
+              break
+            fi
+            sleep 1
+          done
+          if [ "$ready" != "1" ]; then
+            cat /tmp/frahoosh-oidc-client.log
+            exit 1
+          fi
+      - name: Install Chromium for real browser OIDC flow
+        working-directory: docs/prototypes/identity
+        run: npx playwright install --with-deps chromium
+      - name: Verify live gateway discovery and browser Authorization Code plus PKCE
+        working-directory: docs/prototypes/identity
+        env:
+          POC_LIVE: "1"
+          POC_BROWSER: "1"
+        run: npm test
+      - name: Collect local OIDC diagnostics on failure
+        if: failure()
+        working-directory: docs/prototypes/identity
+        run: |
+          docker compose logs --no-color keycloak identity-frontdoor gateway-1 gateway-2 gateway-3 || true
+          if [ -f /tmp/frahoosh-oidc-client.log ]; then
+            cat /tmp/frahoosh-oidc-client.log
+          fi
+      - name: Stop local OIDC client
+        if: always()
+        run: |
+          if [ -f /tmp/frahoosh-oidc-client.pid ]; then
+            kill "$(cat /tmp/frahoosh-oidc-client.pid)" 2>/dev/null || true
+          fi
+      - name: Stop isolated services and remove temporary database
+        if: always()
+        working-directory: docs/prototypes/identity
+        run: docker compose down -v

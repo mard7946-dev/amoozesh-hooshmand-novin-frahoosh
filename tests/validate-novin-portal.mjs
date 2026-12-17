@@ -19,7 +19,7 @@ assert.ok(html.includes("let step=params.get('step')||'home';") && html.includes
 assert.ok(html.includes('window.addEventListener("popstate",()=>{if(step!=="panel")return;showExitConfirmation();armPortalBackGuard();})'), "Using Android/browser Back from the authenticated panel must show the confirmation modal and re-arm the history guard");
 assert.ok(html.includes("function armPortalBackGuard()") && html.includes("armPortalBackGuard();"), "The panel must arm its history guard on entry and after each Back event");
 
-assert.ok(html.includes("/functions/v1/school-portal-login"), "Portal must use the school-code aware portal login function");
+assert.ok(html.includes("/functions/v1/login-by-username"), "Portal must call the username login endpoint directly and avoid the extra Edge Function hop");
 assert.ok(!html.includes("request-manager-password-recovery") && !html.includes('id="recoverPassword"') && !html.includes('step==="recover"'), "School portal must not expose email-based manager recovery");
 const managerRecovery = readFileSync("supabase/functions/request-manager-password-recovery/index.ts", "utf8");
 assert.ok(managerRecovery.includes("status: 410") && !managerRecovery.includes("/auth/v1/recover"), "Legacy email recovery endpoint must be disabled");
@@ -35,6 +35,7 @@ assert.ok(html.includes('id="schoolCodeRow"') && html.includes('id="schoolCode"'
 assert.ok(html.includes("schoolCodeLock?\'FRAH001\':normalizeSchoolCode(schoolCodeInput.value)") && html.includes("schoolCodeLock?\'FRAH001\':document.getElementById(\'schoolCode\').value.trim()"), "Portal must submit the selected school code, or the fixed FRAH001 code in its dedicated link");
 const schoolLogin = readFileSync("supabase/functions/school-portal-login/index.ts", "utf8");
 const usernameLogin = readFileSync("supabase/functions/login-by-username/index.ts", "utf8");
+const legacyPasswordMarkerCleanup = readFileSync("supabase/functions/_shared/legacy-password-marker-cleanup.mjs", "utf8");
 const loginRpcMigration = readFileSync("supabase/migrations/20261212100000_aggregate_school_portal_login_lookups.sql", "utf8");
 assert.ok(schoolLogin.includes("body?.school_code") && usernameLogin.includes("accountCandidates.find") && usernameLogin.includes("account.tenant_school_id === selectedSchoolId"), "School login must reuse the authenticated account profile resolved inside the selected school");
 assert.ok(schoolLogin.includes('.eq("school_code", schoolCode)') && schoolLogin.includes('school.status !== "active"') && schoolLogin.includes('normalizeSchoolCode(row.school_code) === schoolCode'), "School login must resolve exact or normalized school codes and reject missing or inactive schools");
@@ -43,21 +44,20 @@ assert.ok(usernameLogin.includes("requireActiveSubscription") && usernameLogin.i
 assert.ok(usernameLogin.includes('p_auth_user_id: null') && usernameLogin.includes("p_auth_user_id: data.user.id") &&
   loginRpcMigration.includes("m.is_active = true") && loginRpcMigration.includes("ss.status in ('active', 'past_due')"),
   "The two RPC phases must preserve account ownership, active membership, and subscription checks");
-assert.ok(html.includes("button.disabled=true;notice.textContent='';try{const authUrl=supabaseUrl+'/functions/v1/school-portal-login';"),
-  "Login must not display a blocking authentication-wait message while the server validates credentials");
-const schoolNameWithZwnj = "دبیرستان سردار شهید حاجی\u200cزاده ۲";
-const schoolNameForDisplay = schoolNameWithZwnj.replace(/[\u200f\u202a-\u202e]/g, "").trim();
-assert.equal(schoolNameForDisplay, schoolNameWithZwnj, "School login display name must preserve the Persian ZWNJ in حاجی‌زاده");
+assert.ok(html.includes("const processorUrl=window.FRAHOOSH_LOGIN_ROUTER?.selectEndpoint") &&
+  html.includes("const authUrl=processorUrl||supabaseUrl+'/functions/v1/login-by-username';"),
+  "Portal login must use configured staging processors when present and preserve direct login fallback");
 assert.ok(schoolLogin.includes('school_name: String(school.name ?? "").replace(/[\\u200f\\u202a-\\u202e]/g, "").trim()'), "School login must preserve the stored Persian school-name formatting");
 const schoolNameNormalizerSource = html.match(/function normalizeSchoolDisplayName\(value\)\{[\s\S]*?\}/)?.[0];
 assert.ok(schoolNameNormalizerSource, "Portal must normalize known school-name variants before display");
 const normalizeSchoolDisplayName = new Function(schoolNameNormalizerSource + "; return normalizeSchoolDisplayName;")();
+const schoolNameWithZwnj = "دبیرستان سردار شهید حاجی‌زاده ۲";
 assert.equal(normalizeSchoolDisplayName("دبیرستان سردار شهید حاجیزاده ۲"), schoolNameWithZwnj, "Login must restore the ZWNJ and exact canonical school name when profile metadata is compacted");
 assert.equal(normalizeSchoolDisplayName("دبیرستان سردار شهید حاجی‌زاده ۲"), schoolNameWithZwnj, "Canonical school name must remain unchanged");
 assert.equal(normalizeSchoolDisplayName("مدرسه نمونه"), "مدرسه نمونه", "Other school names must not be rewritten");
 assert.ok(html.includes("normalizeSchoolDisplayName(schoolName)"), "Fresh login must display the normalized school name");
 assert.ok(html.includes("savedSchoolName,savedSchoolId") && html.includes("frahoosh_novin_school_id"), "Restored sessions must preserve the selected school context instead of reading stale user metadata");
-assert.ok(!usernameLogin.includes("must_change_password") && !usernameLogin.includes("change_"), "Username login must never block any role for a forced first-login password change");
+assert.ok(!usernameLogin.includes("change_student_initial_password") && !usernameLogin.includes("change_teacher_initial_password") && usernameLogin.includes("clearLegacyPasswordMarker(admin, data.user, requestedRole)") && legacyPasswordMarkerCleanup.includes("must_change_password: false"), "Username login must not force password rotation and may only clear the legacy marker after successful authorization");
 assert.ok(usernameLogin.includes("signInWithPassword") && usernameLogin.includes("session: data.session"), "Username login must return a session after valid credentials without a password-change step");
 assert.ok(!schoolLogin.includes("loginResponse.status === 428") && !schoolLogin.includes("must_change_password: true"), "School portal login must not relay a forced first-login password gate");
 const managerUsers = readFileSync("supabase/functions/admin-manage-users/index.ts", "utf8");
@@ -77,7 +77,7 @@ assert.ok(parentAdmin.includes('action === "reset_parent_password"') && parentAd
 assert.ok(parentAdmin.includes('action === "reset_student_accounts"') && parentAdmin.includes('"RESET_ALL_STUDENTS"'), "Manager-only bulk student reset must require explicit confirmation");
 assert.ok(parentAdmin.includes('.eq("tenant_school_id", schoolId)') && parentAdmin.includes("must_change_password: false"), "Student accounts remain school-scoped and their issued credentials work immediately");
 assert.ok(schoolLogin.includes("must_change_password: false") && schoolLogin.includes("login.user.app_metadata"), "Legacy forced-password markers are cleared after all portal checks for every role");
-assert.ok(!usernameLogin.includes("must_change_password") && !schoolLogin.includes("status === 428"), "No role may be blocked by a first-login password reset marker");
+assert.ok(!schoolLogin.includes("status === 428"), "No role may be blocked by a first-login password reset marker");
 assert.ok(!schoolLogin.includes("mustChangeParentPassword"), "Parent portal must not implement a mandatory first-login password-change gate");
 
 assert.ok(usernameLogin.includes("selectedSchoolId") && usernameLogin.includes("p_school_id: selectedSchoolId") &&
@@ -432,6 +432,8 @@ assert.ok(schoolPortalLoginSource.includes("profile.tenant_school_id !== school.
   "Portal must never fall back to another role profile or let a membership substitute for the selected role profile");
 assert.ok(loginByUsernameSource.includes('membership.school_id === selectedSchoolId'),
   "Membership validation must remain tied to the exact selected school");
+assert.ok(loginByUsernameSource.includes("resolveTrustedClassroomGroup(portalClassName)") && loginByUsernameSource.includes("classroom_group_id: classroomGroupId") && loginByUsernameSource.includes("school_id: selectedSchoolId") && loginByUsernameSource.includes("available_roles: availableRoles"),
+  "The direct login response must expose school context and derive the student's group from the trusted roster class");
 
 assert.ok(html.includes('id="exitConfirmLayer"') && html.includes('id="confirmExit"') && html.includes('id="cancelExit"'), "Portal exit must require confirmation in a centered modal dialog");
 assert.ok(html.includes("آیا می‌خواهید این صفحه را ترک کنید؟") && html.includes(">بله</button>") && html.includes(">خیر</button>"), "Exit confirmation must use the requested Persian prompt and yes/no labels");

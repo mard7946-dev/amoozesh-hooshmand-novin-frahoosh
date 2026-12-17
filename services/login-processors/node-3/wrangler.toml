@@ -1,0 +1,16 @@
+name = "frahoosh-login-node-3"
+main = "../shared/src/index.mjs"
+compatibility_date = "2026-12-13"
+workers_dev = true
+preview_urls = false
+
+[vars]
+LOGIN_NODE_ID = "node-3"
+ALLOWED_ORIGINS = "http://localhost:4173"
+SUPABASE_STAGING_PROJECT_REF = "wywxgdgvweujfrvyozjw"
+
+[observability]
+enabled = true
+
+[observability.traces]
+enabled = true

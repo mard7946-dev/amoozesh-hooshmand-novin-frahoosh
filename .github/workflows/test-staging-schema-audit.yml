@@ -1,0 +1,24 @@
+name: Validate local staging schema audit
+
+on:
+  pull_request:
+    paths:
+      - "scripts/audit-staging-schema-dump.mjs"
+      - "tests/validate-staging-schema-audit.mjs"
+      - ".github/workflows/test-staging-schema-audit.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  local-schema-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.19.0"
+      - name: Check audit script syntax
+        run: node --check scripts/audit-staging-schema-dump.mjs
+      - name: Run local-only safety tests
+        run: node --test tests/validate-staging-schema-audit.mjs

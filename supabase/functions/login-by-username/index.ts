@@ -1,4 +1,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { resolveTrustedClassroomGroup } from "../_shared/classroom-provider-routing.mjs";
+import { getTrustedClientIp } from "../_shared/auth-ip-forwarding.mjs";
+import { clearLegacyPasswordMarker } from "../_shared/legacy-password-marker-cleanup.mjs";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -46,14 +49,18 @@ Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return respond({ message: "درخواست نامعتبر است." }, 405);
 
+  const requestId = crypto.randomUUID();
   const requestStartedAt = performance.now();
   let stageStartedAt = requestStartedAt;
+  let authIpMode = "function_egress_ip";
   const logPerf = (stage: string) => {
     const now = performance.now();
     console.info("login_perf", JSON.stringify({
       stage,
+      request_id: requestId,
       duration_ms: Math.round(now - stageStartedAt),
       elapsed_ms: Math.round(now - requestStartedAt),
+      auth_ip_mode: authIpMode,
     }));
     stageStartedAt = now;
   };
@@ -94,7 +101,27 @@ Deno.serve(async (req: Request) => {
   }
 
   const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
-  const auth = createClient(url, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
+
+  // Supabase Auth rate-limits /auth/v1/token by source IP. When explicitly
+  // enabled, forward only the Cloudflare gateway's client-IP header and only
+  // with a modern sb_secret_ key. Otherwise preserve the existing anon-key path.
+  const authIpForwardingEnabled = Deno.env.get("SUPABASE_AUTH_IP_FORWARDING_ENABLED") === "true";
+  const trustedClientIp = authIpForwardingEnabled ? getTrustedClientIp(req.headers) : null;
+  const useForwardedAuthIp = Boolean(authIpForwardingEnabled && trustedClientIp && serviceKey.startsWith("sb_secret_"));
+  const authClientOptions: any = {
+    auth: { persistSession: false, autoRefreshToken: false },
+  };
+  if (useForwardedAuthIp) {
+    authClientOptions.global = {
+      headers: { "Sb-Forwarded-For": trustedClientIp as string },
+    };
+    authIpMode = "forwarded_client_ip";
+  } else if (authIpForwardingEnabled) {
+    console.warn("login_auth_ip_forwarding_unavailable", JSON.stringify({
+      reason: !trustedClientIp ? "trusted_client_ip_missing" : "secret_api_key_required",
+    }));
+  }
+  const auth = createClient(url, useForwardedAuthIp ? serviceKey : anonKey, authClientOptions);
   const variants = usernameVariants(username);
   const requestedRole = clean(body?.role);
   const action = clean(body?.action);
@@ -110,6 +137,9 @@ Deno.serve(async (req: Request) => {
   let selectedSchoolId: string | null = null;
   let selectedSchool: { id: string; name: string; school_code: string; status: string } | null = null;
   const requireActiveSubscription = body?.require_active_subscription === true;
+  // The legacy school-portal-login wrapper performs this cleanup itself; direct portal
+  // requests clean the marker here after every authorization check has succeeded.
+  const deferLegacyPasswordMarkerCleanup = body?.defer_legacy_password_marker_cleanup === true;
 
   // Validate the school code before starting the parallel school/account lookup.
   if (requestedRole && !/^[A-Z0-9-]{3,40}$/.test(schoolCode)) {
@@ -270,7 +300,7 @@ Deno.serve(async (req: Request) => {
       auth_status: authErrorStatus || null,
     }));
     if (authErrorStatus === 429 || /rate|too_many|over_request/i.test(authErrorCode)) {
-      return respond({ message: "تعداد تلاش‌های ورود بیش از حد مجاز است؛ ۱۵ دقیقه دیگر دوباره تلاش کنید." }, 429);
+      return respond({ message: "تعداد درخواست‌های ورود بیش از حد مجاز است؛ کمی بعد دوباره تلاش کنید." }, 429);
     }
     return respond({ message: "نام کاربری یا رمز عبور صحیح نیست؛ اطلاعات ورود را بررسی کنید یا از بازیابی رمز عبور استفاده کنید." }, 401);
   }
@@ -352,18 +382,32 @@ Deno.serve(async (req: Request) => {
   // A valid school-issued username/password is sufficient for every role.
   // Role, school, active membership and (for the portal) subscription checks remain mandatory.
   // No first-login password rotation is required.
+  if (requestedRole && !deferLegacyPasswordMarkerCleanup) {
+    const markerCleanup = await clearLegacyPasswordMarker(admin, data.user, requestedRole);
+    if (markerCleanup.error) {
+      console.error("legacy password marker cleanup failed", JSON.stringify({
+        role: requestedRole, code: markerCleanup.error.code ?? null,
+      }));
+      return respond({ message: "ورود تأیید شد، اما فعال‌سازی حساب کامل نشد؛ دوباره تلاش کنید." }, 503);
+    }
+  }
+  const classroomGroupId = requestedRole === "student"
+    ? resolveTrustedClassroomGroup(portalClassName).groupId
+    : null;
   logPerf("login_total_before_response");
   return respond({
     session: data.session,
-    user: data.user,
+    user: requestedRole ? { id: data.user.id } : data.user,
     ...(requestedRole ? {
       profile: {
         username: clean(portalProfile?.username),
         display_name: clean(portalProfile?.display_name) || clean(portalProfile?.username),
         role: clean(portalProfile?.role),
         class_name: portalClassName,
-        auth_user_id: data.user.id,
-        tenant_school_id: selectedSchoolId,
+        school_id: selectedSchoolId,
+        school_name: String(selectedSchool?.name ?? "").replace(/[\u200f\u202a-\u202e]/g, "").trim(),
+        classroom_group_id: classroomGroupId,
+        available_roles: availableRoles,
       },
       school: selectedSchool,
       memberships,

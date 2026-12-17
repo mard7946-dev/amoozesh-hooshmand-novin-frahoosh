@@ -1,0 +1,72 @@
+name: frahoosh-identity-poc
+
+services:
+  identity-db:
+    image: postgres:16.5-alpine
+    env_file: .env
+    environment:
+      POSTGRES_DB: keycloak
+      POSTGRES_USER: keycloak
+    volumes:
+      - identity-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U keycloak -d keycloak"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks: [identity-poc]
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.3.3
+    command: ["start-dev", "--import-realm"]
+    env_file: .env
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://identity-db:5432/keycloak
+      KC_DB_USERNAME: keycloak
+      KC_HEALTH_ENABLED: "true"
+      KC_HTTP_ENABLED: "true"
+      KC_PROXY_HEADERS: xforwarded
+      KC_HOSTNAME: http://idp.localtest.me:8080
+      KC_HOSTNAME_STRICT: "true"
+    volumes:
+      - ./realm-import:/opt/keycloak/data/import:ro
+    depends_on:
+      identity-db:
+        condition: service_healthy
+    networks: [identity-poc]
+
+  gateway-1:
+    image: nginx:1.27-alpine
+    ports: ["127.0.0.1:8081:8080"]
+    volumes: ["./nginx/gateway.conf:/etc/nginx/conf.d/default.conf:ro"]
+    depends_on: [keycloak]
+    networks: [identity-poc]
+
+  gateway-2:
+    image: nginx:1.27-alpine
+    ports: ["127.0.0.1:8082:8080"]
+    volumes: ["./nginx/gateway.conf:/etc/nginx/conf.d/default.conf:ro"]
+    depends_on: [keycloak]
+    networks: [identity-poc]
+
+  gateway-3:
+    image: nginx:1.27-alpine
+    ports: ["127.0.0.1:8083:8080"]
+    volumes: ["./nginx/gateway.conf:/etc/nginx/conf.d/default.conf:ro"]
+    depends_on: [keycloak]
+    networks: [identity-poc]
+
+  identity-frontdoor:
+    image: nginx:1.27-alpine
+    ports: ["127.0.0.1:8080:8080"]
+    volumes: ["./nginx/frontdoor.conf:/etc/nginx/conf.d/default.conf:ro"]
+    depends_on: [gateway-1, gateway-2, gateway-3]
+    networks: [identity-poc]
+
+volumes:
+  identity-db-data:
+
+networks:
+  identity-poc:
+    driver: bridge

@@ -1,0 +1,12 @@
+{
+  "name": "frahoosh-identity-poc",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test test/*.test.mjs",
+    "check": "node --check server.mjs && node --check src/discovery-contract.mjs && node --check src/oidc-client.mjs && node --check scripts/create-synthetic-user.mjs && node --check scripts/verify-supabase-third-party-auth.mjs && node --check test/discovery-contract.test.mjs && node --check test/live-gateways.test.mjs && node --check test/oidc-client.test.mjs && node --check test/supabase-third-party-auth.test.mjs && node --check test/browser-login.test.mjs"
+  },
+  "devDependencies": { "playwright": "1.55.0" },
+  "engines": { "node": ">=20" }
+}

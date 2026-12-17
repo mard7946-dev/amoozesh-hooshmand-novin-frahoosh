@@ -1,0 +1,52 @@
+name: Validate classroom provider routing
+
+on:
+  pull_request:
+    paths:
+      - "server/src/classroom-provider-routing.js"
+      - "server/test/classroom-provider-routing.test.js"
+      - "server/test/classroom-provider-edge-routing.test.mjs"
+      - "server/test/classroom-group-data-scope.test.mjs"
+      - "server/test/classroom-file-scope.test.mjs"
+      - "server/test/classroom-file-storage.test.mjs"
+      - "server/test/classroom-attendance-scope.test.mjs"
+      - "server/test/classroom-storage-config.test.mjs"
+      - "supabase/functions/_shared/classroom-provider-routing.mjs"
+      - "supabase/functions/_shared/classroom-file-scope.mjs"
+      - "supabase/functions/_shared/classroom-file-storage.mjs"
+      - "supabase/functions/_shared/classroom-attendance-scope.mjs"
+      - "supabase/functions/classroom-attendance/index.ts"
+      - "supabase/functions/classroom-files/index.ts"
+      - "supabase/functions/classroom-realtime-token/index.ts"
+      - "supabase/functions/classroom-authorize/index.ts"
+      - "supabase/functions/classroom-attendance/index.ts"
+      - "supabase/migrations/*classroom_group_data_scoping.sql"
+      - ".github/workflows/test-classroom-provider-routing.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  provider-routing:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.12.0"
+      - name: Check provider routing module syntax
+        run: |
+          node --check server/src/classroom-provider-routing.js
+          node --check supabase/functions/_shared/classroom-provider-routing.mjs
+          node --check supabase/functions/_shared/classroom-file-scope.mjs
+          node --check supabase/functions/_shared/classroom-file-storage.mjs
+          node --check supabase/functions/_shared/classroom-attendance-scope.mjs
+      - name: Test provider routing and URL safeguards
+        run: |
+          node --test server/test/classroom-provider-routing.test.js
+          node --test server/test/classroom-provider-edge-routing.test.mjs
+          node --test server/test/classroom-group-data-scope.test.mjs
+          node --test server/test/classroom-file-scope.test.mjs
+          node --test server/test/classroom-file-storage.test.mjs
+          node --test server/test/classroom-attendance-scope.test.mjs
+          node --test server/test/classroom-storage-config.test.mjs
