@@ -1,0 +1,29 @@
+services:
+  livekit:
+    image: livekit/livekit-server:${LIVEKIT_IMAGE_TAG:?Set LIVEKIT_IMAGE_TAG in .env}
+    network_mode: host
+    restart: unless-stopped
+    init: true
+    environment:
+      LIVEKIT_CONFIG: |
+        port: 7880
+        log_level: info
+        rtc:
+          tcp_port: 7881
+          port_range_start: 50000
+          port_range_end: 60000
+          use_external_ip: true
+        turn:
+          enabled: true
+          udp_port: 3478
+        keys:
+          "${LIVEKIT_API_KEY:?Set LIVEKIT_API_KEY in .env}": "${LIVEKIT_API_SECRET:?Set LIVEKIT_API_SECRET in .env}"
+    ulimits:
+      nofile:
+        soft: 100000
+        hard: 100000
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
