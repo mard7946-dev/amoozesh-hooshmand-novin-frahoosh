@@ -74,6 +74,21 @@ Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return reply({ message: "درخواست نامعتبر است." }, 405);
 
+  // Correlate this outer portal request with login-by-username's existing
+  // login_perf stages. Never include usernames, passwords, tokens or school IDs.
+  const requestStartedAt = performance.now();
+  let stageStartedAt = requestStartedAt;
+  const logPerf = (stage: string, details: Record<string, string | number | boolean> = {}) => {
+    const now = performance.now();
+    console.info("school_portal_login_perf", JSON.stringify({
+      stage,
+      duration_ms: Math.round(now - stageStartedAt),
+      elapsed_ms: Math.round(now - requestStartedAt),
+      ...details,
+    }));
+    stageStartedAt = now;
+  };
+
   const body = await req.json().catch(() => ({}));
   const username = clean(body?.username);
   const password = String(body?.password ?? "");
@@ -87,6 +102,7 @@ Deno.serve(async (req: Request) => {
   if (!/^[A-Z0-9-]{3,40}$/.test(schoolCode)) {
     return reply({ message: "کد مدرسه معتبر نیست." }, 400);
   }
+  logPerf("request_validated");
 
   const url = (Deno.env.get("SUPABASE_URL") ?? "").trim();
   const anonKey = (Deno.env.get("SUPABASE_ANON_KEY") ?? req.headers.get("apikey") ?? "").trim();
@@ -105,13 +121,16 @@ Deno.serve(async (req: Request) => {
       }),
     });
     const login = await loginResponse.json().catch(() => ({}));
+    logPerf("username_login_upstream", { upstream_status: loginResponse.status, upstream_ok: loginResponse.ok });
     if (!loginResponse.ok) {
       const status = loginResponse.status >= 400 && loginResponse.status <= 599 ? loginResponse.status : 502;
       return reply({ message: login.message || "ورود ناموفق بود؛ دوباره تلاش کنید." }, status);
     }
     if (!login.session?.access_token || !login.user?.id || !login.profile || !login.school) {
+      logPerf("upstream_response_invalid");
       return reply({ message: "پاسخ سرویس احراز هویت ناقص است؛ دوباره تلاش کنید." }, 502);
     }
+    logPerf("upstream_response_validated");
 
     const admin = createClient(url, serviceKey, {
       auth: { persistSession: false, autoRefreshToken: false },
@@ -159,10 +178,13 @@ Deno.serve(async (req: Request) => {
         console.error("legacy password marker cleanup failed", JSON.stringify({
           role: expectedRole, code: metadataError.code ?? null,
         }));
+        logPerf("legacy_marker_cleanup_failed");
         return reply({ message: "ورود تأیید شد، اما فعال‌سازی حساب کامل نشد؛ دوباره تلاش کنید." }, 503);
       }
+      logPerf("legacy_marker_cleanup");
     }
 
+    logPerf("login_success");
     return reply({
       session: login.session,
       user: { id: login.user.id },
@@ -178,6 +200,7 @@ Deno.serve(async (req: Request) => {
     });
   } catch (error) {
     console.error("school-portal-login failed", String(error));
+    logPerf("request_failed");
     return reply({ message: "ارتباط با سرویس ورود فراهوش برقرار نشد؛ کمی بعد دوباره تلاش کنید." }, 503);
   }
 });
