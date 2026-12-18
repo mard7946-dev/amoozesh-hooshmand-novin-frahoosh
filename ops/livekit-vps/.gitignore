@@ -1,0 +1,9 @@
+# LiveKit generator output contains private API credentials and deployment keys.
+# Never commit generated production configuration.
+generated/
+**/livekit.yaml
+**/caddy.yaml
+**/docker-compose.yaml
+**/redis.conf
+**/init_script.sh
+**/cloud_init.*.yaml

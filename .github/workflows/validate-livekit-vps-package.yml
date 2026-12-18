@@ -1,0 +1,33 @@
+name: Validate Frahoosh LiveKit VPS deployment package
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "ops/livekit-vps/**"
+      - ".github/workflows/validate-livekit-vps-package.yml"
+  push:
+    branches: [main]
+    paths:
+      - "ops/livekit-vps/**"
+      - ".github/workflows/validate-livekit-vps-package.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Ruby YAML parser
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+      - name: Check shell syntax
+        run: |
+          set -euo pipefail
+          bash -n ops/livekit-vps/validate-generated-package.sh
+          bash -n ops/livekit-vps/test-validator.sh
+      - name: Validate fixture and rejection cases
+        run: bash ops/livekit-vps/test-validator.sh
