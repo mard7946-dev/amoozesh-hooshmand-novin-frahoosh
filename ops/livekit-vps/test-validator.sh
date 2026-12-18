@@ -19,7 +19,7 @@ turn:
   tls_port: 5349
   udp_port: 3478
 keys:
-  API_test_key: "a-long-fake-test-secret-value-that-is-not-a-real-credential"
+  API_test_key: "a-long-fake-test-credential-value-that-is-not-real-000000000000"
 YAML
 
 cat > "$BUNDLE/caddy.yaml" <<'YAML'
