@@ -333,4 +333,32 @@ describe("BoardRoom Durable Object", () => {
     socket.socket.close();
     expect(ticketB).toBeTruthy();
   });
+
+  it("supports 250 synthetic classroom sessions distributed across nine isolated rooms", async () => {
+    const roomSizes = [28, 28, 28, 28, 28, 28, 28, 28, 26];
+    expect(roomSizes.reduce((total, size) => total + size, 0)).toBe(250);
+    expect(Math.max(...roomSizes)).toBeLessThanOrEqual(80);
+
+    const openedSockets = [];
+    for (let roomIndex = 0; roomIndex < roomSizes.length; roomIndex += 1) {
+      const roomId = roomName("school-load-" + roomIndex);
+      const stub = env.BOARD_ROOMS.get(env.BOARD_ROOMS.idFromName(roomId));
+      const roomClients = await Promise.all(Array.from({ length: roomSizes[roomIndex] }, async (_, userIndex) => {
+        const userId = "load-" + roomIndex + "-" + userIndex;
+        const ticket = await createTicket(stub, userId, "student");
+        return connect(stub, ticket);
+      }));
+      openedSockets.push(...roomClients);
+
+      const response = await stub.fetch(new Request("https://room.internal/attendance"));
+      expect(response.status).toBe(200);
+      const attendance = (await response.json()).attendance;
+      expect(attendance).toHaveLength(roomSizes[roomIndex]);
+      expect(new Set(attendance.map((row) => row.user_id)).size).toBe(roomSizes[roomIndex]);
+      expect(attendance.every((row) => row.status === "active")).toBe(true);
+    }
+
+    expect(openedSockets).toHaveLength(250);
+    for (const client of openedSockets) client.socket.close();
+  });
 });
