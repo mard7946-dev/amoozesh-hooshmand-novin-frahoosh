@@ -29,8 +29,13 @@ assert.ok(page.includes('id="editPublished"') && page.includes('action:"reopen"'
 assert.ok(page.includes('id="singleCardSearch"') && page.includes('id="singleCardStudent"') && page.includes('id="printSingleSelected"') && page.includes("currentRenderedEntryCards") && page.includes("single-entry-print-target") && page.includes("print-single-entry-card"), "Published entry cards must provide searchable single-student reissue and print controls");
 assert.ok(!page.includes("pdf-export-option") && !page.includes("printSchedule"), "Do not add a separate PDF export for the exam schedule in the entry-card print area");
 assert.ok(page.includes('id="channelPosterOpen"') && page.includes("برنامه امتحانی ویژه کانال مدرسه"), "The planner must expose a separate public school-channel poster action");
-assert.ok(page.indexOf('id="channelPosterOpen"') < page.indexOf('id="schedulePanel"') && page.includes("ابتدا برنامه امتحانی را ذخیره و سپس از فهرست برنامه‌های ذخیره‌شده بارگذاری کنید"), "The poster action must remain visible in the main editor before a schedule preview exists and explain the required saved-plan state");
+assert.ok(page.indexOf('id="channelPosterOpen"') < page.indexOf('id="schedulePanel"'), "The poster action must remain visible in the main editor before a schedule preview exists");
 assert.ok(page.includes('id="channelPosterPanel"') && page.includes('id="downloadChannelPoster"') && page.includes('id="shareChannelPoster"'), "The public poster must provide preview, PNG download, and native sharing controls");
+const schedulePanelStart = page.indexOf('<section id="schedulePanel"');
+const posterPanelStart = page.indexOf('<section id="channelPosterPanel"');
+const schedulePanelEnd = page.indexOf('</section>', page.indexOf('<div id="scheduleOutput"></div>', schedulePanelStart));
+assert.ok(posterPanelStart > schedulePanelEnd, "The poster panel must be outside the initially hidden schedule preview so it can appear after a button click");
+assert.ok(page.includes('if(!Array.isArray(currentSchedule)||!currentSchedule.length)currentSchedule=collectSchedule();'), "The poster action must use the current completed editor rows when no saved schedule is loaded");
 assert.ok(page.includes("assets/frahoosh-school-building.jpg") && page.includes("assets/school-logo.svg") && page.includes("function buildChannelPoster"), "The channel poster must use the school's building background and logo");
 assert.ok(page.includes("currentSchedule.map") && page.includes("item.subject") && page.includes("dateFa(item.exam_date)") && page.includes("item.start_time") && page.includes("item.end_time"), "The channel poster must render the general exam schedule with dates, subjects, and times");
 assert.ok(page.includes("frahoosh-school-exam-schedule.png") && page.includes('canvas.toBlob(resolve,"image/png")'), "The channel poster must be downloadable as a PNG image");
