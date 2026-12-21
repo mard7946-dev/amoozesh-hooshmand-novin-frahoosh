@@ -623,7 +623,7 @@
 </section>
 <section id="channelPosterPanel" class="panel no-print" hidden style="margin-top:16px">
   <div class="grade-head"><div><h2>پوستر عمومی برنامه امتحانات مدرسه</h2><p class="muted">این خروجی فقط شامل پایه، روز، تاریخ، نام درس و ساعت آزمون است؛ هیچ نام دانش‌آموز، شماره صندلی یا اطلاعات اختصاصی در آن قرار نمی‌گیرد.</p></div></div>
-  <div class="actions"><button class="btn primary" id="downloadChannelPoster" type="button" disabled>دانلود تصویر PNG برای کانال</button><button class="btn" id="shareChannelPoster" type="button" disabled>اشتراک‌گذاری تصویر</button></div>
+  <div class="actions"><button class="btn primary" id="downloadChannelPoster" type="button" disabled>دانلود تصویر PNG برای کانال</button><button class="btn" id="shareChannelPoster" type="button" disabled>اشتراک‌گذاری تصویر</button><a class="btn" id="openChannelPoster" target="_blank" rel="noopener" hidden>باز کردن تصویر برای ذخیره دستی</a></div>
   <img id="channelPosterPreview" alt="پیش‌نمایش پوستر عمومی برنامه امتحانات مدرسه" style="display:block;width:100%;height:auto;max-width:760px;margin:12px auto;border:1px solid var(--line);border-radius:14px;background:#10213a">
   <p class="muted" id="channelPosterStatus" aria-live="polite">برای ساخت پوستر، دکمهٔ «برنامه امتحانی ویژه کانال مدرسه» را بزنید.</p>
 </section>
@@ -836,7 +836,7 @@ async function buildChannelPoster(){
   drawPosterText(ctx,"فراهوش نوین  |  سامانه هوشمند، مدرسه یکپارچه، دانش‌آموز خلاق",width/2,height-footerHeight+29,{align:"center",font:"700 20px Tahoma, sans-serif",color:"#f4dfaa",maxWidth:900});
   return canvas;
 }
-let channelPosterBlob=null,channelPosterFile=null;
+let channelPosterBlob=null,channelPosterFile=null,channelPosterUrl=null;
 $("channelPosterOpen").onclick=async()=>{
   const button=$("channelPosterOpen"),panel=$("channelPosterPanel"),download=$("downloadChannelPoster"),share=$("shareChannelPoster"),posterStatus=$("channelPosterStatus");
   button.disabled=true;download.disabled=true;share.disabled=true;panel.hidden=false;
@@ -848,7 +848,10 @@ $("channelPosterOpen").onclick=async()=>{
     const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/png"));
     if(!blob)throw new Error("تبدیل پوستر به تصویر PNG ناموفق بود.");
     channelPosterBlob=blob;channelPosterFile=new File([blob],"frahoosh-school-exam-schedule.png",{type:"image/png"});
-    $("channelPosterPreview").src=canvas.toDataURL("image/png");
+    if(channelPosterUrl)URL.revokeObjectURL(channelPosterUrl);
+    channelPosterUrl=URL.createObjectURL(blob);
+    $("channelPosterPreview").src=channelPosterUrl;
+    const openPoster=$("openChannelPoster");openPoster.href=channelPosterUrl;openPoster.hidden=false;
     download.disabled=false;share.disabled=!(navigator.share&&navigator.canShare?.({files:[channelPosterFile]}));
     posterStatus.textContent="پوستر عمومی آماده است؛ می‌توانید تصویر PNG را ذخیره یا در کانال مدرسه منتشر کنید.";
     panel.scrollIntoView({behavior:"smooth",block:"start"});
@@ -858,9 +861,12 @@ $("channelPosterOpen").onclick=async()=>{
   }finally{button.disabled=false}
 };
 $("downloadChannelPoster").onclick=()=>{
-  if(!channelPosterBlob)return;
-  const url=URL.createObjectURL(channelPosterBlob),link=document.createElement("a");
-  link.href=url;link.download="frahoosh-school-exam-schedule.png";document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
+  const status=$("channelPosterStatus");
+  if(!channelPosterBlob||!channelPosterUrl){status.textContent="ابتدا پوستر را بسازید و پیش‌نمایش آن را آماده کنید.";return;}
+  const link=document.createElement("a");
+  link.href=channelPosterUrl;link.download="frahoosh-school-exam-schedule.png";link.rel="noopener";
+  document.body.append(link);link.click();link.remove();
+  status.textContent="درخواست دریافت PNG ارسال شد. اگر دانلود در گوشی آغاز نشد، «باز کردن تصویر برای ذخیره دستی» را بزنید و تصویر را از منوی مرورگر ذخیره کنید.";
 };
 $("shareChannelPoster").onclick=async()=>{
   if(!channelPosterFile||!navigator.share)return;
