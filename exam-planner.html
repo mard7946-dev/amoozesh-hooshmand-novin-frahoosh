@@ -758,7 +758,7 @@ function roundedRect(ctx,x,y,w,h,r,fill,stroke){
 }
 function loadPosterImage(src){
   return new Promise((resolve,reject)=>{
-    const clean=String(src||"").replace(/^\\/+/, "");
+    const clean=String(src||"").replace(/^\/+/, "");
     const candidates=[clean];
     // GitHub Pages serves this project below a repository subpath. The page may
     // itself be opened from a nested portal route or iframe, so a plain relative
