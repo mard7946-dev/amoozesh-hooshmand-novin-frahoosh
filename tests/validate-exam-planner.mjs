@@ -44,6 +44,10 @@ assert.ok(page.includes("frahoosh-school-exam-schedule.png") && page.includes('c
 assert.ok(page.includes('id="openChannelPoster"') && page.includes("channelPosterUrl=URL.createObjectURL(blob)") && page.includes("openPoster.href=channelPosterUrl"), "The poster must expose a direct image-opening fallback for mobile browsers");
 assert.ok(page.includes('link.href=channelPosterUrl;link.download="frahoosh-school-exam-schedule.png"') && !page.includes("setTimeout(()=>URL.revokeObjectURL(url),1500)"), "The PNG download must use a persistent object URL rather than revoking it before mobile browsers finish handling the download");
 assert.ok(page.includes("هیچ نام دانش‌آموز، شماره صندلی یا اطلاعات اختصاصی"), "The channel poster must explicitly exclude student-specific information");
+assert.ok(page.includes("function toPersianDigits") && page.includes('replace(/[0-9]/g,d=>"۰۱۲۳۴۵۶۷۸۹"[Number(d)])') && page.includes("ctx.fillText(toPersianDigits(text)"), "Every numeric value rendered on the public poster must use Persian digits");
+assert.ok(page.includes("عنوان درس") && page.includes("روز و تاریخ") && page.includes("ساعت آزمون") && page.includes("dateDivider") && page.includes("subjectDivider"), "The channel poster must render a clearly separated, professional three-column table");
+assert.ok(page.includes("حسن مردانه جهان تیغ") && page.includes("مدیر دبیرستان"), "The public poster footer must identify the school manager");
+
 assert.ok(api.includes('status: "editing"') && api.includes('status: "draft", published_at: null, published_by: null') && api.includes('.like("exam_name", id + "|%")'), "Reopening must hide the plan from students, clear only its school-scoped seat assignments, and return it to draft for republishing");
 assert.ok(api.includes('.eq("school_id", schoolId)') && api.includes('.eq("tenant_school_id", schoolId)'), "All planner and student queries must be school-scoped");
 assert.ok(api.includes('.eq("status", "published")'), "Student endpoint must return published plans only");
