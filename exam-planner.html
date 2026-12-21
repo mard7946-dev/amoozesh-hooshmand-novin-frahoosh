@@ -582,6 +582,7 @@
 <h2>۱. مشخصات دوره امتحانی</h2>
 <div class="grid"><div class="field"><label for="title">عنوان دوره امتحانی</label><input id="title" maxlength="160" placeholder="مثلاً امتحانات نوبت اول ۱۴۰۶"></div></div>
 <p class="muted">تاریخ هر آزمون را جداگانه از تقویم انتخاب کنید؛ دیگر برنامه به‌صورت خودکار زمان‌بندی نمی‌شود.</p>
+<div class="actions" style="margin-top:14px"><span class="muted">برای ساخت پوستر، ابتدا برنامه امتحانی را ذخیره و از فهرست برنامه‌ها بارگذاری کنید.</span></div>
 </section>
 <section class="panel">
 <div class="grade-head"><h2>۲. پایه‌ها و فهرست کامل دروس قابل امتحان</h2><button class="btn" id="addGrade" type="button">＋ افزودن پایه</button></div>
@@ -808,6 +809,7 @@ async function buildChannelPoster(){
 let channelPosterBlob=null,channelPosterFile=null;
 $("channelPosterOpen").onclick=async()=>{
   const button=$("channelPosterOpen"),panel=$("channelPosterPanel"),download=$("downloadChannelPoster"),share=$("shareChannelPoster");
+  if(!Array.isArray(currentSchedule)||!currentSchedule.length){status("برای ساخت پوستر، ابتدا برنامه امتحانی را ذخیره و سپس از فهرست برنامه‌های ذخیره‌شده بارگذاری کنید.",true);return;}
   button.disabled=true;download.disabled=true;share.disabled=true;$("channelPosterStatus").textContent="در حال ساخت پوستر با تصویر مدرسه…";
   try{
     const canvas=await buildChannelPoster();
