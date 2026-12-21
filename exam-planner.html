@@ -585,7 +585,7 @@
 <div class="actions" style="margin-top:14px"><button class="btn gold" id="channelPosterOpen" type="button" aria-label="ساخت پوستر برنامه امتحانی ویژه کانال مدرسه"><span aria-hidden="true">▧</span> برنامه امتحانی ویژه کانال مدرسه</button><span class="muted">برای ساخت پوستر، ابتدا برنامه امتحانی را ذخیره و از فهرست برنامه‌ها بارگذاری کنید.</span></div>
 </section>
 <section class="panel">
-<div class="grade-head"><h2>۲. پایه‌ها و فهرست کامل دروس قابل امتحان</h2><button class="btn" id="addGrade" type="button">＋ افزودن پایه</button></div>
+<div class="grade-head"><h2>۲. پایه‌ها و فهرست کامل دروس قابل امتحان</h2><button class="btn" id="addGrade" type="button">＋ افزودن پایه</button></div><p class="muted">هر پایه دکمهٔ ذخیره مستقل دارد؛ تغییرات همان پایه جداگانه ثبت می‌شود. برای جابه‌جایی یک ردیف بین پایه‌ها یا تغییر نام پایه، از «ذخیره پیش‌نویس» استفاده کنید تا هر دو طرف با هم ذخیره شوند.</p>
 <p class="section-note">برای هر پایه، همه درس‌هایی را که ممکن است امتحان داشته باشند وارد کنید. این فهرست، گزینه‌های کشویی ستون «نام درس» را می‌سازد.</p>
 <div id="grades"></div>
 </section>
@@ -593,7 +593,7 @@
 <div class="grade-head"><h2>۳. ردیف‌های برنامه امتحانی</h2><button class="btn" id="addScheduleRow" type="button">＋ افزودن ردیف امتحان</button></div>
 <p class="muted">برای هر ردیف پایه، روز، تاریخ، درس، ساعت شروع و ساعت پایان را دستی انتخاب کنید. مدت آزمون را نیز جداگانه برحسب دقیقه تنظیم کنید تا همان مقدار روی کارت درج شود. شماره صندلی برای هر دانش‌آموز و هر درس هنگام تولید کارت به‌صورت تصادفی و یکتا اختصاص می‌یابد.</p>
 <div class="table-wrap"><table class="manual-table"><thead><tr><th>ردیف</th><th>پایه</th><th>روز</th><th>تاریخ آزمون</th><th>نام درس</th><th>ساعت شروع</th><th>ساعت پایان</th><th>مدت آزمون</th><th>بودجه‌بندی / محدوده امتحان</th><th>شماره صندلی</th><th>حذف</th></tr></thead><tbody id="examRows"></tbody></table></div>
-<div class="actions"><button class="btn" id="save" type="button" disabled>ذخیره پیش‌نویس</button><button class="btn primary" id="savePublish" type="button" hidden>ذخیره و تولید کارت‌ها</button><button class="btn gold" id="publish" type="button" hidden>تولید کارت‌ها و تخصیص شماره صندلی</button></div>
+<div class="actions"><button class="btn" id="save" type="button" disabled>ذخیره پیش‌نویس (همه پایه‌ها)</button><button class="btn primary" id="savePublish" type="button" hidden>ذخیره و تولید کارت‌ها</button><button class="btn gold" id="publish" type="button" hidden>تولید کارت‌ها و تخصیص شماره صندلی</button></div>
 <div id="gradeCountsPanel" class="status" hidden><strong>فهرست دانش‌آموزان پایه‌ها</strong><div id="gradeCountsOutput" class="table-wrap"></div><p class="muted">دانش‌آموزان هنگام تولید کارت از پرونده‌های همین مدرسه خوانده می‌شوند؛ شماره‌گذاری کلاس‌های موازی هر پایه مشترک است.</p></div>
 </section>
 </section>
@@ -623,8 +623,8 @@
 </section>
 <section id="channelPosterPanel" class="panel no-print" hidden style="margin-top:16px">
   <div class="grade-head"><div><h2>پوستر عمومی برنامه امتحانات مدرسه</h2><p class="muted">این خروجی فقط شامل پایه، روز، تاریخ، نام درس و ساعت آزمون است؛ هیچ نام دانش‌آموز، شماره صندلی یا اطلاعات اختصاصی در آن قرار نمی‌گیرد.</p></div></div>
-  <div class="actions"><button class="btn primary" id="downloadChannelPoster" type="button" disabled>دانلود تصویر PNG برای کانال</button><button class="btn" id="shareChannelPoster" type="button" disabled>اشتراک‌گذاری تصویر</button><a class="btn" id="openChannelPoster" target="_blank" rel="noopener" hidden>باز کردن تصویر برای ذخیره دستی</a></div>
-  <img id="channelPosterPreview" alt="پیش‌نمایش پوستر عمومی برنامه امتحانات مدرسه" style="display:block;width:100%;height:auto;max-width:760px;margin:12px auto;border:1px solid var(--line);border-radius:14px;background:#10213a">
+  <div class="actions"><button class="btn gold" id="editChannelPosterSchedule" type="button">ویرایش برنامه پیش از دانلود</button><button class="btn primary" id="downloadChannelPoster" type="button" disabled>دانلود تصویر PNG برای کانال</button><button class="btn" id="shareChannelPoster" type="button" disabled>اشتراک‌گذاری تصویر</button><a class="btn" id="openChannelPoster" target="_blank" rel="noopener" hidden>باز کردن تصویر برای ذخیره دستی</a></div>
+  <img id="schoolBuildingPhotoPreview" alt="نمای واقعی ساختمان مدرسه در پوستر" style="display:block;width:100%;height:auto;max-height:250px;object-fit:cover;object-position:center;margin:12px auto;border:1px solid var(--line);border-radius:14px"><img id="channelPosterPreview" alt="پیش‌نمایش پوستر عمومی برنامه امتحانات مدرسه" style="display:block;width:100%;height:auto;max-width:760px;margin:12px auto;border:1px solid var(--line);border-radius:14px;background:#10213a">
   <p class="muted" id="channelPosterStatus" aria-live="polite">برای ساخت پوستر، دکمهٔ «برنامه امتحانی ویژه کانال مدرسه» را بزنید.</p>
 </section>
 </main>
@@ -650,13 +650,40 @@ function dateFa(value){return window.FrahooshJalali.fromISODate(value)}
 async function api(payload){const response=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json","apikey":KEY,"Authorization":"Bearer "+token},body:JSON.stringify(payload)});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.message||"ارتباط با سرویس برنامه امتحانات ناموفق بود.");return data}
 function collectGradePlans(){return [...$("grades").querySelectorAll(".grade-card")].map(card=>({grade:card.querySelector(".grade-name").value.trim(),subjects:[...card.querySelectorAll(".grade-subject-row")].map(row=>({subject:row.querySelector(".subject-name").value.trim()}))}))}
 function addSubject(container,value=""){const row=document.createElement("div");row.className="grade-subject-row";row.innerHTML='<input class="subject-name" maxlength="100" placeholder="نام درس" aria-label="نام درس"><button type="button" class="btn">حذف</button>';row.querySelector("input").value=value;row.querySelector("button").onclick=()=>{row.remove();refreshAllSubjectOptions()};container.append(row);refreshAllSubjectOptions()}
-function addGrade(data={}){const card=document.createElement("section");card.className="grade-card";const opts=availableGrades.map(g=>'<option value="'+esc(g)+'">'+esc(g)+'</option>').join("");const legacy=data.grade&&!availableGrades.includes(data.grade)?'<option value="'+esc(data.grade)+'">'+esc(data.grade)+'</option>':"";card.innerHTML='<div class="grade-head"><strong>فهرست دروس پایه</strong><button class="btn remove-grade" type="button">حذف پایه</button></div><div class="field" style="margin-top:10px"><label>نام پایه (از پرونده‌های مدرسه)</label><select class="grade-name"><option value="">انتخاب پایه…</option>'+opts+legacy+'</select></div><div class="grade-head" style="margin-top:12px"><strong>دروس قابل امتحان</strong><button class="btn add-subject" type="button">＋ افزودن درس</button></div><div class="grade-subjects"></div>';card.querySelector(".grade-name").value=data.grade||"";card.querySelector(".remove-grade").onclick=()=>{card.remove();refreshAllSubjectOptions()};const box=card.querySelector(".grade-subjects");card.querySelector(".add-subject").onclick=()=>addSubject(box);(data.subjects||[]).forEach(s=>addSubject(box,s.subject));if(!data.subjects?.length)addSubject(box);card.querySelector(".grade-name").addEventListener("change",refreshAllSubjectOptions);$("grades").append(card);refreshAllSubjectOptions()}
+function addGrade(data={}){const card=document.createElement("section");card.className="grade-card";const opts=availableGrades.map(g=>'<option value="'+esc(g)+'">'+esc(g)+'</option>').join("");const legacy=data.grade&&!availableGrades.includes(data.grade)?'<option value="'+esc(data.grade)+'">'+esc(data.grade)+'</option>':"";card.dataset.savedGrade=data.grade||"";card.innerHTML='<div class="grade-head"><strong>فهرست دروس پایه</strong><div class="actions"><button class="btn primary save-grade-plan" type="button">ذخیره مستقل این پایه</button><button class="btn remove-grade" type="button">حذف پایه</button></div></div><div class="field" style="margin-top:10px"><label>نام پایه (از پرونده‌های مدرسه)</label><select class="grade-name"><option value="">انتخاب پایه…</option>'+opts+legacy+'</select></div><div class="grade-head" style="margin-top:12px"><strong>دروس قابل امتحان</strong><button class="btn add-subject" type="button">＋ افزودن درس</button></div><div class="grade-subjects"></div>';card.querySelector(".grade-name").value=data.grade||"";card.querySelector(".remove-grade").onclick=()=>{card.remove();refreshAllSubjectOptions()};card.querySelector(".save-grade-plan").onclick=()=>saveGradeCard(card);const box=card.querySelector(".grade-subjects");card.querySelector(".add-subject").onclick=()=>addSubject(box);(data.subjects||[]).forEach(s=>addSubject(box,s.subject));if(!data.subjects?.length)addSubject(box);card.querySelector(".grade-name").addEventListener("change",refreshAllSubjectOptions);$("grades").append(card);refreshAllSubjectOptions()}
 function refreshAllSubjectOptions(){const grades=collectGradePlans();$("examRows").querySelectorAll("tr").forEach(row=>{const select=row.querySelector(".row-grade"),previous=select.value;select.innerHTML='<option value="">انتخاب پایه…</option>'+grades.filter(g=>g.grade).map(g=>'<option value="'+esc(g.grade)+'">'+esc(g.grade)+'</option>').join("");if(grades.some(g=>g.grade===previous))select.value=previous;refreshSubjectOptions(row)})}
 function refreshSubjectOptions(row){const grade=row.querySelector(".row-grade").value,plan=collectGradePlans().find(g=>g.grade===grade),subject=row.querySelector(".row-subject"),previous=subject.value;subject.innerHTML='<option value="">انتخاب درس…</option>'+((plan?.subjects||[]).filter(s=>s.subject).map(s=>'<option value="'+esc(s.subject)+'">'+esc(s.subject)+'</option>').join(""));if((plan?.subjects||[]).some(s=>s.subject===previous))subject.value=previous}
 function durationFor(row){const raw=row.querySelector(".row-duration").value;if(raw.trim()==="")return 0;const minutes=Number(raw);return Number.isInteger(minutes)?minutes:0}
 function renumberRows(){[...$("examRows").querySelectorAll("tr")].forEach((row,i)=>row.querySelector(".row-number").textContent=fa(i+1))}
-function addScheduleRow(data={}){const row=document.createElement("tr");row.innerHTML='<td class="row-number"></td><td><select class="row-grade" aria-label="پایه"><option value="">انتخاب پایه…</option></select></td><td><select class="row-day" aria-label="روز"><option value="">انتخاب روز…</option>'+Object.entries(weekdayLabels).map(([v,l])=>'<option value="'+v+'">'+l+'</option>').join("")+'</select></td><td><input class="row-date" data-jalali-date placeholder="انتخاب تاریخ" readonly aria-label="تاریخ آزمون"></td><td><select class="row-subject" aria-label="نام درس"><option value="">ابتدا پایه را انتخاب کنید</option></select></td><td><input class="row-start" type="time" value="08:00" aria-label="ساعت شروع"></td><td><input class="row-end" type="time" value="09:30" aria-label="ساعت پایان"></td><td><input class="row-duration" type="number" min="1" max="360" step="1" value="90" aria-label="مدت آزمون به دقیقه"></td><td><input class="row-scope" type="text" maxlength="240" placeholder="مثلاً فصل ۱ تا ۳، صفحات ۱۰ تا ۴۵" aria-label="بودجه‌بندی یا محدوده امتحان"></td><td class="seat-pending">پس از تولید کارت</td><td><button type="button" class="btn row-remove">×</button></td>';row.querySelector(".row-grade").addEventListener("change",()=>refreshSubjectOptions(row));row.querySelectorAll(".row-start,.row-end").forEach(input=>input.addEventListener("change",()=>durationFor(row)));row.querySelector(".row-remove").onclick=()=>{row.remove();renumberRows()};$("examRows").append(row);refreshAllSubjectOptions();if(data.grade)row.querySelector(".row-grade").value=data.grade;refreshSubjectOptions(row);if(data.subject)row.querySelector(".row-subject").value=data.subject;if(data.weekday!==undefined)row.querySelector(".row-day").value=String(data.weekday);if(data.exam_date)row.querySelector(".row-date").value=dateFa(data.exam_date);row.querySelector(".row-start").value=data.start_time||"08:00";row.querySelector(".row-end").value=data.end_time||"09:30";row.querySelector(".row-duration").value=data.duration_minutes??90;row.querySelector(".row-scope").value=data.exam_scope||data.scope||"";durationFor(row);renumberRows();if(window.FrahooshJalali?.attachPickers)window.FrahooshJalali.attachPickers()}
-function collectSchedule(){const rows=[...$("examRows").querySelectorAll("tr")];if(!rows.length)throw new Error("حداقل یک ردیف امتحان اضافه کنید.");return rows.map((row,i)=>{const grade=row.querySelector(".row-grade").value,weekday=Number(row.querySelector(".row-day").value),dateText=row.querySelector(".row-date").value,subject=row.querySelector(".row-subject").value,start=row.querySelector(".row-start").value,end=row.querySelector(".row-end").value,duration=durationFor(row);if(!grade||!subject||!dateText||row.querySelector(".row-day").value==="")throw new Error("اطلاعات ردیف "+(i+1)+" کامل نیست.");const examDate=dateISO(dateText);if(new Date(examDate+"T12:00:00Z").getUTCDay()!==weekday)throw new Error("روز انتخاب‌شده با تاریخ ردیف "+(i+1)+" مطابقت ندارد.");if(!start||!end||end<=start)throw new Error("ساعت پایان ردیف "+(i+1)+" باید بعد از ساعت شروع باشد.");if(!Number.isInteger(duration)||duration<1||duration>360)throw new Error("مدت آزمون ردیف "+(i+1)+" باید بین ۱ تا ۳۶۰ دقیقه باشد.");return {grade,weekday,exam_date:examDate,subject,start_time:start,end_time:end,duration_minutes:duration,exam_scope:row.querySelector(".row-scope").value.trim()}})}
+function addScheduleRow(data={}){const row=document.createElement("tr");row.innerHTML='<td class="row-number"></td><td><select class="row-grade" aria-label="پایه"><option value="">انتخاب پایه…</option></select></td><td><select class="row-day" aria-label="روز"><option value="">انتخاب روز…</option>'+Object.entries(weekdayLabels).map(([v,l])=>'<option value="'+v+'">'+l+'</option>').join("")+'</select></td><td><input class="row-date" data-jalali-date placeholder="انتخاب تاریخ" readonly aria-label="تاریخ آزمون"></td><td><select class="row-subject" aria-label="نام درس"><option value="">ابتدا پایه را انتخاب کنید</option></select></td><td><input class="row-start" type="time" value="08:00" aria-label="ساعت شروع"></td><td><input class="row-end" type="time" value="09:30" aria-label="ساعت پایان"></td><td><input class="row-duration" type="number" min="1" max="360" step="1" value="90" aria-label="مدت آزمون به دقیقه"></td><td><input class="row-scope" type="text" maxlength="240" placeholder="مثلاً فصل ۱ تا ۳، صفحات ۱۰ تا ۴۵" aria-label="بودجه‌بندی یا محدوده امتحان"></td><td class="seat-pending">پس از تولید کارت</td><td><button type="button" class="btn row-remove">×</button></td>';row.querySelector(".row-grade").addEventListener("change",()=>refreshSubjectOptions(row));row.querySelectorAll(".row-start,.row-end").forEach(input=>input.addEventListener("change",()=>durationFor(row)));row.querySelector(".row-remove").onclick=()=>{row.remove();renumberRows()};row.dataset.savedGrade=data.grade||"";$("examRows").append(row);refreshAllSubjectOptions();if(data.grade)row.querySelector(".row-grade").value=data.grade;refreshSubjectOptions(row);if(data.subject)row.querySelector(".row-subject").value=data.subject;if(data.weekday!==undefined)row.querySelector(".row-day").value=String(data.weekday);if(data.exam_date)row.querySelector(".row-date").value=dateFa(data.exam_date);row.querySelector(".row-start").value=data.start_time||"08:00";row.querySelector(".row-end").value=data.end_time||"09:30";row.querySelector(".row-duration").value=data.duration_minutes??90;row.querySelector(".row-scope").value=data.exam_scope||data.scope||"";durationFor(row);renumberRows();if(window.FrahooshJalali?.attachPickers)window.FrahooshJalali.attachPickers()}
+function collectScheduleRows(rows){if(!rows.length)throw new Error("حداقل یک ردیف امتحان اضافه کنید.");return rows.map((row,i)=>{const grade=row.querySelector(".row-grade").value,weekday=Number(row.querySelector(".row-day").value),dateText=row.querySelector(".row-date").value,subject=row.querySelector(".row-subject").value,start=row.querySelector(".row-start").value,end=row.querySelector(".row-end").value,duration=durationFor(row);if(!grade||!subject||!dateText||row.querySelector(".row-day").value==="")throw new Error("اطلاعات ردیف "+(i+1)+" کامل نیست.");const examDate=dateISO(dateText);if(new Date(examDate+"T12:00:00Z").getUTCDay()!==weekday)throw new Error("روز انتخاب‌شده با تاریخ ردیف "+(i+1)+" مطابقت ندارد.");if(!start||!end||end<=start)throw new Error("ساعت پایان ردیف "+(i+1)+" باید بعد از ساعت شروع باشد.");if(!Number.isInteger(duration)||duration<1||duration>360)throw new Error("مدت آزمون ردیف "+(i+1)+" باید بین ۱ تا ۳۶۰ دقیقه باشد.");return {grade,weekday,exam_date:examDate,subject,start_time:start,end_time:end,duration_minutes:duration,exam_scope:row.querySelector(".row-scope").value.trim()}})}
+function collectSchedule(){return collectScheduleRows([...$("examRows").querySelectorAll("tr")])}
+function collectGradeSchedule(grade){const rows=[...$("examRows").querySelectorAll("tr")].filter(row=>row.querySelector(".row-grade").value===grade);return collectScheduleRows(rows)}
+let gradeSaveQueue=Promise.resolve();
+function saveGradeCard(card){
+ const button=card.querySelector(".save-grade-plan");
+ const run=async()=>{
+  const grade=card.querySelector(".grade-name").value.trim(),savedGrade=card.dataset.savedGrade||"";
+  if(!grade)throw new Error("ابتدا پایه را انتخاب کنید.");
+  if(savedGrade&&savedGrade!==grade)throw new Error("برای تغییر نام یا جابه‌جایی پایه، از دکمهٔ «ذخیره پیش‌نویس» استفاده کنید تا هر دو پایه با هم اصلاح شوند.");
+  const moved=[...$("examRows").querySelectorAll("tr")].some(row=>row.dataset.savedGrade&&row.dataset.savedGrade!==row.querySelector(".row-grade").value);
+  if(moved)throw new Error("یک ردیف بین پایه‌ها جابه‌جا شده است؛ برای حفظ یکپارچگی، کل برنامه را با «ذخیره پیش‌نویس» ذخیره کنید.");
+  const subjects=[...card.querySelectorAll(".grade-subject-row")].map(row=>({subject:row.querySelector(".subject-name").value.trim()}));
+  if(!subjects.length||subjects.some(item=>!item.subject)||new Set(subjects.map(item=>item.subject)).size!==subjects.length)throw new Error("فهرست درس‌های این پایه باید کامل و بدون مورد تکراری باشد.");
+  const schedule=collectGradeSchedule(grade);
+  if(schedule.some(item=>!subjects.some(subject=>subject.subject===item.subject)))throw new Error("یکی از درس‌های برنامه در فهرست دروس همین پایه تعریف نشده است.");
+  const title=$("title").value.trim();if(title.length<2)throw new Error("عنوان دوره امتحانی را وارد کنید.");
+  button.disabled=true;button.textContent="در حال ذخیره…";
+  try{
+   const data=await api({action:"save_grade",id:currentPlanId||undefined,title,grade_plan:{grade,subjects},schedule});
+   currentPlanId=data.plan.id;card.dataset.savedGrade=grade;
+   [...$("examRows").querySelectorAll("tr")].filter(row=>row.querySelector(".row-grade").value===grade).forEach(row=>row.dataset.savedGrade=grade);
+   await loadPlans();$("savedPlans").value=currentPlanId;
+   status("برنامهٔ پایهٔ "+grade+" به‌صورت مستقل ذخیره شد؛ پایه‌های دیگر بدون تغییر باقی ماندند.",false,true);
+  }finally{button.disabled=false;button.textContent="ذخیره مستقل این پایه"}
+ };
+ const task=gradeSaveQueue.then(run,run);gradeSaveQueue=task.catch(()=>{});return task.catch(error=>status(error.message||"ذخیرهٔ این پایه ناموفق بود.",true));
+}
 function validateEditor(){const title=$("title").value.trim(),gradePlans=collectGradePlans();if(title.length<2)throw new Error("عنوان دوره امتحانی را وارد کنید.");if(!gradePlans.length)throw new Error("حداقل یک پایه اضافه کنید.");const seenGrades=new Set();for(const g of gradePlans){if(!g.grade||seenGrades.has(g.grade))throw new Error("نام پایه‌ها باید کامل و یکتا باشد.");seenGrades.add(g.grade);if(!g.subjects.length||g.subjects.some(s=>!s.subject))throw new Error("فهرست دروس پایه "+g.grade+" را کامل کنید.");const subjects=g.subjects.map(s=>s.subject);if(new Set(subjects).size!==subjects.length)throw new Error("نام درس تکراری در پایه "+g.grade+" وجود دارد.")}const schedule=collectSchedule(),seen=new Set(),byDate=new Map();for(const item of schedule){const declared=gradePlans.find(g=>g.grade===item.grade)?.subjects.some(s=>s.subject===item.subject);if(!declared)throw new Error("درس "+item.subject+" در فهرست دروس پایه "+item.grade+" تعریف نشده است.");const key=item.grade+"|"+item.subject;if(seen.has(key))throw new Error("برای درس "+item.subject+" در پایه "+item.grade+" بیش از یک ردیف ثبت شده است.");seen.add(key);const k=item.grade+"|"+item.exam_date;if(!byDate.has(k))byDate.set(k,[]);byDate.get(k).push(item)}for(const items of byDate.values()){items.sort((a,b)=>a.start_time.localeCompare(b.start_time));for(let i=1;i<items.length;i++)if(items[i].start_time<items[i-1].end_time)throw new Error("ساعت دو آزمون در یک پایه با هم تداخل دارد.")}const dates=schedule.map(x=>x.exam_date).sort();return {title,gradePlans,schedule,start:dates[0],end:dates[dates.length-1],days:[...new Set(schedule.map(x=>x.weekday))]}}
 function renderSchedule(schedule,title,meta){currentSchedule=schedule;$("scheduleTitle").textContent=title;$("scheduleMeta").textContent=meta;$("scheduleOutput").replaceChildren();const groups=new Map();schedule.forEach(item=>{if(!groups.has(item.grade))groups.set(item.grade,[]);groups.get(item.grade).push(item)});for(const [grade,items] of groups){const section=document.createElement("section");section.className="schedule-card";const h=document.createElement("h2");h.textContent="پایه "+grade;section.append(h);const table=document.createElement("table");table.innerHTML="<thead><tr><th>ردیف</th><th>روز</th><th>تاریخ</th><th>نام درس</th><th>ساعت شروع</th><th>ساعت پایان</th><th>مدت آزمون</th><th>بودجه‌بندی / محدوده امتحان</th><th>شماره صندلی</th></tr></thead>";const body=document.createElement("tbody");items.sort((a,b)=>a.exam_date.localeCompare(b.exam_date)||a.start_time.localeCompare(b.start_time)).forEach((x,i)=>{const tr=document.createElement("tr");const day=weekdayLabels[x.weekday??new Date(x.exam_date+"T12:00:00Z").getUTCDay()];tr.innerHTML="<td>"+fa(i+1)+"</td><td>"+esc(day)+"</td><td>"+esc(dateFa(x.exam_date))+"</td><td>"+esc(x.subject)+"</td><td>"+esc(x.start_time)+"</td><td>"+esc(x.end_time)+"</td><td>"+fa(x.duration_minutes)+" دقیقه</td><td>"+esc(x.exam_scope||"—")+"</td><td>"+(x.seat_no?fa(x.seat_no):"پس از تولید کارت")+"</td>";body.append(tr)});table.append(body);section.append(table);$("scheduleOutput").append(section)}$("schedulePanel").hidden=false}
 
@@ -783,74 +810,76 @@ function drawPosterText(ctx,text,x,y,options={}){
   ctx.fillText(toPersianDigits(text),x,y,options.maxWidth||1000);ctx.restore();
 }
 async function buildChannelPoster(){
-  if(!Array.isArray(currentSchedule)||!currentSchedule.length)throw new Error("ابتدا یک برنامهٔ امتحانی ذخیره‌شده یا بارگذاری‌شده را نمایش دهید.");
+  if(!Array.isArray(currentSchedule)||!currentSchedule.length)throw new Error("ابتدا برنامهٔ امتحانی را ویرایش و تکمیل کنید.");
   const schedule=currentSchedule.map(item=>({...item})).sort((a,b)=>String(a.grade).localeCompare(String(b.grade),"fa")||a.exam_date.localeCompare(b.exam_date)||a.start_time.localeCompare(b.start_time));
-  const groups=new Map();
-  schedule.forEach(item=>{const key=String(item.grade||"");if(!groups.has(key))groups.set(key,[]);groups.get(key).push(item)});
-  const width=1400,margin=88,innerWidth=width-margin*2;
-  const headerHeight=390,groupTitleHeight=76,tableHeadHeight=74,rowHeight=104,groupGap=38,footerHeight=190;
+  const groups=new Map();schedule.forEach(item=>{const key=String(item.grade||"");if(!groups.has(key))groups.set(key,[]);groups.get(key).push(item)});
+  const width=1600,margin=112,innerWidth=width-margin*2,boardTop=235;
+  const titleHeight=190,groupTitleHeight=62,tableHeadHeight=60,rowHeight=70,groupGap=18,footerHeight=132;
   const contentHeight=[...groups.values()].reduce((sum,rows)=>sum+groupTitleHeight+tableHeadHeight+rows.length*rowHeight+groupGap,0);
-  const height=headerHeight+contentHeight+footerHeight+90;
+  const height=boardTop+titleHeight+contentHeight+footerHeight+115;
   const canvas=document.createElement("canvas");canvas.width=width;canvas.height=height;
   const ctx=canvas.getContext("2d");if(!ctx)throw new Error("ساخت تصویر در این مرورگر پشتیبانی نمی‌شود.");
   const background=await loadPosterImage("assets/frahoosh-school-building.jpg").catch(()=>null);
-  ctx.fillStyle="#f4f6fa";ctx.fillRect(0,0,width,height);
+  ctx.fillStyle="#d8dfe6";ctx.fillRect(0,0,width,height);
   if(background){
-    const scale=Math.max(width/background.width,headerHeight/background.height),bw=background.width*scale,bh=background.height*scale;
-    ctx.save();ctx.beginPath();ctx.rect(0,0,width,headerHeight);ctx.clip();ctx.globalAlpha=.72;
-    ctx.drawImage(background,(width-bw)/2,(headerHeight-bh)/2,bw,bh);ctx.restore();
+    const scale=Math.max(width/background.width,height/background.height),bw=background.width*scale,bh=background.height*scale;
+    ctx.save();ctx.globalAlpha=1;ctx.drawImage(background,(width-bw)/2,(height-bh)/2,bw,bh);ctx.restore();
+    const shade=ctx.createLinearGradient(0,0,0,height);shade.addColorStop(0,"rgba(4,17,31,.08)");shade.addColorStop(.55,"rgba(4,17,31,.12)");shade.addColorStop(1,"rgba(4,17,31,.28)");ctx.fillStyle=shade;ctx.fillRect(0,0,width,height);
+  }else{
+    const fallback=ctx.createLinearGradient(0,0,width,height);fallback.addColorStop(0,"#153b5c");fallback.addColorStop(1,"#e7e0d1");ctx.fillStyle=fallback;ctx.fillRect(0,0,width,height);
+    drawPosterText(ctx,"نمای ساختمان مدرسه بارگذاری نشد",width/2,90,{align:"center",font:"700 28px Tahoma",color:"#fff"});
   }
-  const headerWash=ctx.createLinearGradient(0,0,width,headerHeight);
-  headerWash.addColorStop(0,"rgba(7,28,55,.97)");headerWash.addColorStop(.58,"rgba(13,49,82,.91)");headerWash.addColorStop(1,"rgba(7,25,48,.96)");
-  ctx.fillStyle=headerWash;ctx.fillRect(0,0,width,headerHeight);
-  ctx.fillStyle="#d7b45e";ctx.fillRect(0,headerHeight-9,width,9);
-  roundedRect(ctx,30,28,width-60,height-56,28,null,"#d1b36d");
+  const boardX=72,boardY=boardTop,boardW=width-144,boardH=height-boardTop-82;
+  ctx.save();ctx.shadowColor="rgba(0,0,0,.38)";ctx.shadowBlur=28;ctx.shadowOffsetY=12;
+  roundedRect(ctx,boardX,boardY,boardW,boardH,28,"#fffaf0","#d8b65f");ctx.restore();
+  roundedRect(ctx,boardX+12,boardY+12,boardW-24,boardH-24,20,"#fffdf8","#c9a34f");
   const logo=await loadPosterImage("assets/school-logo.svg").catch(()=>null);
-  if(logo){ctx.save();ctx.beginPath();ctx.arc(width/2,92,55,0,Math.PI*2);ctx.fillStyle="#fff";ctx.fill();ctx.clip();ctx.drawImage(logo,width/2-45,47,90,90);ctx.restore();ctx.beginPath();ctx.arc(width/2,92,58,0,Math.PI*2);ctx.strokeStyle="#e1c477";ctx.lineWidth=3;ctx.stroke()}
-  drawPosterText(ctx,schoolName,width/2,184,{align:"center",font:"800 32px Tahoma, sans-serif",color:"#fff4d5",maxWidth:1180});
-  drawPosterText(ctx,"برنامهٔ امتحانات مدرسه",width/2,256,{align:"center",font:"900 58px Tahoma, sans-serif",color:"#ffffff",maxWidth:1200});
+  if(logo){ctx.save();ctx.beginPath();ctx.arc(width/2,boardY+58,38,0,Math.PI*2);ctx.fillStyle="#fff";ctx.fill();ctx.clip();ctx.drawImage(logo,width/2-31,boardY+27,62,62);ctx.restore();ctx.beginPath();ctx.arc(width/2,boardY+58,41,0,Math.PI*2);ctx.strokeStyle="#d8b65f";ctx.lineWidth=3;ctx.stroke()}
+  drawPosterText(ctx,"برنامه امتحانات مدرسه",width/2,boardY+120,{align:"center",font:"900 48px Tahoma, sans-serif",color:"#102f58",maxWidth:1320});
   const planTitle=$("title")?.value?.trim()||"امتحانات نوبت اول";
-  drawPosterText(ctx,planTitle,width/2,320,{align:"center",font:"700 28px Tahoma, sans-serif",color:"#f1d58f",maxWidth:1150});
-  drawPosterText(ctx,"اطلاعیه رسمی · ویژه اطلاع‌رسانی عمومی مدرسه",width/2,358,{align:"center",font:"600 18px Tahoma, sans-serif",color:"#e5edf6",maxWidth:1150});
+  drawPosterText(ctx,planTitle,width/2,boardY+166,{align:"center",font:"800 25px Tahoma, sans-serif",color:"#8a6926",maxWidth:1320});
   const tableRight=width-margin-22,tableLeft=margin+22;
-  const dateWidth=370,timeWidth=330,subjectWidth=innerWidth-dateWidth-timeWidth;
+  const dateWidth=480,timeWidth=360,subjectWidth=innerWidth-dateWidth-timeWidth;
   const dateCenter=tableRight-dateWidth/2,timeCenter=tableLeft+timeWidth/2,subjectCenter=tableLeft+timeWidth+subjectWidth/2;
   const subjectDivider=tableLeft+timeWidth,dateDivider=tableRight-dateWidth;
-  let y=headerHeight+44;
+  let y=boardY+titleHeight;
   for(const [grade,rows] of groups){
-    roundedRect(ctx,margin,y,innerWidth,groupTitleHeight,18,"#173b63","#d2b46d");
-    ctx.fillStyle="#e1c477";roundedRect(ctx,margin+18,y+15,8,groupTitleHeight-30,4,"#e1c477",null);
-    drawPosterText(ctx,"پایهٔ "+grade,tableRight-22,y+groupTitleHeight/2,{font:"900 31px Tahoma, sans-serif",color:"#fff5d8",maxWidth:700});
-    drawPosterText(ctx,toPersianDigits(rows.length)+" آزمون",tableLeft+28,y+groupTitleHeight/2,{align:"left",font:"700 21px Tahoma, sans-serif",color:"#f4d994",maxWidth:220});
-    y+=groupTitleHeight+10;
-    roundedRect(ctx,margin,y,innerWidth,tableHeadHeight,12,"#e8edf4","#c7d2df");
-    drawPosterText(ctx,"روز و تاریخ",dateCenter,y+tableHeadHeight/2,{align:"center",font:"900 23px Tahoma, sans-serif",color:"#193858",maxWidth:dateWidth-24});
-    drawPosterText(ctx,"عنوان درس",subjectCenter,y+tableHeadHeight/2,{align:"center",font:"900 23px Tahoma, sans-serif",color:"#193858",maxWidth:subjectWidth-24});
-    drawPosterText(ctx,"ساعت آزمون",timeCenter,y+tableHeadHeight/2,{align:"center",font:"900 23px Tahoma, sans-serif",color:"#193858",maxWidth:timeWidth-24});
-    y+=tableHeadHeight+8;
+    roundedRect(ctx,margin,y,innerWidth,groupTitleHeight,15,"#123b68","#d2ad54");
+    drawPosterText(ctx,"پایهٔ "+grade,tableRight-24,y+groupTitleHeight/2,{font:"900 27px Tahoma, sans-serif",color:"#fff5d8",maxWidth:700});
+    drawPosterText(ctx,toPersianDigits(rows.length)+" آزمون",tableLeft+24,y+groupTitleHeight/2,{align:"left",font:"800 21px Tahoma, sans-serif",color:"#ffe3a0",maxWidth:220});
+    y+=groupTitleHeight+8;
+    roundedRect(ctx,margin,y,innerWidth,tableHeadHeight,12,"#dfe8f3","#b9c9dc");
+    drawPosterText(ctx,"روز و تاریخ",dateCenter,y+tableHeadHeight/2,{align:"center",font:"900 25px Tahoma, sans-serif",color:"#17395f",maxWidth:dateWidth-24});
+    drawPosterText(ctx,"عنوان درس",subjectCenter,y+tableHeadHeight/2,{align:"center",font:"900 25px Tahoma, sans-serif",color:"#17395f",maxWidth:subjectWidth-24});
+    drawPosterText(ctx,"ساعت آزمون",timeCenter,y+tableHeadHeight/2,{align:"center",font:"900 25px Tahoma, sans-serif",color:"#17395f",maxWidth:timeWidth-24});
+    y+=tableHeadHeight+6;
     rows.forEach((item,index)=>{
-      const rowY=y,rowH=rowHeight-8;
-      roundedRect(ctx,margin,rowY,innerWidth,rowH,10,index%2?"#ffffff":"#f8fafc","#d7dee8");
-      ctx.save();ctx.strokeStyle="#d4dce6";ctx.lineWidth=2;
-      for(const x of [subjectDivider,dateDivider]){ctx.beginPath();ctx.moveTo(x,rowY+18);ctx.lineTo(x,rowY+rowH-18);ctx.stroke()}
+      const rowY=y,rowH=rowHeight-4;
+      roundedRect(ctx,margin,rowY,innerWidth,rowH,9,index%2?"#fffefa":"#edf3fa","#cbd5e1");
+      ctx.save();ctx.strokeStyle="#c7d3e0";ctx.lineWidth=2;
+      for(const x of [subjectDivider,dateDivider]){ctx.beginPath();ctx.moveTo(x,rowY+10);ctx.lineTo(x,rowY+rowH-10);ctx.stroke()}
       ctx.restore();
       const day=weekdayLabels[item.weekday??new Date(item.exam_date+"T12:00:00Z").getUTCDay()];
-      drawPosterText(ctx,dateFa(item.exam_date)+"  ·  "+day,dateCenter,rowY+rowH/2,{align:"center",font:"700 24px Tahoma, sans-serif",color:"#263f5c",maxWidth:dateWidth-32});
+      drawPosterText(ctx,dateFa(item.exam_date)+"  ·  "+day,dateCenter,rowY+rowH/2,{align:"center",font:"800 25px Tahoma, sans-serif",color:"#263f5c",maxWidth:dateWidth-32});
       drawPosterText(ctx,item.subject,subjectCenter,rowY+rowH/2,{align:"center",font:"900 28px Tahoma, sans-serif",color:"#102b49",maxWidth:subjectWidth-36});
-      drawPosterText(ctx,item.start_time+" تا "+item.end_time,timeCenter,rowY+rowH/2,{align:"center",font:"800 24px Tahoma, sans-serif",color:"#176052",maxWidth:timeWidth-32});
+      drawPosterText(ctx,item.start_time+" تا "+item.end_time,timeCenter,rowY+rowH/2,{align:"center",font:"900 25px Tahoma, sans-serif",color:"#176052",maxWidth:timeWidth-32});
       y+=rowHeight;
     });
     y+=groupGap;
   }
-  const footerY=height-footerHeight-38;
-  roundedRect(ctx,margin,footerY,innerWidth,footerHeight,20,"#102d4c","#d3b46b");
-  drawPosterText(ctx,"مدیر دبیرستان",width/2,footerY+43,{align:"center",font:"600 20px Tahoma, sans-serif",color:"#dce6f1",maxWidth:1100});
-  drawPosterText(ctx,"حسن مردانه جهان تیغ",width/2,footerY+91,{align:"center",font:"900 36px Tahoma, sans-serif",color:"#ffe5a4",maxWidth:1100});
-  ctx.save();ctx.strokeStyle="rgba(226,196,119,.65)";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(margin+70,footerY+128);ctx.lineTo(width-margin-70,footerY+128);ctx.stroke();ctx.restore();
-  drawPosterText(ctx,"فراهوش نوین  |  سامانه هوشمند، مدرسه یکپارچه، دانش‌آموز خلاق",width/2,footerY+160,{align:"center",font:"700 17px Tahoma, sans-serif",color:"#f3dfb2",maxWidth:1120});
+  const footerY=boardY+boardH-footerHeight-18;
+  roundedRect(ctx,margin,footerY,innerWidth,footerHeight,18,"#102d4c","#d3b46b");
+  drawPosterText(ctx,"مدیر دبیرستان",width/2,footerY+31,{align:"center",font:"700 18px Tahoma, sans-serif",color:"#dce6f1",maxWidth:1100});
+  drawPosterText(ctx,"حسن مردانه جهان تیغ",width/2,footerY+72,{align:"center",font:"900 33px Tahoma, sans-serif",color:"#ffe5a4",maxWidth:1100});
+  drawPosterText(ctx,"فراهوش نوین  |  سامانه هوشمند، مدرسه یکپارچه، دانش‌آموز خلاق",width/2,footerY+109,{align:"center",font:"700 15px Tahoma, sans-serif",color:"#f3dfb2",maxWidth:1120});
   return canvas;
 }
-let channelPosterBlob=null,channelPosterFile=null,channelPosterUrl=null;
+let channelPosterBlob=null,channelPosterFile=null,channelPosterUrl=null,channelPosterDirty=true;
+loadPosterImage("assets/frahoosh-school-building.jpg").then(image=>{$("schoolBuildingPhotoPreview").src=image.src}).catch(()=>{$("schoolBuildingPhotoPreview").hidden=true});
+$("editChannelPosterSchedule").onclick=()=>{ $("editor").hidden=false; $("examRows").scrollIntoView({behavior:"smooth",block:"center"}); status("تاریخ، روز، درس، ساعت یا پایه را در ردیف‌ها ویرایش کنید؛ سپس پیش‌نمایش پوستر را دوباره بسازید.",false,true); };
+function markChannelPosterDirty(){channelPosterDirty=true;$("downloadChannelPoster").disabled=true;$("shareChannelPoster").disabled=true;if(channelPosterBlob)$("channelPosterStatus").textContent="برنامه تغییر کرده است؛ برای جلوگیری از دانلود نسخهٔ قدیمی، پیش‌نمایش را دوباره بسازید."}
+$("editor").addEventListener("input",markChannelPosterDirty);
+$("editor").addEventListener("change",markChannelPosterDirty);
 $("channelPosterOpen").onclick=async()=>{
   const button=$("channelPosterOpen"),panel=$("channelPosterPanel"),download=$("downloadChannelPoster"),share=$("shareChannelPoster"),posterStatus=$("channelPosterStatus");
   button.disabled=true;download.disabled=true;share.disabled=true;panel.hidden=false;
@@ -861,7 +890,7 @@ $("channelPosterOpen").onclick=async()=>{
     const canvas=await buildChannelPoster();
     const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/png"));
     if(!blob)throw new Error("تبدیل پوستر به تصویر PNG ناموفق بود.");
-    channelPosterBlob=blob;channelPosterFile=new File([blob],"frahoosh-school-exam-schedule.png",{type:"image/png"});
+    channelPosterBlob=blob;channelPosterDirty=false;channelPosterFile=new File([blob],"frahoosh-school-exam-schedule.png",{type:"image/png"});
     if(channelPosterUrl)URL.revokeObjectURL(channelPosterUrl);
     channelPosterUrl=URL.createObjectURL(blob);
     $("channelPosterPreview").src=channelPosterUrl;
@@ -876,13 +905,14 @@ $("channelPosterOpen").onclick=async()=>{
 };
 $("downloadChannelPoster").onclick=()=>{
   const status=$("channelPosterStatus");
-  if(!channelPosterBlob||!channelPosterUrl){status.textContent="ابتدا پوستر را بسازید و پیش‌نمایش آن را آماده کنید.";return;}
+  if(!channelPosterBlob||!channelPosterUrl||channelPosterDirty){status.textContent="برنامه تغییر کرده است؛ ابتدا پیش‌نمایش پوستر را دوباره بسازید.";return;}
   const link=document.createElement("a");
   link.href=channelPosterUrl;link.download="frahoosh-school-exam-schedule.png";link.rel="noopener";
   document.body.append(link);link.click();link.remove();
   status.textContent="درخواست دریافت PNG ارسال شد. اگر دانلود در گوشی آغاز نشد، «باز کردن تصویر برای ذخیره دستی» را بزنید و تصویر را از منوی مرورگر ذخیره کنید.";
 };
 $("shareChannelPoster").onclick=async()=>{
+  if(channelPosterDirty){$("channelPosterStatus").textContent="برنامه تغییر کرده است؛ ابتدا پیش‌نمایش پوستر را دوباره بسازید.";return;}
   if(!channelPosterFile||!navigator.share)return;
   try{await navigator.share({title:"برنامه امتحانی مدرسه",text:"برنامه امتحانی ویژه کانال مدرسه",files:[channelPosterFile]})}
   catch(error){if(error.name!=="AbortError")$("channelPosterStatus").textContent="اشتراک‌گذاری انجام نشد؛ تصویر PNG را دانلود کنید."}
@@ -891,11 +921,11 @@ $("shareChannelPoster").onclick=async()=>{
 function exportCsv(){const rows=[["پایه","ردیف","روز","تاریخ","نام درس","ساعت شروع","ساعت پایان","مدت آزمون","بودجه‌بندی / محدوده امتحان","شماره صندلی"],...currentSchedule.map((x,i)=>[x.grade,i+1,weekdayLabels[x.weekday??new Date(x.exam_date+"T12:00:00Z").getUTCDay()],dateFa(x.exam_date),x.subject,x.start_time,x.end_time,x.duration_minutes,x.exam_scope||"",x.seat_no||"پس از تولید کارت"])];const csv="\uFEFF"+rows.map(r=>r.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\r\n");const blob=new Blob([csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="exam-schedule.csv";a.click();URL.revokeObjectURL(url)}
 function resetEditor(){currentPlanId="";$("save").disabled=true;$("savePublish").hidden=true;$("publish").hidden=true;$("editPublished").hidden=true;$("schedulePanel").hidden=true;$("gradeCountsPanel").hidden=true}
 async function loadPlans(){const data=await api({action:"list"});currentCanPublish=!!data.can_publish;$("savedPanel").hidden=false;$("savedPlans").replaceChildren(new Option("انتخاب کنید…",""));(data.plans||[]).forEach(p=>{const state=p.status==="published"?"منتشرشده":p.status==="editing"?"در حال ویرایش":"پیش‌نویس";const option=new Option(p.title+" · "+state,p.id);$("savedPlans").append(option)});return data.plans||[]}
-async function fillPlan(p){resetEditor();currentPlanId=p.id;$("studentCardRelease").hidden=!(currentCanPublish&&p.status==="published");$("studentCardReleaseToggle").checked=p.student_cards_released===true;$("title").value=p.title;$("grades").replaceChildren();(p.grade_plans||[]).forEach(g=>addGrade(g));$("examRows").replaceChildren();(p.schedule||[]).forEach(item=>addScheduleRow({...item,weekday:item.weekday??new Date(item.exam_date+"T12:00:00Z").getUTCDay()}));renderSchedule(p.schedule||[],p.title,"برنامه دستی · "+(p.schedule||[]).length+" ردیف امتحان");$("save").disabled=p.status!=="draft";$("publish").hidden=!currentCanPublish||p.status!=="draft";$("savePublish").hidden=!currentCanPublish||p.status!=="draft";$("editPublished").hidden=!currentCanPublish||!["published","editing"].includes(p.status);if(p.status==="published")await loadEntryCards(p.id);status(p.status==="published"?"برنامه منتشر شده است؛ کارت‌های ورود به جلسهٔ واقعی بارگذاری شدند.":p.status==="editing"?"ویرایش این برنامه آغاز شده؛ پس از اصلاح ذخیره و دوباره منتشر کنید.":"پیش‌نویس بارگذاری شد؛ ردیف‌ها را اصلاح و ذخیره کنید.",false,true)}
+async function fillPlan(p){resetEditor();currentPlanId=p.id;$("studentCardRelease").hidden=!(currentCanPublish&&p.status==="published");$("studentCardReleaseToggle").checked=p.student_cards_released===true;$("title").value=p.title;$("grades").replaceChildren();(p.grade_plans||[]).forEach(g=>addGrade(g));$("examRows").replaceChildren();(p.schedule||[]).forEach(item=>addScheduleRow({...item,weekday:item.weekday??new Date(item.exam_date+"T12:00:00Z").getUTCDay()}));renderSchedule(p.schedule||[],p.title,"برنامه دستی · "+(p.schedule||[]).length+" ردیف امتحان");$("save").disabled=p.status!=="draft";$("publish").hidden=!currentCanPublish||p.status!=="draft";$("savePublish").hidden=!currentCanPublish||p.status!=="draft";$("editPublished").hidden=!currentCanPublish||!["published","editing"].includes(p.status);if(p.status==="published")await loadEntryCards(p.id);markChannelPosterDirty();status(p.status==="published"?"برنامه منتشر شده است؛ کارت‌های ورود به جلسهٔ واقعی بارگذاری شدند.":p.status==="editing"?"ویرایش این برنامه آغاز شده؛ پس از اصلاح ذخیره و دوباره منتشر کنید.":"پیش‌نویس بارگذاری شد؛ ردیف‌ها را اصلاح و ذخیره کنید.",false,true)}
 $("addGrade").onclick=()=>addGrade();
 $("addScheduleRow").onclick=()=>addScheduleRow();
 $("editPublished").onclick=async()=>{if(!currentCanPublish||!currentPlanId)return;if(!confirm("برای ویرایش این برنامه، کارت‌ها و شماره‌صندلی‌های فعلی همین برنامه از دسترس خارج می‌شوند. پس از اصلاح باید دوباره منتشر و شماره‌صندلی‌های تازه تولید شوند. ادامه می‌دهید؟"))return;try{$("editPublished").disabled=true;await api({action:"reopen",id:currentPlanId});const plans=await loadPlans();const plan=plans.find(p=>p.id===currentPlanId);if(!plan)throw new Error("برنامه پس از بازگشایی پیدا نشد.");await fillPlan(plan);$("savedPlans").value=currentPlanId;status("برنامه برای ویرایش باز شد. پس از اصلاح، پیش‌نویس را ذخیره و دوباره منتشر کنید.",false,true)}catch(e){status(e.message,true)}finally{$("editPublished").disabled=false}};
-async function saveDraft(){const p=validateEditor();const data=await api({action:"save",id:currentPlanId||undefined,title:p.title,start_date:p.start,end_date:p.end,allowed_weekdays:p.days,holidays:[],grade_plans:p.gradePlans,schedule:p.schedule});currentPlanId=data.plan.id;$("save").disabled=false;$("publish").hidden=!currentCanPublish;$("savePublish").hidden=!currentCanPublish;renderSchedule(p.schedule,"پیش‌نمایش · "+p.title,p.schedule.length+" ردیف امتحان");await loadPlans();$("savedPlans").value=currentPlanId;return p}
+async function saveDraft(){const p=validateEditor();const data=await api({action:"save",id:currentPlanId||undefined,title:p.title,start_date:p.start,end_date:p.end,allowed_weekdays:p.days,holidays:[],grade_plans:p.gradePlans,schedule:p.schedule});currentPlanId=data.plan.id;[...$("grades").querySelectorAll(".grade-card")].forEach(card=>card.dataset.savedGrade=card.querySelector(".grade-name").value.trim());[...$("examRows").querySelectorAll("tr")].forEach(row=>row.dataset.savedGrade=row.querySelector(".row-grade").value);$("save").disabled=false;$("publish").hidden=!currentCanPublish;$("savePublish").hidden=!currentCanPublish;renderSchedule(p.schedule,"پیش‌نمایش · "+p.title,p.schedule.length+" ردیف امتحان");await loadPlans();$("savedPlans").value=currentPlanId;return p}
 async function publishPlan(alreadyConfirmed=false){if(!currentCanPublish||!currentPlanId)throw new Error("انتشار نهایی فقط برای مدیر مدرسه فعال است.");if(!alreadyConfirmed&&!confirm("برای تمام دانش‌آموزان پایه‌های برنامه، کارت ورود به جلسه ساخته و برای هر درس شماره صندلی اختصاص داده شود؟"))return;const p=validateEditor();const counts=await api({action:"grade_counts",grades:p.gradePlans.map(g=>g.grade)});const currentGradeCounts=counts.counts||[];if(currentGradeCounts.some(x=>!x.student_count))throw new Error("برای هر پایه باید حداقل یک دانش‌آموز ثبت شده باشد.");await api({action:"publish",id:currentPlanId});status("شماره‌صندلی‌ها ثبت شد؛ در حال دریافت کارت‌های ورود به جلسه…",false,true);$("publish").hidden=true;$("savePublish").hidden=true;await loadPlans();$("savedPlans").value=currentPlanId;await loadEntryCards(currentPlanId);status("کارت‌های واقعی دانش‌آموزان همراه با بودجه‌بندی و شماره‌صندلی‌ها آماده چاپ هستند.",false,true)}
 $("save").onclick=async()=>{try{await saveDraft();status("پیش‌نویس برنامه همراه با محدوده امتحان هر درس ذخیره شد.",false,true)}catch(e){status(e.message,true)}};
 $("publish").onclick=async()=>{try{$("publish").disabled=true;await publishPlan(false)}catch(e){status(e.message,true)}finally{$("publish").disabled=false}};

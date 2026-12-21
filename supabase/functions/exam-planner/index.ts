@@ -452,6 +452,47 @@ Deno.serve(async (req: Request) => {
       if (!reopened) return reply({ message: "برنامه برای ویرایش موقتاً متوقف شده است؛ دوباره گزینهٔ ویرایش را بزنید تا عملیات تکمیل شود." }, 409);
       return reply({ ok: true, status: "draft" });
     }
+    if (action === "save_grade") {
+      const title = clean(body.title, 160);
+      const gradePlan = body.grade_plan;
+      const grade = clean(gradePlan?.grade, 40);
+      if (!title || !grade || !Array.isArray(gradePlan?.subjects) || !Array.isArray(body.schedule) || !body.schedule.length) {
+        return reply({ message: "پایه، فهرست دروس و ردیف‌های برنامه برای ذخیره مستقل کامل نیست." }, 400);
+      }
+      const gradePayload = { title, grade_plans: [gradePlan], schedule: body.schedule };
+      const validatedGrade = validatePlan(gradePayload);
+      if (body.schedule.some((item: any) => clean(item.grade, 40) !== grade)) {
+        return reply({ message: "همه ردیف‌های ارسالی باید متعلق به همان پایه باشند." }, 400);
+      }
+      const id = clean(body.id, 64);
+      if (id) {
+        const { data: existing, error: findError } = await admin.from("school_exam_plans")
+          .select("id,status,grade_plans,schedule").eq("id", id).eq("school_id", schoolId).maybeSingle();
+        if (findError) throw findError;
+        if (!existing) return reply({ message: "برنامهٔ موردنظر در این مدرسه پیدا نشد." }, 404);
+        if (existing.status !== "draft") return reply({ message: "فقط پیش‌نویس برنامه را می‌توان جداگانه ویرایش کرد." }, 409);
+        const existingGrades = Array.isArray(existing.grade_plans) ? existing.grade_plans : [];
+        const existingSchedule = Array.isArray(existing.schedule) ? existing.schedule : [];
+        const mergedGrades = [...existingGrades.filter((item: any) => clean(item.grade, 40) !== grade), gradePlan];
+        const mergedSchedule = [...existingSchedule.filter((item: any) => clean(item.grade, 40) !== grade), ...body.schedule];
+        const validated = validatePlan({ title, grade_plans: mergedGrades, schedule: mergedSchedule });
+        const { data, error } = await admin.from("school_exam_plans").update({
+          title, start_date: validated.start, end_date: validated.end,
+          allowed_weekdays: validated.weekdays, holidays: [],
+          grade_plans: mergedGrades, schedule: mergedSchedule, updated_at: new Date().toISOString(),
+        }).eq("id", id).eq("school_id", schoolId).eq("status", "draft")
+          .select("id,title,status,updated_at").single();
+        if (error) throw error;
+        return reply({ ok: true, plan: data, saved_grade: grade });
+      }
+      const { data, error } = await admin.from("school_exam_plans").insert({
+        school_id: schoolId, title, start_date: validatedGrade.start, end_date: validatedGrade.end,
+        allowed_weekdays: validatedGrade.weekdays, holidays: [],
+        grade_plans: [gradePlan], schedule: body.schedule, status: "draft", created_by: auth.user.id,
+      }).select("id,title,status,updated_at").single();
+      if (error) throw error;
+      return reply({ ok: true, plan: data, saved_grade: grade });
+    }
     if (action === "save") {
       const validated = validatePlan(body);
       const id = clean(body.id, 64);
