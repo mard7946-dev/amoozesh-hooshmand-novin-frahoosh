@@ -611,7 +611,7 @@
 </section>
 <section id="savedPanel" class="panel no-print" hidden><h2>پیش‌نویس‌ها و برنامه‌های قبلی</h2><div class="grid"><div class="field"><label for="savedPlans">انتخاب برنامه</label><select id="savedPlans"><option value="">انتخاب کنید…</option></select></div><div class="field" style="align-content:end"><div class="actions"><button class="btn" id="loadPlan" type="button">بارگذاری برنامه</button><button class="btn gold" id="editPublished" type="button" hidden>ویرایش برنامه منتشرشده</button></div></div></div><div id="studentCardRelease" class="section-note" hidden style="margin-top:12px"><label style="display:flex;align-items:center;gap:10px;font-weight:bold"><input id="studentCardReleaseToggle" type="checkbox"> اجازه مشاهده کارت ورود به جلسه برای هر دانش‌آموز (فقط کارت خودش)</label><div class="muted">تا زمان فعال‌کردن این گزینه توسط مدیر، هیچ دانش‌آموزی کارت ورود به جلسه را در پنل خود نمی‌بیند.</div></div></section>
 <section id="schedulePanel" class="panel" hidden>
-<div class="grade-head"><div><h2 id="scheduleTitle">پیش‌نمایش برنامه</h2><div class="muted" id="scheduleMeta"></div></div><div class="actions no-print"><label class="field print-setting" for="cardsPerPage">تعداد کارت در هر برگ A4<select id="cardsPerPage"><option value="1" selected>یک کارت کامل · خوانایی بیشتر</option><option value="2">دو کارت فشرده</option></select></label><button class="btn" id="csv" type="button">دریافت Excel (CSV)</button><button class="btn" id="print" type="button">چاپ / ذخیره PDF</button></div></div>
+<div class="grade-head"><div><h2 id="scheduleTitle">پیش‌نمایش برنامه</h2><div class="muted" id="scheduleMeta"></div></div><div class="actions no-print"><label class="field print-setting" for="cardsPerPage">تعداد کارت در هر برگ A4<select id="cardsPerPage"><option value="1" selected>یک کارت کامل · خوانایی بیشتر</option><option value="2">دو کارت فشرده</option></select></label><button class="btn" id="csv" type="button">دریافت Excel (CSV)</button><button class="btn" id="print" type="button">چاپ / ذخیره PDF</button><button class="btn gold" id="channelPosterOpen" type="button" aria-label="ساخت پوستر برنامه امتحانی ویژه کانال مدرسه"><span aria-hidden="true">▧</span> برنامه امتحانی ویژه کانال مدرسه</button></div></div>
 <div class="panel no-print" id="singleCardTools" hidden style="margin:12px 0">
 <h2>صدور مجدد کارت یک دانش‌آموز</h2>
 <p class="muted">نام دانش‌آموز را جست‌وجو و انتخاب کنید؛ فقط کارت همان دانش‌آموز چاپ یا PDF می‌شود.</p>
@@ -619,6 +619,12 @@
 <div class="field"><label for="singleCardStudent">انتخاب دانش‌آموز</label><select id="singleCardStudent" disabled><option value="">ابتدا جست‌وجو کنید…</option></select></div></div>
 <div class="actions"><button class="btn primary" id="printSingleSelected" type="button" disabled>صدور و چاپ کارت همین دانش‌آموز</button></div><div class="muted" id="singleCardCount" aria-live="polite"></div>
 </div><div id="scheduleOutput"></div>
+<section id="channelPosterPanel" class="panel no-print" hidden style="margin-top:16px">
+  <div class="grade-head"><div><h2>پوستر عمومی برنامه امتحانات مدرسه</h2><p class="muted">این خروجی فقط شامل پایه، روز، تاریخ، نام درس و ساعت آزمون است؛ هیچ نام دانش‌آموز، شماره صندلی یا اطلاعات اختصاصی در آن قرار نمی‌گیرد.</p></div></div>
+  <div class="actions"><button class="btn primary" id="downloadChannelPoster" type="button" disabled>دانلود تصویر PNG برای کانال</button><button class="btn" id="shareChannelPoster" type="button" disabled>اشتراک‌گذاری تصویر</button></div>
+  <img id="channelPosterPreview" alt="پیش‌نمایش پوستر عمومی برنامه امتحانات مدرسه" style="display:block;width:100%;height:auto;max-width:760px;margin:12px auto;border:1px solid var(--line);border-radius:14px;background:#10213a">
+  <p class="muted" id="channelPosterStatus" aria-live="polite">برای ساخت پوستر، دکمهٔ «برنامه امتحانی ویژه کانال مدرسه» را بزنید.</p>
+</section>
 </section>
 </main>
 <script src="jalali-date.js?v=20261117"></script>
@@ -743,6 +749,89 @@ function renderEntryCards(cards,title){
   $("schedulePanel").hidden=false;
 }
 async function loadEntryCards(planId){const data=await api({action:"entry_cards",id:planId});if(!data.cards?.length)throw new Error("برای این برنامه کارت دانش‌آموزی پیدا نشد.");renderEntryCards(data.cards,data.plan?.title||"");}
+
+function roundedRect(ctx,x,y,w,h,r,fill,stroke){
+  const radius=Math.min(r,w/2,h/2);ctx.beginPath();
+  ctx.moveTo(x+radius,y);ctx.arcTo(x+w,y,x+w,y+h,radius);ctx.arcTo(x+w,y+h,x,y+h,radius);ctx.arcTo(x,y+h,x,y,radius);ctx.arcTo(x,y,x+w,y,radius);
+  if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=2;ctx.stroke()}
+}
+function loadPosterImage(src){return new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(new Error("بارگذاری تصویر پس‌زمینه مدرسه ناموفق بود."));img.src=src})}
+function drawPosterText(ctx,text,x,y,options={}){
+  ctx.save();ctx.direction="rtl";ctx.textAlign=options.align||"right";ctx.textBaseline="middle";
+  ctx.font=options.font||"700 28px Tahoma, sans-serif";ctx.fillStyle=options.color||"#fff";
+  ctx.fillText(String(text??""),x,y,options.maxWidth||900);ctx.restore();
+}
+async function buildChannelPoster(){
+  if(!Array.isArray(currentSchedule)||!currentSchedule.length)throw new Error("ابتدا یک برنامهٔ امتحانی ذخیره‌شده یا بارگذاری‌شده را نمایش دهید.");
+  const schedule=currentSchedule.map(item=>({...item})).sort((a,b)=>String(a.grade).localeCompare(String(b.grade),"fa")||a.exam_date.localeCompare(b.exam_date)||a.start_time.localeCompare(b.start_time));
+  const groups=new Map();schedule.forEach(item=>{const key=String(item.grade||"");if(!groups.has(key))groups.set(key,[]);groups.get(key).push(item)});
+  const width=1080,rowHeight=66,groupHead=72,groupGap=24,headerHeight=360,footerHeight=100;
+  const height=Math.max(1100,headerHeight+footerHeight+[...groups.values()].reduce((sum,rows)=>sum+groupHead+rows.length*rowHeight+groupGap,0));
+  const canvas=document.createElement("canvas");canvas.width=width;canvas.height=height;
+  const ctx=canvas.getContext("2d");if(!ctx)throw new Error("ساخت تصویر در این مرورگر پشتیبانی نمی‌شود.");
+  const background=await loadPosterImage("assets/frahoosh-school-building.jpg");
+  const scale=Math.max(width/background.width,height/background.height),bw=background.width*scale,bh=background.height*scale;
+  ctx.drawImage(background,(width-bw)/2,(height-bh)/2,bw,bh);
+  ctx.fillStyle="rgba(5,18,39,.84)";ctx.fillRect(0,0,width,height);
+  const glow=ctx.createLinearGradient(0,0,width,height);glow.addColorStop(0,"rgba(22,76,112,.72)");glow.addColorStop(.52,"rgba(8,26,51,.18)");glow.addColorStop(1,"rgba(3,14,31,.72)");ctx.fillStyle=glow;ctx.fillRect(0,0,width,height);
+  roundedRect(ctx,34,30,width-68,height-60,30,"rgba(7,22,43,.62)","rgba(231,195,111,.78)");
+  const logo=await loadPosterImage("assets/school-logo.svg").catch(()=>null);
+  if(logo){ctx.save();ctx.beginPath();ctx.arc(width/2,112,62,0,Math.PI*2);ctx.fillStyle="#fff";ctx.fill();ctx.clip();ctx.drawImage(logo,width/2-52,60,104,104);ctx.restore();ctx.beginPath();ctx.arc(width/2,112,64,0,Math.PI*2);ctx.strokeStyle="#e8c879";ctx.lineWidth=4;ctx.stroke()}
+  drawPosterText(ctx,schoolName,width/2,210,{align:"center",font:"800 38px Tahoma, sans-serif",color:"#fff2c7",maxWidth:960});
+  drawPosterText(ctx,"برنامه امتحانی مدرسه",width/2,274,{align:"center",font:"900 48px Tahoma, sans-serif",color:"#ffffff",maxWidth:960});
+  const planTitle=$("title")?.value?.trim()||"برنامه امتحانات";
+  drawPosterText(ctx,planTitle,width/2,326,{align:"center",font:"600 25px Tahoma, sans-serif",color:"#d8e8f6",maxWidth:900});
+  let y=headerHeight;
+  for(const [grade,rows] of groups){
+    roundedRect(ctx,62,y,width-124,groupHead-8,16,"rgba(222,185,101,.96)");
+    drawPosterText(ctx,"پایه "+grade,width-94,y+32,{font:"900 30px Tahoma, sans-serif",color:"#102744",maxWidth:850});
+    y+=groupHead;
+    const right=width-92;
+    drawPosterText(ctx,"تاریخ و روز",right-15,y-14,{font:"800 21px Tahoma, sans-serif",color:"#f2d78f",maxWidth:220});
+    drawPosterText(ctx,"نام درس",right-280,y-14,{font:"800 21px Tahoma, sans-serif",color:"#f2d78f",maxWidth:420});
+    drawPosterText(ctx,"ساعت امتحان",105,y-14,{align:"left",font:"800 21px Tahoma, sans-serif",color:"#f2d78f",maxWidth:220});
+    y+=12;
+    rows.forEach((item,index)=>{
+      roundedRect(ctx,62,y,width-124,rowHeight-7,12,index%2?"rgba(255,255,255,.91)":"rgba(239,245,251,.96)");
+      const day=weekdayLabels[item.weekday??new Date(item.exam_date+"T12:00:00Z").getUTCDay()];
+      drawPosterText(ctx,dateFa(item.exam_date)+" · "+day,right-18,y+28,{font:"700 22px Tahoma, sans-serif",color:"#173653",maxWidth:240});
+      drawPosterText(ctx,item.subject,right-300,y+28,{font:"800 25px Tahoma, sans-serif",color:"#102744",maxWidth:430});
+      drawPosterText(ctx,item.start_time+" تا "+item.end_time,105,y+28,{align:"left",font:"800 22px Tahoma, sans-serif",color:"#174c61",maxWidth:220});
+      y+=rowHeight;
+    });
+    y+=groupGap;
+  }
+  roundedRect(ctx,62,height-footerHeight,width-124,58,14,"rgba(7,22,43,.88)","rgba(231,195,111,.55)");
+  drawPosterText(ctx,"فراهوش نوین  |  سامانه هوشمند، مدرسه یکپارچه، دانش‌آموز خلاق",width/2,height-footerHeight+29,{align:"center",font:"700 20px Tahoma, sans-serif",color:"#f4dfaa",maxWidth:900});
+  return canvas;
+}
+let channelPosterBlob=null,channelPosterFile=null;
+$("channelPosterOpen").onclick=async()=>{
+  const button=$("channelPosterOpen"),panel=$("channelPosterPanel"),download=$("downloadChannelPoster"),share=$("shareChannelPoster");
+  button.disabled=true;download.disabled=true;share.disabled=true;$("channelPosterStatus").textContent="در حال ساخت پوستر با تصویر مدرسه…";
+  try{
+    const canvas=await buildChannelPoster();
+    const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/png"));
+    if(!blob)throw new Error("تبدیل پوستر به تصویر PNG ناموفق بود.");
+    channelPosterBlob=blob;channelPosterFile=new File([blob],"frahoosh-school-exam-schedule.png",{type:"image/png"});
+    $("channelPosterPreview").src=canvas.toDataURL("image/png");panel.hidden=false;
+    download.disabled=false;share.disabled=!(navigator.share&&navigator.canShare?.({files:[channelPosterFile]}));
+    $("channelPosterStatus").textContent="پوستر عمومی آماده است؛ می‌توانید تصویر PNG را ذخیره یا در کانال مدرسه منتشر کنید.";
+    panel.scrollIntoView({behavior:"smooth",block:"start"});
+  }catch(error){panel.hidden=false;$("channelPosterStatus").textContent=error.message||"ساخت پوستر ناموفق بود."}
+  finally{button.disabled=false}
+};
+$("downloadChannelPoster").onclick=()=>{
+  if(!channelPosterBlob)return;
+  const url=URL.createObjectURL(channelPosterBlob),link=document.createElement("a");
+  link.href=url;link.download="frahoosh-school-exam-schedule.png";document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
+};
+$("shareChannelPoster").onclick=async()=>{
+  if(!channelPosterFile||!navigator.share)return;
+  try{await navigator.share({title:"برنامه امتحانی مدرسه",text:"برنامه امتحانی ویژه کانال مدرسه",files:[channelPosterFile]})}
+  catch(error){if(error.name!=="AbortError")$("channelPosterStatus").textContent="اشتراک‌گذاری انجام نشد؛ تصویر PNG را دانلود کنید."}
+};
+
 function exportCsv(){const rows=[["پایه","ردیف","روز","تاریخ","نام درس","ساعت شروع","ساعت پایان","مدت آزمون","بودجه‌بندی / محدوده امتحان","شماره صندلی"],...currentSchedule.map((x,i)=>[x.grade,i+1,weekdayLabels[x.weekday??new Date(x.exam_date+"T12:00:00Z").getUTCDay()],dateFa(x.exam_date),x.subject,x.start_time,x.end_time,x.duration_minutes,x.exam_scope||"",x.seat_no||"پس از تولید کارت"])];const csv="\uFEFF"+rows.map(r=>r.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\r\n");const blob=new Blob([csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="exam-schedule.csv";a.click();URL.revokeObjectURL(url)}
 function resetEditor(){currentPlanId="";$("save").disabled=true;$("savePublish").hidden=true;$("publish").hidden=true;$("editPublished").hidden=true;$("schedulePanel").hidden=true;$("gradeCountsPanel").hidden=true}
 async function loadPlans(){const data=await api({action:"list"});currentCanPublish=!!data.can_publish;$("savedPanel").hidden=false;$("savedPlans").replaceChildren(new Option("انتخاب کنید…",""));(data.plans||[]).forEach(p=>{const state=p.status==="published"?"منتشرشده":p.status==="editing"?"در حال ویرایش":"پیش‌نویس";const option=new Option(p.title+" · "+state,p.id);$("savedPlans").append(option)});return data.plans||[]}
