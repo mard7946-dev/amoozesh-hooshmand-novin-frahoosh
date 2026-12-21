@@ -665,9 +665,13 @@ function saveGradeCard(card){
  const run=async()=>{
   const grade=card.querySelector(".grade-name").value.trim(),savedGrade=card.dataset.savedGrade||"";
   if(!grade)throw new Error("ابتدا پایه را انتخاب کنید.");
-  if(savedGrade&&savedGrade!==grade)throw new Error("برای تغییر نام یا جابه‌جایی پایه، از دکمهٔ «ذخیره پیش‌نویس» استفاده کنید تا هر دو پایه با هم اصلاح شوند.");
   const moved=[...$("examRows").querySelectorAll("tr")].some(row=>row.dataset.savedGrade&&row.dataset.savedGrade!==row.querySelector(".row-grade").value);
-  if(moved)throw new Error("یک ردیف بین پایه‌ها جابه‌جا شده است؛ برای حفظ یکپارچگی، کل برنامه را با «ذخیره پیش‌نویس» ذخیره کنید.");
+  if((savedGrade&&savedGrade!==grade)||moved){
+   // انتقال امتحان یا تغییر نام پایه باید مبدأ و مقصد را در یک درخواست واحد ذخیره کند.
+   await saveDraft();
+   status("تغییر پایه و انتقال امتحان‌ها به‌صورت یکپارچه ذخیره شد؛ اطلاعات همه پایه‌ها به‌روز است.",false,true);
+   return;
+  }
   const subjects=[...card.querySelectorAll(".grade-subject-row")].map(row=>({subject:row.querySelector(".subject-name").value.trim()}));
   if(!subjects.length||subjects.some(item=>!item.subject)||new Set(subjects.map(item=>item.subject)).size!==subjects.length)throw new Error("فهرست درس‌های این پایه باید کامل و بدون مورد تکراری باشد.");
   const schedule=collectGradeSchedule(grade);
