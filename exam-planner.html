@@ -582,7 +582,7 @@
 <h2>۱. مشخصات دوره امتحانی</h2>
 <div class="grid"><div class="field"><label for="title">عنوان دوره امتحانی</label><input id="title" maxlength="160" placeholder="مثلاً امتحانات نوبت اول ۱۴۰۶"></div></div>
 <p class="muted">تاریخ هر آزمون را جداگانه از تقویم انتخاب کنید؛ دیگر برنامه به‌صورت خودکار زمان‌بندی نمی‌شود.</p>
-<div class="actions" style="margin-top:14px"><span class="muted">برای ساخت پوستر، ابتدا برنامه امتحانی را ذخیره و از فهرست برنامه‌ها بارگذاری کنید.</span></div>
+<div class="actions" style="margin-top:14px"><button class="btn gold" id="channelPosterOpen" type="button" aria-label="ساخت پوستر برنامه امتحانی ویژه کانال مدرسه"><span aria-hidden="true">▧</span> برنامه امتحانی ویژه کانال مدرسه</button><span class="muted">برای ساخت پوستر، ابتدا برنامه امتحانی را ذخیره و از فهرست برنامه‌ها بارگذاری کنید.</span></div>
 </section>
 <section class="panel">
 <div class="grade-head"><h2>۲. پایه‌ها و فهرست کامل دروس قابل امتحان</h2><button class="btn" id="addGrade" type="button">＋ افزودن پایه</button></div>
@@ -612,7 +612,7 @@
 </section>
 <section id="savedPanel" class="panel no-print" hidden><h2>پیش‌نویس‌ها و برنامه‌های قبلی</h2><div class="grid"><div class="field"><label for="savedPlans">انتخاب برنامه</label><select id="savedPlans"><option value="">انتخاب کنید…</option></select></div><div class="field" style="align-content:end"><div class="actions"><button class="btn" id="loadPlan" type="button">بارگذاری برنامه</button><button class="btn gold" id="editPublished" type="button" hidden>ویرایش برنامه منتشرشده</button></div></div></div><div id="studentCardRelease" class="section-note" hidden style="margin-top:12px"><label style="display:flex;align-items:center;gap:10px;font-weight:bold"><input id="studentCardReleaseToggle" type="checkbox"> اجازه مشاهده کارت ورود به جلسه برای هر دانش‌آموز (فقط کارت خودش)</label><div class="muted">تا زمان فعال‌کردن این گزینه توسط مدیر، هیچ دانش‌آموزی کارت ورود به جلسه را در پنل خود نمی‌بیند.</div></div></section>
 <section id="schedulePanel" class="panel" hidden>
-<div class="grade-head"><div><h2 id="scheduleTitle">پیش‌نمایش برنامه</h2><div class="muted" id="scheduleMeta"></div></div><div class="actions no-print"><label class="field print-setting" for="cardsPerPage">تعداد کارت در هر برگ A4<select id="cardsPerPage"><option value="1" selected>یک کارت کامل · خوانایی بیشتر</option><option value="2">دو کارت فشرده</option></select></label><button class="btn" id="csv" type="button">دریافت Excel (CSV)</button><button class="btn" id="print" type="button">چاپ / ذخیره PDF</button><button class="btn gold" id="channelPosterOpen" type="button" aria-label="ساخت پوستر برنامه امتحانی ویژه کانال مدرسه"><span aria-hidden="true">▧</span> برنامه امتحانی ویژه کانال مدرسه</button></div></div>
+<div class="grade-head"><div><h2 id="scheduleTitle">پیش‌نمایش برنامه</h2><div class="muted" id="scheduleMeta"></div></div><div class="actions no-print"><label class="field print-setting" for="cardsPerPage">تعداد کارت در هر برگ A4<select id="cardsPerPage"><option value="1" selected>یک کارت کامل · خوانایی بیشتر</option><option value="2">دو کارت فشرده</option></select></label><button class="btn" id="csv" type="button">دریافت Excel (CSV)</button><button class="btn" id="print" type="button">چاپ / ذخیره PDF</button></div></div>
 <div class="panel no-print" id="singleCardTools" hidden style="margin:12px 0">
 <h2>صدور مجدد کارت یک دانش‌آموز</h2>
 <p class="muted">نام دانش‌آموز را جست‌وجو و انتخاب کنید؛ فقط کارت همان دانش‌آموز چاپ یا PDF می‌شود.</p>
