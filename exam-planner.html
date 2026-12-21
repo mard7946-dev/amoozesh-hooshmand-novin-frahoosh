@@ -756,7 +756,26 @@ function roundedRect(ctx,x,y,w,h,r,fill,stroke){
   ctx.moveTo(x+radius,y);ctx.arcTo(x+w,y,x+w,y+h,radius);ctx.arcTo(x+w,y+h,x,y+h,radius);ctx.arcTo(x,y+h,x,y,radius);ctx.arcTo(x,y,x+w,y,radius);
   if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=2;ctx.stroke()}
 }
-function loadPosterImage(src){return new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(new Error("بارگذاری تصویر پس‌زمینه مدرسه ناموفق بود."));img.src=src})}
+function loadPosterImage(src){
+  return new Promise((resolve,reject)=>{
+    const clean=String(src||"").replace(/^\/+/, "");
+    const candidates=[clean];
+    // GitHub Pages serves this project below a repository subpath. The page may
+    // itself be opened from a nested portal route or iframe, so a plain relative
+    // assets/... URL can incorrectly point at a non-existent nested directory.
+    try{candidates.push(new URL("/amoozesh-hooshmand-novin-frahoosh/"+clean,location.origin).href)}catch{}
+    try{candidates.push(new URL("/"+clean,location.origin).href)}catch{}
+    const urls=[...new Set(candidates)];
+    const img=new Image();let index=0;
+    img.onload=()=>resolve(img);
+    img.onerror=()=>{
+      index++;
+      if(index<urls.length){img.src=urls[index];return}
+      reject(new Error("تصویر پس‌زمینه مدرسه از مسیرهای انتشار بارگذاری نشد؛ پوستر با پس‌زمینه جایگزین ساخته می‌شود."));
+    };
+    img.src=urls[index];
+  });
+}
 function drawPosterText(ctx,text,x,y,options={}){
   ctx.save();ctx.direction="rtl";ctx.textAlign=options.align||"right";ctx.textBaseline="middle";
   ctx.font=options.font||"700 28px Tahoma, sans-serif";ctx.fillStyle=options.color||"#fff";
@@ -770,9 +789,20 @@ async function buildChannelPoster(){
   const height=Math.max(1100,headerHeight+footerHeight+[...groups.values()].reduce((sum,rows)=>sum+groupHead+rows.length*rowHeight+groupGap,0));
   const canvas=document.createElement("canvas");canvas.width=width;canvas.height=height;
   const ctx=canvas.getContext("2d");if(!ctx)throw new Error("ساخت تصویر در این مرورگر پشتیبانی نمی‌شود.");
-  const background=await loadPosterImage("assets/frahoosh-school-building.jpg");
-  const scale=Math.max(width/background.width,height/background.height),bw=background.width*scale,bh=background.height*scale;
-  ctx.drawImage(background,(width-bw)/2,(height-bh)/2,bw,bh);
+  const background=await loadPosterImage("assets/frahoosh-school-building.jpg").catch(()=>null);
+  if(background){
+    const scale=Math.max(width/background.width,height/background.height),bw=background.width*scale,bh=background.height*scale;
+    ctx.drawImage(background,(width-bw)/2,(height-bh)/2,bw,bh);
+  }else{
+    // Reliable branded fallback: never block PNG generation when the photo
+    // asset is temporarily unavailable on a Pages mirror or nested route.
+    const fallback=ctx.createLinearGradient(0,0,width,height);
+    fallback.addColorStop(0,"#173e68");fallback.addColorStop(.55,"#0a1e39");fallback.addColorStop(1,"#061326");
+    ctx.fillStyle=fallback;ctx.fillRect(0,0,width,height);
+    ctx.save();ctx.globalAlpha=.16;ctx.strokeStyle="#e8c879";ctx.lineWidth=8;
+    for(let x=70;x<width;x+=110){ctx.beginPath();ctx.moveTo(x,height-footerHeight-30);ctx.lineTo(x,height-footerHeight-210);ctx.stroke()}
+    ctx.restore();
+  }
   ctx.fillStyle="rgba(5,18,39,.84)";ctx.fillRect(0,0,width,height);
   const glow=ctx.createLinearGradient(0,0,width,height);glow.addColorStop(0,"rgba(22,76,112,.72)");glow.addColorStop(.52,"rgba(8,26,51,.18)");glow.addColorStop(1,"rgba(3,14,31,.72)");ctx.fillStyle=glow;ctx.fillRect(0,0,width,height);
   roundedRect(ctx,34,30,width-68,height-60,30,"rgba(7,22,43,.62)","rgba(231,195,111,.78)");
@@ -813,7 +843,7 @@ $("channelPosterOpen").onclick=async()=>{
   posterStatus.textContent="در حال آماده‌سازی برنامه و ساخت پوستر…";
   try{
     // اگر برنامه هنوز ذخیره/بارگذاری نشده، داده‌های کامل فرم جاری را برای پوستر می‌خوانیم.
-    if(!Array.isArray(currentSchedule)||!currentSchedule.length)currentSchedule=collectSchedule();
+    currentSchedule=collectSchedule(); // پوستر عمومی فقط به ردیف‌های برنامه نیاز دارد و به شماره صندلی/کارت دانش‌آموز وابسته نیست.
     const canvas=await buildChannelPoster();
     const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/png"));
     if(!blob)throw new Error("تبدیل پوستر به تصویر PNG ناموفق بود.");
