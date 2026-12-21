@@ -815,6 +815,7 @@ async function buildChannelPoster(){
   const tableRight=width-margin-22,tableLeft=margin+22;
   const dateWidth=370,timeWidth=330,subjectWidth=innerWidth-dateWidth-timeWidth;
   const dateCenter=tableRight-dateWidth/2,timeCenter=tableLeft+timeWidth/2,subjectCenter=tableLeft+timeWidth+subjectWidth/2;
+  const subjectDivider=tableLeft+timeWidth,dateDivider=tableRight-dateWidth;
   let y=headerHeight+44;
   for(const [grade,rows] of groups){
     roundedRect(ctx,margin,y,innerWidth,groupTitleHeight,18,"#173b63","#d2b46d");
@@ -824,14 +825,14 @@ async function buildChannelPoster(){
     y+=groupTitleHeight+10;
     roundedRect(ctx,margin,y,innerWidth,tableHeadHeight,12,"#e8edf4","#c7d2df");
     drawPosterText(ctx,"روز و تاریخ",dateCenter,y+tableHeadHeight/2,{align:"center",font:"900 23px Tahoma, sans-serif",color:"#193858",maxWidth:dateWidth-24});
-    drawPosterText(ctx,"نام درس",subjectCenter,y+tableHeadHeight/2,{align:"center",font:"900 23px Tahoma, sans-serif",color:"#193858",maxWidth:subjectWidth-24});
+    drawPosterText(ctx,"عنوان درس",subjectCenter,y+tableHeadHeight/2,{align:"center",font:"900 23px Tahoma, sans-serif",color:"#193858",maxWidth:subjectWidth-24});
     drawPosterText(ctx,"ساعت آزمون",timeCenter,y+tableHeadHeight/2,{align:"center",font:"900 23px Tahoma, sans-serif",color:"#193858",maxWidth:timeWidth-24});
     y+=tableHeadHeight+8;
     rows.forEach((item,index)=>{
       const rowY=y,rowH=rowHeight-8;
       roundedRect(ctx,margin,rowY,innerWidth,rowH,10,index%2?"#ffffff":"#f8fafc","#d7dee8");
       ctx.save();ctx.strokeStyle="#d4dce6";ctx.lineWidth=2;
-      for(const x of [tableLeft+timeWidth,tableRight-dateWidth]){ctx.beginPath();ctx.moveTo(x,rowY+18);ctx.lineTo(x,rowY+rowH-18);ctx.stroke()}
+      for(const x of [subjectDivider,dateDivider]){ctx.beginPath();ctx.moveTo(x,rowY+18);ctx.lineTo(x,rowY+rowH-18);ctx.stroke()}
       ctx.restore();
       const day=weekdayLabels[item.weekday??new Date(item.exam_date+"T12:00:00Z").getUTCDay()];
       drawPosterText(ctx,dateFa(item.exam_date)+"  ·  "+day,dateCenter,rowY+rowH/2,{align:"center",font:"700 24px Tahoma, sans-serif",color:"#263f5c",maxWidth:dateWidth-32});
