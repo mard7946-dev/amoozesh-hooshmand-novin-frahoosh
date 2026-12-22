@@ -67,3 +67,10 @@ const inlineScripts = page.split("<script>").slice(1).map(source => source.split
 assert.ok(inlineScripts.length, "Planner page must include its application script");
 for (const script of inlineScripts) new Function(script);
 console.log("Manual exam planner, school roster isolation, date/time validation, and script syntax checks passed.");
+
+assert.ok(page.includes("groupTitleHeight=50"), "Poster grade headings must be taller and more prominent");
+assert.ok(page.includes("tableHeadHeight=64"), "Poster table header must be enlarged for readability");
+assert.ok(page.includes("Math.max(40,Math.min(58"), "Poster rows must provide larger readable text space");
+assert.ok(page.includes("fontSize=Math.max(32,Math.min(44"), "Poster date/day/subject/time text must use a larger bold size");
+assert.ok(page.includes("font:\"900 \"+fontSize"), "All poster row values must render in heavy bold weight");
+assert.ok(page.includes("font:\"900 36px Tahoma, sans-serif\""), "Grade labels must be prominently bold");
