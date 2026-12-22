@@ -7,6 +7,7 @@ const api = readFileSync("supabase/functions/exam-planner/index.ts", "utf8");
 const migration = readFileSync("supabase/migrations/20261118100000_school_exam_planner.sql", "utf8");
 const seatMigration = readFileSync("supabase/migrations/20261118110000_exam_seats_id_sequence.sql", "utf8");
 const publish = readFileSync(".github/workflows/publish-six-icon-portal.yml", "utf8");
+assert.ok(publish.includes("cp assets/frahoosh-school-building.jpg _site/assets/frahoosh-school-building.jpg") && publish.includes("test -s _site/assets/frahoosh-school-building.jpg"), "GitHub Pages deployment must package and verify the school poster background image");
 
 assert.ok(portal.includes("برنامه امتحانات") && portal.includes("exam-planner.html"), "Manager, deputy, and student portals must expose the exam planner");
 assert.ok(page.includes("FrahooshJalali.toISODate") && page.includes("data-jalali-date"), "Manual exam rows must use the shared Jalali calendar picker");
