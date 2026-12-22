@@ -829,7 +829,7 @@ async function buildChannelPoster(){
   const boardH=Math.max(maxBoardHeight,fixedContent+schedule.length*rowHeight),height=boardY+boardH+22;
   const canvas=document.createElement("canvas");canvas.width=width;canvas.height=height;
   const ctx=canvas.getContext("2d");if(!ctx)throw new Error("ساخت تصویر در این مرورگر پشتیبانی نمی‌شود.");
-  const background=await loadPosterImage("assets/frahoosh-school-building.jpg");
+  const background=await loadPosterImage("assets/9bd82809-8d85-45e3-a6cc-c98e1134ab87.png");
   ctx.fillStyle="#d8dfe6";ctx.fillRect(0,0,width,height);
   const bgScale=Math.max(width/background.width,height/background.height),bgWidth=background.width*bgScale,bgHeight=background.height*bgScale;
   ctx.drawImage(background,(width-bgWidth)/2,(height-bgHeight)/2,bgWidth,bgHeight);
@@ -872,7 +872,7 @@ async function buildChannelPoster(){
   return canvas;
  }
  let channelPosterBlob=null,channelPosterFile=null,channelPosterUrl=null,channelPosterDirty=true;
-loadPosterImage("assets/frahoosh-school-building.jpg").then(image=>{$("schoolBuildingPhotoPreview").src=image.src}).catch(()=>{$("schoolBuildingPhotoPreview").hidden=true});
+loadPosterImage("assets/9bd82809-8d85-45e3-a6cc-c98e1134ab87.png").then(image=>{$("schoolBuildingPhotoPreview").src=image.src}).catch(()=>{$("schoolBuildingPhotoPreview").hidden=true});
 $("editChannelPosterSchedule").onclick=()=>{ $("editor").hidden=false; $("examRows").scrollIntoView({behavior:"smooth",block:"center"}); status("تاریخ، روز، درس، ساعت یا پایه را در ردیف‌ها ویرایش کنید؛ سپس پیش‌نمایش پوستر را دوباره بسازید.",false,true); };
 function markChannelPosterDirty(){channelPosterDirty=true;$("downloadChannelPoster").disabled=true;$("shareChannelPoster").disabled=true;if(channelPosterBlob)$("channelPosterStatus").textContent="برنامه تغییر کرده است؛ برای جلوگیری از دانلود نسخهٔ قدیمی، پیش‌نمایش را دوباره بسازید."}
 $("editor").addEventListener("input",markChannelPosterDirty);
