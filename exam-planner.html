@@ -817,7 +817,7 @@ async function buildChannelPoster(){
   if(!Array.isArray(currentSchedule)||!currentSchedule.length)throw new Error("ابتدا برنامهٔ امتحانی را ویرایش و تکمیل کنید.");
   const schedule=currentSchedule.map(item=>({...item})).sort((a,b)=>String(a.grade).localeCompare(String(b.grade),"fa")||a.exam_date.localeCompare(b.exam_date)||a.start_time.localeCompare(b.start_time));
   const groups=new Map();schedule.forEach(item=>{const key=String(item.grade||"");if(!groups.has(key))groups.set(key,[]);groups.get(key).push(item)});
-  const width=2000,baseHeight=1125,boardX=185,boardY=350,boardW=1630;
+  const width=2000,baseHeight=1125,boardX=185,boardY=400,boardW=1630;
   const titleHeight=108,groupTitleHeight=27,tableHeadHeight=42,groupGap=8,footerHeight=78;
   const sidePad=30,innerWidth=boardW-sidePad*2,dateWidth=520,timeWidth=390,subjectWidth=innerWidth-dateWidth-timeWidth;
   const tableRight=boardX+boardW-sidePad,tableLeft=boardX+sidePad;
