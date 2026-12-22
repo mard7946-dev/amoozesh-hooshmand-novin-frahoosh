@@ -95,7 +95,7 @@ jobs:
           mkdir -p _site/assets
           cp assets/school-logo.svg assets/school-logo-watermark.txt assets/qrcode.js _site/assets/
           cp assets/9bd82809-8d85-45e3-a6cc-c98e1134ab87.png _site/assets/9bd82809-8d85-45e3-a6cc-c98e1134ab87.png
-          test -s _site/assets/frahoosh-school-building.jpg
+          test -s _site/assets/9bd82809-8d85-45e3-a6cc-c98e1134ab87.png
           mkdir -p _site/icons
           cp icons/frahoosh-192.svg icons/frahoosh-512.svg _site/icons/
           python -m pip install --quiet cairosvg
