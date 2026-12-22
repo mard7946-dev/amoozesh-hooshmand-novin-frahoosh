@@ -71,6 +71,6 @@ console.log("Manual exam planner, school roster isolation, date/time validation,
 assert.ok(page.includes("groupTitleHeight=72"), "Poster grade headings must be taller and more prominent");
 assert.ok(page.includes("tableHeadHeight=82"), "Poster table header must be enlarged for readability");
 assert.ok(page.includes("Math.max(64,Math.min(78"), "Poster rows must provide larger readable text space");
-assert.ok(page.includes("fontSize=Math.max(48,Math.min(58"), "Poster date/day/subject/time text must use a larger bold size");
-assert.ok(page.includes("font:\"900 \"+fontSize"), "All poster row values must render in heavy bold weight");
+assert.ok(page.includes("dateFont=Math.max(30,Math.min(36,rowH*.43))") && page.includes("dayFont=Math.max(26,Math.min(31,rowH*.36))"), "Poster date and weekday must use separate, consistently sized stacked lines");
+assert.ok(page.includes("font:\"900 \"+cellFont") && page.includes("font:\"800 \"+dayFont"), "Poster subject and time values must remain bold while weekday is clearly separated");
 assert.ok(page.includes("font:\"900 52px Tahoma, sans-serif\""), "Grade labels must be prominently bold");
