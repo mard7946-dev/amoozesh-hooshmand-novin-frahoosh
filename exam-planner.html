@@ -817,8 +817,8 @@ async function buildChannelPoster(){
   if(!Array.isArray(currentSchedule)||!currentSchedule.length)throw new Error("ابتدا برنامهٔ امتحانی را ویرایش و تکمیل کنید.");
   const schedule=currentSchedule.map(item=>({...item})).sort((a,b)=>String(a.grade).localeCompare(String(b.grade),"fa")||a.exam_date.localeCompare(b.exam_date)||a.start_time.localeCompare(b.start_time));
   const groups=new Map();schedule.forEach(item=>{const key=String(item.grade||"");if(!groups.has(key))groups.set(key,[]);groups.get(key).push(item)});
-  const width=2000,baseHeight=1500,boardX=55,boardY=470,boardW=1890;
-  const titleHeight=150,groupTitleHeight=72,tableHeadHeight=82,groupGap=16,footerHeight=126;
+  const width=2000,baseHeight=1500,boardX=55,boardY=565,boardW=1890;
+  const titleHeight=112,groupTitleHeight=72,tableHeadHeight=82,groupGap=16,footerHeight=126;
   const sidePad=26,innerWidth=boardW-sidePad*2,dateWidth=610,timeWidth=450,subjectWidth=innerWidth-dateWidth-timeWidth;
   const tableRight=boardX+boardW-sidePad,tableLeft=boardX+sidePad;
   const dateCenter=tableRight-dateWidth/2,timeCenter=tableLeft+timeWidth/2,subjectCenter=tableLeft+timeWidth+subjectWidth/2;
@@ -834,39 +834,36 @@ async function buildChannelPoster(){
   const bgScale=Math.max(width/background.width,height/background.height),bgWidth=background.width*bgScale,bgHeight=background.height*bgScale;
   ctx.drawImage(background,(width-bgWidth)/2,(height-bgHeight)/2,bgWidth,bgHeight);
   const shade=ctx.createLinearGradient(0,0,0,height);shade.addColorStop(0,"rgba(4,17,31,.02)");shade.addColorStop(.4,"rgba(4,17,31,.04)");shade.addColorStop(1,"rgba(4,17,31,.18)");ctx.fillStyle=shade;ctx.fillRect(0,0,width,height);
-  ctx.save();ctx.shadowColor="rgba(0,0,0,.42)";ctx.shadowBlur=30;ctx.shadowOffsetY=12;roundedRect(ctx,boardX,boardY,boardW,boardH,30,"#fffaf0","#d8b65f");ctx.restore();
-  roundedRect(ctx,boardX+12,boardY+12,boardW-24,boardH-24,22,"#fffdf8","#c9a34f");
-  const logo=await loadPosterImage("assets/school-logo.svg").catch(()=>null);
-  if(logo){ctx.save();ctx.beginPath();ctx.arc(width/2,boardY+28,23,0,Math.PI*2);ctx.fillStyle="#fff";ctx.fill();ctx.clip();ctx.drawImage(logo,width/2-18,boardY+10,36,36);ctx.restore();ctx.beginPath();ctx.arc(width/2,boardY+28,26,0,Math.PI*2);ctx.strokeStyle="#d8b65f";ctx.lineWidth=3;ctx.stroke()}
-  drawPosterText(ctx,"برنامه امتحانات مدرسه",width/2,boardY+74,{align:"center",font:"900 58px Tahoma, sans-serif",color:"#102f58",maxWidth:1420});
-  drawPosterText(ctx,$("title")?.value?.trim()||"امتحانات نوبت اول",width/2,boardY+98,{align:"center",font:"800 30px Tahoma, sans-serif",color:"#8a6926",maxWidth:1420});
+  ctx.save();ctx.shadowColor="rgba(0,0,0,.42)";ctx.shadowBlur=30;ctx.shadowOffsetY=12;roundedRect(ctx,boardX,boardY,boardW,boardH,30,"#d7a17c","#75402d");ctx.restore();
+  roundedRect(ctx,boardX+12,boardY+12,boardW-24,boardH-24,22,"#f1dfcf","#b56b4a");
+  drawPosterText(ctx,$("title")?.value?.trim()||"امتحانات نوبت اول",width/2,boardY+56,{align:"center",font:"900 42px Tahoma, sans-serif",color:"#573323",maxWidth:1500});
   let y=boardY+titleHeight;
-  roundedRect(ctx,tableLeft,y,innerWidth,tableHeadHeight,12,"#123b68","#d2ad54");
+  roundedRect(ctx,tableLeft,y,innerWidth,tableHeadHeight,12,"#87472f","#6f3828");
   drawPosterText(ctx,"روز و تاریخ",dateCenter,y+tableHeadHeight/2,{align:"center",font:"900 44px Tahoma, sans-serif",color:"#fff",maxWidth:dateWidth-24});
   drawPosterText(ctx,"عنوان درس",subjectCenter,y+tableHeadHeight/2,{align:"center",font:"900 44px Tahoma, sans-serif",color:"#fff",maxWidth:subjectWidth-24});
   drawPosterText(ctx,"ساعت آزمون",timeCenter,y+tableHeadHeight/2,{align:"center",font:"900 42px Tahoma, sans-serif",color:"#fff",maxWidth:timeWidth-24});
   y+=tableHeadHeight+5;
   for(const [grade,rows] of groups){
-    roundedRect(ctx,tableLeft,y,innerWidth,groupTitleHeight,10,"#123b68","#c9a34f");
+    roundedRect(ctx,tableLeft,y,innerWidth,groupTitleHeight,10,"#9a5539","#6f3828");
     drawPosterText(ctx,"پایهٔ "+grade,tableRight-20,y+groupTitleHeight/2,{font:"900 52px Tahoma, sans-serif",color:"#fff",maxWidth:700});
-    drawPosterText(ctx,toPersianDigits(rows.length)+" آزمون",tableLeft+20,y+groupTitleHeight/2,{align:"left",font:"900 34px Tahoma, sans-serif",color:"#8a6926",maxWidth:220});
+    drawPosterText(ctx,toPersianDigits(rows.length)+" آزمون",tableLeft+20,y+groupTitleHeight/2,{align:"left",font:"900 34px Tahoma, sans-serif",color:"#fff0df",maxWidth:220});
     y+=groupTitleHeight+3;
     rows.forEach((item,index)=>{
       const rowY=y,rowH=rowHeight-2;
-      roundedRect(ctx,tableLeft,rowY,innerWidth,rowH,7,index%2?"#fffefa":"#eaf1f9","#cbd5e1");
-      ctx.save();ctx.strokeStyle="#c7d3e0";ctx.lineWidth=2;
+      roundedRect(ctx,tableLeft,rowY,innerWidth,rowH,7,index%2?"#fff8f0":"#ead2bf","#a96a4d");
+      ctx.save();ctx.strokeStyle="#a96a4d";ctx.lineWidth=2;
       for(const x of [subjectDivider,dateDivider]){ctx.beginPath();ctx.moveTo(x,rowY+4);ctx.lineTo(x,rowY+rowH-4);ctx.stroke()}
       ctx.restore();
       const day=weekdayLabels[item.weekday??new Date(item.exam_date+"T12:00:00Z").getUTCDay()],fontSize=Math.max(48,Math.min(58,rowHeight*.82));
-      drawPosterText(ctx,dateFa(item.exam_date)+"  ·  "+day,dateCenter,rowY+rowH/2,{align:"center",font:"900 "+fontSize+"px Tahoma, sans-serif",color:"#263f5c",maxWidth:dateWidth-24});
-      drawPosterText(ctx,item.subject,subjectCenter,rowY+rowH/2,{align:"center",font:"900 "+fontSize+"px Tahoma, sans-serif",color:"#102b49",maxWidth:subjectWidth-24});
-      drawPosterText(ctx,item.start_time+" تا "+item.end_time,timeCenter,rowY+rowH/2,{align:"center",font:"900 "+fontSize+"px Tahoma, sans-serif",color:"#176052",maxWidth:timeWidth-24});
+      drawPosterText(ctx,dateFa(item.exam_date)+"  ·  "+day,dateCenter,rowY+rowH/2,{align:"center",font:"900 "+fontSize+"px Tahoma, sans-serif",color:"#4a2d20",maxWidth:dateWidth-24});
+      drawPosterText(ctx,item.subject,subjectCenter,rowY+rowH/2,{align:"center",font:"900 "+fontSize+"px Tahoma, sans-serif",color:"#382318",maxWidth:subjectWidth-24});
+      drawPosterText(ctx,item.start_time+" تا "+item.end_time,timeCenter,rowY+rowH/2,{align:"center",font:"900 "+fontSize+"px Tahoma, sans-serif",color:"#245b4c",maxWidth:timeWidth-24});
       y+=rowHeight;
     });
     y+=groupGap;
   }
   const footerY=boardY+boardH-footerHeight-12;
-  roundedRect(ctx,tableLeft,footerY,innerWidth,footerHeight,16,"#102d4c","#d3b46b");
+  roundedRect(ctx,tableLeft,footerY,innerWidth,footerHeight,16,"#573323","#c58a63");
   drawPosterText(ctx,"مدیر دبیرستان",width/2,footerY+23,{align:"center",font:"700 21px Tahoma, sans-serif",color:"#dce6f1",maxWidth:1100});
   drawPosterText(ctx,"حسن مردانه جهان تیغ",width/2,footerY+53,{align:"center",font:"900 38px Tahoma, sans-serif",color:"#ffe5a4",maxWidth:1100});
   return canvas;
