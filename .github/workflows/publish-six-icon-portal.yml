@@ -94,6 +94,8 @@ jobs:
           cp jalali-date.js reports-utils.js _site/
           mkdir -p _site/assets
           cp assets/school-logo.svg assets/school-logo-watermark.txt assets/qrcode.js _site/assets/
+          cp assets/frahoosh-school-building.jpg _site/assets/frahoosh-school-building.jpg
+          test -s _site/assets/frahoosh-school-building.jpg
           mkdir -p _site/icons
           cp icons/frahoosh-192.svg icons/frahoosh-512.svg _site/icons/
           python -m pip install --quiet cairosvg
