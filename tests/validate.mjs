@@ -155,6 +155,12 @@ assert.ok(serviceWorker.includes("request.headers.has('authorization')") && /no-
 assert.ok(serviceWorker.includes("MAX_STATIC_ENTRIES") && serviceWorker.includes("cache.keys()"), "Runtime static asset cache must have a bounded entry count");
 assert.ok(serviceWorker.includes("if (request.mode === 'navigate')") && serviceWorker.includes("catch (_)"), "Navigation remains network-first and cache failures must not break successful asset requests");
 
+
+const examPlannerPoster = readFileSync(new URL("../exam-planner.html", import.meta.url), "utf8");
+assert.ok(examPlannerPoster.includes("مدرسه مشارکتی سردارشهید حاجی زاده ۲"), "Public exam poster must display the exact school name including school number 2");
+assert.ok(examPlannerPoster.includes('dateFa(item.exam_date),dateCenter,rowY+rowH*.38') && examPlannerPoster.includes('day,dateCenter,rowY+rowH*.76'), "Public exam poster must stack each date and weekday on separate aligned lines");
+assert.ok(examPlannerPoster.includes('for(const x of [subjectDivider,dateDivider])') && examPlannerPoster.includes('ctx.strokeStyle="#6f3828"'), "Public exam poster must draw clear vertical table column dividers");
+
 console.log("Static checks passed: classroom controls, portal workflows, bulk parent Excel import, school-scoped links, and page script syntax.");
 
 
