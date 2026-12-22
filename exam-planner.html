@@ -818,14 +818,14 @@ async function buildChannelPoster(){
   const schedule=currentSchedule.map(item=>({...item})).sort((a,b)=>String(a.grade).localeCompare(String(b.grade),"fa")||a.exam_date.localeCompare(b.exam_date)||a.start_time.localeCompare(b.start_time));
   const groups=new Map();schedule.forEach(item=>{const key=String(item.grade||"");if(!groups.has(key))groups.set(key,[]);groups.get(key).push(item)});
   const width=2000,baseHeight=1125,boardX=55,boardY=365,boardW=1890;
-  const titleHeight=132,groupTitleHeight=36,tableHeadHeight=56,groupGap=10,footerHeight=92;
+  const titleHeight=132,groupTitleHeight=50,tableHeadHeight=64,groupGap=12,footerHeight=104;
   const sidePad=26,innerWidth=boardW-sidePad*2,dateWidth=610,timeWidth=450,subjectWidth=innerWidth-dateWidth-timeWidth;
   const tableRight=boardX+boardW-sidePad,tableLeft=boardX+sidePad;
   const dateCenter=tableRight-dateWidth/2,timeCenter=tableLeft+timeWidth/2,subjectCenter=tableLeft+timeWidth+subjectWidth/2;
   const subjectDivider=tableLeft+timeWidth,dateDivider=tableRight-dateWidth;
   const maxBoardHeight=baseHeight-boardY-18;
   const fixedContent=titleHeight+tableHeadHeight+groups.size*(groupTitleHeight+groupGap)+footerHeight+38;
-  const rowHeight=Math.max(30,Math.min(48,Math.floor((maxBoardHeight-fixedContent)/schedule.length)));
+  const rowHeight=Math.max(40,Math.min(58,Math.floor((maxBoardHeight-fixedContent)/schedule.length)));
   const boardH=Math.max(maxBoardHeight,fixedContent+schedule.length*rowHeight),height=boardY+boardH+22;
   const canvas=document.createElement("canvas");canvas.width=width;canvas.height=height;
   const ctx=canvas.getContext("2d");if(!ctx)throw new Error("ساخت تصویر در این مرورگر پشتیبانی نمی‌شود.");
@@ -842,14 +842,14 @@ async function buildChannelPoster(){
   drawPosterText(ctx,$("title")?.value?.trim()||"امتحانات نوبت اول",width/2,boardY+98,{align:"center",font:"800 30px Tahoma, sans-serif",color:"#8a6926",maxWidth:1420});
   let y=boardY+titleHeight;
   roundedRect(ctx,tableLeft,y,innerWidth,tableHeadHeight,12,"#123b68","#d2ad54");
-  drawPosterText(ctx,"روز و تاریخ",dateCenter,y+tableHeadHeight/2,{align:"center",font:"900 32px Tahoma, sans-serif",color:"#fff",maxWidth:dateWidth-24});
-  drawPosterText(ctx,"عنوان درس",subjectCenter,y+tableHeadHeight/2,{align:"center",font:"900 25px Tahoma, sans-serif",color:"#fff",maxWidth:subjectWidth-24});
+  drawPosterText(ctx,"روز و تاریخ",dateCenter,y+tableHeadHeight/2,{align:"center",font:"900 36px Tahoma, sans-serif",color:"#fff",maxWidth:dateWidth-24});
+  drawPosterText(ctx,"عنوان درس",subjectCenter,y+tableHeadHeight/2,{align:"center",font:"900 30px Tahoma, sans-serif",color:"#fff",maxWidth:subjectWidth-24});
   drawPosterText(ctx,"ساعت آزمون",timeCenter,y+tableHeadHeight/2,{align:"center",font:"900 25px Tahoma, sans-serif",color:"#fff",maxWidth:timeWidth-24});
   y+=tableHeadHeight+5;
   for(const [grade,rows] of groups){
     roundedRect(ctx,tableLeft,y,innerWidth,groupTitleHeight,10,"#dce7f3","#c9a34f");
-    drawPosterText(ctx,"پایهٔ "+grade,tableRight-20,y+groupTitleHeight/2,{font:"900 27px Tahoma, sans-serif",color:"#17395f",maxWidth:700});
-    drawPosterText(ctx,toPersianDigits(rows.length)+" آزمون",tableLeft+20,y+groupTitleHeight/2,{align:"left",font:"800 22px Tahoma, sans-serif",color:"#8a6926",maxWidth:220});
+    drawPosterText(ctx,"پایهٔ "+grade,tableRight-20,y+groupTitleHeight/2,{font:"900 36px Tahoma, sans-serif",color:"#17395f",maxWidth:700});
+    drawPosterText(ctx,toPersianDigits(rows.length)+" آزمون",tableLeft+20,y+groupTitleHeight/2,{align:"left",font:"900 25px Tahoma, sans-serif",color:"#8a6926",maxWidth:220});
     y+=groupTitleHeight+3;
     rows.forEach((item,index)=>{
       const rowY=y,rowH=rowHeight-2;
@@ -857,8 +857,8 @@ async function buildChannelPoster(){
       ctx.save();ctx.strokeStyle="#c7d3e0";ctx.lineWidth=2;
       for(const x of [subjectDivider,dateDivider]){ctx.beginPath();ctx.moveTo(x,rowY+4);ctx.lineTo(x,rowY+rowH-4);ctx.stroke()}
       ctx.restore();
-      const day=weekdayLabels[item.weekday??new Date(item.exam_date+"T12:00:00Z").getUTCDay()],fontSize=Math.max(24,Math.min(36,rowHeight*.9));
-      drawPosterText(ctx,dateFa(item.exam_date)+"  ·  "+day,dateCenter,rowY+rowH/2,{align:"center",font:"800 "+fontSize+"px Tahoma, sans-serif",color:"#263f5c",maxWidth:dateWidth-24});
+      const day=weekdayLabels[item.weekday??new Date(item.exam_date+"T12:00:00Z").getUTCDay()],fontSize=Math.max(32,Math.min(44,rowHeight*.82));
+      drawPosterText(ctx,dateFa(item.exam_date)+"  ·  "+day,dateCenter,rowY+rowH/2,{align:"center",font:"900 "+fontSize+"px Tahoma, sans-serif",color:"#263f5c",maxWidth:dateWidth-24});
       drawPosterText(ctx,item.subject,subjectCenter,rowY+rowH/2,{align:"center",font:"900 "+fontSize+"px Tahoma, sans-serif",color:"#102b49",maxWidth:subjectWidth-24});
       drawPosterText(ctx,item.start_time+" تا "+item.end_time,timeCenter,rowY+rowH/2,{align:"center",font:"900 "+fontSize+"px Tahoma, sans-serif",color:"#176052",maxWidth:timeWidth-24});
       y+=rowHeight;

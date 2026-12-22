@@ -44,7 +44,7 @@ assert.ok(posterPanelStart > schedulePanelEnd, "The poster panel must be outside
 assert.ok(page.includes("currentSchedule=collectSchedule();") && page.includes("پوستر عمومی فقط به ردیف‌های برنامه نیاز دارد"), "The public poster must collect current schedule rows directly without requiring generated student seat assignments");
 assert.ok(page.includes('new URL("/amoozesh-hooshmand-novin-frahoosh/"+clean,location.origin)') && page.includes("function loadPosterImage(src)"), "Poster image loading must resolve assets from the GitHub Pages repository base even when the planner is nested");
 assert.ok(page.includes('const background=await loadPosterImage("assets/9bd82809-8d85-45e3-a6cc-c98e1134ab87.png")') && page.includes("ctx.drawImage(background,(width-bgWidth)/2,(height-bgHeight)/2,bgWidth,bgHeight)") && page.includes("boardY=365") && page.includes("boardW=1890"), "Poster generation must cover the full canvas with the school photo and place a nearly full-width board below the wall speaker");
-assert.ok(page.includes("const width=2000,baseHeight=1125") && page.includes("const rowHeight=Math.max(30,Math.min(48") && page.includes("const boardH=Math.max(maxBoardHeight,fixedContent+schedule.length*rowHeight)") && page.includes("Math.max(24,Math.min(36,rowHeight*.9))"), "Poster dimensions, row heights, and typography must adapt to the live schedule while keeping the approved large readable layout");
+assert.ok(page.includes("const width=2000,baseHeight=1125") && page.includes("const rowHeight=Math.max(40,Math.min(58") && page.includes("const boardH=Math.max(maxBoardHeight,fixedContent+schedule.length*rowHeight)") && page.includes("fontSize=Math.max(32,Math.min(44,rowHeight*.82))"), "Poster dimensions, row heights, and typography must adapt to the live schedule while keeping the approved large readable layout");
 assert.ok(page.includes("const bgScale=Math.max(width/background.width,height/background.height)") && page.includes("const footerY=boardY+boardH-footerHeight-12"), "The school photo must cover the complete poster canvas and keep the manager footer inside the poster");
 assert.ok(page.includes("assets/9bd82809-8d85-45e3-a6cc-c98e1134ab87.png") && page.includes("assets/school-logo.svg") && page.includes("function buildChannelPoster"), "The channel poster must use the school's building background and logo");
 assert.ok(page.includes("currentSchedule.map") && page.includes("item.subject") && page.includes("dateFa(item.exam_date)") && page.includes("item.start_time") && page.includes("item.end_time"), "The channel poster must render the general exam schedule with dates, subjects, and times");
@@ -67,3 +67,10 @@ const inlineScripts = page.split("<script>").slice(1).map(source => source.split
 assert.ok(inlineScripts.length, "Planner page must include its application script");
 for (const script of inlineScripts) new Function(script);
 console.log("Manual exam planner, school roster isolation, date/time validation, and script syntax checks passed.");
+
+assert.ok(page.includes("groupTitleHeight=50"), "Poster grade headings must be taller and more prominent");
+assert.ok(page.includes("tableHeadHeight=64"), "Poster table header must be enlarged for readability");
+assert.ok(page.includes("Math.max(40,Math.min(58"), "Poster rows must provide larger readable text space");
+assert.ok(page.includes("fontSize=Math.max(32,Math.min(44"), "Poster date/day/subject/time text must use a larger bold size");
+assert.ok(page.includes("font:\"900 \"+fontSize"), "All poster row values must render in heavy bold weight");
+assert.ok(page.includes("font:\"900 36px Tahoma, sans-serif\""), "Grade labels must be prominently bold");
