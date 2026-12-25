@@ -269,7 +269,7 @@ function renderTeacherDaily(){
  target.querySelectorAll('[data-enter-teacher-room]').forEach(button=>button.addEventListener('click',()=>{
   const roomId=Number(button.dataset.enterTeacherRoom),entryId=Number(button.dataset.scheduleEntry);
   if(!roomId||!entryId)return;
-  const targetUrl=new URL('index.html',location.href);
+  const targetUrl=new URL('realtime.html',location.href);
   targetUrl.searchParams.set('room_id',String(roomId));
   targetUrl.searchParams.set('schedule_entry_id',String(entryId));
   targetUrl.searchParams.set('role','teacher');

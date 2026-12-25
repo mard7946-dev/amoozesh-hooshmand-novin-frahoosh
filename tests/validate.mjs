@@ -24,6 +24,10 @@ const realtimeMeetingPage = readFileSync(new URL("../classroom/realtime.html", i
 const serviceWorker = readFileSync(new URL("../service-worker.js", import.meta.url), "utf8");
 const loginByUsername = readFileSync(new URL("../supabase/functions/login-by-username/index.ts", import.meta.url), "utf8");
 
+const portalSource = readFileSync(new URL("../portal.html", import.meta.url), "utf8");
+assert.ok(portalSource.includes("['manager','teacher','student'].includes(classroomRole)?'classroom/schedule.html':'classroom/'"), "Manager, teacher, and student classroom entry must use the LiveKit-backed schedule route");
+assert.ok(classroomManagement.includes("new URL('realtime.html',location.href)") && !classroomManagement.includes("new URL('index.html',location.href)"), "Teacher room entry from classroom management must open the LiveKit classroom, not the legacy P2P page");
+assert.ok(realtimeMeetingPage.includes("livekit-client@2.15.6"), "LiveKit client must remain pinned to the verified SDK version");
 assert.ok(realtimeMeetingPage.includes("livekit-client@2.15.6") && realtimeMeetingPage.includes("livekitRoom.connect(credentials.server_url,credentials.token"), "Active classroom must connect to LiveKit using server-issued credentials");
 assert.ok(realtimeMeetingPage.includes('mediaParticipants.find(participant=>participant.id==="user-"+String(person.user_id))'), "Microphone moderation must target the authenticated LiveKit participant identity, independently of whiteboard presence");
 assert.ok(realtimeMeetingPage.includes('livekitRoom.remoteParticipants.has("user-"+userId)'), "Microphone permission must reject stale or disconnected roster entries");
@@ -93,7 +97,7 @@ for (const [name, html] of [["index.html", landing], ["classroom.html", classroo
   for (const source of scripts) assert.doesNotThrow(() => new Function(source), name + " has invalid JS syntax");
 }
 
-assert.ok(rootPortal.includes("const entry=['teacher','student'].includes(classroomRole)?'classroom/schedule.html':'classroom/'") && rootPortal.includes("location.href=entry+'?role='"), "Teachers and students must land on their daily/weekly schedule before entering a classroom");
+assert.ok(rootPortal.includes("const entry=['manager','teacher','student'].includes(classroomRole)?'classroom/schedule.html':'classroom/'") && rootPortal.includes("location.href=entry+'?role='"), "Managers, teachers, and students must land on their authorized daily/weekly schedule before entering a classroom");
 assert.ok(classroomSchedule.includes("Asia/Tehran"), "Weekly schedule must use Iran local time");
 assert.ok(classroomSchedule.includes("data.schedule"), "Weekly schedule must render server-authorized schedule entries");
 assert.ok(classroomSchedule.includes("!lesson.id"), "Unlinked schedule slots must not expose a room-entry action");
