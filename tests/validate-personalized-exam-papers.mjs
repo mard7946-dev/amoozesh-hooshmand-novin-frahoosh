@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const page = readFileSync("personalized-exam-papers.html", "utf8");
+const planner = readFileSync("exam-planner.html", "utf8");
 const portal = readFileSync("portal.html", "utf8");
 const api = readFileSync("supabase/functions/exam-planner/index.ts", "utf8");
 const workflow = readFileSync(".github/workflows/publish-six-icon-portal.yml", "utf8");
@@ -75,7 +76,15 @@ assert.deepEqual(ambiguous, { teacherName: "", candidates: ["دبیر اول", "
 assert.ok(api.includes('import { findScheduledTeacher } from "../_shared/schedule-matching.mjs"') && api.includes('teacherCandidates.length > 1'), "Paper roster must use normalized schedule matching and reject ambiguous assignments");
 assert.ok(api.includes('.select("class_name,subject,teacher_name").eq("tenant_school_id", schoolId)'), "Teacher lookup must remain restricted to the active school");
 
-console.log("Combined personalized exam paper and normalized schedule matching checks passed.");
+
+assert.ok(api.includes('action === "grade_roster"') && api.includes("excluded_student_ids") && api.includes("buildExamSeating"), "Manager must explicitly exclude non-attendees and publish the secure seating map");
+assert.ok(api.includes("attending_students: attendingPupils.length") && api.includes("seating_config: seatingConfig"), "Published plans must persist the actual seating configuration and attendee count");
+assert.ok(planner.includes('id="hallCount"') && planner.includes('id="seatsPerHall"') && planner.includes('id="rowsPerHall"') && planner.includes('id="seatsPerRow"'), "The seating layout must be visible and configurable in the planner");
+assert.ok(planner.includes('id="absencePicker"') && planner.includes("dataset.studentId") && planner.includes('action:"grade_roster"'), "The planner must let the manager select absent students before publishing");
+assert.ok(api.includes('excludedIds.has(String(pupil.id))') && api.includes("visiblePlans"), "Excluded students must not receive cards or appear in internal exam rosters");
+assert.ok(planner.includes('status("کارت‌های ورود به جلسه آماده‌اند؛ "') && planner.includes("شماره‌گذاری سراسری"), "The planner must confirm the completed eight-hall seating layout");
+
+console.log("Combined personalized exam paper, secure seating and normalized schedule matching checks passed.");
 
 assert.ok(page.includes("paper-student{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))") && page.includes("font-size:13pt;font-weight:900"), "Student identity, class, teacher and seat number must appear in four clearly bordered, large-print fields");
 assert.ok(page.includes("paper-brand") && page.includes(".paper-content{flex:1;min-height:0;width:100%;margin:0") && page.includes("border-top:0"), "The question sheet must attach directly beneath the complete framed header without an artificial gap");
