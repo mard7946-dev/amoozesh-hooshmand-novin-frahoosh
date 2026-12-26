@@ -33,14 +33,14 @@ for (const counts of [
       for (let pair = 0; pair < 5; pair++) {
         const firstSeat = hall * 30 + row * 10 + pair * 2 + 1;
         const secondSeat = firstSeat + 1;
-        const firstGrade = gradeAt(bySeat, firstSeat).grade;
-        const secondGrade = gradeAt(bySeat, secondSeat).grade;
+        const firstGrade = gradeAt(bySeat, firstSeat);
+        const secondGrade = gradeAt(bySeat, secondSeat);
         assert.notEqual(firstGrade, secondGrade, "Adjacent seats must not contain students from the same grade");
         if (row > 0) {
           for (let side = 0; side < 2; side++) {
             const currentSeat = firstSeat + side;
             const seatBehind = currentSeat - 10;
-            assert.notEqual(gradeAt(bySeat, currentSeat).grade, gradeAt(bySeat, seatBehind).grade,
+            assert.notEqual(gradeAt(bySeat, currentSeat), gradeAt(bySeat, seatBehind).grade,
               "Students directly behind one another must not be from the same grade");
           }
         }
@@ -49,7 +49,7 @@ for (const counts of [
   }
   for (let seat = 181; seat <= 240; seat += 2) {
     assert.deepEqual(
-      [gradeAt(bySeat, seat).grade, gradeAt(bySeat, seat + 1).grade].sort(),
+      [gradeAt(bySeat, seat), gradeAt(bySeat, seat + 1)].sort(),
       ["هفتم", "نهم"].sort(),
       "The last two halls must contain only seventh–ninth pairs"
     );
