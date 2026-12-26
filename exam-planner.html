@@ -620,7 +620,7 @@
 <div class="field"><label for="singleCardStudent">انتخاب دانش‌آموز</label><select id="singleCardStudent" disabled><option value="">ابتدا جست‌وجو کنید…</option></select></div></div>
 <div class="actions"><button class="btn primary" id="printSingleSelected" type="button" disabled>صدور و چاپ کارت همین دانش‌آموز</button></div><div class="muted" id="singleCardCount" aria-live="polite"></div>
 </div><div id="scheduleOutput"></div>
-<div id="schoolRosterPanel" class="panel no-print" hidden style="margin-top:14px">
+<div id="schoolRosterPanel" class="panel" hidden style="margin-top:14px">
   <div class="grade-head"><div><h2>فهرست جامع امتحانات دانش‌آموزان</h2><p class="muted" id="schoolRosterMeta">برای هر دانش‌آموز، تمام درس‌ها و شماره صندلی همان درس نمایش داده می‌شود.</p></div>
   <div class="actions"><button class="btn primary" id="schoolRosterCsv" type="button">دریافت Excel فهرست جامع</button><button class="btn" id="schoolRosterPrint" type="button">چاپ فهرست</button></div></div>
   <div class="table-wrap"><table id="schoolRosterTable"><thead><tr><th>ردیف</th><th>نام و نام خانوادگی</th><th>پایه</th><th>کلاس</th><th>تمام درس‌ها و شماره صندلی</th></tr></thead><tbody id="schoolRosterRows"></tbody></table></div>
@@ -723,7 +723,7 @@ function downloadSchoolRosterCsv(){
     index+1,[pupil.first_name,pupil.last_name].filter(Boolean).join(" "),pupil.grade,pupil.class_name,
     (pupil.exams||[]).map(exam=>String(exam.subject||"")+" : "+String(exam.seat_no||"")).join(" | ")
   ]));
-  const csv="\\uFEFF"+rows.map(row=>row.map(value=>'"'+String(value??"").replace(/"/g,'""')+'"').join(",")).join("\\r\\n");
+  const csv="\uFEFF"+rows.map(row=>row.map(value=>'"'+String(value??"").replace(/"/g,'""')+'"').join(",")).join("\r\n");
   const blob=new Blob([csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),link=document.createElement("a");
   link.href=url;link.download="frahoosh-school-wide-exam-roster.csv";link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
