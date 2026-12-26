@@ -196,7 +196,7 @@ async function saveZipPhotos(){
   const student=students.find(x=>String(x.id)===String(item.studentId));
   if(!student)throw new Error("دانش‌آموز انتخاب‌شده در فهرست مدرسه پیدا نشد.");
   const old=cards.get(String(student.id));
-  if(old?.photo_data&&!replace)continue;
+  if((safeImage(old?.photo_data)||safeImage(student.photo))&&!replace)continue;
   const c=cardFor(student,students.findIndex(x=>String(x.id)===String(student.id)));
   c.photo_data=item.data;c.photo_fallback=null;rows.push(c);
  }
