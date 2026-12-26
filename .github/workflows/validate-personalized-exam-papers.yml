@@ -7,6 +7,7 @@ on:
       - 'personalized-exam-papers.html'
       - 'portal.html'
       - 'supabase/functions/exam-planner/index.ts'
+      - 'supabase/migrations/*exam_seat_physical_layout.sql'
       - 'tests/validate-personalized-exam-papers.mjs'
       - 'supabase/functions/_shared/schedule-matching.mjs'
       - '.github/workflows/validate-personalized-exam-papers.yml'
@@ -28,5 +29,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check exam planner Edge Function
+        run: deno check supabase/functions/exam-planner/index.ts
       - name: Validate personalized exam paper flow
         run: node tests/validate-personalized-exam-papers.mjs
