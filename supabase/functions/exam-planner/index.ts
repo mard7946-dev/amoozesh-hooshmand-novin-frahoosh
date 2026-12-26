@@ -1,5 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { findScheduledTeacher } from "../_shared/schedule-matching.mjs";
+import { buildExamSeating, normalizeSeatingConfig } from "../_shared/exam-seating.mjs";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -217,7 +218,7 @@ Deno.serve(async (req: Request) => {
         return reply({ message: "برنامه، درس، تاریخ و ساعت آزمون کامل نیست." }, 400);
       }
       const { data: plan, error: planError } = await admin.from("school_exam_plans")
-        .select("id,title,schedule,status").eq("id", planId).eq("school_id", schoolId).maybeSingle();
+        .select("id,title,schedule,status,excluded_student_ids").eq("id", planId).eq("school_id", schoolId).maybeSingle();
       if (planError) throw planError;
       if (!plan || plan.status !== "published") return reply({ message: "فقط برنامهٔ امتحانی منتشرشده قابل استفاده است." }, 409);
       const exams = (Array.isArray(plan.schedule) ? plan.schedule : []).filter((item: any) =>
@@ -228,10 +229,11 @@ Deno.serve(async (req: Request) => {
         normalize(item.grade)
       );
       if (!exams.length) return reply({ message: "برای این درس و نوبت زمانی آزمونی در برنامه پیدا نشد." }, 404);
+      const excludedIds = new Set((Array.isArray(plan.excluded_student_ids) ? plan.excluded_student_ids : []).map((value: unknown) => String(value)));
       const gradeMap = new Map<string, { exam: any; pupils: any[] }>();
       for (const exam of exams) {
         const grade = clean(exam.grade, 40);
-        if (!gradeMap.has(grade)) gradeMap.set(grade, { exam, pupils: await getStudentsForGrade(admin, schoolId, grade) });
+        if (!gradeMap.has(grade)) gradeMap.set(grade, { exam, pupils: (await getStudentsForGrade(admin, schoolId, grade)).filter((pupil: any) => !excludedIds.has(String(pupil.id))) });
       }
       const roster: any[] = [];
       for (const [grade, group] of gradeMap) {
@@ -267,15 +269,16 @@ Deno.serve(async (req: Request) => {
       const subject = clean(body.subject, 100);
       if (!planId || !className || !subject) return reply({ message: "برنامه، کلاس یا درس کامل نیست." }, 400);
       const { data: plan, error: planError } = await admin.from("school_exam_plans")
-        .select("id,title,schedule,status").eq("id", planId).eq("school_id", schoolId).maybeSingle();
+        .select("id,title,schedule,status,excluded_student_ids").eq("id", planId).eq("school_id", schoolId).maybeSingle();
       if (planError) throw planError;
       if (!plan || plan.status !== "published") return reply({ message: "فقط برنامهٔ امتحانی منتشرشده قابل استفاده است." }, 409);
+      const excludedIds = new Set((Array.isArray(plan.excluded_student_ids) ? plan.excluded_student_ids : []).map((value: unknown) => String(value)));
       const matchingExams = (Array.isArray(plan.schedule) ? plan.schedule : [])
         .filter((item: any) => normalize(item.grade) && normalize(item.subject) === normalize(subject));
       const gradeCandidates = [...new Set(matchingExams.map((item: any) => normalize(item.grade)))];
       const classMatches: any[][] = [];
       for (const candidateGrade of gradeCandidates) {
-        const gradeStudents = await getStudentsForGrade(admin, schoolId, candidateGrade);
+        const gradeStudents = (await getStudentsForGrade(admin, schoolId, candidateGrade)).filter((pupil: any) => !excludedIds.has(String(pupil.id)));
         const matches = gradeStudents.filter((pupil: any) => normalize(pupil.class_name) === normalize(className));
         if (matches.length) classMatches.push(matches);
       }
@@ -316,7 +319,7 @@ Deno.serve(async (req: Request) => {
       let pupil: any;
       try { pupil = await findSchoolStudentByNationalCode(admin, schoolId, profile.national_code); }
       catch { return reply({ message: "پروندهٔ یکتای دانش‌آموز با کد ملی حساب در این مدرسه پیدا نشد." }, 404); }
-      const { data: plans, error } = await admin.from("school_exam_plans").select("id,title,start_date,end_date,schedule,published_at,student_cards_released")
+      const { data: plans, error } = await admin.from("school_exam_plans").select("id,title,start_date,end_date,schedule,published_at,student_cards_released,excluded_student_ids")
         .eq("school_id", schoolId).eq("status", "published").eq("student_cards_released", true)
         .order("published_at", { ascending: false }).limit(50);
       if (error) throw error;
@@ -325,7 +328,8 @@ Deno.serve(async (req: Request) => {
       if (seatError) throw seatError;
       const seatMap = new Map((seats ?? []).map((seat: any) => [seat.exam_name, seat.seat_no]));
       const photoUrl = await signedStudentPhoto(admin, schoolId, pupil.photo);
-      const cards = (plans ?? []).map((plan: any) => {
+      const visiblePlans = (plans ?? []).filter((plan: any) => !(Array.isArray(plan.excluded_student_ids) ? plan.excluded_student_ids : []).map((value: unknown) => String(value)).includes(String(pupil.id)));
+      const cards = visiblePlans.map((plan: any) => {
         const exams = (Array.isArray(plan.schedule) ? plan.schedule : [])
           .filter((item: any) => normalize(item.grade) === normalize(pupil.grade))
           .map((item: any) => {
@@ -339,7 +343,7 @@ Deno.serve(async (req: Request) => {
       }
       const safePupil = { ...pupil }; delete safePupil.photo;
       cards.forEach((card: any) => { card.student = safePupil; });
-      return reply({ ok: true, cards, released: (plans ?? []).length > 0 });
+      return reply({ ok: true, cards, released: visiblePlans.length > 0 });
     }
 
     if (action === "school_exam_roster") {
@@ -347,13 +351,14 @@ Deno.serve(async (req: Request) => {
       const planId = clean(body.plan_id, 64);
       if (!planId) return reply({ message: "شناسهٔ برنامه مشخص نیست." }, 400);
       const { data: plan, error: planError } = await admin.from("school_exam_plans")
-        .select("id,title,schedule,status").eq("id", planId).eq("school_id", schoolId).maybeSingle();
+        .select("id,title,schedule,status,excluded_student_ids").eq("id", planId).eq("school_id", schoolId).maybeSingle();
       if (planError) throw planError;
       if (!plan || plan.status !== "published") return reply({ message: "فقط برنامهٔ منتشرشده قابل دریافت است." }, 409);
       const schedule = Array.isArray(plan.schedule) ? plan.schedule : [];
       const grades = [...new Set(schedule.map((item: any) => clean(item.grade, 40)).filter(Boolean))];
+      const excludedIds = new Set((Array.isArray(plan.excluded_student_ids) ? plan.excluded_student_ids : []).map((value: unknown) => String(value)));
       const pupilsByGrade = new Map<string, any[]>();
-      for (const grade of grades) pupilsByGrade.set(grade, await getStudentsForGrade(admin, schoolId, grade));
+      for (const grade of grades) pupilsByGrade.set(grade, (await getStudentsForGrade(admin, schoolId, grade)).filter((pupil: any) => !excludedIds.has(String(pupil.id))));
       const examKeys = schedule.map((item: any) =>
         plan.id + "|" + clean(item.grade, 40) + "|" + clean(item.subject, 100) + "|" + clean(item.exam_date, 10));
       const seats: any[] = [];
@@ -430,7 +435,7 @@ Deno.serve(async (req: Request) => {
       const id = clean(body.id, 64);
       if (!id) return reply({ message: "شناسهٔ برنامه مشخص نیست." }, 400);
       const { data: plan, error: planError } = await admin.from("school_exam_plans")
-        .select("id,title,grade_plans,schedule,status").eq("id", id).eq("school_id", schoolId).maybeSingle();
+        .select("id,title,grade_plans,schedule,status,excluded_student_ids").eq("id", id).eq("school_id", schoolId).maybeSingle();
       if (planError) throw planError;
       if (!plan || plan.status !== "published") return reply({ message: "کارت فقط برای برنامهٔ منتشرشده صادر می‌شود." }, 409);
       // PostgREST returns at most 1,000 rows by default. A plan with
@@ -452,10 +457,11 @@ Deno.serve(async (req: Request) => {
       }
       const seatMap = new Map(seats.map((seat: any) => [String(seat.student_id) + "|" + seat.exam_name, seat.seat_no]));
       const cards: any[] = [];
+      const excludedIds = new Set((Array.isArray(plan.excluded_student_ids) ? plan.excluded_student_ids : []).map((value: unknown) => String(value)));
       const grades = Array.isArray(plan.grade_plans) ? plan.grade_plans : [];
       for (const gradePlan of grades) {
         const grade = clean(gradePlan.grade, 40);
-        const pupils = await getStudentsForGrade(admin, schoolId, grade);
+        const pupils = (await getStudentsForGrade(admin, schoolId, grade)).filter((pupil: any) => !excludedIds.has(String(pupil.id)));
         const exams = (Array.isArray(plan.schedule) ? plan.schedule : []).filter((item: any) => normalize(item.grade) === normalize(grade));
         for (const pupil of pupils) {
           const cardExams = exams.map((item: any) => {
@@ -505,9 +511,26 @@ Deno.serve(async (req: Request) => {
       }
       return reply({ ok: true, counts });
     }
+    if (action === "grade_roster") {
+      if (!manager) return reply({ message: "دریافت فهرست برای تعیین غایبان فقط با تأیید مدیر مدرسه مجاز است." }, 403);
+      if (!Array.isArray(body.grades) || !body.grades.length || body.grades.length > 20) {
+        return reply({ message: "فهرست پایه‌ها معتبر نیست." }, 400);
+      }
+      const grades = [...new Set((body.grades as unknown[]).map((value: unknown) => clean(value, 40)).filter(Boolean))];
+      if (!grades.length) return reply({ message: "حداقل یک پایه باید انتخاب شود." }, 400);
+      const students: any[] = [];
+      for (const grade of grades) {
+        const pupils = await getStudentsForGrade(admin, schoolId, grade);
+        pupils.forEach((pupil: any) => students.push({
+          id: pupil.id, first_name: pupil.first_name, last_name: pupil.last_name,
+          grade: pupil.grade, class_name: pupil.class_name,
+        }));
+      }
+      return reply({ ok: true, students });
+    }
     if (action === "list") {
       const { data, error } = await admin.from("school_exam_plans")
-        .select("id,title,start_date,end_date,allowed_weekdays,holidays,grade_plans,schedule,status,published_at,updated_at,student_cards_released")
+        .select("id,title,start_date,end_date,allowed_weekdays,holidays,grade_plans,schedule,status,published_at,updated_at,student_cards_released,seating_config")
         .eq("school_id", schoolId).order("updated_at", { ascending: false }).limit(50);
       if (error) throw error;
       return reply({ ok: true, plans: data ?? [], can_publish: manager });
@@ -547,7 +570,7 @@ Deno.serve(async (req: Request) => {
         .eq("tenant_school_id", schoolId).like("exam_name", id + "|%");
       if (deleteError) throw deleteError;
       const { data: reopened, error: reopenError } = await admin.from("school_exam_plans").update({
-        status: "draft", published_at: null, published_by: null, updated_at: new Date().toISOString(),
+        status: "draft", published_at: null, published_by: null, excluded_student_ids: [], updated_at: new Date().toISOString(),
       }).eq("id", id).eq("school_id", schoolId).eq("status", "editing")
         .select("id,status").maybeSingle();
       if (reopenError) throw reopenError;
@@ -581,7 +604,7 @@ Deno.serve(async (req: Request) => {
         const { data, error } = await admin.from("school_exam_plans").update({
           title, start_date: validated.start, end_date: validated.end,
           allowed_weekdays: validated.weekdays, holidays: [],
-          grade_plans: mergedGrades, schedule: mergedSchedule, updated_at: new Date().toISOString(),
+          grade_plans: mergedGrades, schedule: mergedSchedule, seating_config: normalizeSeatingConfig(body.seating_config), updated_at: new Date().toISOString(),
         }).eq("id", id).eq("school_id", schoolId).eq("status", "draft")
           .select("id,title,status,updated_at").single();
         if (error) throw error;
@@ -590,7 +613,7 @@ Deno.serve(async (req: Request) => {
       const { data, error } = await admin.from("school_exam_plans").insert({
         school_id: schoolId, title, start_date: validatedGrade.start, end_date: validatedGrade.end,
         allowed_weekdays: validatedGrade.weekdays, holidays: [],
-        grade_plans: [gradePlan], schedule: body.schedule, status: "draft", created_by: auth.user.id,
+        grade_plans: [gradePlan], schedule: body.schedule, seating_config: normalizeSeatingConfig(body.seating_config), status: "draft", created_by: auth.user.id,
       }).select("id,title,status,updated_at").single();
       if (error) throw error;
       return reply({ ok: true, plan: data, saved_grade: grade });
@@ -607,7 +630,7 @@ Deno.serve(async (req: Request) => {
         const { data, error } = await admin.from("school_exam_plans").update({
           title: validated.title, start_date: validated.start, end_date: validated.end,
           allowed_weekdays: validated.weekdays, holidays: [],
-          grade_plans: body.grade_plans, schedule: body.schedule, updated_at: new Date().toISOString(),
+          grade_plans: body.grade_plans, schedule: body.schedule, seating_config: normalizeSeatingConfig(body.seating_config), updated_at: new Date().toISOString(),
         }).eq("id", id).eq("school_id", schoolId).eq("status", "draft")
           .select("id,title,status,updated_at").single();
         if (error) throw error;
@@ -616,7 +639,7 @@ Deno.serve(async (req: Request) => {
       const { data, error } = await admin.from("school_exam_plans").insert({
         school_id: schoolId, title: validated.title, start_date: validated.start, end_date: validated.end,
         allowed_weekdays: validated.weekdays, holidays: [],
-        grade_plans: body.grade_plans, schedule: body.schedule, status: "draft", created_by: auth.user.id,
+        grade_plans: body.grade_plans, schedule: body.schedule, seating_config: normalizeSeatingConfig(body.seating_config), status: "draft", created_by: auth.user.id,
       }).select("id,title,status,updated_at").single();
       if (error) throw error;
       return reply({ ok: true, plan: data });
@@ -626,10 +649,12 @@ Deno.serve(async (req: Request) => {
       const id = clean(body.id, 64);
       if (!id) return reply({ message: "شناسهٔ برنامه مشخص نیست." }, 400);
       const { data: plan, error: planError } = await admin.from("school_exam_plans")
-        .select("id,title,grade_plans,schedule,status,start_date").eq("id", id).eq("school_id", schoolId).maybeSingle();
+        .select("id,title,grade_plans,schedule,status,start_date,seating_config").eq("id", id).eq("school_id", schoolId).maybeSingle();
       if (planError) throw planError;
       if (!plan || plan.status !== "draft") return reply({ message: "برنامهٔ پیش‌نویس پیدا نشد یا قبلاً منتشر شده است." }, 409);
-      const assignments: any[] = [];
+
+      const seatingConfig = normalizeSeatingConfig(body.seating_config ?? plan.seating_config);
+      const capacity = seatingConfig.hall_count * seatingConfig.seats_per_hall;
       const pupilsByGrade = new Map<string, any[]>();
       const sessionGroups = new Map<string, any[]>();
       for (const item of (Array.isArray(plan.schedule) ? plan.schedule : [])) {
@@ -639,62 +664,61 @@ Deno.serve(async (req: Request) => {
           if (!pupils.length) throw new Error("برای پایه " + grade + " دانش‌آموزی ثبت نشده است؛ انتشار متوقف شد.");
           pupilsByGrade.set(grade, pupils);
         }
-        // All grades taking an exam in the same date/time share one school-wide seat sequence.
         const sessionKey = [clean(item.exam_date, 10), clean(item.start_time, 5), clean(item.end_time, 5)].join("|");
         const rows = sessionGroups.get(sessionKey) ?? [];
         rows.push(item);
         sessionGroups.set(sessionKey, rows);
       }
-      const orderedSessions = [...sessionGroups.entries()].sort(([a], [b]) => a.localeCompare(b));
-      const previousSeatByStudent = new Map<number, number>();
-      const shuffle = (list: any[]) => {
-        const copy = [...list];
-        for (let i = copy.length - 1; i > 0; i--) {
-          const bytes = new Uint32Array(1); crypto.getRandomValues(bytes);
-          const j = bytes[0] % (i + 1); [copy[i], copy[j]] = [copy[j], copy[i]];
-        }
-        return copy;
+
+      const allPupils = [...new Map<string, any>([...pupilsByGrade.values()].flat().map((pupil: any) => [String(pupil.id), pupil] as [string, any])).values()];
+      const excludedRaw = Array.isArray(body.excluded_student_ids) ? body.excluded_student_ids.map((value: unknown) => String(value)) : [];
+      const excludedIds = new Set<string>(excludedRaw);
+      if (excludedIds.size !== excludedRaw.length) throw new Error("فهرست غایبان نباید شناسهٔ تکراری داشته باشد.");
+      const allIds = new Set<string>(allPupils.map((pupil: any) => String(pupil.id)));
+      if ([...excludedIds].some(studentId => !allIds.has(studentId))) {
+        throw new Error("یکی از غایبان انتخاب‌شده در فهرست پایه‌های همین برنامه وجود ندارد.");
+      }
+      if (allPupils.length < capacity) {
+        throw new Error("تعداد دانش‌آموزان از ظرفیت " + capacity + " صندلی کمتر است؛ ظرفیت یا پایه‌های برنامه را بررسی کنید.");
+      }
+      if (allPupils.length - excludedIds.size !== capacity) {
+        throw new Error("برای ظرفیت " + capacity + " نفر، باید دقیقاً " + (allPupils.length - capacity) + " دانش‌آموز غایب مشخص شود.");
+      }
+      const attendingPupils = allPupils.filter((pupil: any) => !excludedIds.has(String(pupil.id)));
+      const secureRandom = () => {
+        const bytes = new Uint32Array(1);
+        crypto.getRandomValues(bytes);
+        return bytes[0] / 0x100000000;
       };
+      const seating = buildExamSeating(attendingPupils, seatingConfig, secureRandom);
+      const seatByStudent = new Map<string, string>(seating.assignments.map((entry: any) => [String(entry.student_id), String(entry.seat_no)] as [string, string]));
+      const assignments: any[] = [];
+      const orderedSessions = [...sessionGroups.entries()].sort(([a], [b]) => a.localeCompare(b));
+
       for (const [, rows] of orderedSessions) {
         const participants: any[] = [];
-        const seenStudents = new Set<number>();
+        const seenStudents = new Set<string>();
         for (const item of rows) {
           const grade = clean(item.grade, 40);
           const examKey = plan.id + "|" + grade + "|" + clean(item.subject, 100) + "|" + clean(item.exam_date, 10);
-          for (const pupil of pupilsByGrade.get(grade) ?? []) {
-            if (seenStudents.has(Number(pupil.id))) {
+          for (const pupil of (pupilsByGrade.get(grade) ?? []).filter((student: any) => !excludedIds.has(String(student.id)))) {
+            const studentId = String(pupil.id);
+            if (seenStudents.has(studentId)) {
               throw new Error("یک دانش‌آموز در بیش از یک ردیف از یک نوبت امتحانی قرار گرفته است؛ تاریخ و ساعت آزمون‌ها را بررسی کنید.");
             }
-            seenStudents.add(Number(pupil.id));
-            participants.push({ pupil, item, examKey });
+            seenStudents.add(studentId);
+            const seatNo = seatByStudent.get(studentId);
+            if (!seatNo) throw new Error("برای یکی از دانش‌آموزان شمارهٔ صندلی سراسری ساخته نشد.");
+            participants.push({
+              student_id: pupil.id, exam_name: examKey, seat_no: String(seatNo),
+              subject: clean(item.subject, 100), exam_date: clean(item.exam_date, 10),
+              class_name: clean(pupil.class_name, 80), tenant_school_id: schoolId,
+            });
           }
         }
-        let shuffled = shuffle(participants);
-        if (previousSeatByStudent.size && shuffled.length > 1) {
-          let valid = false;
-          for (let attempt = 0; attempt < 100 && !valid; attempt++) {
-            shuffled = shuffle(participants);
-            valid = shuffled.every((entry: any, index: number) =>
-              previousSeatByStudent.get(Number(entry.pupil.id)) !== index + 1);
-          }
-          if (!valid) {
-            shuffled = [...participants];
-            const offset = 1;
-            shuffled = [...shuffled.slice(offset), ...shuffled.slice(0, offset)];
-            if (shuffled.some((entry: any, index: number) =>
-              previousSeatByStudent.get(Number(entry.pupil.id)) === index + 1)) shuffled = shuffle(participants);
-          }
-        }
-        shuffled.forEach((entry: any, index: number) => {
-          const seat = index + 1;
-          previousSeatByStudent.set(Number(entry.pupil.id), seat);
-          assignments.push({
-            student_id: entry.pupil.id, exam_name: entry.examKey, seat_no: String(seat),
-            subject: clean(entry.item.subject, 100), exam_date: clean(entry.item.exam_date, 10),
-            class_name: clean(entry.pupil.class_name, 80), tenant_school_id: schoolId,
-          });
-        });
+        assignments.push(...participants);
       }
+
       try {
         for (let offset = 0; offset < assignments.length; offset += 500) {
           const { error: insertError } = await admin.from("exam_seats").insert(assignments.slice(offset, offset + 500));
@@ -705,7 +729,8 @@ Deno.serve(async (req: Request) => {
         throw allocationError;
       }
       const { data, error } = await admin.from("school_exam_plans").update({
-        status: "published", published_by: auth.user.id, published_at: new Date().toISOString(), updated_at: new Date().toISOString(),
+        status: "published", published_by: auth.user.id, published_at: new Date().toISOString(),
+        seating_config: seatingConfig, excluded_student_ids: [...excludedIds], updated_at: new Date().toISOString(),
       }).eq("id", id).eq("school_id", schoolId).eq("status", "draft")
         .select("id,title,status,published_at").maybeSingle();
       if (error || !data) {
@@ -713,7 +738,11 @@ Deno.serve(async (req: Request) => {
         if (error) throw error;
         return reply({ message: "انتشار برنامه انجام نشد؛ شماره‌های صندلی پاک‌سازی شدند." }, 409);
       }
-      return reply({ ok: true, plan: data, allocated_seats: assignments.length });
+      return reply({
+        ok: true, plan: data, allocated_seats: assignments.length,
+        attending_students: attendingPupils.length, excluded_students: excludedIds.size,
+        halls: seating.halls, pair_counts: seating.pair_counts,
+      });
     }
     return reply({ message: "عملیات درخواستی شناخته نشد." }, 400);
   } catch (error) {

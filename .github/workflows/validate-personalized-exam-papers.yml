@@ -8,6 +8,10 @@ on:
       - 'portal.html'
       - 'supabase/functions/exam-planner/index.ts'
       - 'tests/validate-personalized-exam-papers.mjs'
+      - 'exam-planner.html'
+      - 'tests/exam-seating.test.mjs'
+      - 'supabase/functions/_shared/exam-seating.mjs'
+      - 'supabase/migrations/20261226220000_exam_plan_seating_config_and_absences.sql'
       - 'supabase/functions/_shared/schedule-matching.mjs'
       - '.github/workflows/validate-personalized-exam-papers.yml'
   push:
@@ -17,6 +21,10 @@ on:
       - 'portal.html'
       - 'supabase/functions/exam-planner/index.ts'
       - 'tests/validate-personalized-exam-papers.mjs'
+      - 'exam-planner.html'
+      - 'tests/exam-seating.test.mjs'
+      - 'supabase/functions/_shared/exam-seating.mjs'
+      - 'supabase/migrations/20261226220000_exam_plan_seating_config_and_absences.sql'
       - 'supabase/functions/_shared/schedule-matching.mjs'
       - '.github/workflows/validate-personalized-exam-papers.yml'
 
@@ -29,4 +37,4 @@ jobs:
         with:
           node-version: 22
       - name: Validate personalized exam paper flow
-        run: node tests/validate-personalized-exam-papers.mjs
+        run: node tests/exam-seating.test.mjs && node tests/validate-personalized-exam-papers.mjs

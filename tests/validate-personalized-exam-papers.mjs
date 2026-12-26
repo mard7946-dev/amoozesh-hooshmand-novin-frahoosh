@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const page = readFileSync("personalized-exam-papers.html", "utf8");
+const planner = readFileSync("exam-planner.html", "utf8");
 const portal = readFileSync("portal.html", "utf8");
 const api = readFileSync("supabase/functions/exam-planner/index.ts", "utf8");
 const workflow = readFileSync(".github/workflows/publish-six-icon-portal.yml", "utf8");
@@ -36,10 +37,14 @@ assert.ok(page.includes("studentPages.length%2===1") && page.includes("paper-pag
 assert.ok(page.includes("بازگشت به پنل مدیریت") && page.includes('returnRole=role==="manager"?"manager":"deputy"'), "Back navigation must return to the authenticated manager or deputy portal, never the teacher panel");
 assert.ok(page.includes("انتخاب درس (بدون تفکیک پایه)") && page.includes("paper_exam_roster") && !page.includes("کلاس مجاز شما"), "Management UI must select one subject across all grades");
 assert.ok(page.includes("new Option(e.subject,String(i))") && page.includes("const key=String(e.subject||\"\").trim()") && page.includes("Promise.all([...sessionMap.values()]"), "Subject selector must show each lesson once and merge every matching grade/time session");
+assert.ok(page.includes('<select id="plan" multiple') && page.includes("function selectedPlans()"), "Management must be able to select multiple published grade plans");
+assert.ok(page.includes("e.plan_id,e.exam_date,e.start_time,e.end_time") && page.includes("timeByDate") && page.includes("یک نوبت مشترک"), "Cross-plan merging must preserve plan identity and reject different exam times on the same date");
+assert.ok(page.includes("duplicateSeats") && page.includes("شمارهٔ صندلی تکراری"), "PDF generation must stop when independently published plans still contain duplicate seat numbers");
 assert.ok(page.includes("در حال بررسی دسترسی مدیریت") && page.includes("دسترسی مدیریت تأیید شد"), "Status text must identify management access");
 assert.ok(api.includes('action === "paper_exam_roster"') && api.includes('clean(item.start_time, 5) === startTime') && api.includes('clean(item.end_time, 5) === endTime'), "Combined roster must match the exact exam date and time across grades");
 assert.ok(api.includes('Number(a.seat_no ?? Number.MAX_SAFE_INTEGER)') && api.includes('signedStudentPhoto(admin, schoolId, pupil.photo)'), "Combined roster must be numerically sorted by global seat and use school-scoped signed photos");
 assert.ok(page.includes('rosterData.roster.sort((a,b)=>Number(a.seat_no||Number.MAX_SAFE_INTEGER)-Number(b.seat_no||Number.MAX_SAFE_INTEGER))') && page.includes('esc(student.grade+" · "+student.class_name)'), "Combined print order and each student grade/class must be reflected in the generated paper");
+assert.ok(page.includes("p.room_no=p.seat_no?Math.ceil(Number(p.seat_no)/30):null") && page.includes("سالن امتحان") && page.includes("شماره صندلی سراسری") && page.includes("<th>سالن</th>"), "Every personalized paper and roster row must show the 30-seat room and globally continuous seat number");
 const inline = [...page.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/gi)].map(x => x[1]).filter(x => x.trim()).at(-1);
 assert.doesNotThrow(() => new Function(inline), "Page JavaScript must parse");
 
@@ -71,7 +76,16 @@ assert.deepEqual(ambiguous, { teacherName: "", candidates: ["دبیر اول", "
 assert.ok(api.includes('import { findScheduledTeacher } from "../_shared/schedule-matching.mjs"') && api.includes('teacherCandidates.length > 1'), "Paper roster must use normalized schedule matching and reject ambiguous assignments");
 assert.ok(api.includes('.select("class_name,subject,teacher_name").eq("tenant_school_id", schoolId)'), "Teacher lookup must remain restricted to the active school");
 
-console.log("Combined personalized exam paper and normalized schedule matching checks passed.");
+
+assert.ok(api.includes('action === "grade_roster"') && api.includes("excluded_student_ids") && api.includes("buildExamSeating"), "Manager must explicitly exclude non-attendees and publish the secure seating map");
+assert.ok(api.includes("attending_students: attendingPupils.length") && api.includes("seating_config: seatingConfig"), "Published plans must persist the actual seating configuration and attendee count");
+assert.ok(planner.includes('id="hallCount"') && planner.includes('id="seatsPerHall"') && planner.includes('id="rowsPerHall"') && planner.includes('id="seatsPerRow"'), "The seating layout must be visible and configurable in the planner");
+assert.ok(planner.includes('id="absencePicker"') && planner.includes("dataset.studentId") && planner.includes('action:"grade_roster"'), "The planner must let the manager select absent students before publishing");
+assert.ok(api.includes('excludedIds.has(String(pupil.id))') && api.includes("visiblePlans"), "Excluded students must not receive cards or appear in internal exam rosters");
+assert.ok(planner.includes('status("کارت‌های ورود به جلسه آماده‌اند؛ "') && planner.includes("شماره‌گذاری سراسری"), "The planner must confirm the completed eight-hall seating layout");
+assert.ok(planner.includes('id="hallSeatingSummary"') && planner.includes("renderHallSeatingSummary") && planner.includes("publishResult.halls"), "The manager must see the per-hall grade distribution and mixed-pair totals after publishing");
+
+console.log("Combined personalized exam paper, secure seating and normalized schedule matching checks passed.");
 
 assert.ok(page.includes("paper-student{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))") && page.includes("font-size:13pt;font-weight:900"), "Student identity, class, teacher and seat number must appear in four clearly bordered, large-print fields");
 assert.ok(page.includes("paper-brand") && page.includes(".paper-content{flex:1;min-height:0;width:100%;margin:0") && page.includes("border-top:0"), "The question sheet must attach directly beneath the complete framed header without an artificial gap");
