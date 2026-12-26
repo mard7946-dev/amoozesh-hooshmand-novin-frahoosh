@@ -75,4 +75,6 @@ assert.ok(page.includes(".paper-content{flex:1;min-height:0;width:100%;margin:0"
 
 assert.ok(api.includes("function allocateInterleavedExamSeats") && api.includes("Math.ceil(largestGrade / 15)") && api.includes("active[0].entries.pop(), active[1].entries.pop()"), "Seat allocation must assign different grades to each adjacent pair and reserve one side when a grade is alone");
 assert.ok(api.includes("room_no: slot.room_no") && api.includes("row_no: slot.row_no") && api.includes("pair_no: slot.pair_no") && api.includes("side: slot.side"), "Each seat must persist its physical room, row, pair and side independently of its global seat number");
-assert.ok(page.includes("rosterData.exam.grades") && page.includes("sort"), "Combined roster must be loaded and ordered by the shared exam seat numbers");
+assert.ok(api.includes("seatRowMap.get(String(pupil.id) + \"|\" + examKey)") && api.includes("!pupil.room_no"), "Combined roster must require the persisted physical layout before printing");
+
+assert.ok(page.includes("درس، تاریخ و نوبت آزمون") && page.includes("rosterData.exam.grades"), "Paper generator must expose all participating grades for one shared exam session");
