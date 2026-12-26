@@ -147,23 +147,26 @@ function validatePlan(body: any) {
 function allocateInterleavedExamSeats(participants: any[], previousSeatByStudent: Map<number, number>) {
   const grouped = new Map<string, any[]>();
   for (const entry of participants) { const grade = clean(entry.pupil.grade, 40); const bucket = grouped.get(grade) ?? []; bucket.push(entry); grouped.set(grade, bucket); }
-  const total = participants.length; const rooms = Math.ceil(total / 30);
-  const largestGrade = Math.max(...[...grouped.values()].map(bucket => bucket.length));
-  if (largestGrade > rooms * 15) throw new Error("تعداد دانش‌آموزان یک پایه برای رعایت فاصلهٔ پایه‌ها در اتاق‌های ۳۰ نفره کافی نیست؛ تعداد اتاق‌ها یا ترکیب نوبت امتحان را اصلاح کنید.");
+  const total = participants.length; const largestGrade = Math.max(...[...grouped.values()].map(bucket => bucket.length));
+  const rooms = Math.max(Math.ceil(total / 30), Math.ceil(largestGrade / 15));
   const shuffle = (list: any[]) => { const copy = [...list]; for (let i = copy.length - 1; i > 0; i--) { const bytes = new Uint32Array(1); crypto.getRandomValues(bytes); const j = bytes[0] % (i + 1); [copy[i], copy[j]] = [copy[j], copy[i]]; } return copy; };
   let fallback: any[] = [];
   for (let attempt = 0; attempt < 80; attempt++) {
     const buckets = [...grouped.entries()].map(([grade, entries]) => ({ grade, entries: shuffle(entries) })); const ordered: any[] = [];
-    while (ordered.length < total) { const active = buckets.filter(bucket => bucket.entries.length).sort((a, b) => b.entries.length - a.entries.length);
-      if (active.length >= 2) ordered.push(active[0].entries.pop(), active[1].entries.pop());
-      else if (active.length === 1 && ordered.length === total - 1) ordered.push(active[0].entries.pop());
-      else throw new Error("چیدمان بدون قرار گرفتن دو دانش‌آموز هم‌پایه در یک جفت صندلی ممکن نیست؛ ترکیب پایه‌های این نوبت را بررسی کنید.");
+    for (let roomNo = 1; roomNo <= rooms; roomNo++) for (let rowNo = 1; rowNo <= 3; rowNo++) for (let pairNo = 1; pairNo <= 5; pairNo++) {
+      const active = buckets.filter(bucket => bucket.entries.length).sort((a, b) => b.entries.length - a.entries.length);
+      if (active.length >= 2) {
+        ordered.push({ entry: active[0].entries.pop(), room_no: roomNo, row_no: rowNo, pair_no: pairNo, side: "چپ" });
+        ordered.push({ entry: active[1].entries.pop(), room_no: roomNo, row_no: rowNo, pair_no: pairNo, side: "راست" });
+      } else if (active.length === 1) {
+        ordered.push({ entry: active[0].entries.pop(), room_no: roomNo, row_no: rowNo, pair_no: pairNo, side: "چپ" });
+      }
     }
-    fallback = ordered; if (ordered.every((entry, index) => previousSeatByStudent.get(Number(entry.pupil.id)) !== index + 1)) return ordered;
+    if (ordered.length !== total) throw new Error("ظرفیت چیدمان صندلی‌ها کافی نیست؛ تعداد اتاق‌های امتحان را بررسی کنید.");
+    fallback = ordered; if (ordered.every((slot, index) => previousSeatByStudent.get(Number(slot.entry.pupil.id)) !== index + 1)) return ordered;
   }
   return fallback;
 }
-
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return reply({ message: "فقط درخواست POST پذیرفته می‌شود." }, 405);
@@ -242,23 +245,22 @@ Deno.serve(async (req: Request) => {
       for (const grade of examsByGrade.keys()) { const pupils = await getStudentsForGrade(admin, schoolId, grade); if (!pupils.length) return reply({ message: "فهرست دانش‌آموزان پایه " + grade + " خالی است." }, 409); pupilsByGrade.set(grade, pupils); }
       const examKeys = [...examsByGrade.entries()].map(([grade, exam]) => planId + "|" + grade + "|" + clean(exam.subject, 100) + "|" + examDate);
       const seats: any[] = [];
-      for (let from = 0; ; from += 1000) { const { data, error } = await admin.from("exam_seats").select("student_id,exam_name,seat_no").eq("tenant_school_id", schoolId).in("exam_name", examKeys).range(from, from + 999); if (error) throw error; seats.push(...(data ?? [])); if ((data ?? []).length < 1000) break; }
+      for (let from = 0; ; from += 1000) { const { data, error } = await admin.from("exam_seats").select("student_id,exam_name,seat_no,room_no,row_no,pair_no,side").eq("tenant_school_id", schoolId).in("exam_name", examKeys).range(from, from + 999); if (error) throw error; seats.push(...(data ?? [])); if ((data ?? []).length < 1000) break; }
       const seatMap = new Map(seats.map((seat: any) => [String(seat.student_id) + "|" + seat.exam_name, seat.seat_no]));
       const teacherQuery = await admin.from("weekly_schedule_entries").select("class_name,subject,teacher_name").eq("tenant_school_id", schoolId).limit(2000); if (teacherQuery.error) throw teacherQuery.error;
       const allPupils = [...pupilsByGrade.entries()].flatMap(([grade, pupils]) => pupils.map(pupil => ({ grade, pupil })));
       const photoUrls = await Promise.all(allPupils.map(({ pupil }) => signedStudentPhoto(admin, schoolId, pupil.photo)));
       const roster = allPupils.map(({ grade, pupil }, index) => {
         const examKey = planId + "|" + grade + "|" + clean(examsByGrade.get(grade).subject, 100) + "|" + examDate;
-        const rawSeat = seatMap.get(String(pupil.id) + "|" + examKey), seat = Number(rawSeat);
-        const localSeat = Number.isFinite(seat) && seat > 0 ? ((seat - 1) % 30) + 1 : 0;
+        const seatRow = seats.find((row: any) => String(row.student_id) === String(pupil.id) && row.exam_name === examKey);
+        const rawSeat = seatRow?.seat_no;
         const teacher = findScheduledTeacher(teacherQuery.data ?? [], clean(pupil.class_name, 80), subject);
         return { student_id: pupil.id, first_name: pupil.first_name, last_name: pupil.last_name, grade: pupil.grade, class_name: pupil.class_name, seat_no: rawSeat ?? null,
-          room_no: localSeat ? Math.floor((seat - 1) / 30) + 1 : null, row_no: localSeat ? Math.floor((localSeat - 1) / 10) + 1 : null,
-          pair_no: localSeat ? Math.floor(((localSeat - 1) % 10) / 2) + 1 : null, side: localSeat ? (localSeat % 2 ? "چپ" : "راست") : null,
+          room_no: seatRow?.room_no ?? null, row_no: seatRow?.row_no ?? null, pair_no: seatRow?.pair_no ?? null, side: seatRow?.side ?? null,
           teacher_name: teacher.teacherName || "", photo_url: photoUrls[index] };
       }).sort((a: any, b: any) => Number(a.seat_no ?? Number.MAX_SAFE_INTEGER) - Number(b.seat_no ?? Number.MAX_SAFE_INTEGER));
-      const missing = roster.filter((pupil: any) => !pupil.seat_no);
-      if (missing.length) return reply({ message: "شمارهٔ صندلی بعضی دانش‌آموزان این نوبت ثبت نشده است؛ برنامه را دوباره بررسی و منتشر کنید.", missing_count: missing.length }, 409);
+      const missing = roster.filter((pupil: any) => !pupil.seat_no || !pupil.room_no || !pupil.row_no || !pupil.pair_no || !pupil.side);
+      if (missing.length) return reply({ message: "این برنامه با چیدمان فیزیکی جدید منتشر نشده است؛ ابتدا از برنامه‌ریز، برنامهٔ منتشرشده را ویرایش و دوباره منتشر کنید.", missing_count: missing.length }, 409);
       return reply({ ok: true, plan: { id: plan.id, title: plan.title }, exam: { subject, exam_date: examDate, start_time: startTime, end_time: endTime, grades: [...examsByGrade.keys()] }, roster });
     }
     if (action === "paper_roster") {
@@ -659,9 +661,10 @@ Deno.serve(async (req: Request) => {
           }
         }
         const orderedParticipants = allocateInterleavedExamSeats(participants, previousSeatByStudent);
-        orderedParticipants.forEach((entry: any, index: number) => {
-          const seat = index + 1; previousSeatByStudent.set(Number(entry.pupil.id), seat);
+        orderedParticipants.forEach((slot: any, index: number) => {
+          const entry = slot.entry; const seat = index + 1; previousSeatByStudent.set(Number(entry.pupil.id), seat);
           assignments.push({ student_id: entry.pupil.id, exam_name: entry.examKey, seat_no: String(seat),
+            room_no: slot.room_no, row_no: slot.row_no, pair_no: slot.pair_no, side: slot.side,
             subject: clean(entry.item.subject, 100), exam_date: clean(entry.item.exam_date, 10),
             class_name: clean(entry.pupil.class_name, 80), tenant_school_id: schoolId });
         });
