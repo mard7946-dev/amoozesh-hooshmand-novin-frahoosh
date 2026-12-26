@@ -6,7 +6,7 @@
 <title>صدور کارت آزمون | فراهوش نوین</title>
 <style>
 :root{color-scheme:dark;--bg:#081326;--panel:#0e1b32;--line:#29405f;--text:#f3f6ff;--muted:#a8b8d2;--gold:#f59e0b;--mint:#16a34a}
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 10% 0,#17365a 0,transparent 42%),var(--bg);color:var(--text);font-family:Tahoma,"Segoe UI",sans-serif}button,input,select{font:inherit}button{cursor:pointer;border:1px solid var(--line);border-radius:10px;padding:10px 13px;background:#203451;color:var(--text)}button:disabled{opacity:.5;cursor:not-allowed}.primary{background:#135c50;border-color:#16a34a}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid var(--line);background:#09162b;position:sticky;top:0;z-index:5}.top h1{font-size:18px;margin:0 0 5px}.muted{color:var(--muted);font-size:12px;line-height:1.9}.wrap{max-width:1200px;margin:18px auto;padding:0 14px}.panel{background:#0e1b30e8;border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:end}.field{display:flex;flex-direction:column;gap:6px;color:var(--muted);font-size:12px;min-width:150px;flex:1}.field input,.field select{width:100%;padding:10px;border:1px solid var(--line);border-radius:9px;background:#081326;color:var(--text);min-height:40px}.notice{border:1px solid #725b2d;background:#302717;color:#ffe4a5;border-radius:12px;padding:11px 13px;margin-bottom:12px;line-height:1.9;font-size:12px}.notice.error{border-color:#78404b;background:#3c2028;color:#ffb6b6}.notice.ok{border-color:#276b57;background:#12382f;color:#b8ffe8}.selection-tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px;padding:10px;border:1px dashed var(--line);border-radius:10px}.selection-tools .muted{margin-inline-start:auto}.student-select{display:flex;align-items:center;gap:7px;color:var(--mint);font-size:12px;white-space:nowrap}.student-select input{width:17px;height:17px;accent-color:#16a34a}.students{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:12px}.student{border:1px solid var(--line);border-radius:14px;padding:12px;background:#0a172a;min-width:0}.student-head{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:10px}.student-head strong{font-size:14px}.editor{display:grid;grid-template-columns:1fr 1fr;gap:8px}.editor .field{min-width:0}.photo-field{grid-column:1/-1}.photo-field input{padding:6px}.actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}.preview-wrap{margin-top:12px;padding-top:12px;border-top:1px dashed var(--line)}.preview .card{height:auto;min-height:250px}.preview-label{font-size:11px;color:var(--muted);margin-bottom:7px}.card{position:relative;isolation:isolate;overflow:hidden;direction:rtl;width:100%;height:100%;background:#f8f5eb;border:1.8px solid #c99b3c;border-radius:12px;color:#142744;padding:8px 10px;display:flex;flex-direction:column;box-shadow:inset 0 0 0 1px #fff, inset 0 0 0 4px #d9bd7c55,0 2px 8px #0002}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 10% 0,#17365a 0,transparent 42%),var(--bg);color:var(--text);font-family:Tahoma,"Segoe UI",sans-serif}button,input,select{font:inherit}button{cursor:pointer;border:1px solid var(--line);border-radius:10px;padding:10px 13px;background:#203451;color:var(--text)}button:disabled{opacity:.5;cursor:not-allowed}.primary{background:#135c50;border-color:#16a34a}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid var(--line);background:#09162b;position:sticky;top:0;z-index:5}.top h1{font-size:18px;margin:0 0 5px}.muted{color:var(--muted);font-size:12px;line-height:1.9}.wrap{max-width:1200px;margin:18px auto;padding:0 14px}.panel{background:#0e1b30e8;border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:end}.field{display:flex;flex-direction:column;gap:6px;color:var(--muted);font-size:12px;min-width:150px;flex:1}.field input,.field select{width:100%;padding:10px;border:1px solid var(--line);border-radius:9px;background:#081326;color:var(--text);min-height:40px}.notice{border:1px solid #725b2d;background:#302717;color:#ffe4a5;border-radius:12px;padding:11px 13px;margin-bottom:12px;line-height:1.9;font-size:12px}.notice.error{border-color:#78404b;background:#3c2028;color:#ffb6b6}.notice.ok{border-color:#276b57;background:#12382f;color:#b8ffe8}.zip-panel{border-color:#3b705f}.zip-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;align-items:end}.zip-results{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin-top:12px}.zip-item{border:1px solid var(--line);border-radius:10px;padding:10px;background:#09172a;display:grid;grid-template-columns:58px 1fr;gap:9px;align-items:center}.zip-item img{width:58px;height:68px;object-fit:cover;border-radius:6px;border:1px solid var(--line)}.zip-item .field{grid-column:1/-1}.zip-item select{width:100%;padding:8px;background:#081326;color:var(--text);border:1px solid var(--line);border-radius:8px}.zip-item small{color:var(--muted);overflow-wrap:anywhere}.zip-summary{font-size:12px;line-height:1.9;color:var(--muted);margin-top:8px}.zip-check{display:flex;align-items:center;gap:8px;font-size:12px;color:#ffdca0;margin-top:10px}.zip-check input{width:17px;height:17px}.selection-tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px;padding:10px;border:1px dashed var(--line);border-radius:10px}.selection-tools .muted{margin-inline-start:auto}.student-select{display:flex;align-items:center;gap:7px;color:var(--mint);font-size:12px;white-space:nowrap}.student-select input{width:17px;height:17px;accent-color:#16a34a}.students{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:12px}.student{border:1px solid var(--line);border-radius:14px;padding:12px;background:#0a172a;min-width:0}.student-head{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:10px}.student-head strong{font-size:14px}.editor{display:grid;grid-template-columns:1fr 1fr;gap:8px}.editor .field{min-width:0}.photo-field{grid-column:1/-1}.photo-field input{padding:6px}.actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}.preview-wrap{margin-top:12px;padding-top:12px;border-top:1px dashed var(--line)}.preview .card{height:auto;min-height:250px}.preview-label{font-size:11px;color:var(--muted);margin-bottom:7px}.card{position:relative;isolation:isolate;overflow:hidden;direction:rtl;width:100%;height:100%;background:#f8f5eb;border:1.8px solid #c99b3c;border-radius:12px;color:#142744;padding:8px 10px;display:flex;flex-direction:column;box-shadow:inset 0 0 0 1px #fff, inset 0 0 0 4px #d9bd7c55,0 2px 8px #0002}
 .card:before{content:"";position:absolute;inset:4px;border:1px solid #c99b3c88;border-radius:8px;pointer-events:none}
 .card:after{content:"";position:absolute;inset:0 0 auto;height:5px;background:linear-gradient(90deg,#b9852d,#f3d88b,#b9852d);pointer-events:none}
 .watermark{position:absolute;z-index:-1;inset:0;display:flex;align-items:center;justify-content:center;opacity:.13;pointer-events:none}.watermark img{width:48%;height:88%;object-fit:contain;filter:none}
@@ -61,9 +61,22 @@
   </div>
   <p class="muted">عنوان دوره امتحانات را در کادر «دوره امتحانات» وارد کنید؛ این عنوان روی کارت‌ها درج و همراه اطلاعات هر دوره ذخیره می‌شود. اطلاعات کارت‌ها قابل ویرایش و ذخیره است. عکس‌های انتخابی در فضای خصوصی پایگاه داده نگهداری می‌شوند و فقط از طریق این بخشِ مجاز قابل دریافت‌اند. برای چاپ گروهی، کارت‌های فهرست فعلی ابتدا ذخیره می‌شوند.</p>
  </section>
+ <section class="panel zip-panel">
+  <h2 style="font-size:16px;margin:0 0 8px">بارگذاری گروهی عکس دانش‌آموزان با ZIP</h2>
+  <p class="muted">یک فایل ZIP شامل عکس‌های JPG، PNG یا WebP انتخاب کنید. نام فایل را برابر شناسه دانش‌آموز یا نام و نام خانوادگی قرار دهید تا سامانه تطبیق خودکار را انجام دهد؛ موارد نامشخص را می‌توانید دستی انتخاب کنید. هیچ عکسی پیش از تأیید شما ذخیره نمی‌شود.</p>
+  <div class="zip-grid">
+   <label class="field">فایل فشرده ZIP<input id="zipFile" type="file" accept=".zip,application/zip,application/x-zip-compressed"></label>
+   <button id="zipRead" class="primary" type="button">خواندن و پیش‌نمایش عکس‌ها</button>
+   <button id="zipSave" type="button" disabled>ذخیره عکس‌های تطبیق‌یافته</button>
+  </div>
+  <label class="zip-check"><input id="zipReplaceExisting" type="checkbox"> اجازهٔ جایگزینی عکس قبلی دانش‌آموزان انتخاب‌شده</label>
+  <div id="zipSummary" class="zip-summary" aria-live="polite">محدودیت‌ها: حداکثر ۲۵ مگابایت برای ZIP، ۳۰۰ عکس، ۵ مگابایت برای هر عکس و ۴۰ مگابایت حجم استخراج‌شده.</div>
+  <div id="zipResults" class="zip-results"></div>
+ </section>
  <section id="students" class="students"></section>
 </main>
 <section id="printArea" aria-hidden="true"></section>
+<script src="assets/zip-images.js?v=20261226-1"></script>
 <script>
 const SUPABASE_URL="https://gtmmllcxhdejwjjnyzrh.supabase.co";
 const SUPABASE_KEY="sb_publishable_esNNTGYl6aXb6FlINJxPKA_Dl6KuInP";
@@ -73,6 +86,7 @@ const role=sessionStorage.getItem("frahoosh_novin_role")||"";
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let students=[],cards=new Map(),publishedSchedules=[],seatAssignments=new Map(),selectedStudentIds=new Set(),currentPlanTitle="",currentPeriod="نوبت اول ۱۴۰۵-۱۴۰۶";
+let zipPending=[];
 function notice(message,type=""){ $("notice").className="notice "+type; $("notice").textContent=message; }
 function safeImage(v){const s=String(v||"");return /^https:\/\//i.test(s)||/^data:image\/(jpeg|png|webp);base64,/i.test(s)?s:"";}
 function cardFor(student,index){
@@ -122,6 +136,82 @@ function render(){
  });
  updateSelectionUI();
 }
+
+function normalizeMatchName(value){return String(value||"").replace(/[۰-۹]/g,d=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/[٠-٩]/g,d=>String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).toLowerCase().replace(/\.(jpe?g|png|webp)$/i,"").replace(/[\s_،,؛;.-]+/g,"").replace(/[^\p{L}\p{N}]/gu,"");}
+function matchZipStudent(filename){
+ const key=normalizeMatchName(filename);
+ if(!key)return null;
+ const matches=students.filter(st=>{
+  const id=normalizeMatchName(st.id);
+  const full=normalizeMatchName((st.first_name||"")+"_"+(st.last_name||""));
+  const reverse=normalizeMatchName((st.last_name||"")+"_"+(st.first_name||""));
+  return key===id||key===full||key===reverse;
+ });
+ return matches.length===1?String(matches[0].id):null;
+}
+function renderZipResults(){
+ const target=$("zipResults");
+ target.innerHTML=zipPending.map((item,index)=>{
+  const opts='<option value="">— انتخاب دانش‌آموز —</option>'+students.map(st=>'<option value="'+esc(st.id)+'" '+(String(st.id)===item.studentId?'selected':'')+'>'+esc(st.first_name+" "+st.last_name+" · "+st.grade+" · "+st.class_name)+'</option>').join("");
+  return '<article class="zip-item"><img src="'+esc(item.preview)+'" alt="پیش‌نمایش عکس"><div><strong>'+esc(item.file.name)+'</strong><br><small>'+esc(item.matched?"تطبیق خودکار انجام شد":"نیازمند انتخاب دستی")+'</small></div><label class="field">انتساب به دانش‌آموز<select data-zip-student="'+index+'">'+opts+'</select></label></article>';
+ }).join("");
+ target.querySelectorAll("[data-zip-student]").forEach(select=>select.addEventListener("change",()=>{
+  zipPending[Number(select.dataset.zipStudent)].studentId=select.value||null;
+  zipPending[Number(select.dataset.zipStudent)].matched=false;
+  updateZipSummary();
+ }));
+ updateZipSummary();
+}
+function updateZipSummary(){
+ const assigned=zipPending.filter(x=>x.studentId).length;
+ const unique=new Set(zipPending.filter(x=>x.studentId).map(x=>x.studentId)).size;
+ $("zipSummary").textContent=fa(zipPending.length)+" عکس استخراج شد؛ "+fa(assigned)+" عکس به دانش‌آموز منتسب شده؛ "+fa(zipPending.length-assigned)+" مورد بدون انتساب. "+(assigned!==unique?"هشدار: یک دانش‌آموز بیش از یک عکس دریافت کرده است.":"");
+ $("zipSave").disabled=!zipPending.length||assigned===0;
+}
+async function readZipPhotos(){
+ const file=$("zipFile").files?.[0];
+ if(!file){notice("ابتدا فایل ZIP را انتخاب کنید.","error");return;}
+ $("zipRead").disabled=true;$("zipSave").disabled=true;zipPending=[];$("zipResults").innerHTML="";
+ try{
+  const files=await window.FrahooshZipImages.extract(file);
+  for(const imageFile of files){
+   const data=await resizePhoto(imageFile);
+   const preview=URL.createObjectURL(imageFile);
+   const studentId=matchZipStudent(imageFile.name);
+   zipPending.push({file:imageFile,data,preview,studentId,matched:!!studentId});
+  }
+  renderZipResults();
+  notice("عکس‌ها استخراج شدند. انتساب‌ها را بررسی کنید و سپس ذخیره را بزنید.","ok");
+ }catch(error){zipPending.forEach(x=>URL.revokeObjectURL(x.preview));zipPending=[];$("zipSummary").textContent=error.message||"خواندن ZIP انجام نشد.";$("zipSave").disabled=true;notice(error.message||"خواندن ZIP انجام نشد.","error");}
+ finally{$("zipRead").disabled=false;}
+}
+async function saveZipPhotos(){
+ const assigned=zipPending.filter(x=>x.studentId);
+ if(!assigned.length){notice("هیچ عکسی به دانش‌آموزی منتسب نشده است.","error");return;}
+ const ids=assigned.map(x=>String(x.studentId));
+ if(new Set(ids).size!==ids.length){notice("برای هر دانش‌آموز فقط یک عکس انتخاب کنید؛ انتساب‌های تکراری را اصلاح کنید.","error");return;}
+ const replace=$("zipReplaceExisting").checked;
+ const rows=[];
+ for(const item of assigned){
+  const student=students.find(x=>String(x.id)===String(item.studentId));
+  if(!student)throw new Error("دانش‌آموز انتخاب‌شده در فهرست مدرسه پیدا نشد.");
+  const old=cards.get(String(student.id));
+  if(old?.photo_data&&!replace)continue;
+  const c=cardFor(student,students.findIndex(x=>String(x.id)===String(student.id)));
+  c.photo_data=item.data;c.photo_fallback=null;rows.push(c);
+ }
+ if(!rows.length){notice("همهٔ دانش‌آموزان انتخاب‌شده عکس قبلی دارند. برای جایگزینی، گزینهٔ مربوط را فعال کنید.","error");return;}
+ $("zipSave").disabled=true;
+ try{
+  for(let i=0;i<rows.length;i+=8) await saveMany(rows.slice(i,i+8));
+  rows.forEach(c=>cards.set(String(c.student_id),c));
+  zipPending.forEach(x=>URL.revokeObjectURL(x.preview));zipPending=[];
+  $("zipResults").innerHTML="";$("zipFile").value="";$("zipReplaceExisting").checked=false;
+  render();
+  notice(fa(rows.length)+" عکس با موفقیت ذخیره شد.","ok");
+ }catch(error){notice(error.message||"ذخیره عکس‌های ZIP انجام نشد.","error");}
+ finally{updateZipSummary();}
+}
 function resizePhoto(file){return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onerror=reject;reader.onload=()=>{const img=new Image();img.onerror=reject;img.onload=()=>{const scale=Math.min(1,420/Math.max(img.width,img.height)),w=Math.max(1,Math.round(img.width*scale)),h=Math.max(1,Math.round(img.height*scale));const canvas=document.createElement("canvas");canvas.width=w;canvas.height=h;canvas.getContext("2d").drawImage(img,0,0,w,h);const data=canvas.toDataURL("image/jpeg",.76);if(data.length>480000)return reject(new Error("حجم عکس زیاد است"));resolve(data);};img.src=reader.result;};reader.readAsDataURL(file);});}
 async function call(payload){const r=await fetch(ENDPOINT,{method:"POST",headers:{"Content-Type":"application/json","apikey":SUPABASE_KEY,"Authorization":"Bearer "+token},body:JSON.stringify(payload)});const d=await r.json().catch(()=>({}));if(!r.ok||!d.ok)throw new Error(d.message||"ارتباط با سرویس کارت آزمون برقرار نشد.");return d;}
 async function saveOne(c){const d=await call({action:"save",exam_period:currentPeriod,card:c});cards.set(String(c.student_id),d.card);return d.card;}
@@ -130,6 +220,8 @@ function printCards(list){$("printArea").innerHTML="";for(let i=0;i<list.length;
 async function bootstrap(){if(!token){notice("نشست ورود پیدا نشد؛ از پنل معاون اجرایی دوباره وارد شوید.","error");return;}if(!["deputy","manager","executive"].includes(role)){notice("این صفحه فقط برای مدیر و معاون اجرایی قابل استفاده است.","error");return;}try{const d=await call({action:"bootstrap",exam_period:currentPeriod});students=d.students||[];const activeIds=new Set(students.map(s=>String(s.id)));selectedStudentIds=new Set([...selectedStudentIds].filter(id=>activeIds.has(id)));publishedSchedules=d.schedules||[];seatAssignments=new Map(d.seat_assignments||[]);currentPlanTitle=d.plan_title||"";if(currentPlanTitle)currentPeriod=currentPlanTitle;$("period").value=currentPeriod;cards=new Map((d.cards||[]).map(c=>[String(c.student_id),c]));$("who").textContent="پنل معاون اجرایی · "+students.length+" دانش‌آموز · اطلاعات ذخیره‌شده قابل ویرایش";render();notice("فهرست دانش‌آموزان و برنامه امتحانی منتشرشده بارگذاری شد؛ شماره صندلی هر آزمون جداگانه درج می‌شود.","ok");}catch(e){notice(e.message,"error");}}
 $("period").addEventListener("change",async()=>{currentPeriod=$("period").value.trim()||"نوبت اول";cards.clear();await bootstrap();});
 ["gradeFilter","classFilter","search"].forEach(id=>$(id).addEventListener(id==="search"?"input":"change",()=>{if(id==="gradeFilter")refreshFilters();render();}));
+$("zipRead").onclick=readZipPhotos;
+$("zipSave").onclick=saveZipPhotos;
 $("reload").onclick=bootstrap;
 $("saveClass").onclick=async()=>{const list=filtered().map(s=>cardFor(s,students.findIndex(x=>x.id===s.id)));try{await saveMany(list);await bootstrap();}catch(e){notice(e.message,"error");}};
 $("printClass").onclick=async()=>{const list=filtered().map(s=>cardFor(s,students.findIndex(x=>x.id===s.id)));if(!list.length)return;try{await saveMany(list);await bootstrap();const refreshed=filtered().map(s=>cardFor(s,students.findIndex(x=>x.id===s.id)));printCards(refreshed);}catch(e){notice(e.message,"error");}};
