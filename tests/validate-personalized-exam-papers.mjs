@@ -12,7 +12,7 @@ assert.ok(!portal.includes("بارگذاری یک‌باره PDF سؤال و ص�
 assert.ok(portal.includes("r.id==='manager'") && portal.includes("executive_deputy"), "Menu visibility must be limited to manager and executive deputy");
 assert.ok(portal.includes("sessionStorage.setItem('frahoosh_novin_profile_role',portalAuthProfileRole)"), "The actual deputy profile role must persist across page navigation");
 assert.ok(workflow.includes("'personalized-exam-papers.html'"), "GitHub Pages workflow must publish the new page");
-assert.ok(api.includes('action === "paper_options"') && api.includes('action === "paper_roster"'), "Edge function must expose management paper options and class roster actions");
+assert.ok(api.includes('action === "paper_options"') && api.includes('action === "paper_roster"') && api.includes('action === "paper_exam_roster"'), "Edge function must expose both legacy and combined paper roster actions");
 assert.ok(api.includes("const paperManager = manager || executiveDeputy"), "Backend must authorize only manager and executive deputy");
 assert.ok(api.includes("if (!paperManager)") && api.includes("این بخش فقط برای مدیر مدرسه و معاون اجرایی مجاز است"), "Both paper endpoints must reject all other roles");
 assert.ok(api.includes("const executiveDeputy = executiveDeputyRoles.has(role)"), "Executive deputy must be checked as an explicit role");
@@ -25,10 +25,10 @@ assert.ok(page.includes('page.className="paper-page"+(pageIndex?" no-header":"")
 assert.ok(page.includes("individualStudent") && page.includes("printOne") && page.includes('window.print()'), "Both individual and batch print-to-PDF flows must be available");
 assert.ok(page.includes("pdfPages.length%2===1") && page.includes("paper-page no-header blank"), "Odd page counts must be padded so every student copy starts on a new duplex front side");
 assert.ok(page.includes("بازگشت به پنل مدیریت") && page.includes('returnRole=role==="manager"?"manager":"deputy"'), "Back navigation must return to the authenticated manager or deputy portal, never the teacher panel");
-assert.ok(page.includes("کلاس و درس") && !page.includes("کلاس مجاز شما"), "Management UI must not describe school-wide classes as teacher assignments");
+assert.ok(page.includes("درس، تاریخ و نوبت آزمون") && page.includes("paper_exam_roster") && !page.includes("کلاس مجاز شما"), "Management UI must select a shared subject and exam session, not a single class");
 assert.ok(page.includes("در حال بررسی دسترسی مدیریت") && page.includes("دسترسی مدیریت تأیید شد"), "Status text must identify management access");
-assert.ok(page.includes("if(!String(rosterData.teacher_name||\"\").trim())") && page.includes("تا آن زمان صدور برگه متوقف است"), "Paper generation must stop if the API response lacks the required teacher name");
-assert.ok(page.includes("esc(rosterData.teacher_name)") && !page.includes('rosterData.teacher_name||exam.teacher_name||"—"'), "Printed header must use a verified teacher name and never silently print a dash");
+assert.ok(page.includes("paper_exam_roster") && page.includes('student.teacher_name||"ثبت نشده"'), "Combined print flow must use the class-specific teacher on each student sheet without blocking the batch");
+assert.ok(page.includes("student.room_no") && page.includes("student.row_no") && page.includes("student.pair_no") && page.includes("student.side"), "Printed sheet must show physical room and seat position");
 const inline = [...page.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/gi)].map(x => x[1]).filter(x => x.trim()).at(-1);
 assert.doesNotThrow(() => new Function(inline), "Page JavaScript must parse");
 
@@ -62,7 +62,7 @@ assert.ok(api.includes('.select("class_name,subject,teacher_name").eq("tenant_sc
 
 console.log("Personalized exam paper and normalized teacher matching checks passed.");
 
-assert.ok(page.includes("paper-student{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))") && page.includes("font-size:13pt;font-weight:900"), "Student identity, class, teacher and seat number must appear in four clearly bordered, large-print fields");
+assert.ok(page.includes("paper-student{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))") && page.includes("font-size:13pt;font-weight:900"), "Student identity, class, teacher and seat number must appear in four clearly bordered, large-print fields");
 assert.ok(page.includes("paper-brand") && page.includes(".paper-content{flex:1;min-height:0;width:100%;margin:0") && page.includes("border-top:0"), "The question sheet must attach directly beneath the complete framed header without an artificial gap");
 assert.ok(page.includes("trimTopWhitespace(pages[0])") && page.includes("trimTopWhitespace(loaded[0])"), "Leading blank space on the first question page must be cropped for both PDF and image sources");
 
@@ -70,5 +70,9 @@ assert.ok(page.includes(".paper-header{flex:0 0 auto;width:100%;margin:0") && pa
 assert.ok(page.includes("counts[x]>=minHits") && page.includes("cropWidth=right-left+1"), "First question page must be cropped to detected table side borders when present");
 
 assert.ok(page.includes(".paper-header{flex:0 0 auto;width:100%;margin:0") && page.includes("border:1.6px solid #000;border-bottom:0"), "Header outline must print in thick black");
-assert.ok(page.includes(".paper-student{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))") && page.includes("border:1.6px solid #000;border-radius:1.5mm") && page.includes("border-left:1.4px solid #000"), "Student detail box and separators must use thick black lines");
+assert.ok(page.includes(".paper-student{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))") && page.includes("border:1.6px solid #000;border-radius:1.5mm") && page.includes("border-left:1.4px solid #000"), "Student detail box and separators must use thick black lines");
 assert.ok(page.includes(".paper-content{flex:1;min-height:0;width:100%;margin:0") && page.includes("border:1.6px solid #000;border-top:0"), "Question table outer frame must use thick black lines and meet header edge");
+
+assert.ok(api.includes("function allocateInterleavedExamSeats") && api.includes("largestGrade > rooms * 15"), "Seat allocation must keep every adjacent pair cross-grade and reject impossible room distributions");
+assert.ok(api.includes("room_no: localSeat ? Math.floor((seat - 1) / 30) + 1") && api.includes("row_no: localSeat ? Math.floor((localSeat - 1) / 10) + 1"), "Combined roster must derive physical room and row from the global seat sequence");
+assert.ok(page.includes("rosterData.exam.grades") && page.includes("sort"), "Combined roster must be loaded and ordered by the shared exam seat numbers");
