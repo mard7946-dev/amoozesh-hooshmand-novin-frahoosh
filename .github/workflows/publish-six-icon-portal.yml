@@ -94,6 +94,8 @@ jobs:
           cp jalali-date.js reports-utils.js _site/
           mkdir -p _site/assets
           cp assets/school-logo.svg assets/school-logo-watermark.txt assets/qrcode.js _site/assets/
+          cp assets/zip-images.js _site/assets/zip-images.js
+          test -s _site/assets/zip-images.js
           cp assets/9bd82809-8d85-45e3-a6cc-c98e1134ab87.png _site/assets/9bd82809-8d85-45e3-a6cc-c98e1134ab87.png
           test -s _site/assets/9bd82809-8d85-45e3-a6cc-c98e1134ab87.png
           mkdir -p _site/icons
