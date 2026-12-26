@@ -288,6 +288,54 @@ Deno.serve(async (req: Request) => {
       return reply({ ok: true, cards, released: (plans ?? []).length > 0 });
     }
 
+    if (action === "school_exam_roster") {
+      if (!paperManager) return reply({ message: "دریافت فهرست جامع فقط برای مدیر مدرسه و معاون اجرایی مجاز است." }, 403);
+      const planId = clean(body.plan_id, 64);
+      if (!planId) return reply({ message: "شناسهٔ برنامه مشخص نیست." }, 400);
+      const { data: plan, error: planError } = await admin.from("school_exam_plans")
+        .select("id,title,schedule,status").eq("id", planId).eq("school_id", schoolId).maybeSingle();
+      if (planError) throw planError;
+      if (!plan || plan.status !== "published") return reply({ message: "فقط برنامهٔ منتشرشده قابل دریافت است." }, 409);
+      const schedule = Array.isArray(plan.schedule) ? plan.schedule : [];
+      const grades = [...new Set(schedule.map((item: any) => clean(item.grade, 40)).filter(Boolean))];
+      const pupilsByGrade = new Map<string, any[]>();
+      for (const grade of grades) pupilsByGrade.set(grade, await getStudentsForGrade(admin, schoolId, grade));
+      const examKeys = schedule.map((item: any) =>
+        plan.id + "|" + clean(item.grade, 40) + "|" + clean(item.subject, 100) + "|" + clean(item.exam_date, 10));
+      const seats: any[] = [];
+      for (let from = 0; ; from += 1000) {
+        const { data, error } = await admin.from("exam_seats")
+          .select("student_id,exam_name,seat_no").eq("tenant_school_id", schoolId)
+          .in("exam_name", examKeys).range(from, from + 999);
+        if (error) throw error;
+        seats.push(...(data ?? []));
+        if ((data ?? []).length < 1000) break;
+      }
+      const seatMap = new Map(seats.map((seat: any) => [String(seat.student_id) + "|" + seat.exam_name, seat.seat_no]));
+      const roster = [...pupilsByGrade.entries()].flatMap(([grade, pupils]) => pupils.map((pupil: any) => {
+        const exams = schedule.filter((item: any) => clean(item.grade, 40) === grade).map((item: any) => {
+          const examKey = plan.id + "|" + grade + "|" + clean(item.subject, 100) + "|" + clean(item.exam_date, 10);
+          return {
+            subject: clean(item.subject, 100), exam_date: clean(item.exam_date, 10),
+            start_time: clean(item.start_time, 5), end_time: clean(item.end_time, 5),
+            seat_no: seatMap.get(String(pupil.id) + "|" + examKey) ?? null,
+          };
+        });
+        return {
+          student_id: pupil.id, first_name: pupil.first_name, last_name: pupil.last_name,
+          grade: pupil.grade, class_name: pupil.class_name, exams,
+        };
+      })).filter((pupil: any) => pupil.exams.length)
+        .sort((a: any, b: any) => clean(a.grade, 40).localeCompare(clean(b.grade, 40), "fa") ||
+          clean(a.class_name, 80).localeCompare(clean(b.class_name, 80), "fa") ||
+          clean(a.first_name, 80).localeCompare(clean(b.first_name, 80), "fa") ||
+          clean(a.last_name, 80).localeCompare(clean(b.last_name, 80), "fa"));
+      if (roster.some((pupil: any) => pupil.exams.some((exam: any) => !exam.seat_no))) {
+        return reply({ message: "شمارهٔ صندلی بعضی از امتحان‌ها ثبت نشده است؛ ابتدا برنامه را دوباره بررسی و منتشر کنید." }, 409);
+      }
+      return reply({ ok: true, plan: { id: plan.id, title: plan.title }, roster });
+    }
+
     if (!manager && !deputy) return reply({ message: "فقط مدیر و معاونت مجاز به مدیریت برنامهٔ امتحانات هستند." }, 403);
 
     if (action === "photo_upload") {
@@ -528,49 +576,70 @@ Deno.serve(async (req: Request) => {
       if (planError) throw planError;
       if (!plan || plan.status !== "draft") return reply({ message: "برنامهٔ پیش‌نویس پیدا نشد یا قبلاً منتشر شده است." }, 409);
       const assignments: any[] = [];
-      const previousSeatByGrade = new Map<string, Map<number, number>>();
+      const pupilsByGrade = new Map<string, any[]>();
+      const sessionGroups = new Map<string, any[]>();
       for (const item of (Array.isArray(plan.schedule) ? plan.schedule : [])) {
-        const pupils = await getStudentsForGrade(admin, schoolId, clean(item.grade, 40));
-        if (!pupils.length) throw new Error("برای پایه " + clean(item.grade, 40) + " دانش‌آموزی ثبت نشده است؛ انتشار متوقف شد.");
-        const previous = previousSeatByGrade.get(clean(item.grade, 40)) ?? new Map<number, number>();
-        let shuffled = [...pupils];
-        const shuffle = (list: any[]) => {
-          const copy = [...list];
-          for (let i = copy.length - 1; i > 0; i--) {
-            const bytes = new Uint32Array(1); crypto.getRandomValues(bytes);
-            const j = bytes[0] % (i + 1); [copy[i], copy[j]] = [copy[j], copy[i]];
-          }
-          return copy;
-        };
-        if (previous.size) {
-          let valid = false;
-          for (let attempt = 0; attempt < 100 && !valid; attempt++) {
-            shuffled = shuffle(pupils);
-            valid = shuffled.every((pupil: any, index: number) => previous.get(pupil.id) !== index + 1);
-          }
-          if (!valid) {
-            const ordered = [...pupils].sort((a: any, b: any) => (previous.get(a.id) ?? 0) - (previous.get(b.id) ?? 0));
-            shuffled = ordered.reverse();
-            if (shuffled.some((pupil: any, index: number) => previous.get(pupil.id) === index + 1)) {
-              shuffled = [...pupils].sort((a: any, b: any) => a.id - b.id);
-              const seats = shuffled.map((pupil: any) => ({ pupil, seat: ((previous.get(pupil.id) ?? 0) % pupils.length) + 1 }));
-              seats.sort((a: any, b: any) => a.seat - b.seat);
-              shuffled = seats.map((entry: any) => entry.pupil);
+        const grade = clean(item.grade, 40);
+        if (!pupilsByGrade.has(grade)) {
+          const pupils = await getStudentsForGrade(admin, schoolId, grade);
+          if (!pupils.length) throw new Error("برای پایه " + grade + " دانش‌آموزی ثبت نشده است؛ انتشار متوقف شد.");
+          pupilsByGrade.set(grade, pupils);
+        }
+        // All grades taking an exam in the same date/time share one school-wide seat sequence.
+        const sessionKey = [clean(item.exam_date, 10), clean(item.start_time, 5), clean(item.end_time, 5)].join("|");
+        const rows = sessionGroups.get(sessionKey) ?? [];
+        rows.push(item);
+        sessionGroups.set(sessionKey, rows);
+      }
+      const orderedSessions = [...sessionGroups.entries()].sort(([a], [b]) => a.localeCompare(b));
+      const previousSeatByStudent = new Map<number, number>();
+      const shuffle = (list: any[]) => {
+        const copy = [...list];
+        for (let i = copy.length - 1; i > 0; i--) {
+          const bytes = new Uint32Array(1); crypto.getRandomValues(bytes);
+          const j = bytes[0] % (i + 1); [copy[i], copy[j]] = [copy[j], copy[i]];
+        }
+        return copy;
+      };
+      for (const [, rows] of orderedSessions) {
+        const participants: any[] = [];
+        const seenStudents = new Set<number>();
+        for (const item of rows) {
+          const grade = clean(item.grade, 40);
+          const examKey = plan.id + "|" + grade + "|" + clean(item.subject, 100) + "|" + clean(item.exam_date, 10);
+          for (const pupil of pupilsByGrade.get(grade) ?? []) {
+            if (seenStudents.has(Number(pupil.id))) {
+              throw new Error("یک دانش‌آموز در بیش از یک ردیف از یک نوبت امتحانی قرار گرفته است؛ تاریخ و ساعت آزمون‌ها را بررسی کنید.");
             }
+            seenStudents.add(Number(pupil.id));
+            participants.push({ pupil, item, examKey });
           }
         }
-        const next = new Map<number, number>();
-        const examKey = plan.id + "|" + clean(item.grade, 40) + "|" + clean(item.subject, 100) + "|" + clean(item.exam_date, 10);
-        shuffled.forEach((pupil: any, index: number) => {
+        let shuffled = shuffle(participants);
+        if (previousSeatByStudent.size && shuffled.length > 1) {
+          let valid = false;
+          for (let attempt = 0; attempt < 100 && !valid; attempt++) {
+            shuffled = shuffle(participants);
+            valid = shuffled.every((entry: any, index: number) =>
+              previousSeatByStudent.get(Number(entry.pupil.id)) !== index + 1);
+          }
+          if (!valid) {
+            shuffled = [...participants];
+            const offset = 1;
+            shuffled = [...shuffled.slice(offset), ...shuffled.slice(0, offset)];
+            if (shuffled.some((entry: any, index: number) =>
+              previousSeatByStudent.get(Number(entry.pupil.id)) === index + 1)) shuffled = shuffle(participants);
+          }
+        }
+        shuffled.forEach((entry: any, index: number) => {
           const seat = index + 1;
-          next.set(pupil.id, seat);
+          previousSeatByStudent.set(Number(entry.pupil.id), seat);
           assignments.push({
-            student_id: pupil.id, exam_name: examKey, seat_no: String(seat),
-            subject: clean(item.subject, 100), exam_date: clean(item.exam_date, 10),
-            class_name: clean(pupil.class_name, 80), tenant_school_id: schoolId,
+            student_id: entry.pupil.id, exam_name: entry.examKey, seat_no: String(seat),
+            subject: clean(entry.item.subject, 100), exam_date: clean(entry.item.exam_date, 10),
+            class_name: clean(entry.pupil.class_name, 80), tenant_school_id: schoolId,
           });
         });
-        previousSeatByGrade.set(clean(item.grade, 40), next);
       }
       try {
         for (let offset = 0; offset < assignments.length; offset += 500) {
