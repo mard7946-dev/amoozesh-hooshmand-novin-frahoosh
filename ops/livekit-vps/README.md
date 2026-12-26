@@ -113,3 +113,50 @@ LiveKit's own benchmarking guidance notes that capacity depends on published tra
 - Ports and firewall: https://docs.livekit.io/transport/self-hosting/ports-firewall/
 - Deployment requirements: https://docs.livekit.io/transport/self-hosting/deployment/
 - LiveKit benchmarking and load testing: https://docs.livekit.io/transport/self-hosting/benchmark/
+
+
+## Three simultaneous classroom load profile
+
+The school timetable uses three isolated groups with 83, 82, and 77 students. The load-test runner models one teacher publishing both audio and video plus the corresponding number of student subscribers in each room:
+
+| Room | Synthetic teacher publishers | Student subscribers | Total simulated participants |
+| --- | ---: | ---: | ---: |
+| Group 1 | 1 | 83 | 84 |
+| Group 2 | 1 | 82 | 83 |
+| Group 3 | 1 | 77 | 78 |
+| **Total** | **3** | **242** | **245** |
+
+The runner starts all three rooms concurrently, uses unique room and identity prefixes, and defaults to a 50-minute test with a gradual ramp of two participants per second in each room. The LiveKit CLI treats the first participant as publishing both tracks when both `--audio-publishers 1` and `--video-publishers 1` are set.
+
+### Safety and execution
+
+This generates synthetic audio/video traffic and can consume substantial server bandwidth and CPU. Run it only against a dedicated isolated test instance after the infrastructure owner has approved the test. **Never run it against a production classroom endpoint.** Run the load generator from a separate machine with sufficient CPU, open file descriptors, and network capacity; do not run it on the LiveKit media server or the production portal server.
+
+Install the official LiveKit CLI on the separate load-generator machine. Set the following variables in that machine's shell without putting credentials in source control or chat:
+
+```bash
+export LIVEKIT_URL='wss://<isolated-test-hostname>'
+export LIVEKIT_API_KEY='<test-api-key>'
+export LIVEKIT_API_SECRET='<test-api-secret>'
+export FRAHOOSH_LOAD_TEST_TARGET=isolated
+export FRAHOOSH_LOAD_TEST_CONFIRM=YES
+```
+
+Then run:
+
+```bash
+bash ops/livekit-vps/run-three-group-load-test.sh
+```
+
+Optional settings:
+
+- `FRAHOOSH_LOAD_TEST_DURATION=50m` — test duration (positive integer followed by `s`, `m`, or `h`).
+- `FRAHOOSH_LOAD_TEST_RAMP_PER_SECOND=2` — participant ramp per second for each room (1–10).
+
+The two explicit confirmation variables are safeguards against accidental execution; they do not prove that the target is isolated. The operator must independently verify the hostname and server before running the script. The script does not deploy services, change Supabase secrets, enable classroom flags, or alter the production app.
+
+The result is a transport-level capacity test, not an end-to-end school-class acceptance test. Record server CPU, RAM, network ingress/egress, packet loss, reconnect rate, and join latency while it runs. Also perform a separate real-device test for Android audio/video, teacher permissions, attendance, board synchronization, and cross-room isolation. The synthetic profile cannot prove those application behaviors.
+
+Official references:
+- LiveKit load-test command and options: https://docs.livekit.io/reference/developer-tools/livekit-cli/perf/
+- LiveKit self-hosted benchmarking guidance: https://docs.livekit.io/transport/self-hosting/benchmark/
