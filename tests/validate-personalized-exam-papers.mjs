@@ -36,10 +36,14 @@ assert.ok(page.includes("studentPages.length%2===1") && page.includes("paper-pag
 assert.ok(page.includes("بازگشت به پنل مدیریت") && page.includes('returnRole=role==="manager"?"manager":"deputy"'), "Back navigation must return to the authenticated manager or deputy portal, never the teacher panel");
 assert.ok(page.includes("انتخاب درس (بدون تفکیک پایه)") && page.includes("paper_exam_roster") && !page.includes("کلاس مجاز شما"), "Management UI must select one subject across all grades");
 assert.ok(page.includes("new Option(e.subject,String(i))") && page.includes("const key=String(e.subject||\"\").trim()") && page.includes("Promise.all([...sessionMap.values()]"), "Subject selector must show each lesson once and merge every matching grade/time session");
+assert.ok(page.includes('<select id="plan" multiple') && page.includes("function selectedPlans()"), "Management must be able to select multiple published grade plans");
+assert.ok(page.includes("e.plan_id,e.exam_date,e.start_time,e.end_time") && page.includes("timeByDate") && page.includes("یک نوبت مشترک"), "Cross-plan merging must preserve plan identity and reject different exam times on the same date");
+assert.ok(page.includes("duplicateSeats") && page.includes("شمارهٔ صندلی تکراری"), "PDF generation must stop when independently published plans still contain duplicate seat numbers");
 assert.ok(page.includes("در حال بررسی دسترسی مدیریت") && page.includes("دسترسی مدیریت تأیید شد"), "Status text must identify management access");
 assert.ok(api.includes('action === "paper_exam_roster"') && api.includes('clean(item.start_time, 5) === startTime') && api.includes('clean(item.end_time, 5) === endTime'), "Combined roster must match the exact exam date and time across grades");
 assert.ok(api.includes('Number(a.seat_no ?? Number.MAX_SAFE_INTEGER)') && api.includes('signedStudentPhoto(admin, schoolId, pupil.photo)'), "Combined roster must be numerically sorted by global seat and use school-scoped signed photos");
 assert.ok(page.includes('rosterData.roster.sort((a,b)=>Number(a.seat_no||Number.MAX_SAFE_INTEGER)-Number(b.seat_no||Number.MAX_SAFE_INTEGER))') && page.includes('esc(student.grade+" · "+student.class_name)'), "Combined print order and each student grade/class must be reflected in the generated paper");
+assert.ok(page.includes("p.room_no=p.seat_no?Math.ceil(Number(p.seat_no)/30):null") && page.includes("سالن امتحان") && page.includes("شماره صندلی سراسری") && page.includes("<th>سالن</th>"), "Every personalized paper and roster row must show the 30-seat room and globally continuous seat number");
 const inline = [...page.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/gi)].map(x => x[1]).filter(x => x.trim()).at(-1);
 assert.doesNotThrow(() => new Function(inline), "Page JavaScript must parse");
 
