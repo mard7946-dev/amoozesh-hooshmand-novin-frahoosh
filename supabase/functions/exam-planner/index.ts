@@ -672,9 +672,9 @@ Deno.serve(async (req: Request) => {
 
       const allPupils = [...new Map<string, any>([...pupilsByGrade.values()].flat().map((pupil: any) => [String(pupil.id), pupil] as [string, any])).values()];
       const excludedRaw = Array.isArray(body.excluded_student_ids) ? body.excluded_student_ids.map((value: unknown) => String(value)) : [];
-      const excludedIds = new Set(excludedRaw);
+      const excludedIds = new Set<string>(excludedRaw);
       if (excludedIds.size !== excludedRaw.length) throw new Error("فهرست غایبان نباید شناسهٔ تکراری داشته باشد.");
-      const allIds = new Set(allPupils.map((pupil: any) => String(pupil.id)));
+      const allIds = new Set<string>(allPupils.map((pupil: any) => String(pupil.id)));
       if ([...excludedIds].some(studentId => !allIds.has(studentId))) {
         throw new Error("یکی از غایبان انتخاب‌شده در فهرست پایه‌های همین برنامه وجود ندارد.");
       }
