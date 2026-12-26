@@ -12,7 +12,7 @@ assert.ok(!portal.includes("بارگذاری یک‌باره PDF سؤال و ص�
 assert.ok(portal.includes("r.id==='manager'") && portal.includes("executive_deputy"), "Menu visibility must be limited to manager and executive deputy");
 assert.ok(portal.includes("sessionStorage.setItem('frahoosh_novin_profile_role',portalAuthProfileRole)"), "The actual deputy profile role must persist across page navigation");
 assert.ok(workflow.includes("'personalized-exam-papers.html'"), "GitHub Pages workflow must publish the new page");
-assert.ok(api.includes('action === "paper_options"') && api.includes('action === "paper_roster"'), "Edge function must expose management paper options and class roster actions");
+assert.ok(api.includes('action === "paper_options"') && api.includes('action === "paper_roster"') && api.includes('action === "paper_exam_roster"'), "Edge function must expose management options, class roster and combined exam roster actions");
 assert.ok(api.includes("const paperManager = manager || executiveDeputy"), "Backend must authorize only manager and executive deputy");
 assert.ok(api.includes("if (!paperManager)") && api.includes("این بخش فقط برای مدیر مدرسه و معاون اجرایی مجاز است"), "Both paper endpoints must reject all other roles");
 assert.ok(api.includes("const executiveDeputy = executiveDeputyRoles.has(role)"), "Executive deputy must be checked as an explicit role");
@@ -25,10 +25,11 @@ assert.ok(page.includes('page.className="paper-page"+(pageIndex?" no-header":"")
 assert.ok(page.includes("individualStudent") && page.includes("printOne") && page.includes('window.print()'), "Both individual and batch print-to-PDF flows must be available");
 assert.ok(page.includes("pdfPages.length%2===1") && page.includes("paper-page no-header blank"), "Odd page counts must be padded so every student copy starts on a new duplex front side");
 assert.ok(page.includes("بازگشت به پنل مدیریت") && page.includes('returnRole=role==="manager"?"manager":"deputy"'), "Back navigation must return to the authenticated manager or deputy portal, never the teacher panel");
-assert.ok(page.includes("کلاس و درس") && !page.includes("کلاس مجاز شما"), "Management UI must not describe school-wide classes as teacher assignments");
+assert.ok(page.includes("درس و نوبت مشترک آزمون") && page.includes("paper_exam_roster") && !page.includes("کلاس مجاز شما"), "Management UI must select a shared subject/time slot for all grades");
 assert.ok(page.includes("در حال بررسی دسترسی مدیریت") && page.includes("دسترسی مدیریت تأیید شد"), "Status text must identify management access");
-assert.ok(page.includes("if(!String(rosterData.teacher_name||\"\").trim())") && page.includes("تا آن زمان صدور برگه متوقف است"), "Paper generation must stop if the API response lacks the required teacher name");
-assert.ok(page.includes("esc(rosterData.teacher_name)") && !page.includes('rosterData.teacher_name||exam.teacher_name||"—"'), "Printed header must use a verified teacher name and never silently print a dash");
+assert.ok(api.includes('action === "paper_exam_roster"') && api.includes('clean(item.start_time, 5) === startTime') && api.includes('clean(item.end_time, 5) === endTime'), "Combined roster must match the exact exam date and time across grades");
+assert.ok(api.includes('Number(a.seat_no ?? Number.MAX_SAFE_INTEGER)') && api.includes('signedStudentPhoto(admin, schoolId, pupil.photo)'), "Combined roster must be numerically sorted by global seat and use school-scoped signed photos");
+assert.ok(page.includes('rosterData.roster.sort((a,b)=>Number(a.seat_no||Number.MAX_SAFE_INTEGER)-Number(b.seat_no||Number.MAX_SAFE_INTEGER))') && page.includes('esc(student.grade+" · "+student.class_name)'), "Combined print order and each student grade/class must be reflected in the generated paper");
 const inline = [...page.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/gi)].map(x => x[1]).filter(x => x.trim()).at(-1);
 assert.doesNotThrow(() => new Function(inline), "Page JavaScript must parse");
 
@@ -60,7 +61,7 @@ assert.deepEqual(ambiguous, { teacherName: "", candidates: ["دبیر اول", "
 assert.ok(api.includes('import { findScheduledTeacher } from "../_shared/schedule-matching.mjs"') && api.includes('teacherCandidates.length > 1'), "Paper roster must use normalized schedule matching and reject ambiguous assignments");
 assert.ok(api.includes('.select("class_name,subject,teacher_name").eq("tenant_school_id", schoolId)'), "Teacher lookup must remain restricted to the active school");
 
-console.log("Personalized exam paper and normalized teacher matching checks passed.");
+console.log("Combined personalized exam paper and normalized schedule matching checks passed.");
 
 assert.ok(page.includes("paper-student{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))") && page.includes("font-size:13pt;font-weight:900"), "Student identity, class, teacher and seat number must appear in four clearly bordered, large-print fields");
 assert.ok(page.includes("paper-brand") && page.includes(".paper-content{flex:1;min-height:0;width:100%;margin:0") && page.includes("border-top:0"), "The question sheet must attach directly beneath the complete framed header without an artificial gap");
