@@ -83,6 +83,7 @@ assert.ok(planner.includes('id="hallCount"') && planner.includes('id="seatsPerHa
 assert.ok(planner.includes('id="absencePicker"') && planner.includes("dataset.studentId") && planner.includes('action:"grade_roster"'), "The planner must let the manager select absent students before publishing");
 assert.ok(api.includes('excludedIds.has(String(pupil.id))') && api.includes("visiblePlans"), "Excluded students must not receive cards or appear in internal exam rosters");
 assert.ok(planner.includes('status("کارت‌های ورود به جلسه آماده‌اند؛ "') && planner.includes("شماره‌گذاری سراسری"), "The planner must confirm the completed eight-hall seating layout");
+assert.ok(planner.includes('id="hallSeatingSummary"') && planner.includes("renderHallSeatingSummary") && planner.includes("publishResult.halls"), "The manager must see the per-hall grade distribution and mixed-pair totals after publishing");
 
 console.log("Combined personalized exam paper, secure seating and normalized schedule matching checks passed.");
 

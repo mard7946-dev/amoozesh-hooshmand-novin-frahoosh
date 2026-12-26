@@ -610,6 +610,10 @@
   <p class="muted" id="absencePickerHint">برای تطبیق تعداد حاضرین با ظرفیت سالن‌ها، دانش‌آموزان غایب را انتخاب کنید.</p>
   <div id="absenceStudentChoices" class="grid"></div>
 </div>
+<div id="hallSeatingSummary" class="status" hidden>
+  <strong>خلاصهٔ چیدمان نهایی سالن‌ها</strong>
+  <div id="hallSeatingSummaryOutput" class="table-wrap"></div>
+</div>
 
 </section>
 </section>
@@ -975,7 +979,7 @@ $("shareChannelPoster").onclick=async()=>{
 };
 
 function exportCsv(){const rows=[["پایه","ردیف","روز","تاریخ","نام درس","ساعت شروع","ساعت پایان","مدت آزمون","بودجه‌بندی / محدوده امتحان","شماره صندلی"],...currentSchedule.map((x,i)=>[x.grade,i+1,weekdayLabels[x.weekday??new Date(x.exam_date+"T12:00:00Z").getUTCDay()],dateFa(x.exam_date),x.subject,x.start_time,x.end_time,x.duration_minutes,x.exam_scope||"",x.seat_no||"پس از تولید کارت"])];const csv="\uFEFF"+rows.map(r=>r.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\r\n");const blob=new Blob([csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="exam-schedule.csv";a.click();URL.revokeObjectURL(url)}
-function resetEditor(){currentPlanId="";$("hallCount").value="8";$("seatsPerHall").value="30";$("rowsPerHall").value="3";$("seatsPerRow").value="10";$("absencePicker").hidden=true;$("absencePicker").dataset.loaded="";$("absenceStudentChoices").replaceChildren();$("save").disabled=true;$("savePublish").hidden=true;$("publish").hidden=true;$("editPublished").hidden=true;$("schoolRosterButton").hidden=true;$("schoolRosterPanel").hidden=true;currentSchoolRoster=[];$("schedulePanel").hidden=true;$("gradeCountsPanel").hidden=true}
+function resetEditor(){currentPlanId="";$("hallSeatingSummary").hidden=true;$("hallSeatingSummaryOutput").replaceChildren();$("hallCount").value="8";$("seatsPerHall").value="30";$("rowsPerHall").value="3";$("seatsPerRow").value="10";$("absencePicker").hidden=true;$("absencePicker").dataset.loaded="";$("absenceStudentChoices").replaceChildren();$("save").disabled=true;$("savePublish").hidden=true;$("publish").hidden=true;$("editPublished").hidden=true;$("schoolRosterButton").hidden=true;$("schoolRosterPanel").hidden=true;currentSchoolRoster=[];$("schedulePanel").hidden=true;$("gradeCountsPanel").hidden=true}
 async function loadPlans(){const data=await api({action:"list"});currentCanPublish=!!data.can_publish;$("savedPanel").hidden=false;$("savedPlans").replaceChildren(new Option("انتخاب کنید…",""));(data.plans||[]).forEach(p=>{const state=p.status==="published"?"منتشرشده":p.status==="editing"?"در حال ویرایش":"پیش‌نویس";const option=new Option(p.title+" · "+state,p.id);$("savedPlans").append(option)});return data.plans||[]}
 async function fillPlan(p){resetEditor();currentPlanId=p.id;const seating=p.seating_config||{};$("hallCount").value=String(seating.hall_count??8);$("seatsPerHall").value=String(seating.seats_per_hall??30);$("rowsPerHall").value=String(seating.rows_per_hall??3);$("seatsPerRow").value=String(seating.seats_per_row??10);$("studentCardRelease").hidden=!(currentCanPublish&&p.status==="published");$("studentCardReleaseToggle").checked=p.student_cards_released===true;$("title").value=p.title;$("grades").replaceChildren();(p.grade_plans||[]).forEach(g=>addGrade(g));$("examRows").replaceChildren();(p.schedule||[]).forEach(item=>addScheduleRow({...item,weekday:item.weekday??new Date(item.exam_date+"T12:00:00Z").getUTCDay()}));renderSchedule(p.schedule||[],p.title,"برنامه دستی · "+(p.schedule||[]).length+" ردیف امتحان");$("save").disabled=p.status!=="draft";$("publish").hidden=!currentCanPublish||p.status!=="draft";$("savePublish").hidden=!currentCanPublish||p.status!=="draft";$("editPublished").hidden=!currentCanPublish||!["published","editing"].includes(p.status);$("schoolRosterButton").hidden=!currentCanPublish||p.status!=="published";$("schoolRosterPanel").hidden=true;currentSchoolRoster=[];if(p.status==="published")await loadEntryCards(p.id);markChannelPosterDirty();status(p.status==="published"?"برنامه منتشر شده است؛ کارت‌های ورود به جلسهٔ واقعی بارگذاری شدند.":p.status==="editing"?"ویرایش این برنامه آغاز شده؛ پس از اصلاح ذخیره و دوباره منتشر کنید.":"پیش‌نویس بارگذاری شد؛ ردیف‌ها را اصلاح و ذخیره کنید.",false,true)}
 $("addGrade").onclick=()=>addGrade();
@@ -987,6 +991,19 @@ function getSeatingConfig(){
  return config;
 }
 async function saveDraft(){const p=validateEditor();const data=await api({action:"save",id:currentPlanId||undefined,title:p.title,start_date:p.start,end_date:p.end,allowed_weekdays:p.days,holidays:[],grade_plans:p.gradePlans,schedule:p.schedule,seating_config:getSeatingConfig()});currentPlanId=data.plan.id;[...$("grades").querySelectorAll(".grade-card")].forEach(card=>card.dataset.savedGrade=card.querySelector(".grade-name").value.trim());[...$("examRows").querySelectorAll("tr")].forEach(row=>row.dataset.savedGrades=JSON.stringify(selectedRowGrades(row)));$("save").disabled=false;$("publish").hidden=!currentCanPublish;$("savePublish").hidden=!currentCanPublish;renderSchedule(p.schedule,"پیش‌نمایش · "+p.title,p.schedule.length+" ردیف امتحان");await loadPlans();$("savedPlans").value=currentPlanId;return p}
+function renderHallSeatingSummary(halls,pairCounts){
+ const panel=$("hallSeatingSummary"),output=$("hallSeatingSummaryOutput");
+ output.replaceChildren();
+ if(!Array.isArray(halls)||!halls.length){panel.hidden=true;return}
+ const table=document.createElement("table"),thead=document.createElement("thead"),headRow=document.createElement("tr");
+ ["سالن","هفتم","هشتم","نهم","جمع"].forEach(value=>{const cell=document.createElement("th");cell.textContent=value;headRow.append(cell)});
+ thead.append(headRow);table.append(thead);
+ const tbody=document.createElement("tbody");
+ halls.forEach(hall=>{const row=document.createElement("tr");const values=[hall.hall_no,hall.seventh,hall.eighth,hall.ninth,Number(hall.seventh)+Number(hall.eighth)+Number(hall.ninth)];values.forEach(value=>{const cell=document.createElement("td");cell.textContent=fa(value);row.append(cell)});tbody.append(row)});
+ table.append(tbody);output.append(table);
+ if(pairCounts){const note=document.createElement("p");note.className="muted";note.textContent="تعداد جفت‌ها — هفتم–هشتم: "+fa(pairCounts.seventhEighth)+" · هفتم–نهم: "+fa(pairCounts.seventhNinth)+" · هشتم–نهم: "+fa(pairCounts.eighthNinth);output.append(note)}
+ panel.hidden=false;
+}
 async function publishPlan(alreadyConfirmed=false){
  if(!currentCanPublish||!currentPlanId)throw new Error("انتشار نهایی فقط با تأیید مدیر مدرسه انجام می‌شود.");
  if(!alreadyConfirmed&&!confirm("برای تمام دانش‌آموزان پایه‌های برنامه، کارت ورود به جلسه ساخته و چیدمان امن سالن‌ها ثبت شود؟"))return;
@@ -1021,7 +1038,8 @@ async function publishPlan(alreadyConfirmed=false){
   $("absencePicker").hidden=true;$("absencePicker").dataset.loaded="";
   $("absenceStudentChoices").replaceChildren();
  }
- await api({action:"publish",id:currentPlanId,seating_config:seatingConfig,excluded_student_ids:excludedStudentIds});
+ const publishResult=await api({action:"publish",id:currentPlanId,seating_config:seatingConfig,excluded_student_ids:excludedStudentIds});
+ renderHallSeatingSummary(publishResult.halls,publishResult.pair_counts);
  status("چیدمان امن ثبت شد؛ در حال دریافت کارت‌های ورود به جلسه…",false,true);
  $("publish").hidden=true;$("savePublish").hidden=true;$("schoolRosterButton").hidden=false;$("absencePicker").hidden=true;
  await loadPlans();$("savedPlans").value=currentPlanId;await loadEntryCards(currentPlanId);
