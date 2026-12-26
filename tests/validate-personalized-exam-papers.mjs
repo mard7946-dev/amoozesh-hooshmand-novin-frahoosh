@@ -19,6 +19,7 @@ assert.ok(api.includes("const executiveDeputy = executiveDeputyRoles.has(role)")
 assert.ok(api.includes('.eq("tenant_school_id", schoolId)') && api.includes('.eq("school_id", schoolId)'), "All roster, schedule, plan and seat reads must remain school-scoped");
 assert.ok(api.includes('signedStudentPhoto(admin, schoolId, pupil.photo)') && api.includes('seatMap.get(String(pupil.id))'), "Roster must use real private student photos and per-student exam seat assignments");
 assert.ok(page.includes('id="sourceGrade7"') && page.includes('id="sourceGrade8"') && page.includes('id="sourceGrade9"') && page.includes("renderGradePdf") && page.includes("pdfjsLib.getDocument"), "Manager or executive deputy must upload separate grade-specific PDFs and preserve each PDF's pages");
+assert.ok(page.includes('if(!requiredSlots.includes(slot))continue;'), "Only grade PDFs needed by the selected exam roster should be processed");
 assert.ok(page.includes('function gradeSlot(grade)') && page.includes('pdfPagesByGrade[gradeSlot(student.grade)]') && page.includes("آزمون درس '+esc(exam.subject)+' · پایه '+esc(student.grade)"), "Each student must receive the PDF matching their entry-card grade, with the correct grade in the header");
 const gradeSlotLine = page.split("\n").find(line => line.startsWith("function gradeSlot(grade)"));
 assert.ok(gradeSlotLine, "Grade labels must map to one of the three fixed upload slots");
