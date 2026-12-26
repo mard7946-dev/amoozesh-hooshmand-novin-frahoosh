@@ -18,12 +18,21 @@ assert.ok(api.includes("if (!paperManager)") && api.includes("این بخش فق
 assert.ok(api.includes("const executiveDeputy = executiveDeputyRoles.has(role)"), "Executive deputy must be checked as an explicit role");
 assert.ok(api.includes('.eq("tenant_school_id", schoolId)') && api.includes('.eq("school_id", schoolId)'), "All roster, schedule, plan and seat reads must remain school-scoped");
 assert.ok(api.includes('signedStudentPhoto(admin, schoolId, pupil.photo)') && api.includes('seatMap.get(String(pupil.id))'), "Roster must use real private student photos and per-student exam seat assignments");
-assert.ok(page.includes('accept="application/pdf,.pdf,image/jpeg,image/png,image/webp"') && page.includes("pdfjsLib.getDocument") && page.includes("image/webp"), "Manager or executive deputy must upload one source PDF and preserve its pages");
+assert.ok(page.includes('id="sourceGrade7"') && page.includes('id="sourceGrade8"') && page.includes('id="sourceGrade9"') && page.includes("renderGradePdf") && page.includes("pdfjsLib.getDocument"), "Manager or executive deputy must upload separate grade-specific PDFs and preserve each PDF's pages");
+assert.ok(page.includes('if(!requiredSlots.includes(slot))continue;'), "Only grade PDFs needed by the selected exam roster should be processed");
+assert.ok(page.includes('function gradeSlot(grade)') && page.includes('pdfPagesByGrade[gradeSlot(student.grade)]') && page.includes("آزمون درس '+esc(exam.subject)+' · پایه '+esc(student.grade)"), "Each student must receive the PDF matching their entry-card grade, with the correct grade in the header");
+const gradeSlotLine = page.split("\n").find(line => line.startsWith("function gradeSlot(grade)"));
+assert.ok(gradeSlotLine, "Grade labels must map to one of the three fixed upload slots");
+const gradeSlot = new Function(gradeSlotLine + "; return gradeSlot;")();
+assert.equal(gradeSlot("پایه هفتم"), "seventh");
+assert.equal(gradeSlot("هشتم"), "eighth");
+assert.equal(gradeSlot("۹"), "ninth");
+assert.equal(gradeSlot("پایه دهم"), "");
 assert.ok(page.includes('role==="manager"') && page.includes("profileRole"), "Direct page access must be blocked for teachers and non-executive deputies");
 assert.ok(page.includes("pupil.photo_available") && page.includes("filter(p=>!p.seat_no)") && page.includes("بدون عکس"), "Missing or invalid photos must not block generation; missing seat numbers must still block");
 assert.ok(page.includes('page.className="paper-page"+(pageIndex?" no-header":"")'), "Only the first source page may carry the student header");
 assert.ok(page.includes("individualStudent") && page.includes("printOne") && page.includes('window.print()'), "Both individual and batch print-to-PDF flows must be available");
-assert.ok(page.includes("pdfPages.length%2===1") && page.includes("paper-page no-header blank"), "Odd page counts must be padded so every student copy starts on a new duplex front side");
+assert.ok(page.includes("studentPages.length%2===1") && page.includes("paper-page no-header blank"), "Each grade-specific PDF with an odd page count must be padded so every student copy starts on a new duplex front side");
 assert.ok(page.includes("بازگشت به پنل مدیریت") && page.includes('returnRole=role==="manager"?"manager":"deputy"'), "Back navigation must return to the authenticated manager or deputy portal, never the teacher panel");
 assert.ok(page.includes("درس و نوبت مشترک آزمون") && page.includes("paper_exam_roster") && !page.includes("کلاس مجاز شما"), "Management UI must select a shared subject/time slot for all grades");
 assert.ok(page.includes("در حال بررسی دسترسی مدیریت") && page.includes("دسترسی مدیریت تأیید شد"), "Status text must identify management access");
@@ -65,7 +74,7 @@ console.log("Combined personalized exam paper and normalized schedule matching c
 
 assert.ok(page.includes("paper-student{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))") && page.includes("font-size:13pt;font-weight:900"), "Student identity, class, teacher and seat number must appear in four clearly bordered, large-print fields");
 assert.ok(page.includes("paper-brand") && page.includes(".paper-content{flex:1;min-height:0;width:100%;margin:0") && page.includes("border-top:0"), "The question sheet must attach directly beneath the complete framed header without an artificial gap");
-assert.ok(page.includes("trimTopWhitespace(pages[0])") && page.includes("trimTopWhitespace(loaded[0])"), "Leading blank space on the first question page must be cropped for both PDF and image sources");
+assert.ok(page.includes("trimTopWhitespace(pages[0])") && page.includes("renderGradePdf(file,gradeLabel)"), "Leading blank space on the first page of each grade-specific PDF must be cropped");
 
 assert.ok(page.includes(".paper-header{flex:0 0 auto;width:100%;margin:0") && page.includes(".paper-content{flex:1;min-height:0;width:100%;margin:0") && page.includes("border-top:0"), "Header and question image must share identical outer width and meet without a separator gap");
 assert.ok(page.includes("counts[x]>=minHits") && page.includes("cropWidth=right-left+1"), "First question page must be cropped to detected table side borders when present");
