@@ -144,6 +144,26 @@ function validatePlan(body: any) {
   return { title, start: dates[0], end: dates[dates.length - 1], weekdays: [...weekdays] };
 }
 
+function allocateInterleavedExamSeats(participants: any[], previousSeatByStudent: Map<number, number>) {
+  const grouped = new Map<string, any[]>();
+  for (const entry of participants) { const grade = clean(entry.pupil.grade, 40); const bucket = grouped.get(grade) ?? []; bucket.push(entry); grouped.set(grade, bucket); }
+  const total = participants.length; const rooms = Math.ceil(total / 30);
+  const largestGrade = Math.max(...[...grouped.values()].map(bucket => bucket.length));
+  if (largestGrade > rooms * 15) throw new Error("تعداد دانش‌آموزان یک پایه برای رعایت فاصلهٔ پایه‌ها در اتاق‌های ۳۰ نفره کافی نیست؛ تعداد اتاق‌ها یا ترکیب نوبت امتحان را اصلاح کنید.");
+  const shuffle = (list: any[]) => { const copy = [...list]; for (let i = copy.length - 1; i > 0; i--) { const bytes = new Uint32Array(1); crypto.getRandomValues(bytes); const j = bytes[0] % (i + 1); [copy[i], copy[j]] = [copy[j], copy[i]]; } return copy; };
+  let fallback: any[] = [];
+  for (let attempt = 0; attempt < 80; attempt++) {
+    const buckets = [...grouped.entries()].map(([grade, entries]) => ({ grade, entries: shuffle(entries) })); const ordered: any[] = [];
+    while (ordered.length < total) { const active = buckets.filter(bucket => bucket.entries.length).sort((a, b) => b.entries.length - a.entries.length);
+      if (active.length >= 2) ordered.push(active[0].entries.pop(), active[1].entries.pop());
+      else if (active.length === 1 && ordered.length === total - 1) ordered.push(active[0].entries.pop());
+      else throw new Error("چیدمان بدون قرار گرفتن دو دانش‌آموز هم‌پایه در یک جفت صندلی ممکن نیست؛ ترکیب پایه‌های این نوبت را بررسی کنید.");
+    }
+    fallback = ordered; if (ordered.every((entry, index) => previousSeatByStudent.get(Number(entry.pupil.id)) !== index + 1)) return ordered;
+  }
+  return fallback;
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return reply({ message: "فقط درخواست POST پذیرفته می‌شود." }, 405);
@@ -206,6 +226,41 @@ Deno.serve(async (req: Request) => {
           })) })) });
     }
 
+    if (action === "paper_exam_roster") {
+      if (!paperManager) return reply({ message: "این بخش فقط برای مدیر مدرسه و معاون اجرایی مجاز است." }, 403);
+      const planId = clean(body.plan_id, 64), subject = clean(body.subject, 100);
+      const examDate = clean(body.exam_date, 10), startTime = clean(body.start_time, 5), endTime = clean(body.end_time, 5);
+      if (!planId || !subject || !validDate(examDate) || !startTime || !endTime) return reply({ message: "برنامه، درس، تاریخ و ساعت آزمون کامل نیست." }, 400);
+      const { data: plan, error: planError } = await admin.from("school_exam_plans").select("id,title,schedule,status").eq("id", planId).eq("school_id", schoolId).maybeSingle();
+      if (planError) throw planError;
+      if (!plan || plan.status !== "published") return reply({ message: "فقط برنامهٔ امتحانی منتشرشده قابل استفاده است." }, 409);
+      const matchingExams = (Array.isArray(plan.schedule) ? plan.schedule : []).filter((item: any) => normalize(item.subject) === normalize(subject) && clean(item.exam_date, 10) === examDate && clean(item.start_time, 5) === startTime && clean(item.end_time, 5) === endTime);
+      if (!matchingExams.length) return reply({ message: "برای این درس و نوبت، آزمون منتشرشده‌ای پیدا نشد." }, 404);
+      const examsByGrade = new Map<string, any>();
+      for (const exam of matchingExams) { const grade = clean(exam.grade, 40); if (examsByGrade.has(grade)) return reply({ message: "برای یک پایه در این نوبت بیش از یک ردیف آزمون پیدا شد؛ برنامه را اصلاح کنید." }, 409); examsByGrade.set(grade, exam); }
+      const pupilsByGrade = new Map<string, any[]>();
+      for (const grade of examsByGrade.keys()) { const pupils = await getStudentsForGrade(admin, schoolId, grade); if (!pupils.length) return reply({ message: "فهرست دانش‌آموزان پایه " + grade + " خالی است." }, 409); pupilsByGrade.set(grade, pupils); }
+      const examKeys = [...examsByGrade.entries()].map(([grade, exam]) => planId + "|" + grade + "|" + clean(exam.subject, 100) + "|" + examDate);
+      const seats: any[] = [];
+      for (let from = 0; ; from += 1000) { const { data, error } = await admin.from("exam_seats").select("student_id,exam_name,seat_no").eq("tenant_school_id", schoolId).in("exam_name", examKeys).range(from, from + 999); if (error) throw error; seats.push(...(data ?? [])); if ((data ?? []).length < 1000) break; }
+      const seatMap = new Map(seats.map((seat: any) => [String(seat.student_id) + "|" + seat.exam_name, seat.seat_no]));
+      const teacherQuery = await admin.from("weekly_schedule_entries").select("class_name,subject,teacher_name").eq("tenant_school_id", schoolId).limit(2000); if (teacherQuery.error) throw teacherQuery.error;
+      const allPupils = [...pupilsByGrade.entries()].flatMap(([grade, pupils]) => pupils.map(pupil => ({ grade, pupil })));
+      const photoUrls = await Promise.all(allPupils.map(({ pupil }) => signedStudentPhoto(admin, schoolId, pupil.photo)));
+      const roster = allPupils.map(({ grade, pupil }, index) => {
+        const examKey = planId + "|" + grade + "|" + clean(examsByGrade.get(grade).subject, 100) + "|" + examDate;
+        const rawSeat = seatMap.get(String(pupil.id) + "|" + examKey), seat = Number(rawSeat);
+        const localSeat = Number.isFinite(seat) && seat > 0 ? ((seat - 1) % 30) + 1 : 0;
+        const teacher = findScheduledTeacher(teacherQuery.data ?? [], clean(pupil.class_name, 80), subject);
+        return { student_id: pupil.id, first_name: pupil.first_name, last_name: pupil.last_name, grade: pupil.grade, class_name: pupil.class_name, seat_no: rawSeat ?? null,
+          room_no: localSeat ? Math.floor((seat - 1) / 30) + 1 : null, row_no: localSeat ? Math.floor((localSeat - 1) / 10) + 1 : null,
+          pair_no: localSeat ? Math.floor(((localSeat - 1) % 10) / 2) + 1 : null, side: localSeat ? (localSeat % 2 ? "چپ" : "راست") : null,
+          teacher_name: teacher.teacherName || "", photo_url: photoUrls[index] };
+      }).sort((a: any, b: any) => Number(a.seat_no ?? Number.MAX_SAFE_INTEGER) - Number(b.seat_no ?? Number.MAX_SAFE_INTEGER));
+      const missing = roster.filter((pupil: any) => !pupil.seat_no);
+      if (missing.length) return reply({ message: "شمارهٔ صندلی بعضی دانش‌آموزان این نوبت ثبت نشده است؛ برنامه را دوباره بررسی و منتشر کنید.", missing_count: missing.length }, 409);
+      return reply({ ok: true, plan: { id: plan.id, title: plan.title }, exam: { subject, exam_date: examDate, start_time: startTime, end_time: endTime, grades: [...examsByGrade.keys()] }, roster });
+    }
     if (action === "paper_roster") {
       if (!paperManager) return reply({ message: "این بخش فقط برای مدیر مدرسه و معاون اجرایی مجاز است." }, 403);
       const planId = clean(body.plan_id, 64);
@@ -593,52 +648,22 @@ Deno.serve(async (req: Request) => {
       }
       const orderedSessions = [...sessionGroups.entries()].sort(([a], [b]) => a.localeCompare(b));
       const previousSeatByStudent = new Map<number, number>();
-      const shuffle = (list: any[]) => {
-        const copy = [...list];
-        for (let i = copy.length - 1; i > 0; i--) {
-          const bytes = new Uint32Array(1); crypto.getRandomValues(bytes);
-          const j = bytes[0] % (i + 1); [copy[i], copy[j]] = [copy[j], copy[i]];
-        }
-        return copy;
-      };
       for (const [, rows] of orderedSessions) {
-        const participants: any[] = [];
-        const seenStudents = new Set<number>();
+        const participants: any[] = []; const seenStudents = new Set<number>();
         for (const item of rows) {
           const grade = clean(item.grade, 40);
           const examKey = plan.id + "|" + grade + "|" + clean(item.subject, 100) + "|" + clean(item.exam_date, 10);
           for (const pupil of pupilsByGrade.get(grade) ?? []) {
-            if (seenStudents.has(Number(pupil.id))) {
-              throw new Error("یک دانش‌آموز در بیش از یک ردیف از یک نوبت امتحانی قرار گرفته است؛ تاریخ و ساعت آزمون‌ها را بررسی کنید.");
-            }
-            seenStudents.add(Number(pupil.id));
-            participants.push({ pupil, item, examKey });
+            if (seenStudents.has(Number(pupil.id))) throw new Error("یک دانش‌آموز در بیش از یک ردیف از یک نوبت امتحانی قرار گرفته است؛ تاریخ و ساعت آزمون‌ها را بررسی کنید.");
+            seenStudents.add(Number(pupil.id)); participants.push({ pupil, item, examKey });
           }
         }
-        let shuffled = shuffle(participants);
-        if (previousSeatByStudent.size && shuffled.length > 1) {
-          let valid = false;
-          for (let attempt = 0; attempt < 100 && !valid; attempt++) {
-            shuffled = shuffle(participants);
-            valid = shuffled.every((entry: any, index: number) =>
-              previousSeatByStudent.get(Number(entry.pupil.id)) !== index + 1);
-          }
-          if (!valid) {
-            shuffled = [...participants];
-            const offset = 1;
-            shuffled = [...shuffled.slice(offset), ...shuffled.slice(0, offset)];
-            if (shuffled.some((entry: any, index: number) =>
-              previousSeatByStudent.get(Number(entry.pupil.id)) === index + 1)) shuffled = shuffle(participants);
-          }
-        }
-        shuffled.forEach((entry: any, index: number) => {
-          const seat = index + 1;
-          previousSeatByStudent.set(Number(entry.pupil.id), seat);
-          assignments.push({
-            student_id: entry.pupil.id, exam_name: entry.examKey, seat_no: String(seat),
+        const orderedParticipants = allocateInterleavedExamSeats(participants, previousSeatByStudent);
+        orderedParticipants.forEach((entry: any, index: number) => {
+          const seat = index + 1; previousSeatByStudent.set(Number(entry.pupil.id), seat);
+          assignments.push({ student_id: entry.pupil.id, exam_name: entry.examKey, seat_no: String(seat),
             subject: clean(entry.item.subject, 100), exam_date: clean(entry.item.exam_date, 10),
-            class_name: clean(entry.pupil.class_name, 80), tenant_school_id: schoolId,
-          });
+            class_name: clean(entry.pupil.class_name, 80), tenant_school_id: schoolId });
         });
       }
       try {
