@@ -12,6 +12,8 @@ assert.match(html, /await importPhotoFiles\(files,button\)/, "ZIP images must us
 assert.match(html, /function validIranianNationalCode\(code\)/, "photo filename national codes must pass Iranian checksum validation");
 assert.match(html, /function nationalCodeFromPhotoFilename\(filename\)/, "photo filename must extract national code prefix before student name");
 assert.match(html, /files\.length>300/, "photo batches must accept all 236 images in the supplied archive");
+assert.match(html, /files\.length>300\)throw new Error\("این فایل ZIP شامل "[\s\S]*?حداکثر ۳۰۰ عکس ثبت می‌شود/, "ZIP upload guard must match the 300-photo batch limit");
+assert.doesNotMatch(html, /files\.length>100\)throw new Error/, "ZIP upload must not retain the obsolete 100-photo limit");
 assert.match(html, /digits\.padStart\(10,"0"\)/, "filename prefixes missing leading zeroes must normalize only to a valid ten-digit code");
 assert.match(html, /action:"photo_upload"/, "photos must continue through the existing school-scoped API");
 assert.match(html, /id="photoBulk"/, "existing direct multi-image upload must remain available");
