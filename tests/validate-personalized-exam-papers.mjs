@@ -73,6 +73,6 @@ assert.ok(page.includes(".paper-header{flex:0 0 auto;width:100%;margin:0") && pa
 assert.ok(page.includes(".paper-student{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))") && page.includes("border:1.6px solid #000;border-radius:1.5mm") && page.includes("border-left:1.4px solid #000"), "Student detail box and separators must use thick black lines");
 assert.ok(page.includes(".paper-content{flex:1;min-height:0;width:100%;margin:0") && page.includes("border:1.6px solid #000;border-top:0"), "Question table outer frame must use thick black lines and meet header edge");
 
-assert.ok(api.includes("function allocateInterleavedExamSeats") && api.includes("largestGrade > rooms * 15"), "Seat allocation must keep every adjacent pair cross-grade and reject impossible room distributions");
-assert.ok(api.includes("room_no: localSeat ? Math.floor((seat - 1) / 30) + 1") && api.includes("row_no: localSeat ? Math.floor((localSeat - 1) / 10) + 1"), "Combined roster must derive physical room and row from the global seat sequence");
+assert.ok(api.includes("function allocateInterleavedExamSeats") && api.includes("Math.ceil(largestGrade / 15)") && api.includes("active[0].entries.pop(), active[1].entries.pop()"), "Seat allocation must assign different grades to each adjacent pair and reserve one side when a grade is alone");
+assert.ok(api.includes("room_no: slot.room_no") && api.includes("row_no: slot.row_no") && api.includes("pair_no: slot.pair_no") && api.includes("side: slot.side"), "Each seat must persist its physical room, row, pair and side independently of its global seat number");
 assert.ok(page.includes("rosterData.exam.grades") && page.includes("sort"), "Combined roster must be loaded and ordered by the shared exam seat numbers");
