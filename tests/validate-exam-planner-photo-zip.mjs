@@ -19,7 +19,8 @@ assert.match(helper, /MAX_ARCHIVE = 25 \* 1024 \* 1024/, "ZIP archive size guard
 assert.match(helper, /MAX_TOTAL = 40 \* 1024 \* 1024/, "expanded size guard must remain enabled");
 assert.match(helper, /name\.split\("\/"\)\.pop\(\)/, "nested ZIP folders must map using the image basename");
 assert.match(helper, /name\.includes\("\\\\"\)/, "ZIP path traversal/backslash paths must be rejected");
-console.log("Exam planner ZIP photo import checks passed.");
 
 assert.doesNotMatch(html, /files\.length\s*>\s*\d+/, "photo import must not impose an arbitrary image-count limit");
 assert.doesNotMatch(helper, /MAX_FILES|count\s*>\s*MAX_FILES/, "ZIP extraction must not impose an arbitrary file-count limit");
+
+console.log("Exam planner ZIP photo import checks passed.");
