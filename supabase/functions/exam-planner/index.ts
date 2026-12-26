@@ -246,13 +246,13 @@ Deno.serve(async (req: Request) => {
       const examKeys = [...examsByGrade.entries()].map(([grade, exam]) => planId + "|" + grade + "|" + clean(exam.subject, 100) + "|" + examDate);
       const seats: any[] = [];
       for (let from = 0; ; from += 1000) { const { data, error } = await admin.from("exam_seats").select("student_id,exam_name,seat_no,room_no,row_no,pair_no,side").eq("tenant_school_id", schoolId).in("exam_name", examKeys).range(from, from + 999); if (error) throw error; seats.push(...(data ?? [])); if ((data ?? []).length < 1000) break; }
-      const seatMap = new Map(seats.map((seat: any) => [String(seat.student_id) + "|" + seat.exam_name, seat.seat_no]));
+      const seatRowMap = new Map(seats.map((seat: any) => [String(seat.student_id) + "|" + seat.exam_name, seat]));
       const teacherQuery = await admin.from("weekly_schedule_entries").select("class_name,subject,teacher_name").eq("tenant_school_id", schoolId).limit(2000); if (teacherQuery.error) throw teacherQuery.error;
       const allPupils = [...pupilsByGrade.entries()].flatMap(([grade, pupils]) => pupils.map(pupil => ({ grade, pupil })));
       const photoUrls = await Promise.all(allPupils.map(({ pupil }) => signedStudentPhoto(admin, schoolId, pupil.photo)));
       const roster = allPupils.map(({ grade, pupil }, index) => {
         const examKey = planId + "|" + grade + "|" + clean(examsByGrade.get(grade).subject, 100) + "|" + examDate;
-        const seatRow = seats.find((row: any) => String(row.student_id) === String(pupil.id) && row.exam_name === examKey);
+        const seatRow = seatRowMap.get(String(pupil.id) + "|" + examKey);
         const rawSeat = seatRow?.seat_no;
         const teacher = findScheduledTeacher(teacherQuery.data ?? [], clean(pupil.class_name, 80), subject);
         return { student_id: pupil.id, first_name: pupil.first_name, last_name: pupil.last_name, grade: pupil.grade, class_name: pupil.class_name, seat_no: rawSeat ?? null,
