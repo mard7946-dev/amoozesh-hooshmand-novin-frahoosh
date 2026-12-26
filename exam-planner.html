@@ -672,7 +672,7 @@ function saveGradeCard(card){
  const run=async()=>{
   const grade=card.querySelector(".grade-name").value.trim(),savedGrade=card.dataset.savedGrade||"";
   if(!grade)throw new Error("ابتدا پایه را انتخاب کنید.");
-  const moved=[...$("examRows").querySelectorAll("tr")].some(row=>row.dataset.savedGrades&&JSON.stringify(selectedRowGrades(row).sort())!==JSON.stringify(JSON.parse(row.dataset.savedGrades||"[]").sort()));
+  const moved=[...$("examRows").querySelectorAll("tr")].some(row=>selectedRowGrades(row).length>1||(row.dataset.savedGrades&&JSON.stringify(selectedRowGrades(row).sort())!==JSON.stringify(JSON.parse(row.dataset.savedGrades||"[]").sort())));
   if((savedGrade&&savedGrade!==grade)||moved){
    // انتقال امتحان یا تغییر نام پایه باید مبدأ و مقصد را در یک درخواست واحد ذخیره کند.
    await saveDraft();
@@ -688,7 +688,7 @@ function saveGradeCard(card){
   try{
    const data=await api({action:"save_grade",id:currentPlanId||undefined,title,grade_plan:{grade,subjects},schedule});
    currentPlanId=data.plan.id;card.dataset.savedGrade=grade;
-   [...$("examRows").querySelectorAll("tr")].filter(row=>row.querySelector(".row-grade").value===grade).forEach(row=>row.dataset.savedGrade=grade);
+   [...$("examRows").querySelectorAll("tr")].filter(row=>selectedRowGrades(row).includes(grade)).forEach(row=>row.dataset.savedGrades=JSON.stringify(selectedRowGrades(row)));
    await loadPlans();$("savedPlans").value=currentPlanId;
    status("برنامهٔ پایهٔ "+grade+" به‌صورت مستقل ذخیره شد؛ پایه‌های دیگر بدون تغییر باقی ماندند.",false,true);
   }finally{button.disabled=false;button.textContent="ذخیره مستقل این پایه"}
