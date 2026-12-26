@@ -1,0 +1,24 @@
+name: Validate three-group LiveKit load-test harness
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "ops/livekit-vps/run-three-group-load-test.sh"
+      - "ops/livekit-vps/test-three-group-load-test.sh"
+      - ".github/workflows/test-livekit-load-profile.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check shell syntax
+        run: |
+          bash -n ops/livekit-vps/run-three-group-load-test.sh
+          bash -n ops/livekit-vps/test-three-group-load-test.sh
+      - name: Test room counts and safety guards without network access
+        run: bash ops/livekit-vps/test-three-group-load-test.sh
