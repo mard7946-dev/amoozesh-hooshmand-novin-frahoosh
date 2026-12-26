@@ -3,7 +3,6 @@
   const MAX_ARCHIVE = 25 * 1024 * 1024;
   const MAX_TOTAL = 40 * 1024 * 1024;
   const MAX_ENTRY = 5 * 1024 * 1024;
-  const MAX_FILES = 300;
   const IMAGE_EXT = /\.(jpe?g|png|webp)$/i;
 
   function fail(message) { throw new Error(message); }
@@ -41,7 +40,6 @@
     const count = u16(view, eocd + 10);
     const directorySize = u32(view, eocd + 12);
     const directoryOffset = u32(view, eocd + 16);
-    if (count > MAX_FILES) fail("ZIP بیش از ۳۰۰ فایل دارد؛ تعداد عکس‌ها را کاهش دهید.");
     if (directoryOffset + directorySize > eocd) fail("فهرست داخلی ZIP معتبر نیست.");
 
     const output = [];
