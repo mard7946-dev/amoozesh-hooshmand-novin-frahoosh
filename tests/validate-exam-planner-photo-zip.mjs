@@ -10,7 +10,7 @@ assert.match(html, /id="importZipPhotos"/, "ZIP import action must be present");
 assert.match(html, /FrahooshZipImages\.extract\(archive\)/, "planner must extract selected ZIP archive");
 assert.match(html, /await importPhotoFiles\(files,button\)/, "ZIP images must use the existing private photo upload pipeline");
 assert.match(html, /action:"photo_upload"/, "photos must continue through the existing school-scoped API");
-assert.match(html, /name="photoBulk"/, "existing direct multi-image upload must remain available");
+assert.match(html, /id="photoBulk"/, "existing direct multi-image upload must remain available");
 assert.match(html, /src="assets\/zip-images\.js/, "deployed planner must load the ZIP extractor");
 assert.match(helper, /MAX_ARCHIVE = 25 \* 1024 \* 1024/, "ZIP archive size guard must remain enabled");
 assert.match(helper, /MAX_TOTAL = 40 \* 1024 \* 1024/, "expanded size guard must remain enabled");
