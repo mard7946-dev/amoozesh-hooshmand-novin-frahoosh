@@ -257,7 +257,11 @@ Deno.serve(async (req: Request) => {
       const gradeMap = new Map<string, { exam: any; pupils: any[] }>();
       for (const exam of exams) {
         const grade = clean(exam.grade, 40);
-        if (!gradeMap.has(grade)) gradeMap.set(grade, { exam, pupils: (await getStudentsForGrade(admin, schoolId, grade)).filter((pupil: any) => !excludedIds.has(String(pupil.id))) });
+        if (!gradeMap.has(grade)) {
+          const pupils = (await getStudentsForGrade(admin, schoolId, grade))
+            .filter((pupil: any) => !excludedIds.has(String(pupil.id)));
+          gradeMap.set(grade, { exam, pupils: sortPupilsByClassRoster(pupils) });
+        }
       }
       const { data: examTeacherRows, error: examTeacherError } = await admin.from("weekly_schedule_entries")
         .select("class_name,subject,teacher_name").eq("tenant_school_id", schoolId).limit(2000);
@@ -273,23 +277,23 @@ Deno.serve(async (req: Request) => {
       const examTeacherName = [...examTeacherNames].join("، ") || "ثبت نشده";
       const roster: any[] = [];
       for (const [grade, group] of gradeMap) {
-        const examKey = planId + "|" + clean(group.exam.grade, 40) + "|" + clean(group.exam.subject, 100) + "|" + clean(group.exam.exam_date, 10);
-        const ids = group.pupils.map((pupil: any) => pupil.id);
-        if (!ids.length) continue;
-        const { data: seats, error: seatError } = await admin.from("exam_seats")
-          .select("student_id,seat_no").eq("tenant_school_id", schoolId).eq("exam_name", examKey).in("student_id", ids);
-        if (seatError) throw seatError;
-        const seatMap = new Map((seats ?? []).map((seat: any) => [String(seat.student_id), seat.seat_no]));
+        if (!group.pupils.length) continue;
+        const fixedNumbers = buildFixedStudentNumberMap(group.pupils);
         const photos = await Promise.all(group.pupils.map((pupil: any) => signedStudentPhoto(admin, schoolId, pupil.photo)));
         group.pupils.forEach((pupil: any, index: number) => {
           roster.push({
             student_id: pupil.id, first_name: pupil.first_name, last_name: pupil.last_name,
             grade: pupil.grade, class_name: pupil.class_name,
-            seat_no: seatMap.get(String(pupil.id)) ?? null, photo_url: photos[index],
+            seat_no: fixedNumbers.get(String(pupil.id)) ?? null, photo_url: photos[index],
           });
         });
       }
-      roster.sort((a: any, b: any) => Number(a.seat_no ?? Number.MAX_SAFE_INTEGER) - Number(b.seat_no ?? Number.MAX_SAFE_INTEGER));
+      const gradeOrder = (value: unknown) => {
+        const grade = normalize(value);
+        return grade.includes("هفتم") ? 1 : grade.includes("هشتم") ? 2 : grade.includes("نهم") ? 3 : 99;
+      };
+      roster.sort((a: any, b: any) => gradeOrder(a.grade) - gradeOrder(b.grade) ||
+        Number(a.seat_no ?? Number.MAX_SAFE_INTEGER) - Number(b.seat_no ?? Number.MAX_SAFE_INTEGER));
       if (!roster.length) return reply({ message: "برای پایه‌های این آزمون دانش‌آموزی در فهرست همین مدرسه پیدا نشد." }, 404);
       return reply({
         ok: true, plan: { id: plan.id, title: plan.title },
@@ -320,21 +324,17 @@ Deno.serve(async (req: Request) => {
       }
       if (!classMatches.length) return reply({ message: "دانش‌آموزی در این کلاس از فهرست همین مدرسه و پایهٔ آزمون پیدا نشد." }, 404);
       if (classMatches.length > 1) return reply({ message: "نام این کلاس در چند پایه تکرار شده است؛ برای جلوگیری از اختلاط پرونده‌ها، مدیریت باید نام کلاس‌ها را یکتا کند." }, 409);
-      const classStudents = classMatches[0];
+      const classStudents = sortPupilsByClassRoster(classMatches[0]);
       const grade = normalize(classStudents[0].grade);
       if (classStudents.some((pupil: any) => normalize(pupil.grade) !== grade)) return reply({ message: "اطلاعات پایهٔ کلاس یکسان نیست؛ ابتدا پرونده‌ها را اصلاح کنید." }, 409);
       const exam = matchingExams.find((item: any) => normalize(item.grade) === grade);
       if (!exam) return reply({ message: "برای این درس و پایه در برنامهٔ منتشرشده آزمونی ثبت نشده است." }, 404);
-      const examKey = planId + "|" + clean(exam.grade, 40) + "|" + clean(exam.subject, 100) + "|" + clean(exam.exam_date, 10);
-      const ids = classStudents.map((pupil: any) => pupil.id);
-      const { data: seats, error: seatError } = await admin.from("exam_seats")
-        .select("student_id,seat_no").eq("tenant_school_id", schoolId).eq("exam_name", examKey).in("student_id", ids);
-      if (seatError) throw seatError;
-      const seatMap = new Map((seats ?? []).map((seat: any) => [String(seat.student_id), seat.seat_no]));
+      const gradePupils = await getStudentsForGrade(admin, schoolId, classStudents[0].grade);
+      const fixedNumbers = buildFixedStudentNumberMap(gradePupils);
       const photoUrls = await Promise.all(classStudents.map((pupil: any) => signedStudentPhoto(admin, schoolId, pupil.photo)));
       const roster = classStudents.map((pupil: any, index: number) => ({
         student_id: pupil.id, first_name: pupil.first_name, last_name: pupil.last_name,
-        grade: pupil.grade, class_name: pupil.class_name, seat_no: seatMap.get(String(pupil.id)) ?? null,
+        grade: pupil.grade, class_name: pupil.class_name, seat_no: fixedNumbers.get(String(pupil.id)) ?? null,
         photo_url: photoUrls[index],
       }));
       const { data: teacherRows, error: teacherError } = await admin.from("weekly_schedule_entries")
