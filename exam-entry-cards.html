@@ -21,7 +21,7 @@
 .card-fields strong{display:block;color:#142744;font-size:10px;font-weight:900;line-height:1.4}
 .card-photo{width:25mm;height:30mm;object-fit:cover;border:1.5px solid #c99b3c;border-radius:6px;background:#fff;box-shadow:0 1px 5px #0002;padding:2px}
 .photo-empty{width:25mm;height:30mm;border:1px dashed #b88a35;border-radius:6px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:8px;color:#65748a;background:#fff}
-.card-number{display:flex;align-items:center;justify-content:center;gap:3mm;background:#10294b;color:#fff;border:1.5px solid #d2aa58;border-radius:7px;padding:2.5mm 3mm;margin:0 1mm 2mm;text-align:center}
+.card-number{display:flex;align-items:center;justify-content:center;gap:3mm;background:#10294b;color:#fff;border:1.5px solid #d2aa58;border-radius:7px;padding:2.5mm 3mm;margin:0 1mm 2mm;text-align:center;flex-wrap:wrap}
 .card-number span{font-size:9px;font-weight:800;color:#f6d98e}
 .card-number strong{font-size:18px;font-weight:900;line-height:1.2;letter-spacing:.3px}
 .card-footer{display:flex;justify-content:space-between;align-items:center;gap:5px;font-size:7px;border-top:1px solid #cba34e;padding:2mm 1mm 0;margin-top:auto;font-weight:bold;color:#34445e}.card-footer strong{color:#8a641f;font-size:7px}
@@ -70,6 +70,7 @@
  <div id="notice" class="notice">در حال دریافت فهرست دانش‌آموزان…</div>
  <section class="panel">
   <div class="toolbar">
+   <label class="field">آزمون و درس<select id="examSelect"><option value="">در حال دریافت آزمون‌ها…</option></select></label>
    <label class="field">دوره امتحانات (قابل ورود و ویرایش)<input id="period" value="نوبت اول ۱۴۰۵-۱۴۰۶" maxlength="160"></label>
    <label class="field">پایه<select id="gradeFilter"><option value="">همه پایه‌ها</option></select></label>
    <label class="field">کلاس<select id="classFilter"><option value="">همه کلاس‌ها</option></select></label>
@@ -113,7 +114,7 @@ const token=sessionStorage.getItem("frahoosh_novin_access_token")||"";
 const role=sessionStorage.getItem("frahoosh_novin_role")||"";
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let students=[],cards=new Map(),publishedSchedules=[],seatAssignments=new Map(),selectedStudentIds=new Set(),currentPlanTitle="",currentPeriod="نوبت اول ۱۴۰۵-۱۴۰۶";
+let students=[],cards=new Map(),publishedSchedules=[],seatAssignments=new Map(),selectedStudentIds=new Set(),currentPlanTitle="",currentPeriod="نوبت اول ۱۴۰۵-۱۴۰۶",selectedExamKey="";
 let zipPending=[];
 function notice(message,type=""){ $("notice").className="notice "+type; $("notice").textContent=message; }
 function safeImage(v){const s=String(v||"");return /^https:\/\//i.test(s)||/^data:image\/(jpeg|png|webp);base64,/i.test(s)?s:"";}
@@ -126,15 +127,31 @@ function fa(value){return new Intl.NumberFormat("fa-IR").format(Number(value)||0
 function faDate(value){if(!value)return "—";try{return new Intl.DateTimeFormat("fa-IR-u-ca-persian",{year:"numeric",month:"2-digit",day:"2-digit",timeZone:"UTC"}).format(new Date(value+"T12:00:00Z"));}catch{return value;}}
 function weekdayText(value,date){const d=value===undefined||value===null?new Date(String(date)+"T12:00:00Z").getUTCDay():Number(value);return ["یکشنبه","دوشنبه","سه‌شنبه","چهارشنبه","پنجشنبه","جمعه","شنبه"][d]||"—";}
 function durationText(x){if(x.duration_minutes)return fa(x.duration_minutes)+" دقیقه";if(!x.start_time||!x.end_time)return "—";const start=Number(x.start_time.slice(0,2))*60+Number(x.start_time.slice(3,5));const end=Number(x.end_time.slice(0,2))*60+Number(x.end_time.slice(3,5));return fa(Math.max(0,end-start))+" دقیقه";}
-function examsFor(c){return publishedSchedules.filter(x=>String(x.grade||"")===String(c.grade||"")&&(!currentPlanTitle||x.plan_title===currentPlanTitle)).sort((a,b)=>String(a.exam_date).localeCompare(String(b.exam_date))).map(x=>({...x,seat_no:seatAssignments.get(String(c.student_id)+"|"+String(x.exam_key))||""}));}
+function examChoiceKey(x){return String(x.exam_date||"")+"|"+String(x.subject||"");}
+function selectedExamFor(c){return publishedSchedules.find(x=>String(x.grade||"")===String(c.grade||"")&&examChoiceKey(x)===selectedExamKey)||null;}
+function seatFor(c){const exam=selectedExamFor(c);return exam?String(seatAssignments.get(String(c.student_id)+"|"+String(exam.exam_key))||""):"";}
+function refreshExamSelect(){
+ const select=$("examSelect"),previous=selectedExamKey;
+ const choices=[...new Map(publishedSchedules.map(x=>[examChoiceKey(x),x])).values()].sort((a,b)=>String(a.exam_date).localeCompare(String(b.exam_date))||String(a.subject).localeCompare(String(b.subject),"fa"));
+ select.innerHTML='<option value="">— انتخاب آزمون و درس —</option>'+choices.map(x=>'<option value="'+esc(examChoiceKey(x))+'">'+esc(x.subject||"آزمون")+" · "+esc(faDate(x.exam_date))+'</option>').join("");
+ if(choices.some(x=>examChoiceKey(x)===previous))selectedExamKey=previous;else selectedExamKey=choices.length?examChoiceKey(choices[0]):"";
+ select.value=selectedExamKey;
+}
+function ensureSeats(list){
+ if(!selectedExamKey){notice("ابتدا آزمون و درس را از بالای صفحه انتخاب کنید.","error");return false;}
+ const missing=list.filter(c=>!seatFor(c));
+ if(missing.length){notice(fa(missing.length)+" دانش‌آموز شماره صندلی ثبت‌شده برای این آزمون ندارند؛ صدور چاپی متوقف شد تا شماره اشتباه روی کارت درج نشود.","error");return false;}
+ return true;
+}
 function cardMarkup(c){
+ const exam=selectedExamFor(c),seat=seatFor(c);
  const img=safeImage(c.photo_data)||safeImage(c.photo_fallback);
  const photo=img?'<img class="card-photo" src="'+esc(img)+'" alt="عکس دانش‌آموز">':'<div class="photo-empty">عکس دانش‌آموز</div>';
  const fullName=[c.first_name,c.last_name].filter(Boolean).join(" ");
  return '<div class="card">'+seal()+
   '<div class="card-top"><div class="card-head"><img class="card-logo" src="assets/school-logo.svg" alt="نشان دبیرستان"><div class="card-identity"><div class="ministry">مدیریت آموزش و پرورش شهرستان قدس</div><div class="school">دبیرستان سردار شهید حاجی‌زاده ۲</div><div class="slogan">سامانه هوشمند، مدرسه یکپارچه، دانش‌آموز خلاق</div></div><div class="card-kind">کارت ورود به جلسه<span>'+esc(currentPlanTitle||currentPeriod)+'</span></div></div></div>'+
   '<div class="card-main"><div class="card-fields"><div><b>نام و نام خانوادگی</b><strong>'+esc(fullName||"—")+'</strong></div><div><b>نام پدر</b><strong>'+esc(c.father_name||"—")+'</strong></div><div><b>پایه</b><strong>'+esc(c.grade||"—")+'</strong></div><div><b>کلاس</b><strong>'+esc(c.class_name||"—")+'</strong></div></div>'+photo+'</div>'+
-  '<div class="card-number"><span>شماره ثابت دانش‌آموزی</span><strong>'+esc(fa(c.student_no))+'</strong></div>'+
+  '<div class="card-number"><span>شماره صندلی · '+esc(exam?.subject||"آزمون انتخاب‌نشده")+' · '+esc(exam?faDate(exam.exam_date):"—")+'</span><strong>'+esc(seat?fa(seat):"ثبت نشده")+'</strong></div>'+
   '<div class="card-footer"><span>این کارت تا پایان امتحانات همراه دانش‌آموز باشد</span><strong>دبیرستان سردار شهید حاجی‌زاده ۲</strong></div></div>';
 }
 function filtered(){
@@ -165,7 +182,7 @@ function render(){
   el.querySelectorAll("[data-field]").forEach(i=>i.addEventListener("input",()=>{const c=read();el.querySelector(".preview").innerHTML=cardMarkup(c);}));
   el.querySelector("[data-photo]").addEventListener("change",async e=>{const file=e.target.files?.[0];if(!file)return;if(!/^image\/(jpeg|png|webp)$/.test(file.type)){notice("فقط عکس JPG، PNG یا WebP پذیرفته می‌شود.","error");return;}if(file.size>5*1024*1024){notice("حجم عکس اولیه نباید بیشتر از ۵ مگابایت باشد.","error");e.target.value="";return;}try{const data=await resizePhoto(file);const c=read();c.photo_data=data;c.photo_fallback=null;cards.set(String(id),c);el.querySelector(".preview").innerHTML=cardMarkup(c);notice("عکس آماده شد؛ برای نگهداری دائمی، کارت را ذخیره کنید.","ok");}catch(err){notice("خواندن عکس انجام نشد.","error");}});
   el.querySelector("[data-save]").onclick=async()=>{try{const c=read();await saveOne(c);notice("کارت "+c.first_name+" "+c.last_name+" ذخیره شد.","ok");}catch(e){notice(e.message,"error");}};
-  el.querySelector("[data-print]").onclick=async()=>{try{const c=read();await saveOne(c);printCards([c]);}catch(e){notice(e.message,"error");}};
+  el.querySelector("[data-print]").onclick=async()=>{try{const c=read();if(!ensureSeats([c]))return;await saveOne(c);printCards([c]);}catch(e){notice(e.message,"error");}};
  });
  updateSelectionUI();
 }
@@ -250,18 +267,19 @@ async function call(payload){const r=await fetch(ENDPOINT,{method:"POST",headers
 async function saveOne(c){const d=await call({action:"save",exam_period:currentPeriod,card:c});cards.set(String(c.student_id),d.card);return d.card;}
 async function saveMany(list){const d=await call({action:"save_many",exam_period:currentPeriod,cards:list});notice(d.message,"ok");}
 function printCards(list){$("printArea").innerHTML="";for(let i=0;i<list.length;i+=6){const page=document.createElement("div");page.className="print-page";list.slice(i,i+6).forEach(c=>{const wrap=document.createElement("div");wrap.className="print-card";wrap.innerHTML=cardMarkup(c);page.appendChild(wrap);});$("printArea").appendChild(page);}window.print();}
-async function bootstrap(){if(!token){notice("نشست ورود پیدا نشد؛ از پنل معاون اجرایی دوباره وارد شوید.","error");return;}if(!["deputy","manager","executive"].includes(role)){notice("این صفحه فقط برای مدیر و معاون اجرایی قابل استفاده است.","error");return;}try{const d=await call({action:"bootstrap",exam_period:currentPeriod});students=d.students||[];const activeIds=new Set(students.map(s=>String(s.id)));selectedStudentIds=new Set([...selectedStudentIds].filter(id=>activeIds.has(id)));publishedSchedules=d.schedules||[];seatAssignments=new Map(d.seat_assignments||[]);currentPlanTitle=d.plan_title||"";if(currentPlanTitle)currentPeriod=currentPlanTitle;$("period").value=currentPeriod;cards=new Map((d.cards||[]).map(c=>[String(c.student_id),c]));$("who").textContent="پنل معاون اجرایی · "+students.length+" دانش‌آموز · اطلاعات ذخیره‌شده قابل ویرایش";render();notice("فهرست دانش‌آموزان و برنامه امتحانی منتشرشده بارگذاری شد؛ شماره صندلی هر آزمون جداگانه درج می‌شود.","ok");}catch(e){notice(e.message,"error");}}
+async function bootstrap(){if(!token){notice("نشست ورود پیدا نشد؛ از پنل معاون اجرایی دوباره وارد شوید.","error");return;}if(!["deputy","manager","executive"].includes(role)){notice("این صفحه فقط برای مدیر و معاون اجرایی قابل استفاده است.","error");return;}try{const d=await call({action:"bootstrap",exam_period:currentPeriod});students=d.students||[];const activeIds=new Set(students.map(s=>String(s.id)));selectedStudentIds=new Set([...selectedStudentIds].filter(id=>activeIds.has(id)));publishedSchedules=d.schedules||[];seatAssignments=new Map(d.seat_assignments||[]);currentPlanTitle=d.plan_title||"";refreshExamSelect();if(currentPlanTitle)currentPeriod=currentPlanTitle;$("period").value=currentPeriod;cards=new Map((d.cards||[]).map(c=>[String(c.student_id),c]));$("who").textContent="پنل معاون اجرایی · "+students.length+" دانش‌آموز · اطلاعات ذخیره‌شده قابل ویرایش";render();notice("فهرست دانش‌آموزان و برنامه امتحانی منتشرشده بارگذاری شد؛ شماره صندلی هر آزمون جداگانه درج می‌شود.","ok");}catch(e){notice(e.message,"error");}}
 $("period").addEventListener("change",async()=>{currentPeriod=$("period").value.trim()||"نوبت اول";cards.clear();await bootstrap();});
 ["gradeFilter","classFilter","search"].forEach(id=>$(id).addEventListener(id==="search"?"input":"change",()=>{if(id==="gradeFilter")refreshFilters();render();}));
 $("zipRead").onclick=readZipPhotos;
 $("zipSave").onclick=saveZipPhotos;
+$("examSelect").addEventListener("change",()=>{selectedExamKey=$("examSelect").value;render();});
 $("reload").onclick=bootstrap;
 $("saveClass").onclick=async()=>{const list=filtered().map(s=>cardFor(s,students.findIndex(x=>x.id===s.id)));try{await saveMany(list);await bootstrap();}catch(e){notice(e.message,"error");}};
-$("printClass").onclick=async()=>{const list=filtered().map(s=>cardFor(s,students.findIndex(x=>x.id===s.id)));if(!list.length)return;try{await saveMany(list);await bootstrap();const refreshed=filtered().map(s=>cardFor(s,students.findIndex(x=>x.id===s.id)));printCards(refreshed);}catch(e){notice(e.message,"error");}};
+$("printClass").onclick=async()=>{const list=filtered().map(s=>cardFor(s,students.findIndex(x=>x.id===s.id)));if(!list.length)return;if(!ensureSeats(list))return;try{await saveMany(list);await bootstrap();const refreshed=filtered().map(s=>cardFor(s,students.findIndex(x=>x.id===s.id)));if(!ensureSeats(refreshed))return;printCards(refreshed);}catch(e){notice(e.message,"error");}};
 $("selectFiltered").onclick=()=>{filtered().forEach(s=>selectedStudentIds.add(String(s.id)));render();};
 $("clearSelection").onclick=()=>{selectedStudentIds.clear();render();};
 $("saveSelected").onclick=async()=>{const list=selectedStudents().map(s=>cardFor(s,students.findIndex(x=>x.id===s.id)));if(!list.length)return;try{await saveMany(list);await bootstrap();updateSelectionUI();}catch(e){notice(e.message,"error");}};
-$("printSelected").onclick=async()=>{const ids=new Set(selectedStudentIds),list=selectedStudents().map(s=>cardFor(s,students.findIndex(x=>x.id===s.id)));if(!list.length)return;try{await saveMany(list);await bootstrap();const refreshed=students.filter(s=>ids.has(String(s.id))).map(s=>cardFor(s,students.findIndex(x=>x.id===s.id)));printCards(refreshed);}catch(e){notice(e.message,"error");}};
+$("printSelected").onclick=async()=>{const ids=new Set(selectedStudentIds),list=selectedStudents().map(s=>cardFor(s,students.findIndex(x=>x.id===s.id)));if(!list.length)return;if(!ensureSeats(list))return;try{await saveMany(list);await bootstrap();const refreshed=students.filter(s=>ids.has(String(s.id))).map(s=>cardFor(s,students.findIndex(x=>x.id===s.id)));if(!ensureSeats(refreshed))return;printCards(refreshed);}catch(e){notice(e.message,"error");}};
 $("back").onclick=()=>location.href="portal.html?step=panel&role="+encodeURIComponent(role);
 bootstrap();
 </script>
