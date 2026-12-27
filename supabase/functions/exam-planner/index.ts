@@ -685,7 +685,6 @@ Deno.serve(async (req: Request) => {
       if (![capacity, capacity - 2].includes(attendingCount)) {
         throw new Error("برای ظرفیت " + capacity + " صندلی، تعداد حاضرین باید " + capacity + " یا " + (capacity - 2) + " نفر باشد؛ تعداد فعلی: " + attendingCount + ".");
       }
-      const attendingPupils = allPupils.filter((pupil: any) => !excludedIds.has(String(pupil.id)));
       const secureRandom = () => {
         const bytes = new Uint32Array(1);
         crypto.getRandomValues(bytes);
