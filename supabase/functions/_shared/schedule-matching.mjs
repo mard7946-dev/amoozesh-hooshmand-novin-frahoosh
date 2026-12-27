@@ -29,27 +29,31 @@ export function normalizeClassMatch(value) {
 }
 
 export function normalizeSubjectMatch(value) {
-  const normalized = normalizeTimetableMatch(value)
+  const canonicalize = input => normalizeTimetableMatch(input)
     .replace(/املای/g, "املا")
     .replace(/انشای/g, "انشا");
+  const normalized = canonicalize(value);
 
   // The exam planner uses formal curriculum titles while the weekly
   // timetable stores shorter subject labels. Resolve only known equivalents.
   const aliases = new Map([
-    [normalizeTimetableMatch("دینی ( از من تا خدا )"), "دینی"],
-    [normalizeTimetableMatch("دینی و پیام آسمانی ( از من تا خدا )"), "دینی"],
-    [normalizeTimetableMatch("ریاضیات"), "ریاضی"],
-    [normalizeTimetableMatch("علوم تجربی"), "علوم"],
-    [normalizeTimetableMatch("مطالعات اجتماعی"), "مطالعات"],
-    [normalizeTimetableMatch("زبان انگلیسی"), "زبان"],
-    [normalizeTimetableMatch("تفکر و سبک زندگی"), "تفکر"],
-    [normalizeTimetableMatch("آمادگی دفاعی"), "دفاعی"],
-    [normalizeTimetableMatch("املای فارسی"), "املا/انشا"],
-    [normalizeTimetableMatch("املاء فارسی"), "املا/انشا"],
-    [normalizeTimetableMatch("نگارش و انشای فارسی"), "املا/انشا"],
+    ["دینی ( از من تا خدا )", "دینی"],
+    ["دینی و پیام آسمانی ( از من تا خدا )", "دینی"],
+    ["ریاضیات", "ریاضی"],
+    ["علوم تجربی", "علوم"],
+    ["مطالعات اجتماعی", "مطالعات"],
+    ["زبان انگلیسی", "زبان"],
+    ["تفکر و سبک زندگی", "تفکر"],
+    ["آمادگی دفاعی", "دفاعی"],
+    ["املای فارسی", "املا/انشا"],
+    ["املاء فارسی", "املا/انشا"],
+    ["نگارش و انشای فارسی", "املا/انشا"],
   ]);
+  const canonicalAliases = new Map(
+    [...aliases].map(([alias, canonical]) => [canonicalize(alias), canonicalize(canonical)])
+  );
 
-  return normalizeTimetableMatch(aliases.get(normalized) ?? normalized);
+  return canonicalAliases.get(normalized) ?? normalized;
 }
 
 export function findScheduledTeacher(entries, className, subject) {
