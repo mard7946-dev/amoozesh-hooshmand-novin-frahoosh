@@ -791,7 +791,7 @@ function renderEntryCards(cards,title){
     const photo=photoUrl
       ? '<img class="entry-card-photo" src="'+esc(photoUrl)+'" alt="عکس دانش‌آموز" loading="eager" decoding="sync" onerror="this.replaceWith(Object.assign(document.createElement(\'div\'),{className:\'entry-card-no-photo\',textContent:\'عکس معتبر در پرونده یافت نشد\'}))">'
       : '<div class="entry-card-no-photo">عکس دانش‌آموز<br>در پرونده ثبت نشده است</div>';
-    const rows=exams.map((exam,i)=>'<tr><td>'+fa(i+1)+'</td><td>'+esc(weekdayLabels[exam.weekday??new Date(exam.exam_date+"T12:00:00Z").getUTCDay()])+'</td><td>'+esc(fa(dateFa(exam.exam_date)))+'</td><td>'+esc(fa(exam.subject))+'</td><td>'+esc(fa(exam.start_time||"—"))+'</td><td>'+esc(fa(exam.end_time||"—"))+'</td><td>'+fa(exam.duration_minutes||0)+' دقیقه</td><td>'+esc(fa(exam.exam_scope||"—"))+'</td><td><strong>'+esc(fa(exam.seat_no||"—"))+'</strong></td></tr>').join("");
+    const rows=exams.map((exam,i)=>'<tr><td>'+fa(i+1)+'</td><td>'+esc(weekdayLabels[exam.weekday??new Date(exam.exam_date+"T12:00:00Z").getUTCDay()])+'</td><td>'+esc(fa(dateFa(exam.exam_date)))+'</td><td>'+esc(fa(exam.subject))+'</td><td>'+esc(fa(exam.start_time||"—"))+'</td><td>'+esc(fa(exam.end_time||"—"))+'</td><td>'+fa(exam.duration_minutes||0)+' دقیقه</td><td>'+esc(fa(exam.exam_scope||"—"))+'</td><td><strong>'+esc(fa(card.student_no||"—"))+'</strong></td></tr>').join("");
     const ruleItems=rules.map(rule=>"<li>"+esc(rule)+"</li>").join("");
     const section=document.createElement("article");section.className="entry-card";
     section.innerHTML=
@@ -813,7 +813,7 @@ function renderEntryCards(cards,title){
         '</div>'+
       '</section>'+
       '<section class="entry-table-wrap"><div class="entry-section-heading">برنامه امتحانات · شماره دانش‌آموزی در تمام آزمون‌ها ثابت است</div>'+
-      '<table class="entry-card-table"><colgroup><col style="width:4%"><col style="width:7%"><col style="width:10%"><col style="width:16%"><col style="width:8%"><col style="width:8%"><col style="width:9%"><col style="width:25%"><col style="width:13%"></colgroup><thead><tr><th>ردیف</th><th>روز</th><th>تاریخ</th><th>درس</th><th>شروع</th><th>پایان</th><th>مدت</th><th>محدوده امتحان</th><th>شماره صندلی</th></tr></thead><tbody>'+(rows||'<tr><td colspan="9">برای این دانش‌آموز برنامه امتحانی منتشرشده‌ای ثبت نشده است.</td></tr>')+'</tbody></table></section>'+
+      '<table class="entry-card-table"><colgroup><col style="width:4%"><col style="width:7%"><col style="width:10%"><col style="width:16%"><col style="width:8%"><col style="width:8%"><col style="width:9%"><col style="width:25%"><col style="width:13%"></colgroup><thead><tr><th>ردیف</th><th>روز</th><th>تاریخ</th><th>درس</th><th>شروع</th><th>پایان</th><th>مدت</th><th>محدوده امتحان</th><th>شماره ثابت دانش‌آموز</th></tr></thead><tbody>'+(rows||'<tr><td colspan="9">برای این دانش‌آموز برنامه امتحانی منتشرشده‌ای ثبت نشده است.</td></tr>')+'</tbody></table></section>'+
       '<section class="entry-rules-panel"><div class="entry-rules-title">توصیه‌ها و آیین‌نامه امتحانات</div><ol class="entry-rules">'+ruleItems+'</ol></section>'+
       '<footer class="entry-footer"><span>مدیر مدرسه: حسن مردانه جهان تیغ</span><span>موفق و سربلند باشید</span><span>فراهوش نوین</span></footer>';
     const image=section.querySelector(".entry-card-photo");
