@@ -10,6 +10,24 @@ const reply = (body: unknown, status = 200) =>
 const clean = (v: unknown, max = 160) => String(v ?? "").replace(/[\u200c\u200f\u202a-\u202e]/g, "").trim().slice(0, max);
 const allowedRoles = new Set(["executive", "manager"]);
 
+function classRosterNumber(value: unknown): number | null {
+ const normalized=String(value??"").trim().replace(/[۰-۹]/g,d=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/[٠-٩]/g,d=>String("٠١٢٣٤٥٦٧٨٩".indexOf(d)));
+ const match=normalized.match(/(?:^|\/)\s*(\d+)\s*$/)??normalized.match(/(\d+)\s*$/);
+ return match?Number(match[1]):null;
+}
+function sortPupilsByClassRoster(pupils: any[]) {
+ return [...pupils].map((pupil,rosterIndex)=>({pupil,rosterIndex})).sort((left,right)=>{
+  const leftClass=String(left.pupil.class_name??"").trim(),rightClass=String(right.pupil.class_name??"").trim();
+  const leftNumber=classRosterNumber(leftClass),rightNumber=classRosterNumber(rightClass);
+  if(leftNumber!==null&&rightNumber!==null&&leftNumber!==rightNumber)return leftNumber-rightNumber;
+  return leftClass.localeCompare(rightClass,"fa",{numeric:true,sensitivity:"base"})||left.rosterIndex-right.rosterIndex;
+ }).map(entry=>entry.pupil);
+}
+function buildFixedStudentNumberMap(pupils: any[]): Map<string, string> {
+ return new Map(sortPupilsByClassRoster(pupils).map((pupil,index)=>[String(pupil.id),String(index+1)]));
+}
+
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return reply({ message: "درخواست نامعتبر است." }, 405);
@@ -50,8 +68,22 @@ Deno.serve(async (req: Request) => {
       const { data: students, error: studentsError } = await admin.from("students")
         .select("id,first_name,last_name,father_name,grade,class_name,photo")
         .eq("tenant_school_id", schoolId)
-        .order("grade", { ascending: true }).order("class_name", { ascending: true }).order("last_name", { ascending: true });
+        .order("id", { ascending: true });
       if (studentsError) throw studentsError;
+      const studentsByGrade = new Map<string, any[]>();
+      for (const student of students ?? []) {
+        const grade = clean(student.grade, 40);
+        const group = studentsByGrade.get(grade) ?? [];
+        group.push(student);
+        studentsByGrade.set(grade, group);
+      }
+      const fixedNumberByStudent = new Map<string, string>();
+      for (const group of studentsByGrade.values()) {
+        for (const [studentId, studentNo] of buildFixedStudentNumberMap(group)) fixedNumberByStudent.set(studentId, studentNo);
+      }
+      const numberedStudents = (students ?? []).map((student: any) => ({
+        ...student, student_no: fixedNumberByStudent.get(String(student.id)) ?? null,
+      }));
       const { data: plans, error: plansError } = await admin.from("school_exam_plans")
         .select("id,title,schedule,published_at").eq("school_id", schoolId).eq("status", "published")
         .order("published_at", { ascending: false }).limit(30);
@@ -80,7 +112,7 @@ Deno.serve(async (req: Request) => {
         exam_key: String(selectedPlan.id) + "|" + clean(item.grade, 40) + "|" + clean(item.subject, 100) + "|" + clean(item.exam_date, 10),
         plan_title: selectedPlan.title,
       }));
-      return reply({ ok: true, students: students ?? [], cards: cards ?? [], schedules, seat_assignments: seatAssignments,
+      return reply({ ok: true, students: numberedStudents, cards: cards ?? [], schedules, seat_assignments: seatAssignments,
         plan_title: selectedPlan?.title ?? "", exam_period: cardPeriod });
     }
 
