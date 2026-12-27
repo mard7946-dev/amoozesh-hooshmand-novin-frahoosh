@@ -66,8 +66,11 @@ const examOne = buildExamSeating(currentRoster, config, () => 0.37);
 const examTwo = buildExamSeating(currentRoster, config, () => 0.83);
 verify(examOne, 238);
 verify(examTwo, 238);
-assert.notDeepEqual(examOne.assignments.map(item => item.seat_no), examTwo.assignments.map(item => item.seat_no),
-  "A later exam must receive a fresh student-to-seat allocation");
+assert.notDeepEqual(
+  examOne.assignments.map(item => item.student_id),
+  examTwo.assignments.map(item => item.student_id),
+  "A later exam must receive a fresh student-to-seat allocation"
+);
 assert.deepEqual(examOne.pair_counts, { seventhEighth: 32, seventhNinth: 70, eighthNinth: 17 });
 assert.throws(() => buildExamSeating(roster({ seventh: 105, eighth: 46, ninth: 90 }), config), /240 یا 238/);
 assert.throws(() => buildExamSeating(roster({ seventh: 130, eighth: 40, ninth: 70 }), config), /جفت‌سازی بدون قرار گرفتن/);
