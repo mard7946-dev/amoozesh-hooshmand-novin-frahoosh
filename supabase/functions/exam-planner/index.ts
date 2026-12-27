@@ -748,9 +748,8 @@ Deno.serve(async (req: Request) => {
       }
       return reply({
         ok: true, plan: data, allocated_seats: assignments.length,
-        attending_students: attendingCount, excluded_students: excludedIds.size,
+        attending_students: allPupils.length - excludedIds.size, excluded_students: excludedIds.size,
         numbering: "fixed_per_grade",
-        session_seating: sessionSeatingSummaries,
       });
     }
     return reply({ message: "عملیات درخواستی شناخته نشد." }, 400);
