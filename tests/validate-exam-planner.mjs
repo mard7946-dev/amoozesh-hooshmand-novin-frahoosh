@@ -25,6 +25,7 @@ assert.ok(page.includes("روز انتخاب‌شده با تاریخ") && page.
 assert.ok(api.includes("item.weekday") && api.includes("Number.isInteger(duration)") && !api.includes("endMinutes - startMinutes !== duration") && api.includes("examsByGradeDate"), "Server must validate date/day consistency, independently editable duration, and overlapping exam times");
 assert.ok(page.includes("کارت ورود به جلسه") && page.includes("شماره ثابت دانش‌آموزی") && page.includes('action:"publish"'), "Manager must publish fixed per-grade numbers and provide the entry-card workspace");
 assert.ok(api.includes("fixedNumberByStudent") && api.includes('numbering: "fixed_per_grade"') && api.includes("seat_no: seatNo") && api.includes("exam_seats"), "Publishing must assign one sequential student number per grade and reuse it across every exam session");
+assert.ok((api.match(/localeCompare\(clean\(b\.class_name, 80\), "fa", \{ numeric: true, sensitivity: "base" \}\)/g)||[]).length===3, "Fixed student numbers must be assigned in natural numeric class order for all grades and roster views");
 assert.ok(api.includes('action === "grade_counts"') && api.includes("getStudentsForGrade") && api.includes('.eq("tenant_school_id", schoolId).eq("grade", grade)'), "Student counts and assignments must use the active school's exact grade roster");
 assert.ok(api.includes(".range(from, from + 999)"), "School rosters must be paginated");
 assert.ok(api.includes("seatMap.get(examKey)") && api.includes('.eq("student_id", pupil.id)'), "Student endpoint must retrieve only that student's exam seat assignments");
