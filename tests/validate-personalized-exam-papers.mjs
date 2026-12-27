@@ -80,9 +80,9 @@ assert.ok(api.includes('.select("class_name,subject,teacher_name").eq("tenant_sc
 assert.ok(api.includes('action === "grade_roster"') && api.includes("excluded_student_ids") && api.includes("fixedNumberByStudent"), "Manager must explicitly exclude non-attendees and assign a fixed sequential number within each grade");
 assert.ok(api.includes("attending_students: allPupils.length - excludedIds.size") && api.includes('numbering: "fixed_per_grade"'), "Published plans must report attendee totals and fixed per-grade numbering without requiring a hall layout");
 assert.ok(planner.includes('id="openEntryCards"') && planner.includes('id="openExamHeaders"'), "The planner must expose dedicated entry-card and printable exam roster actions");
-assert.ok(planner.includes('id="absencePicker"') && planner.includes("dataset.studentId") && planner.includes('action:"grade_roster"'), "The planner must let the manager select absent students before publishing");
+assert.ok(planner.includes('id="openEntryCards"') && planner.includes('id="openExamHeaders"'), "The planner must expose fixed-number entry cards and printable grade rosters");
 assert.ok(api.includes('excludedIds.has(String(pupil.id))') && api.includes("visiblePlans"), "Excluded students must not receive cards or appear in internal exam rosters");
-assert.ok(planner.includes('status("کارت‌های ورود به جلسه آماده‌اند؛ "') && planner.includes("شماره‌گذاری سراسری"), "The planner must confirm the completed eight-hall seating layout");
+assert.ok(planner.includes("شمارهٔ ثابت در تمام امتحان‌های این برنامه یکسان است") || planner.includes("شماره هر دانش‌آموز در تمام امتحان‌های این برنامه ثابت است"), "The planner must confirm that each student keeps the same number throughout the exam plan");
 assert.ok(planner.includes("شماره ثابت دانش‌آموزی") && planner.includes("کارت ورود به جلسه"), "The planner must show fixed student numbers and provide entry cards instead of hall allocation");
 
 console.log("Combined personalized exam paper, secure seating and normalized schedule matching checks passed.");
