@@ -284,6 +284,7 @@ Deno.serve(async (req: Request) => {
           roster.push({
             student_id: pupil.id, first_name: pupil.first_name, last_name: pupil.last_name,
             grade: pupil.grade, class_name: pupil.class_name,
+            teacher_name: findScheduledTeacher(examTeacherRows ?? [], pupil.class_name, subject).teacherName || "ثبت نشده",
             seat_no: fixedNumbers.get(String(pupil.id)) ?? null, photo_url: photos[index],
           });
         });
