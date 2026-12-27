@@ -172,7 +172,7 @@ function render(){
   el.querySelectorAll("[data-field]").forEach(i=>i.addEventListener("input",()=>{const c=read();el.querySelector(".preview").innerHTML=cardMarkup(c);}));
   el.querySelector("[data-photo]").addEventListener("change",async e=>{const file=e.target.files?.[0];if(!file)return;if(!/^image\/(jpeg|png|webp)$/.test(file.type)){notice("فقط عکس JPG، PNG یا WebP پذیرفته می‌شود.","error");return;}if(file.size>5*1024*1024){notice("حجم عکس اولیه نباید بیشتر از ۵ مگابایت باشد.","error");e.target.value="";return;}try{const data=await resizePhoto(file);const c=read();c.photo_data=data;c.photo_fallback=null;cards.set(String(id),c);el.querySelector(".preview").innerHTML=cardMarkup(c);notice("عکس آماده شد؛ برای نگهداری دائمی، کارت را ذخیره کنید.","ok");}catch(err){notice("خواندن عکس انجام نشد.","error");}});
   el.querySelector("[data-save]").onclick=async()=>{try{const c=read();await saveOne(c);notice("کارت "+c.first_name+" "+c.last_name+" ذخیره شد.","ok");}catch(e){notice(e.message,"error");}};
-  el.querySelector("[data-print]").onclick=async()=>{try{const c=read();if(!ensureSeats([c]))return;await saveOne(c);printCards([c]);}catch(e){notice(e.message,"error");}};
+  el.querySelector("[data-print]").onclick=()=>{const c=read();if(!ensureSeats([c]))return;printCards([c]);};
  });
  updateSelectionUI();
 }
@@ -256,7 +256,7 @@ function resizePhoto(file){return new Promise((resolve,reject)=>{const reader=ne
 async function call(payload){const r=await fetch(ENDPOINT,{method:"POST",headers:{"Content-Type":"application/json","apikey":SUPABASE_KEY,"Authorization":"Bearer "+token},body:JSON.stringify(payload)});const d=await r.json().catch(()=>({}));if(!r.ok||!d.ok)throw new Error(d.message||"ارتباط با سرویس کارت آزمون برقرار نشد.");return d;}
 async function saveOne(c){const d=await call({action:"save",exam_period:currentPeriod,card:c});cards.set(String(c.student_id),d.card);return d.card;}
 async function saveMany(list){const d=await call({action:"save_many",exam_period:currentPeriod,cards:list});notice(d.message,"ok");}
-function printCards(list){$("printArea").innerHTML="";for(let i=0;i<list.length;i+=6){const page=document.createElement("div");page.className="print-page";list.slice(i,i+6).forEach(c=>{const wrap=document.createElement("div");wrap.className="print-card";wrap.innerHTML=cardMarkup(c);page.appendChild(wrap);});$("printArea").appendChild(page);}window.print();}
+async function printCards(list){$("printArea").innerHTML="";for(let i=0;i<list.length;i+=6){const page=document.createElement("div");page.className="print-page";list.slice(i,i+6).forEach(c=>{const wrap=document.createElement("div");wrap.className="print-card";wrap.innerHTML=cardMarkup(c);page.appendChild(wrap);});$("printArea").appendChild(page);}const images=[...$("printArea").querySelectorAll("img")];await Promise.all(images.map(img=>img.decode().catch(()=>undefined)));window.print();}
 async function bootstrap(){if(!token){notice("نشست ورود پیدا نشد؛ از پنل معاون اجرایی دوباره وارد شوید.","error");return;}if(!["deputy","manager","executive"].includes(role)){notice("این صفحه فقط برای مدیر و معاون اجرایی قابل استفاده است.","error");return;}try{const d=await call({action:"bootstrap",exam_period:currentPeriod});students=d.students||[];const activeIds=new Set(students.map(s=>String(s.id)));selectedStudentIds=new Set([...selectedStudentIds].filter(id=>activeIds.has(id)));currentPlanTitle=d.plan_title||"";if(currentPlanTitle)currentPeriod=currentPlanTitle;$("period").value=currentPeriod;cards=new Map((d.cards||[]).map(c=>[String(c.student_id),c]));$("who").textContent="پنل معاون اجرایی · "+students.length+" دانش‌آموز · اطلاعات ذخیره‌شده قابل ویرایش";render();notice("فهرست دانش‌آموزان و برنامه امتحانی منتشرشده بارگذاری شد؛ شماره کارت دقیقاً با شماره درج‌شده در سربرگ برگه امتحان یکسان است.","ok");}catch(e){notice(e.message,"error");}}
 $("period").addEventListener("change",async()=>{currentPeriod=$("period").value.trim()||"نوبت اول";cards.clear();await bootstrap();});
 ["gradeFilter","classFilter","search"].forEach(id=>$(id).addEventListener(id==="search"?"input":"change",()=>{if(id==="gradeFilter")refreshFilters();render();}));
@@ -265,11 +265,11 @@ $("zipSave").onclick=saveZipPhotos;
 
 $("reload").onclick=bootstrap;
 $("saveClass").onclick=async()=>{const list=filtered().map(s=>cardFor(s,students.findIndex(x=>x.id===s.id)));try{await saveMany(list);await bootstrap();}catch(e){notice(e.message,"error");}};
-$("printClass").onclick=async()=>{const list=filtered().map(s=>cardFor(s,students.findIndex(x=>x.id===s.id)));if(!list.length)return;if(!ensureSeats(list))return;try{await saveMany(list);await bootstrap();const refreshed=filtered().map(s=>cardFor(s,students.findIndex(x=>x.id===s.id)));if(!ensureSeats(refreshed))return;printCards(refreshed);}catch(e){notice(e.message,"error");}};
+$("printClass").onclick=()=>{const list=filtered().map(s=>cardFor(s,students.findIndex(x=>x.id===s.id)));if(!list.length)return;if(!ensureSeats(list))return;printCards(list);};
 $("selectFiltered").onclick=()=>{filtered().forEach(s=>selectedStudentIds.add(String(s.id)));render();};
 $("clearSelection").onclick=()=>{selectedStudentIds.clear();render();};
 $("saveSelected").onclick=async()=>{const list=selectedStudents().map(s=>cardFor(s,students.findIndex(x=>x.id===s.id)));if(!list.length)return;try{await saveMany(list);await bootstrap();updateSelectionUI();}catch(e){notice(e.message,"error");}};
-$("printSelected").onclick=async()=>{const ids=new Set(selectedStudentIds),list=selectedStudents().map(s=>cardFor(s,students.findIndex(x=>x.id===s.id)));if(!list.length)return;if(!ensureSeats(list))return;try{await saveMany(list);await bootstrap();const refreshed=students.filter(s=>ids.has(String(s.id))).map(s=>cardFor(s,students.findIndex(x=>x.id===s.id)));if(!ensureSeats(refreshed))return;printCards(refreshed);}catch(e){notice(e.message,"error");}};
+$("printSelected").onclick=()=>{const list=selectedStudents().map(s=>cardFor(s,students.findIndex(x=>x.id===s.id)));if(!list.length)return;if(!ensureSeats(list))return;printCards(list);};
 $("back").onclick=()=>location.href="portal.html?step=panel&role="+encodeURIComponent(role);
 bootstrap();
 </script>
