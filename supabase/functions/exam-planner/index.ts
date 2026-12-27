@@ -362,19 +362,17 @@ Deno.serve(async (req: Request) => {
       if (planError) throw planError;
       if (!plan || plan.status !== "published") return reply({ message: "فقط برنامهٔ منتشرشده قابل دریافت است." }, 409);
       const schedule = Array.isArray(plan.schedule) ? plan.schedule : [];
-      const grades = [...new Set(schedule.map((item: any) => clean(item.grade, 40)).filter(Boolean))];
+      const requestedGrade = clean(body.grade, 40);
+      const availableGrades = [...new Set(schedule.map((item: any) => clean(item.grade, 40)).filter(Boolean))];
+      if (requestedGrade && !availableGrades.includes(requestedGrade)) return reply({ message: "پایه انتخاب‌شده در برنامهٔ منتشرشده وجود ندارد." }, 404);
+      const grades = requestedGrade ? [requestedGrade] : availableGrades;
       const excludedIds = new Set((Array.isArray(plan.excluded_student_ids) ? plan.excluded_student_ids : []).map((value: unknown) => String(value)));
       const pupilsByGrade = new Map<string, any[]>();
       for (const grade of grades) pupilsByGrade.set(grade, (await getStudentsForGrade(admin, schoolId, grade)).filter((pupil: any) => !excludedIds.has(String(pupil.id))));
       const fixedNumberByStudent = new Map<string, string>();
       for (const gradePupils of pupilsByGrade.values()) {
-        const ordered = [...gradePupils].sort((a: any, b: any) =>
-          clean(a.class_name, 80).localeCompare(clean(b.class_name, 80), "fa", { numeric: true, sensitivity: "base" }) ||
-          clean(a.first_name, 80).localeCompare(clean(b.first_name, 80), "fa") ||
-          clean(a.last_name, 80).localeCompare(clean(b.last_name, 80), "fa") ||
-          String(a.id).localeCompare(String(b.id))
-        );
-        ordered.forEach((pupil: any, index: number) => fixedNumberByStudent.set(String(pupil.id), String(index + 1)));
+        const gradeNumbers = buildFixedStudentNumberMap(gradePupils);
+        for (const [studentId, fixedNumber] of gradeNumbers) fixedNumberByStudent.set(studentId, fixedNumber);
       }
       const roster = [...pupilsByGrade.entries()].flatMap(([grade, pupils]) => pupils.map((pupil: any) => {
         const exams = schedule.filter((item: any) => clean(item.grade, 40) === grade).map((item: any) => {
