@@ -80,13 +80,28 @@ async function getStudentsForGrade(admin: any, schoolId: string, grade: string) 
   }
   return all;
 }
+function classRosterNumber(value: unknown): number | null {
+  const normalized = clean(value, 80)
+    .replace(/[۰-۹]/g, digit => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit)))
+    .replace(/[٠-٩]/g, digit => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit)));
+  const match = normalized.match(/(?:^|\/)\s*(\d+)\s*$/) ?? normalized.match(/(\d+)\s*$/);
+  return match ? Number(match[1]) : null;
+}
+function sortPupilsByClassRoster(pupils: any[]) {
+  return [...pupils].map((pupil, rosterIndex) => ({ pupil, rosterIndex }))
+    .sort((left, right) => {
+      const leftClass = clean(left.pupil.class_name, 80);
+      const rightClass = clean(right.pupil.class_name, 80);
+      const leftNumber = classRosterNumber(leftClass);
+      const rightNumber = classRosterNumber(rightClass);
+      if (leftNumber !== null && rightNumber !== null && leftNumber !== rightNumber) return leftNumber - rightNumber;
+      return leftClass.localeCompare(rightClass, "fa", { numeric: true, sensitivity: "base" }) ||
+        left.rosterIndex - right.rosterIndex;
+    })
+    .map(entry => entry.pupil);
+}
 function buildFixedStudentNumberMap(pupils: any[]) {
-  const ordered = [...pupils].sort((a: any, b: any) =>
-    clean(a.class_name, 80).localeCompare(clean(b.class_name, 80), "fa", { numeric: true, sensitivity: "base" }) ||
-    clean(a.first_name, 80).localeCompare(clean(b.first_name, 80), "fa") ||
-    clean(a.last_name, 80).localeCompare(clean(b.last_name, 80), "fa") ||
-    String(a.id).localeCompare(String(b.id))
-  );
+  const ordered = sortPupilsByClassRoster(pupils);
   return new Map(ordered.map((pupil: any, index: number) => [String(pupil.id), String(index + 1)]));
 }
 function validatePlan(body: any) {
@@ -244,6 +259,18 @@ Deno.serve(async (req: Request) => {
         const grade = clean(exam.grade, 40);
         if (!gradeMap.has(grade)) gradeMap.set(grade, { exam, pupils: (await getStudentsForGrade(admin, schoolId, grade)).filter((pupil: any) => !excludedIds.has(String(pupil.id))) });
       }
+      const { data: examTeacherRows, error: examTeacherError } = await admin.from("weekly_schedule_entries")
+        .select("class_name,subject,teacher_name").eq("tenant_school_id", schoolId).limit(2000);
+      if (examTeacherError) throw examTeacherError;
+      const examTeacherNames = new Set<string>();
+      for (const group of gradeMap.values()) {
+        for (const className of new Set(group.pupils.map((pupil: any) => clean(pupil.class_name, 80)))) {
+          const match = findScheduledTeacher(examTeacherRows ?? [], className, subject);
+          if (match.teacherName) examTeacherNames.add(match.teacherName);
+          else match.candidates.forEach(name => examTeacherNames.add(name));
+        }
+      }
+      const examTeacherName = [...examTeacherNames].join("، ") || "ثبت نشده";
       const roster: any[] = [];
       for (const [grade, group] of gradeMap) {
         const examKey = planId + "|" + clean(group.exam.grade, 40) + "|" + clean(group.exam.subject, 100) + "|" + clean(group.exam.exam_date, 10);
@@ -267,7 +294,7 @@ Deno.serve(async (req: Request) => {
       return reply({
         ok: true, plan: { id: plan.id, title: plan.title },
         exam: { subject, exam_date: examDate, start_time: startTime, end_time: endTime, grades: [...gradeMap.keys()] },
-        teacher_name: "", roster,
+        teacher_name: examTeacherName, roster,
       });
     }
 
@@ -368,7 +395,13 @@ Deno.serve(async (req: Request) => {
       const grades = requestedGrade ? [requestedGrade] : availableGrades;
       const excludedIds = new Set((Array.isArray(plan.excluded_student_ids) ? plan.excluded_student_ids : []).map((value: unknown) => String(value)));
       const pupilsByGrade = new Map<string, any[]>();
-      for (const grade of grades) pupilsByGrade.set(grade, (await getStudentsForGrade(admin, schoolId, grade)).filter((pupil: any) => !excludedIds.has(String(pupil.id))));
+      for (const grade of grades) {
+        const pupils = (await getStudentsForGrade(admin, schoolId, grade)).filter((pupil: any) => !excludedIds.has(String(pupil.id)));
+        pupilsByGrade.set(grade, sortPupilsByClassRoster(pupils));
+      }
+      const { data: rosterTeacherRows, error: rosterTeacherError } = await admin.from("weekly_schedule_entries")
+        .select("class_name,subject,teacher_name").eq("tenant_school_id", schoolId).limit(2000);
+      if (rosterTeacherError) throw rosterTeacherError;
       const fixedNumberByStudent = new Map<string, string>();
       for (const gradePupils of pupilsByGrade.values()) {
         const gradeNumbers = buildFixedStudentNumberMap(gradePupils);
@@ -381,6 +414,7 @@ Deno.serve(async (req: Request) => {
             subject: clean(item.subject, 100), exam_date: clean(item.exam_date, 10),
             start_time: clean(item.start_time, 5), end_time: clean(item.end_time, 5),
             seat_no: fixedNumberByStudent.get(String(pupil.id)) ?? null,
+            teacher_name: findScheduledTeacher(rosterTeacherRows ?? [], pupil.class_name, item.subject).teacherName || "ثبت نشده",
           };
         });
         return {
@@ -388,11 +422,7 @@ Deno.serve(async (req: Request) => {
           grade: pupil.grade, class_name: pupil.class_name,
           student_no: fixedNumberByStudent.get(String(pupil.id)) ?? null, exams,
         };
-      })).filter((pupil: any) => pupil.exams.length)
-        .sort((a: any, b: any) => clean(a.grade, 40).localeCompare(clean(b.grade, 40), "fa") ||
-          clean(a.class_name, 80).localeCompare(clean(b.class_name, 80), "fa", { numeric: true, sensitivity: "base" }) ||
-          clean(a.first_name, 80).localeCompare(clean(b.first_name, 80), "fa") ||
-          clean(a.last_name, 80).localeCompare(clean(b.last_name, 80), "fa"));
+      })).filter((pupil: any) => pupil.exams.length);
       return reply({ ok: true, plan: { id: plan.id, title: plan.title }, roster });
     }
 
@@ -662,13 +692,7 @@ Deno.serve(async (req: Request) => {
       // from the school's roster order and reused unchanged for every exam.
       const fixedNumberByStudent = new Map<string, string>();
       for (const [grade, gradePupils] of pupilsByGrade) {
-        const attending = gradePupils.filter((pupil: any) => !excludedIds.has(String(pupil.id)));
-        attending.sort((a: any, b: any) =>
-          clean(a.class_name, 80).localeCompare(clean(b.class_name, 80), "fa", { numeric: true, sensitivity: "base" }) ||
-          clean(a.first_name, 80).localeCompare(clean(b.first_name, 80), "fa") ||
-          clean(a.last_name, 80).localeCompare(clean(b.last_name, 80), "fa") ||
-          String(a.id).localeCompare(String(b.id))
-        );
+        const attending = sortPupilsByClassRoster(gradePupils.filter((pupil: any) => !excludedIds.has(String(pupil.id))));
         attending.forEach((pupil: any, index: number) => fixedNumberByStudent.set(String(pupil.id), String(index + 1)));
       }
 
