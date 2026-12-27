@@ -44,7 +44,8 @@ assert.ok(page.includes("در حال بررسی دسترسی مدیریت") && p
 assert.ok(api.includes('action === "paper_exam_roster"') && api.includes('clean(item.start_time, 5) === startTime') && api.includes('clean(item.end_time, 5) === endTime'), "Combined roster must match the exact exam date and time across grades");
 assert.ok(api.includes('Number(a.seat_no ?? Number.MAX_SAFE_INTEGER)') && api.includes('signedStudentPhoto(admin, schoolId, pupil.photo)'), "Combined roster must be numerically sorted by global seat and use school-scoped signed photos");
 assert.ok(page.includes('rosterData.roster.sort((a,b)=>Number(a.seat_no||Number.MAX_SAFE_INTEGER)-Number(b.seat_no||Number.MAX_SAFE_INTEGER))') && page.includes('esc(student.grade+" · "+student.class_name)'), "Combined print order and each student grade/class must be reflected in the generated paper");
-assert.ok(page.includes("p.room_no=p.seat_no?Math.ceil(Number(p.seat_no)/30):null") && page.includes("سالن امتحان") && page.includes("شماره صندلی سراسری") && page.includes("<th>سالن</th>"), "Every personalized paper and roster row must show the 30-seat room and globally continuous seat number");
+assert.ok(!page.includes("p.room_no=") && page.includes("نام دبیر") && page.includes("student.teacher_name") && page.includes("شماره صندلی سراسری") && page.includes("<th>نام دبیر</th>"), "Personalized papers and roster rows must show the responsible teacher instead of a derived room number");
+assert.ok(api.includes('teacher_name: findScheduledTeacher(examTeacherRows ?? [], pupil.class_name, subject).teacherName || "ثبت نشده"'), "Each student must receive the teacher matched to their own class and exam subject");
 const inline = [...page.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/gi)].map(x => x[1]).filter(x => x.trim()).at(-1);
 assert.doesNotThrow(() => new Function(inline), "Page JavaScript must parse");
 
