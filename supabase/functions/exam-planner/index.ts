@@ -332,10 +332,8 @@ Deno.serve(async (req: Request) => {
         .eq("school_id", schoolId).eq("status", "published").eq("student_cards_released", true)
         .order("published_at", { ascending: false }).limit(50);
       if (error) throw error;
-      const { data: seats, error: seatError } = await admin.from("exam_seats")
-        .select("exam_name,seat_no").eq("tenant_school_id", schoolId).eq("student_id", pupil.id);
-      if (seatError) throw seatError;
-      const seatMap = new Map((seats ?? []).map((seat: any) => [seat.exam_name, seat.seat_no]));
+      const gradePupils = await getStudentsForGrade(admin, schoolId, clean(pupil.grade, 40));
+      const fixedNumbers = buildFixedStudentNumberMap(gradePupils);
       const photoUrl = await signedStudentPhoto(admin, schoolId, pupil.photo);
       const visiblePlans = (plans ?? []).filter((plan: any) => !(Array.isArray(plan.excluded_student_ids) ? plan.excluded_student_ids : []).map((value: unknown) => String(value)).includes(String(pupil.id)));
       const cards = visiblePlans.map((plan: any) => {
@@ -343,12 +341,12 @@ Deno.serve(async (req: Request) => {
           .filter((item: any) => normalize(item.grade) === normalize(pupil.grade))
           .map((item: any) => {
             const examKey = plan.id + "|" + clean(item.grade, 40) + "|" + clean(item.subject, 100) + "|" + clean(item.exam_date, 10);
-            return { ...item, seat_no: seatMap.get(examKey) ?? null };
+            return { ...item, seat_no: fixedNumbers.get(String(pupil.id)) ?? null };
           });
         return { title: plan.title, student: pupil, photo_url: photoUrl, exams };
       }).filter((card: any) => card.exams.length);
       if (cards.some((card: any) => card.exams.some((exam: any) => !exam.seat_no))) {
-        return reply({ message: "شمارهٔ صندلی یکی از آزمون‌های برنامه هنوز ثبت نشده است؛ کارت کامل قابل صدور نیست." }, 409);
+        return reply({ message: "شمارهٔ ثابت دانش‌آموزی برای کارت پیدا نشد؛ فهرست دانش‌آموزان پایه را بررسی کنید." }, 409);
       }
       const safePupil = { ...pupil }; delete safePupil.photo;
       cards.forEach((card: any) => { card.student = safePupil; });
