@@ -80,6 +80,15 @@ async function getStudentsForGrade(admin: any, schoolId: string, grade: string) 
   }
   return all;
 }
+function buildFixedStudentNumberMap(pupils: any[]) {
+  const ordered = [...pupils].sort((a: any, b: any) =>
+    clean(a.class_name, 80).localeCompare(clean(b.class_name, 80), "fa", { numeric: true, sensitivity: "base" }) ||
+    clean(a.first_name, 80).localeCompare(clean(b.first_name, 80), "fa") ||
+    clean(a.last_name, 80).localeCompare(clean(b.last_name, 80), "fa") ||
+    String(a.id).localeCompare(String(b.id))
+  );
+  return new Map(ordered.map((pupil: any, index: number) => [String(pupil.id), String(index + 1)]));
+}
 function validatePlan(body: any) {
   const title = clean(body.title, 160);
   if (title.length < 2) throw new Error("عنوان دوره امتحانی را وارد کنید.");
@@ -449,42 +458,21 @@ Deno.serve(async (req: Request) => {
         .select("id,title,grade_plans,schedule,status,excluded_student_ids").eq("id", id).eq("school_id", schoolId).maybeSingle();
       if (planError) throw planError;
       if (!plan || plan.status !== "published") return reply({ message: "کارت فقط برای برنامهٔ منتشرشده صادر می‌شود." }, 409);
-      // PostgREST returns at most 1,000 rows by default. A plan with
-      // 100 students and 11 exams already has 1,100 seat rows, so fetch
-      // every page explicitly before validating or rendering entry cards.
-      const seats: any[] = [];
-      for (let offset = 0; ; offset += 500) {
-        const { data: batch, error: seatError } = await admin.from("exam_seats")
-          .select("student_id,exam_name,seat_no")
-          .eq("tenant_school_id", schoolId)
-          .like("exam_name", id + "|%")
-          .order("exam_name", { ascending: true })
-          .order("student_id", { ascending: true })
-          .range(offset, offset + 499);
-        if (seatError) throw seatError;
-        const page = batch ?? [];
-        seats.push(...page);
-        if (page.length < 500) break;
-      }
-      const seatMap = new Map(seats.map((seat: any) => [String(seat.student_id) + "|" + seat.exam_name, seat.seat_no]));
       const cards: any[] = [];
       const excludedIds = new Set((Array.isArray(plan.excluded_student_ids) ? plan.excluded_student_ids : []).map((value: unknown) => String(value)));
       const grades = Array.isArray(plan.grade_plans) ? plan.grade_plans : [];
       for (const gradePlan of grades) {
         const grade = clean(gradePlan.grade, 40);
         const pupils = (await getStudentsForGrade(admin, schoolId, grade)).filter((pupil: any) => !excludedIds.has(String(pupil.id)));
+        const fixedNumbers = buildFixedStudentNumberMap(pupils);
         const exams = (Array.isArray(plan.schedule) ? plan.schedule : []).filter((item: any) => normalize(item.grade) === normalize(grade));
         for (const pupil of pupils) {
-          const cardExams = exams.map((item: any) => {
-            const examKey = id + "|" + clean(item.grade, 40) + "|" + clean(item.subject, 100) + "|" + clean(item.exam_date, 10);
-            return { ...item, seat_no: seatMap.get(String(pupil.id) + "|" + examKey) ?? null };
-          });
-          if (cardExams.some((exam: any) => !exam.seat_no)) throw new Error("شمارهٔ صندلی یکی از آزمون‌های پایه " + grade + " برای همهٔ دانش‌آموزان ثبت نشده است.");
+          const cardExams = exams.map((item: any) => ({ ...item, seat_no: fixedNumbers.get(String(pupil.id)) ?? null }));
           cards.push({
             student: { id: pupil.id, first_name: pupil.first_name, last_name: pupil.last_name, father_name: pupil.father_name,
               national_code: pupil.national_code, grade: pupil.grade, class_name: pupil.class_name },
             _photo_path: pupil.photo, title: plan.title,
-            student_no: cardExams[0]?.seat_no ?? null, exams: cardExams,
+            student_no: fixedNumbers.get(String(pupil.id)) ?? null, exams: cardExams,
           });
         }
       }
