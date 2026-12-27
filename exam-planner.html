@@ -641,7 +641,7 @@
 <div class="actions"><button class="btn primary" id="printSingleSelected" type="button" disabled>صدور و چاپ کارت همین دانش‌آموز</button></div><div class="muted" id="singleCardCount" aria-live="polite"></div>
 </div><div id="scheduleOutput"></div>
 <div id="schoolRosterPanel" class="panel" hidden style="margin-top:14px">
-  <div class="grade-head"><div><h2>فهرست جامع امتحانات دانش‌آموزان</h2><p class="muted" id="schoolRosterMeta">برای هر دانش‌آموز، تمام درس‌ها و شماره صندلی همان درس نمایش داده می‌شود.</p></div>
+  <div class="grade-head"><div><h2>فهرست جامع امتحانات دانش‌آموزان</h2><p class="muted" id="schoolRosterMeta">برای هر دانش‌آموز، شماره ثابت پایه و فهرست کامل درس‌های امتحانی نمایش داده می‌شود.</p></div>
   <div class="actions"><button class="btn primary" id="schoolRosterCsv" type="button">دریافت Excel فهرست جامع</button><button class="btn" id="schoolRosterPrint" type="button">چاپ فهرست</button></div></div>
   <div class="table-wrap"><table id="schoolRosterTable"><thead><tr><th>شماره ثابت پایه</th><th>نام و نام خانوادگی</th><th>پایه</th><th>کلاس</th><th>برنامه امتحانات</th></tr></thead><tbody id="schoolRosterRows"></tbody></table></div>
 </div>
@@ -729,14 +729,14 @@ function renderSchoolRoster(roster,planTitle){
     cells.forEach(value=>{const cell=document.createElement("td");cell.textContent=value;row.append(cell)});
     body.append(row);
   });
-  $("schoolRosterMeta").textContent=String(planTitle||"برنامه امتحانی")+" · "+fa(currentSchoolRoster.length)+" دانش‌آموز · درس‌ها همراه شماره صندلی";
+  $("schoolRosterMeta").textContent=String(planTitle||"برنامه امتحانی")+" · "+fa(currentSchoolRoster.length)+" دانش‌آموز · درس‌ها همراه شماره ثابت دانش‌آموزی";
   $("schoolRosterPanel").hidden=false;
 }
 async function loadSchoolRoster(){
   if(!currentPlanId)throw new Error("ابتدا یک برنامه امتحانی منتشرشده را انتخاب کنید.");
   const data=await api({action:"school_exam_roster",plan_id:currentPlanId});
   renderSchoolRoster(data.roster||[],data.plan?.title||"");
-  status("فهرست جامع همه دانش‌آموزان و شماره صندلی تمام درس‌ها آماده شد.",false,true);
+  status("فهرست جامع دانش‌آموزان با شماره ثابت پایه آماده شد.",false,true);
 }
 function downloadSchoolRosterCsv(){
   const rows=[["شماره ثابت پایه","نام و نام خانوادگی","پایه","کلاس","برنامه امتحانات"]];
