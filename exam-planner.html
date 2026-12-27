@@ -889,7 +889,22 @@ function renderEntryCards(cards,title){
   $("scheduleMeta").textContent=fa(currentEntryCards.length)+" کارت اختصاصی · "+fa(pageSize)+" کارت در هر برگ A4 · طرح رسمی سرمه‌ای و طلایی";
   $("schedulePanel").hidden=false;
 }
-async function loadEntryCards(planId){const data=await api({action:"entry_cards",id:planId});if(!data.cards?.length)throw new Error("برای این برنامه کارت دانش‌آموزی پیدا نشد.");renderEntryCards(data.cards,data.plan?.title||"");}
+async function loadEntryCards(planId){
+  const data=await api({action:"entry_cards",id:planId});
+  if(!data.cards?.length)throw new Error("برای این برنامه کارت دانش‌آموزی پیدا نشد.");
+  const grades=[...new Set(data.cards.map(card=>String(card.student?.grade||"").trim()).filter(Boolean))];
+  const headerRosters=await Promise.all(grades.map(grade=>api({action:"school_exam_roster",plan_id:planId,grade})));
+  const headerPhotos=new Map();
+  headerRosters.forEach(result=>(result.roster||[]).forEach(pupil=>{
+    if(pupil.photo_url)headerPhotos.set(String(pupil.student_id),pupil.photo_url);
+  }));
+  data.cards.forEach(card=>{
+    const studentId=String(card.student?.id||card.student?.student_id||"");
+    const headerPhoto=headerPhotos.get(studentId);
+    if(headerPhoto)card.photo_url=headerPhoto;
+  });
+  renderEntryCards(data.cards,data.plan?.title||"");
+}
 
 function roundedRect(ctx,x,y,w,h,r,fill,stroke){
   const radius=Math.min(r,w/2,h/2);ctx.beginPath();
