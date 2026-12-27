@@ -26,6 +26,17 @@ function sortPupilsByClassRoster(pupils: any[]) {
 function buildFixedStudentNumberMap(pupils: any[]): Map<string, string> {
  return new Map(sortPupilsByClassRoster(pupils).map((pupil,index)=>[String(pupil.id),String(index+1)]));
 }
+async function signedStudentPhoto(admin: any, schoolId: string, path: unknown) {
+  const storedPath = clean(path, 500);
+  if (!storedPath || !storedPath.startsWith(schoolId + "/")) return null;
+  const { data, error } = await admin.storage.from("student-photos").createSignedUrl(storedPath, 3600);
+  if (error) {
+    console.error("exam entry card photo signed URL failed", error.message);
+    return null;
+  }
+  return data?.signedUrl ?? null;
+}
+
 
 
 Deno.serve(async (req: Request) => {
@@ -81,9 +92,11 @@ Deno.serve(async (req: Request) => {
       for (const group of studentsByGrade.values()) {
         for (const [studentId, studentNo] of buildFixedStudentNumberMap(group)) fixedNumberByStudent.set(studentId, studentNo);
       }
-      const numberedStudents = (students ?? []).map((student: any) => ({
-        ...student, student_no: fixedNumberByStudent.get(String(student.id)) ?? null,
-      }));
+      const numberedStudents = await Promise.all((students ?? []).map(async (student: any) => ({
+        ...student,
+        student_no: fixedNumberByStudent.get(String(student.id)) ?? null,
+        photo_url: await signedStudentPhoto(admin, schoolId, student.photo),
+      })));
       const { data: plans, error: plansError } = await admin.from("school_exam_plans")
         .select("id,title,schedule,published_at").eq("school_id", schoolId).eq("status", "published")
         .order("published_at", { ascending: false }).limit(30);
