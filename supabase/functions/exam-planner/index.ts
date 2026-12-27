@@ -422,8 +422,14 @@ Deno.serve(async (req: Request) => {
           student_id: pupil.id, first_name: pupil.first_name, last_name: pupil.last_name,
           grade: pupil.grade, class_name: pupil.class_name,
           student_no: fixedNumberByStudent.get(String(pupil.id)) ?? null, exams,
+          _photo_path: pupil.photo,
         };
       })).filter((pupil: any) => pupil.exams.length);
+      const rosterPhotoUrls = await Promise.all(roster.map((pupil: any) => signedStudentPhoto(admin, schoolId, pupil._photo_path)));
+      roster.forEach((pupil: any, index: number) => {
+        pupil.photo_url = rosterPhotoUrls[index];
+        delete pupil._photo_path;
+      });
       return reply({ ok: true, plan: { id: plan.id, title: plan.title }, roster });
     }
 
