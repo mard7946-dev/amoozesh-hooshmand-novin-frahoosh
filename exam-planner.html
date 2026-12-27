@@ -591,7 +591,7 @@
 </section>
 <section class="panel">
 <div class="grade-head"><h2>۳. ردیف‌های برنامه امتحانی</h2><button class="btn" id="addScheduleRow" type="button">＋ افزودن ردیف امتحان</button></div>
-<p class="muted">برای هر ردیف می‌توانید یک یا چند پایه را هم‌زمان انتخاب کنید؛ سپس یک درس مشترک، تاریخ و ساعت را فقط یک‌بار ثبت کنید. سامانه همان آزمون را برای پایه‌های انتخاب‌شده به ردیف‌های مستقل تبدیل می‌کند و شماره صندلی در هر نوبت مشترکِ تاریخ و ساعت، به‌صورت سراسری از ۱ تا آخر ادامه می‌یابد.</p>
+<p class="muted">برای هر ردیف می‌توانید یک یا چند پایه را هم‌زمان انتخاب کنید؛ سپس یک درس مشترک، تاریخ و ساعت را فقط یک‌بار ثبت کنید. سامانه همان آزمون را برای پایه‌های انتخاب‌شده به ردیف‌های مستقل تبدیل می‌کند و شماره ثابت دانش‌آموز در هر نوبت مشترکِ تاریخ و ساعت، به‌صورت سراسری از ۱ تا آخر ادامه می‌یابد.</p>
 <div class="table-wrap"><table class="manual-table"><thead><tr><th>ردیف</th><th>پایه</th><th>روز</th><th>تاریخ آزمون</th><th>نام درس</th><th>ساعت شروع</th><th>ساعت پایان</th><th>مدت آزمون</th><th>بودجه‌بندی / محدوده امتحان</th><th>شماره ثابت دانش‌آموزی</th><th>حذف</th></tr></thead><tbody id="examRows"></tbody></table></div>
 <div class="actions"><button class="btn" id="save" type="button" disabled>ذخیره پیش‌نویس (همه پایه‌ها)</button><button class="btn primary" id="savePublish" type="button" hidden>ذخیره و تولید کارت‌ها</button><button class="btn gold" id="publish" type="button" hidden>تولید کارت‌ها و تخصیص شماره صندلی</button></div>
 <div id="gradeCountsPanel" class="status" hidden><strong>فهرست دانش‌آموزان پایه‌ها</strong><div id="gradeCountsOutput" class="table-wrap"></div><p class="muted">دانش‌آموزان هنگام تولید کارت از پرونده‌های همین مدرسه خوانده می‌شوند؛ شماره‌گذاری کلاس‌های موازی هر پایه مشترک است.</p></div>
@@ -641,7 +641,7 @@
 <div class="actions"><button class="btn primary" id="printSingleSelected" type="button" disabled>صدور و چاپ کارت همین دانش‌آموز</button></div><div class="muted" id="singleCardCount" aria-live="polite"></div>
 </div><div id="scheduleOutput"></div>
 <div id="schoolRosterPanel" class="panel" hidden style="margin-top:14px">
-  <div class="grade-head"><div><h2>فهرست جامع امتحانات دانش‌آموزان</h2><p class="muted" id="schoolRosterMeta">برای هر دانش‌آموز، تمام درس‌ها و شماره صندلی همان درس نمایش داده می‌شود.</p></div>
+  <div class="grade-head"><div><h2>فهرست جامع امتحانات دانش‌آموزان</h2><p class="muted" id="schoolRosterMeta">برای هر دانش‌آموز، شماره ثابت پایه و فهرست کامل درس‌های امتحانی نمایش داده می‌شود.</p></div>
   <div class="actions"><button class="btn primary" id="schoolRosterCsv" type="button">دریافت Excel فهرست جامع</button><button class="btn" id="schoolRosterPrint" type="button">چاپ فهرست</button></div></div>
   <div class="table-wrap"><table id="schoolRosterTable"><thead><tr><th>شماره ثابت پایه</th><th>نام و نام خانوادگی</th><th>پایه</th><th>کلاس</th><th>برنامه امتحانات</th></tr></thead><tbody id="schoolRosterRows"></tbody></table></div>
 </div>
@@ -725,24 +725,24 @@ function renderSchoolRoster(roster,planTitle){
   currentSchoolRoster.forEach((pupil,index)=>{
     const row=document.createElement("tr");
     const cells=[fa(pupil.student_no??index+1),[pupil.first_name,pupil.last_name].filter(Boolean).join(" "),pupil.grade||"—",pupil.class_name||"—",
-      (pupil.exams||[]).map(exam=>String(exam.subject||"")+" : "+fa(exam.seat_no)).join("  |  ")];
+      (pupil.exams||[]).map(exam=>String(exam.subject||"")+" · "+fa(dateFa(exam.exam_date))).join("  |  ")];
     cells.forEach(value=>{const cell=document.createElement("td");cell.textContent=value;row.append(cell)});
     body.append(row);
   });
-  $("schoolRosterMeta").textContent=String(planTitle||"برنامه امتحانی")+" · "+fa(currentSchoolRoster.length)+" دانش‌آموز · درس‌ها همراه شماره صندلی";
+  $("schoolRosterMeta").textContent=String(planTitle||"برنامه امتحانی")+" · "+fa(currentSchoolRoster.length)+" دانش‌آموز · درس‌ها همراه شماره ثابت دانش‌آموزی";
   $("schoolRosterPanel").hidden=false;
 }
 async function loadSchoolRoster(){
   if(!currentPlanId)throw new Error("ابتدا یک برنامه امتحانی منتشرشده را انتخاب کنید.");
   const data=await api({action:"school_exam_roster",plan_id:currentPlanId});
   renderSchoolRoster(data.roster||[],data.plan?.title||"");
-  status("فهرست جامع همه دانش‌آموزان و شماره صندلی تمام درس‌ها آماده شد.",false,true);
+  status("فهرست جامع دانش‌آموزان با شماره ثابت پایه آماده شد.",false,true);
 }
 function downloadSchoolRosterCsv(){
   const rows=[["شماره ثابت پایه","نام و نام خانوادگی","پایه","کلاس","برنامه امتحانات"]];
   currentSchoolRoster.forEach((pupil,index)=>rows.push([
     pupil.student_no??index+1,[pupil.first_name,pupil.last_name].filter(Boolean).join(" "),pupil.grade,pupil.class_name,
-    (pupil.exams||[]).map(exam=>String(exam.subject||"")+" : "+String(exam.seat_no||"")).join(" | ")
+    (pupil.exams||[]).map(exam=>String(exam.subject||"")+" · "+String(exam.exam_date||"")).join(" | ")
   ]));
   const csv="\uFEFF"+rows.map(row=>row.map(value=>'"'+String(value??"").replace(/"/g,'""')+'"').join(",")).join("\r\n");
   const blob=new Blob([csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),link=document.createElement("a");
@@ -791,7 +791,7 @@ function renderEntryCards(cards,title){
     const photo=photoUrl
       ? '<img class="entry-card-photo" src="'+esc(photoUrl)+'" alt="عکس دانش‌آموز" loading="eager" decoding="sync" onerror="this.replaceWith(Object.assign(document.createElement(\'div\'),{className:\'entry-card-no-photo\',textContent:\'عکس معتبر در پرونده یافت نشد\'}))">'
       : '<div class="entry-card-no-photo">عکس دانش‌آموز<br>در پرونده ثبت نشده است</div>';
-    const rows=exams.map((exam,i)=>'<tr><td>'+fa(i+1)+'</td><td>'+esc(weekdayLabels[exam.weekday??new Date(exam.exam_date+"T12:00:00Z").getUTCDay()])+'</td><td>'+esc(fa(dateFa(exam.exam_date)))+'</td><td>'+esc(fa(exam.subject))+'</td><td>'+esc(fa(exam.start_time||"—"))+'</td><td>'+esc(fa(exam.end_time||"—"))+'</td><td>'+fa(exam.duration_minutes||0)+' دقیقه</td><td>'+esc(fa(exam.exam_scope||"—"))+'</td><td><strong>'+esc(fa(exam.seat_no||"—"))+'</strong></td></tr>').join("");
+    const rows=exams.map((exam,i)=>'<tr><td>'+fa(i+1)+'</td><td>'+esc(weekdayLabels[exam.weekday??new Date(exam.exam_date+"T12:00:00Z").getUTCDay()])+'</td><td>'+esc(fa(dateFa(exam.exam_date)))+'</td><td>'+esc(fa(exam.subject))+'</td><td>'+esc(fa(exam.start_time||"—"))+'</td><td>'+esc(fa(exam.end_time||"—"))+'</td><td>'+fa(exam.duration_minutes||0)+' دقیقه</td><td>'+esc(fa(exam.exam_scope||"—"))+'</td><td><strong>'+esc(fa(card.student_no||"—"))+'</strong></td></tr>').join("");
     const ruleItems=rules.map(rule=>"<li>"+esc(rule)+"</li>").join("");
     const section=document.createElement("article");section.className="entry-card";
     section.innerHTML=
@@ -813,7 +813,7 @@ function renderEntryCards(cards,title){
         '</div>'+
       '</section>'+
       '<section class="entry-table-wrap"><div class="entry-section-heading">برنامه امتحانات · شماره دانش‌آموزی در تمام آزمون‌ها ثابت است</div>'+
-      '<table class="entry-card-table"><colgroup><col style="width:4%"><col style="width:7%"><col style="width:10%"><col style="width:16%"><col style="width:8%"><col style="width:8%"><col style="width:9%"><col style="width:25%"><col style="width:13%"></colgroup><thead><tr><th>ردیف</th><th>روز</th><th>تاریخ</th><th>درس</th><th>شروع</th><th>پایان</th><th>مدت</th><th>محدوده امتحان</th><th>شماره صندلی</th></tr></thead><tbody>'+(rows||'<tr><td colspan="9">برای این دانش‌آموز برنامه امتحانی منتشرشده‌ای ثبت نشده است.</td></tr>')+'</tbody></table></section>'+
+      '<table class="entry-card-table"><colgroup><col style="width:4%"><col style="width:7%"><col style="width:10%"><col style="width:16%"><col style="width:8%"><col style="width:8%"><col style="width:9%"><col style="width:25%"><col style="width:13%"></colgroup><thead><tr><th>ردیف</th><th>روز</th><th>تاریخ</th><th>درس</th><th>شروع</th><th>پایان</th><th>مدت</th><th>محدوده امتحان</th><th>شماره ثابت دانش‌آموز</th></tr></thead><tbody>'+(rows||'<tr><td colspan="9">برای این دانش‌آموز برنامه امتحانی منتشرشده‌ای ثبت نشده است.</td></tr>')+'</tbody></table></section>'+
       '<section class="entry-rules-panel"><div class="entry-rules-title">توصیه‌ها و آیین‌نامه امتحانات</div><ol class="entry-rules">'+ruleItems+'</ol></section>'+
       '<footer class="entry-footer"><span>مدیر مدرسه: حسن مردانه جهان تیغ</span><span>موفق و سربلند باشید</span><span>فراهوش نوین</span></footer>';
     const image=section.querySelector(".entry-card-photo");

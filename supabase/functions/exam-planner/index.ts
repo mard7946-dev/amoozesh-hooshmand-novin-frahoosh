@@ -80,6 +80,15 @@ async function getStudentsForGrade(admin: any, schoolId: string, grade: string) 
   }
   return all;
 }
+function buildFixedStudentNumberMap(pupils: any[]) {
+  const ordered = [...pupils].sort((a: any, b: any) =>
+    clean(a.class_name, 80).localeCompare(clean(b.class_name, 80), "fa", { numeric: true, sensitivity: "base" }) ||
+    clean(a.first_name, 80).localeCompare(clean(b.first_name, 80), "fa") ||
+    clean(a.last_name, 80).localeCompare(clean(b.last_name, 80), "fa") ||
+    String(a.id).localeCompare(String(b.id))
+  );
+  return new Map(ordered.map((pupil: any, index: number) => [String(pupil.id), String(index + 1)]));
+}
 function validatePlan(body: any) {
   const title = clean(body.title, 160);
   if (title.length < 2) throw new Error("عنوان دوره امتحانی را وارد کنید.");
@@ -323,10 +332,8 @@ Deno.serve(async (req: Request) => {
         .eq("school_id", schoolId).eq("status", "published").eq("student_cards_released", true)
         .order("published_at", { ascending: false }).limit(50);
       if (error) throw error;
-      const { data: seats, error: seatError } = await admin.from("exam_seats")
-        .select("exam_name,seat_no").eq("tenant_school_id", schoolId).eq("student_id", pupil.id);
-      if (seatError) throw seatError;
-      const seatMap = new Map((seats ?? []).map((seat: any) => [seat.exam_name, seat.seat_no]));
+      const gradePupils = await getStudentsForGrade(admin, schoolId, clean(pupil.grade, 40));
+      const fixedNumbers = buildFixedStudentNumberMap(gradePupils);
       const photoUrl = await signedStudentPhoto(admin, schoolId, pupil.photo);
       const visiblePlans = (plans ?? []).filter((plan: any) => !(Array.isArray(plan.excluded_student_ids) ? plan.excluded_student_ids : []).map((value: unknown) => String(value)).includes(String(pupil.id)));
       const cards = visiblePlans.map((plan: any) => {
@@ -334,12 +341,12 @@ Deno.serve(async (req: Request) => {
           .filter((item: any) => normalize(item.grade) === normalize(pupil.grade))
           .map((item: any) => {
             const examKey = plan.id + "|" + clean(item.grade, 40) + "|" + clean(item.subject, 100) + "|" + clean(item.exam_date, 10);
-            return { ...item, seat_no: seatMap.get(examKey) ?? null };
+            return { ...item, seat_no: fixedNumbers.get(String(pupil.id)) ?? null };
           });
         return { title: plan.title, student: pupil, photo_url: photoUrl, exams };
       }).filter((card: any) => card.exams.length);
       if (cards.some((card: any) => card.exams.some((exam: any) => !exam.seat_no))) {
-        return reply({ message: "شمارهٔ صندلی یکی از آزمون‌های برنامه هنوز ثبت نشده است؛ کارت کامل قابل صدور نیست." }, 409);
+        return reply({ message: "شمارهٔ ثابت دانش‌آموزی برای کارت پیدا نشد؛ فهرست دانش‌آموزان پایه را بررسی کنید." }, 409);
       }
       const safePupil = { ...pupil }; delete safePupil.photo;
       cards.forEach((card: any) => { card.student = safePupil; });
@@ -359,18 +366,6 @@ Deno.serve(async (req: Request) => {
       const excludedIds = new Set((Array.isArray(plan.excluded_student_ids) ? plan.excluded_student_ids : []).map((value: unknown) => String(value)));
       const pupilsByGrade = new Map<string, any[]>();
       for (const grade of grades) pupilsByGrade.set(grade, (await getStudentsForGrade(admin, schoolId, grade)).filter((pupil: any) => !excludedIds.has(String(pupil.id))));
-      const examKeys = schedule.map((item: any) =>
-        plan.id + "|" + clean(item.grade, 40) + "|" + clean(item.subject, 100) + "|" + clean(item.exam_date, 10));
-      const seats: any[] = [];
-      for (let from = 0; ; from += 1000) {
-        const { data, error } = await admin.from("exam_seats")
-          .select("student_id,exam_name,seat_no").eq("tenant_school_id", schoolId)
-          .in("exam_name", examKeys).range(from, from + 999);
-        if (error) throw error;
-        seats.push(...(data ?? []));
-        if ((data ?? []).length < 1000) break;
-      }
-      const seatMap = new Map(seats.map((seat: any) => [String(seat.student_id) + "|" + seat.exam_name, seat.seat_no]));
       const fixedNumberByStudent = new Map<string, string>();
       for (const gradePupils of pupilsByGrade.values()) {
         const ordered = [...gradePupils].sort((a: any, b: any) =>
@@ -387,7 +382,7 @@ Deno.serve(async (req: Request) => {
           return {
             subject: clean(item.subject, 100), exam_date: clean(item.exam_date, 10),
             start_time: clean(item.start_time, 5), end_time: clean(item.end_time, 5),
-            seat_no: seatMap.get(String(pupil.id) + "|" + examKey) ?? null,
+            seat_no: fixedNumberByStudent.get(String(pupil.id)) ?? null,
           };
         });
         return {
@@ -400,9 +395,6 @@ Deno.serve(async (req: Request) => {
           clean(a.class_name, 80).localeCompare(clean(b.class_name, 80), "fa", { numeric: true, sensitivity: "base" }) ||
           clean(a.first_name, 80).localeCompare(clean(b.first_name, 80), "fa") ||
           clean(a.last_name, 80).localeCompare(clean(b.last_name, 80), "fa"));
-      if (roster.some((pupil: any) => pupil.exams.some((exam: any) => !exam.seat_no))) {
-        return reply({ message: "شمارهٔ صندلی بعضی از امتحان‌ها ثبت نشده است؛ ابتدا برنامه را دوباره بررسی و منتشر کنید." }, 409);
-      }
       return reply({ ok: true, plan: { id: plan.id, title: plan.title }, roster });
     }
 
@@ -449,42 +441,21 @@ Deno.serve(async (req: Request) => {
         .select("id,title,grade_plans,schedule,status,excluded_student_ids").eq("id", id).eq("school_id", schoolId).maybeSingle();
       if (planError) throw planError;
       if (!plan || plan.status !== "published") return reply({ message: "کارت فقط برای برنامهٔ منتشرشده صادر می‌شود." }, 409);
-      // PostgREST returns at most 1,000 rows by default. A plan with
-      // 100 students and 11 exams already has 1,100 seat rows, so fetch
-      // every page explicitly before validating or rendering entry cards.
-      const seats: any[] = [];
-      for (let offset = 0; ; offset += 500) {
-        const { data: batch, error: seatError } = await admin.from("exam_seats")
-          .select("student_id,exam_name,seat_no")
-          .eq("tenant_school_id", schoolId)
-          .like("exam_name", id + "|%")
-          .order("exam_name", { ascending: true })
-          .order("student_id", { ascending: true })
-          .range(offset, offset + 499);
-        if (seatError) throw seatError;
-        const page = batch ?? [];
-        seats.push(...page);
-        if (page.length < 500) break;
-      }
-      const seatMap = new Map(seats.map((seat: any) => [String(seat.student_id) + "|" + seat.exam_name, seat.seat_no]));
       const cards: any[] = [];
       const excludedIds = new Set((Array.isArray(plan.excluded_student_ids) ? plan.excluded_student_ids : []).map((value: unknown) => String(value)));
       const grades = Array.isArray(plan.grade_plans) ? plan.grade_plans : [];
       for (const gradePlan of grades) {
         const grade = clean(gradePlan.grade, 40);
         const pupils = (await getStudentsForGrade(admin, schoolId, grade)).filter((pupil: any) => !excludedIds.has(String(pupil.id)));
+        const fixedNumbers = buildFixedStudentNumberMap(pupils);
         const exams = (Array.isArray(plan.schedule) ? plan.schedule : []).filter((item: any) => normalize(item.grade) === normalize(grade));
         for (const pupil of pupils) {
-          const cardExams = exams.map((item: any) => {
-            const examKey = id + "|" + clean(item.grade, 40) + "|" + clean(item.subject, 100) + "|" + clean(item.exam_date, 10);
-            return { ...item, seat_no: seatMap.get(String(pupil.id) + "|" + examKey) ?? null };
-          });
-          if (cardExams.some((exam: any) => !exam.seat_no)) throw new Error("شمارهٔ صندلی یکی از آزمون‌های پایه " + grade + " برای همهٔ دانش‌آموزان ثبت نشده است.");
+          const cardExams = exams.map((item: any) => ({ ...item, seat_no: fixedNumbers.get(String(pupil.id)) ?? null }));
           cards.push({
             student: { id: pupil.id, first_name: pupil.first_name, last_name: pupil.last_name, father_name: pupil.father_name,
               national_code: pupil.national_code, grade: pupil.grade, class_name: pupil.class_name },
             _photo_path: pupil.photo, title: plan.title,
-            student_no: cardExams[0]?.seat_no ?? null, exams: cardExams,
+            student_no: fixedNumbers.get(String(pupil.id)) ?? null, exams: cardExams,
           });
         }
       }
