@@ -653,8 +653,6 @@ Deno.serve(async (req: Request) => {
       if (planError) throw planError;
       if (!plan || plan.status !== "draft") return reply({ message: "برنامهٔ پیش‌نویس پیدا نشد یا قبلاً منتشر شده است." }, 409);
 
-      const seatingConfig = normalizeSeatingConfig(body.seating_config ?? plan.seating_config);
-      const capacity = seatingConfig.hall_count * seatingConfig.seats_per_hall;
       const pupilsByGrade = new Map<string, any[]>();
       const sessionGroups = new Map<string, any[]>();
       for (const item of (Array.isArray(plan.schedule) ? plan.schedule : [])) {
@@ -678,24 +676,24 @@ Deno.serve(async (req: Request) => {
       if ([...excludedIds].some(studentId => !allIds.has(studentId))) {
         throw new Error("یکی از غایبان انتخاب‌شده در فهرست پایه‌های همین برنامه وجود ندارد.");
       }
-      if (allPupils.length < capacity) {
-        throw new Error("تعداد دانش‌آموزان از ظرفیت " + capacity + " صندلی کمتر است؛ ظرفیت یا پایه‌های برنامه را بررسی کنید.");
-      }
-      const attendingCount = allPupils.length - excludedIds.size;
-      if (![capacity, capacity - 2].includes(attendingCount)) {
-        throw new Error("برای ظرفیت " + capacity + " صندلی، تعداد حاضرین باید " + capacity + " یا " + (capacity - 2) + " نفر باشد؛ تعداد فعلی: " + attendingCount + ".");
-      }
-      const secureRandom = () => {
-        const bytes = new Uint32Array(1);
-        crypto.getRandomValues(bytes);
-        return bytes[0] / 0x100000000;
-      };
-      const assignments: any[] = [];
-      const sessionSeatingSummaries: any[] = [];
-      const orderedSessions = [...sessionGroups.entries()].sort(([a], [b]) => a.localeCompare(b));
 
-      for (const [sessionKey, rows] of orderedSessions) {
-        const participants: any[] = [];
+      // Student numbers are permanent within each grade. They are assigned once
+      // from the school's roster order and reused unchanged for every exam.
+      const fixedNumberByStudent = new Map<string, string>();
+      for (const [grade, gradePupils] of pupilsByGrade) {
+        const attending = gradePupils.filter((pupil: any) => !excludedIds.has(String(pupil.id)));
+        attending.sort((a: any, b: any) =>
+          clean(a.class_name, 80).localeCompare(clean(b.class_name, 80), "fa") ||
+          clean(a.first_name, 80).localeCompare(clean(b.first_name, 80), "fa") ||
+          clean(a.last_name, 80).localeCompare(clean(b.last_name, 80), "fa") ||
+          String(a.id).localeCompare(String(b.id))
+        );
+        attending.forEach((pupil: any, index: number) => fixedNumberByStudent.set(String(pupil.id), String(index + 1)));
+      }
+
+      const assignments: any[] = [];
+      const orderedSessions = [...sessionGroups.entries()].sort(([a], [b]) => a.localeCompare(b));
+      for (const [, rows] of orderedSessions) {
         const seenStudents = new Set<string>();
         for (const item of rows) {
           const grade = clean(item.grade, 40);
@@ -706,32 +704,15 @@ Deno.serve(async (req: Request) => {
               throw new Error("یک دانش‌آموز در بیش از یک ردیف از یک نوبت امتحانی قرار گرفته است؛ تاریخ و ساعت آزمون‌ها را بررسی کنید.");
             }
             seenStudents.add(studentId);
-            participants.push({
-              student_id: pupil.id, grade: pupil.grade, exam_name: examKey,
+            const seatNo = fixedNumberByStudent.get(studentId);
+            if (!seatNo) throw new Error("شمارهٔ ثابت دانش‌آموزی برای یکی از افراد ساخته نشد.");
+            assignments.push({
+              student_id: pupil.id, exam_name: examKey, seat_no: seatNo,
               subject: clean(item.subject, 100), exam_date: clean(item.exam_date, 10),
               class_name: clean(pupil.class_name, 80), tenant_school_id: schoolId,
             });
           }
         }
-        const sessionSeating = buildExamSeating(
-          participants.map((participant: any) => ({ id: participant.student_id, grade: participant.grade })),
-          seatingConfig,
-          secureRandom,
-        );
-        sessionSeatingSummaries.push({
-          session_key: sessionKey,
-          halls: sessionSeating.halls,
-          pair_counts: sessionSeating.pair_counts,
-        });
-        const sessionSeatByStudent = new Map<string, string>(
-          sessionSeating.assignments.map((entry: any) => [String(entry.student_id), String(entry.seat_no)] as [string, string]),
-        );
-        assignments.push(...participants.map((participant: any) => {
-          const seatNo = sessionSeatByStudent.get(String(participant.student_id));
-          if (!seatNo) throw new Error("برای یکی از دانش‌آموزان این نوبت شمارهٔ صندلی ساخته نشد.");
-          const { grade: _grade, ...examSeat } = participant;
-          return { ...examSeat, seat_no: seatNo };
-        }));
       }
 
       try {
@@ -745,7 +726,7 @@ Deno.serve(async (req: Request) => {
       }
       const { data, error } = await admin.from("school_exam_plans").update({
         status: "published", published_by: auth.user.id, published_at: new Date().toISOString(),
-        seating_config: seatingConfig, excluded_student_ids: [...excludedIds], updated_at: new Date().toISOString(),
+        excluded_student_ids: [...excludedIds], updated_at: new Date().toISOString(),
       }).eq("id", id).eq("school_id", schoolId).eq("status", "draft")
         .select("id,title,status,published_at").maybeSingle();
       if (error || !data) {
@@ -756,8 +737,7 @@ Deno.serve(async (req: Request) => {
       return reply({
         ok: true, plan: data, allocated_seats: assignments.length,
         attending_students: attendingCount, excluded_students: excludedIds.size,
-        halls: sessionSeatingSummaries[0]?.halls ?? [],
-        pair_counts: sessionSeatingSummaries[0]?.pair_counts ?? {},
+        numbering: "fixed_per_grade",
         session_seating: sessionSeatingSummaries,
       });
     }
