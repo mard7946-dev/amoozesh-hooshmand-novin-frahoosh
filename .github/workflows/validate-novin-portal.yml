@@ -76,6 +76,8 @@ on:
       - 'exam-entry-cards.html'
       - 'supabase/functions/exam-entry-cards/index.ts'
       - 'tests/validate-exam-cards.mjs'
+      - 'supabase/functions/_shared/exam-seating.mjs'
+      - 'tests/exam-seating.test.mjs'
       - 'supabase/functions/exam-planner/index.ts'
       - 'supabase/migrations/20261118100000_school_exam_planner.sql'
       - 'tests/validate-exam-planner.mjs'
@@ -97,6 +99,8 @@ on:
       - 'supabase/migrations/20261030100000_school_settings_and_server_registry.sql'
       - 'index.html'
       - 'exam-planner.html'
+      - 'supabase/functions/_shared/exam-seating.mjs'
+      - 'tests/exam-seating.test.mjs'
       - 'supabase/functions/exam-planner/index.ts'
       - 'supabase/migrations/20261118100000_school_exam_planner.sql'
       - 'tests/validate-exam-planner.mjs'
@@ -140,6 +144,8 @@ on:
       - 'exam-entry-cards.html'
       - 'supabase/functions/exam-entry-cards/index.ts'
       - 'tests/validate-exam-cards.mjs'
+      - 'supabase/functions/_shared/exam-seating.mjs'
+      - 'tests/exam-seating.test.mjs'
       - 'supabase/functions/exam-planner/index.ts'
       - 'tests/validate-exam-planner.mjs'
       - 'exam-entry-cards.html'
@@ -189,6 +195,8 @@ jobs:
       - name: Validate smart exam planner routing, security, and page syntax
         if: always()
         run: node tests/validate-exam-planner.mjs
+      - name: Test secure per-exam seating rotation and hall constraints
+        run: node tests/exam-seating.test.mjs
       - name: Validate integrated exam cards, per-exam seats, duration, and curriculum scope
         if: always()
         run: node tests/validate-exam-cards.mjs

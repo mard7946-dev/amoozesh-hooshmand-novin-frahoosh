@@ -78,7 +78,7 @@ assert.ok(api.includes('.select("class_name,subject,teacher_name").eq("tenant_sc
 
 
 assert.ok(api.includes('action === "grade_roster"') && api.includes("excluded_student_ids") && api.includes("buildExamSeating"), "Manager must explicitly exclude non-attendees and publish the secure seating map");
-assert.ok(api.includes("attending_students: attendingPupils.length") && api.includes("seating_config: seatingConfig"), "Published plans must persist the actual seating configuration and attendee count");
+assert.ok(api.includes("attending_students: attendingCount") && api.includes("seating_config: seatingConfig"), "Published plans must persist the actual seating configuration and attendee count");
 assert.ok(planner.includes('id="hallCount"') && planner.includes('id="seatsPerHall"') && planner.includes('id="rowsPerHall"') && planner.includes('id="seatsPerRow"'), "The seating layout must be visible and configurable in the planner");
 assert.ok(planner.includes('id="absencePicker"') && planner.includes("dataset.studentId") && planner.includes('action:"grade_roster"'), "The planner must let the manager select absent students before publishing");
 assert.ok(api.includes('excludedIds.has(String(pupil.id))') && api.includes("visiblePlans"), "Excluded students must not receive cards or appear in internal exam rosters");

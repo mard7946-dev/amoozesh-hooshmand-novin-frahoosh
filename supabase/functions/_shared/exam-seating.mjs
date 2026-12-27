@@ -80,8 +80,8 @@ function orientPair(pair, previous, random) {
 export function buildExamSeating(pupils, rawConfig = {}, random = Math.random) {
   const config = normalizeSeatingConfig(rawConfig);
   const capacity = config.hall_count * config.seats_per_hall;
-  if (!Array.isArray(pupils) || pupils.length !== capacity) {
-    throw new Error("برای چیدمان " + capacity + " صندلی، باید دقیقاً " + capacity + " دانش‌آموز حاضر انتخاب شود؛ غایبان را پیش از انتشار مشخص کنید.");
+  if (!Array.isArray(pupils) || ![capacity, capacity - 2].includes(pupils.length)) {
+    throw new Error("برای چیدمان " + capacity + " صندلی، باید " + capacity + " یا " + (capacity - 2) + " دانش‌آموز حاضر انتخاب شود؛ غایبان را پیش از انتشار مشخص کنید.");
   }
   const ids = pupils.map(pupil => String(pupil?.id ?? ""));
   if (ids.some(id => !id) || new Set(ids).size !== ids.length) {
@@ -108,7 +108,8 @@ export function buildExamSeating(pupils, rawConfig = {}, random = Math.random) {
 
   const pairsPerHall = config.seats_per_hall / 2;
   const mixedHallCount = config.hall_count - 2;
-  const finalHallsPairCount = pairsPerHall * 2;
+  const emptyPairs = pupils.length === capacity - 2 ? 1 : 0;
+  const finalHallsPairCount = pairsPerHall * 2 - emptyPairs;
   if (pairCounts.seventhNinth < finalHallsPairCount) {
     throw new Error("برای اینکه دو سالن پایانی فقط جفت‌های هفتم و نهم داشته باشند، تعداد دانش‌آموزان این دو پایه کافی نیست.");
   }
@@ -137,7 +138,8 @@ export function buildExamSeating(pupils, rawConfig = {}, random = Math.random) {
       for (let index = 0; index < seventhNinthByHall[hallIndex]; index++) pairTypes.push(["seventh", "ninth"]);
       for (let index = 0; index < eighthNinthByHall[hallIndex]; index++) pairTypes.push(["eighth", "ninth"]);
     } else {
-      for (let index = 0; index < pairsPerHall; index++) pairTypes.push(["seventh", "ninth"]);
+      const pairsInHall = pairsPerHall - (emptyPairs && hallIndex === config.hall_count - 1 ? 1 : 0);
+      for (let index = 0; index < pairsInHall; index++) pairTypes.push(["seventh", "ninth"]);
     }
     const orderedPairs = shuffle(pairTypes, random);
     const previousRows = [];
@@ -147,7 +149,12 @@ export function buildExamSeating(pupils, rawConfig = {}, random = Math.random) {
       const rowPairs = [];
       for (let pairColumn = 0; pairColumn < config.seats_per_row / 2; pairColumn++) {
         const pairIndex = rowIndex * (config.seats_per_row / 2) + pairColumn;
-        const oriented = orientPair(orderedPairs[pairIndex], rowIndex ? previousRows[pairColumn] : null, random);
+        const pairType = orderedPairs[pairIndex];
+        if (!pairType) {
+          rowPairs.push(null);
+          continue;
+        }
+        const oriented = orientPair(pairType, rowIndex ? previousRows[pairColumn] : null, random);
         rowPairs.push(oriented);
         for (let side = 0; side < 2; side++) {
           const grade = oriented[side];
@@ -170,7 +177,8 @@ export function buildExamSeating(pupils, rawConfig = {}, random = Math.random) {
       }
       previousRows.splice(0, previousRows.length, ...rowPairs);
     }
-    if (pairTypes.length !== pairsPerHall) throw new Error("تعداد جفت‌های یکی از سالن‌ها با ظرفیت سالن برابر نیست.");
+    const expectedPairs = pairsPerHall - (emptyPairs && hallIndex === config.hall_count - 1 ? 1 : 0);
+    if (pairTypes.length !== expectedPairs) throw new Error("تعداد جفت‌های یکی از سالن‌ها با ظرفیت سالن برابر نیست.");
     hallSummaries.push({ hall_no: hallIndex + 1, ...hallCounts });
   }
 
