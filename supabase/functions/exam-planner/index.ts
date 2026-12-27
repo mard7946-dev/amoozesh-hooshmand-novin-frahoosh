@@ -366,18 +366,6 @@ Deno.serve(async (req: Request) => {
       const excludedIds = new Set((Array.isArray(plan.excluded_student_ids) ? plan.excluded_student_ids : []).map((value: unknown) => String(value)));
       const pupilsByGrade = new Map<string, any[]>();
       for (const grade of grades) pupilsByGrade.set(grade, (await getStudentsForGrade(admin, schoolId, grade)).filter((pupil: any) => !excludedIds.has(String(pupil.id))));
-      const examKeys = schedule.map((item: any) =>
-        plan.id + "|" + clean(item.grade, 40) + "|" + clean(item.subject, 100) + "|" + clean(item.exam_date, 10));
-      const seats: any[] = [];
-      for (let from = 0; ; from += 1000) {
-        const { data, error } = await admin.from("exam_seats")
-          .select("student_id,exam_name,seat_no").eq("tenant_school_id", schoolId)
-          .in("exam_name", examKeys).range(from, from + 999);
-        if (error) throw error;
-        seats.push(...(data ?? []));
-        if ((data ?? []).length < 1000) break;
-      }
-      const seatMap = new Map(seats.map((seat: any) => [String(seat.student_id) + "|" + seat.exam_name, seat.seat_no]));
       const fixedNumberByStudent = new Map<string, string>();
       for (const gradePupils of pupilsByGrade.values()) {
         const ordered = [...gradePupils].sort((a: any, b: any) =>
@@ -394,7 +382,7 @@ Deno.serve(async (req: Request) => {
           return {
             subject: clean(item.subject, 100), exam_date: clean(item.exam_date, 10),
             start_time: clean(item.start_time, 5), end_time: clean(item.end_time, 5),
-            seat_no: seatMap.get(String(pupil.id) + "|" + examKey) ?? null,
+            seat_no: fixedNumberByStudent.get(String(pupil.id)) ?? null,
           };
         });
         return {
@@ -407,9 +395,6 @@ Deno.serve(async (req: Request) => {
           clean(a.class_name, 80).localeCompare(clean(b.class_name, 80), "fa", { numeric: true, sensitivity: "base" }) ||
           clean(a.first_name, 80).localeCompare(clean(b.first_name, 80), "fa") ||
           clean(a.last_name, 80).localeCompare(clean(b.last_name, 80), "fa"));
-      if (roster.some((pupil: any) => pupil.exams.some((exam: any) => !exam.seat_no))) {
-        return reply({ message: "شمارهٔ صندلی بعضی از امتحان‌ها ثبت نشده است؛ ابتدا برنامه را دوباره بررسی و منتشر کنید." }, 409);
-      }
       return reply({ ok: true, plan: { id: plan.id, title: plan.title }, roster });
     }
 
