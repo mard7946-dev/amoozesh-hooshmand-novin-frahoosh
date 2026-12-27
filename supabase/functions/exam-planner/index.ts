@@ -483,7 +483,8 @@ Deno.serve(async (req: Request) => {
           cards.push({
             student: { id: pupil.id, first_name: pupil.first_name, last_name: pupil.last_name, father_name: pupil.father_name,
               national_code: pupil.national_code, grade: pupil.grade, class_name: pupil.class_name },
-            _photo_path: pupil.photo, title: plan.title, exams: cardExams,
+            _photo_path: pupil.photo, title: plan.title,
+            student_no: cardExams[0]?.seat_no ?? null, exams: cardExams,
           });
         }
       }
