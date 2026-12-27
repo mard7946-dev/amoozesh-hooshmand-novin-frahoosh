@@ -657,7 +657,7 @@
 <div id="schoolRosterPanel" class="panel" hidden style="margin-top:14px">
   <div class="grade-head"><div><h2>فهرست جامع امتحانات دانش‌آموزان</h2><p class="muted" id="schoolRosterMeta">برای هر دانش‌آموز، شماره ثابت پایه و فهرست کامل درس‌های امتحانی نمایش داده می‌شود.</p></div>
   <div class="actions no-print"><label class="field" for="schoolRosterGradeSelect">انتخاب مستقل پایه</label><select id="schoolRosterGradeSelect" aria-label="انتخاب پایه برای سربرگ"><option value="">انتخاب پایه</option></select><button class="btn primary" id="schoolRosterPdf" type="button" disabled>دریافت PDF پایه انتخابی</button><button class="btn" id="schoolRosterCsv" type="button" disabled>دریافت Excel پایه انتخابی</button></div></div>
-  <div class="table-wrap"><table id="schoolRosterTable"><thead><tr><th>شماره ثابت پایه</th><th>نام و نام خانوادگی</th><th>پایه</th><th>کلاس</th><th>برنامه امتحانات</th></tr></thead><tbody id="schoolRosterRows"></tbody></table></div>
+  <div class="table-wrap"><table id="schoolRosterTable"><thead><tr><th>شماره صندلی</th><th>نام و نام خانوادگی</th><th>پایه</th><th>کلاس</th><th>برنامه امتحانات</th><th>نام دبیر</th></tr></thead><tbody id="schoolRosterRows"></tbody></table></div>
 </div>
 </section>
 <section id="channelPosterPanel" class="panel no-print" hidden style="margin-top:16px">
@@ -741,12 +741,13 @@ function renderSchoolRoster(roster,planTitle){
   currentSchoolRoster.forEach((pupil,index)=>{
     const row=document.createElement("tr");
     const cells=[fa(pupil.student_no??index+1),[pupil.first_name,pupil.last_name].filter(Boolean).join(" "),pupil.grade||"—",pupil.class_name||"—",
-      (pupil.exams||[]).map(exam=>String(exam.subject||"")+" · "+fa(dateFa(exam.exam_date))).join("  |  ")];
+      (pupil.exams||[]).map(exam=>String(exam.subject||"")+" · "+fa(dateFa(exam.exam_date))).join("  |  "),
+      (pupil.exams||[]).map(exam=>String(exam.subject||"")+" : "+String(exam.teacher_name||"ثبت نشده")).join("  |  ")];
     cells.forEach(value=>{const cell=document.createElement("td");cell.textContent=value;row.append(cell)});
     body.append(row);
   });
   const selectedGrade=$("schoolRosterGradeSelect").value;
-  $("schoolRosterMeta").textContent=String(currentSchoolRosterTitle)+" · پایه "+selectedGrade+" · "+fa(currentSchoolRoster.length)+" دانش‌آموز · شماره‌گذاری مستقل از ۱ بر اساس ترتیب کلاس‌ها";
+  $("schoolRosterMeta").textContent=String(currentSchoolRosterTitle)+" · پایه "+selectedGrade+" · "+fa(currentSchoolRoster.length)+" دانش‌آموز · شماره صندلی مستقل از ۱ بر اساس ترتیب کلاس‌ها";
   $("schoolRosterPanel").hidden=false;
   $("schoolRosterPdf").disabled=!currentSchoolRoster.length;
   $("schoolRosterCsv").disabled=!currentSchoolRoster.length;
@@ -760,10 +761,11 @@ async function loadSchoolRoster(grade){
   status("سربرگ پایه "+selected+" آماده دریافت است.",false,true);
 }
 function downloadSchoolRosterCsv(){
-  const rows=[["شماره ثابت پایه","نام و نام خانوادگی","پایه","کلاس","برنامه امتحانات"]];
+  const rows=[["شماره صندلی","نام و نام خانوادگی","پایه","کلاس","برنامه امتحانات","نام دبیر"]];
   currentSchoolRoster.forEach((pupil,index)=>rows.push([
     pupil.student_no??index+1,[pupil.first_name,pupil.last_name].filter(Boolean).join(" "),pupil.grade,pupil.class_name,
-    (pupil.exams||[]).map(exam=>String(exam.subject||"")+" · "+String(exam.exam_date||"")).join(" | ")
+    (pupil.exams||[]).map(exam=>String(exam.subject||"")+" · "+String(exam.exam_date||"")).join(" | "),
+    (pupil.exams||[]).map(exam=>String(exam.subject||"")+" : "+String(exam.teacher_name||"ثبت نشده")).join(" | ")
   ]));
   const csv="\uFEFF"+rows.map(row=>row.map(value=>'"'+String(value??"").replace(/"/g,'""')+'"').join(",")).join("\r\n");
   const blob=new Blob([csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),link=document.createElement("a");
