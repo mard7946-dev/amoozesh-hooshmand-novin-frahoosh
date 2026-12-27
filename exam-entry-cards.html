@@ -125,13 +125,21 @@ function ensureSeats(list){
  if(missing.length){notice(fa(missing.length)+" دانش‌آموز شمارهٔ متناظر با سربرگ برگهٔ امتحان ندارند؛ صدور چاپی متوقف شد.","error");return false;}
  return true;
 }
+function cardPeriodLabel(grade){
+ const period=String(currentPlanTitle||currentPeriod||"دوره امتحانی")
+  .replace(/(?:\s*[·،,؛|–—-]\s*)?پایه(?:‌|\s)+[^\s·،,؛|–—-]+/g,"")
+  .replace(/\s+/g," ")
+  .replace(/^[·،,؛|–—-]+|[·،,؛|–—-]+$/g,"")
+  .trim();
+ return [period,"پایه "+String(grade||"—").trim()].filter(Boolean).join(" · ");
+}
 function cardMarkup(c){
  const seat=seatFor(c);
  const img=safeImage(c.photo_data)||safeImage(c.photo_fallback);
  const photo=img?'<img class="card-photo" src="'+esc(img)+'" alt="عکس دانش‌آموز">':'<div class="photo-empty">عکس دانش‌آموز</div>';
  const fullName=[c.first_name,c.last_name].filter(Boolean).join(" ");
  return '<div class="card">'+seal()+
-  '<div class="card-top"><div class="card-head"><img class="card-logo" src="assets/school-logo.svg" alt="نشان دبیرستان"><div class="card-identity"><div class="ministry">مدیریت آموزش و پرورش شهرستان قدس</div><div class="school">دبیرستان سردار شهید حاجی‌زاده ۲</div><div class="slogan">سامانه هوشمند، مدرسه یکپارچه، دانش‌آموز خلاق</div></div><div class="card-kind">کارت ورود به جلسه<span>'+esc(currentPlanTitle||currentPeriod)+'</span></div></div></div>'+
+  '<div class="card-top"><div class="card-head"><img class="card-logo" src="assets/school-logo.svg" alt="نشان دبیرستان"><div class="card-identity"><div class="ministry">مدیریت آموزش و پرورش شهرستان قدس</div><div class="school">دبیرستان سردار شهید حاجی‌زاده ۲</div><div class="slogan">سامانه هوشمند، مدرسه یکپارچه، دانش‌آموز خلاق</div></div><div class="card-kind">کارت ورود به جلسه<span>'+esc(cardPeriodLabel(c.grade))+'</span></div></div></div>'+
   '<div class="card-main"><div class="card-fields"><div><b>نام و نام خانوادگی</b><strong>'+esc(fullName||"—")+'</strong></div><div><b>نام پدر</b><strong>'+esc(c.father_name||"—")+'</strong></div><div><b>پایه</b><strong>'+esc(c.grade||"—")+'</strong></div><div><b>کلاس</b><strong>'+esc(c.class_name||"—")+'</strong></div></div>'+photo+'</div>'+
    '<div class="card-number"><span>شماره صندلی سراسری · مطابق سربرگ امتحان</span><strong>'+esc(seat?fa(seat):"ثبت نشده")+'</strong></div>'+
   '<div class="card-footer"><span>این کارت تا پایان امتحانات همراه دانش‌آموز باشد</span><strong>دبیرستان سردار شهید حاجی‌زاده ۲</strong></div></div>';
