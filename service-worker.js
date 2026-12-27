@@ -1,5 +1,5 @@
 const BASE = new URL(self.registration.scope).pathname.replace(/\/?$/, '/');
-const VERSION = 'frahoosh-pwa-v7';
+const VERSION = 'frahoosh-pwa-v8';
 const CORE = [
   BASE,
   BASE + 'portal.html',
