@@ -10,12 +10,12 @@ const reply = (body: unknown, status = 200) =>
 const clean = (v: unknown, max = 160) => String(v ?? "").replace(/[\u200c\u200f\u202a-\u202e]/g, "").trim().slice(0, max);
 const allowedRoles = new Set(["executive", "manager"]);
 
-function classRosterNumber(value) {
+function classRosterNumber(value: unknown): number | null {
  const normalized=String(value??"").trim().replace(/[۰-۹]/g,d=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/[٠-٩]/g,d=>String("٠١٢٣٤٥٦٧٨٩".indexOf(d)));
  const match=normalized.match(/(?:^|\/)\s*(\d+)\s*$/)??normalized.match(/(\d+)\s*$/);
  return match?Number(match[1]):null;
 }
-function sortPupilsByClassRoster(pupils) {
+function sortPupilsByClassRoster(pupils: any[]) {
  return [...pupils].map((pupil,rosterIndex)=>({pupil,rosterIndex})).sort((left,right)=>{
   const leftClass=String(left.pupil.class_name??"").trim(),rightClass=String(right.pupil.class_name??"").trim();
   const leftNumber=classRosterNumber(leftClass),rightNumber=classRosterNumber(rightClass);
@@ -23,7 +23,7 @@ function sortPupilsByClassRoster(pupils) {
   return leftClass.localeCompare(rightClass,"fa",{numeric:true,sensitivity:"base"})||left.rosterIndex-right.rosterIndex;
  }).map(entry=>entry.pupil);
 }
-function buildFixedStudentNumberMap(pupils) {
+function buildFixedStudentNumberMap(pupils: any[]): Map<string, string> {
  return new Map(sortPupilsByClassRoster(pupils).map((pupil,index)=>[String(pupil.id),String(index+1)]));
 }
 
