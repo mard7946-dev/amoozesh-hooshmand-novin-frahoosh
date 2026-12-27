@@ -691,9 +691,10 @@ Deno.serve(async (req: Request) => {
         return bytes[0] / 0x100000000;
       };
       const assignments: any[] = [];
+      const sessionSeatingSummaries: any[] = [];
       const orderedSessions = [...sessionGroups.entries()].sort(([a], [b]) => a.localeCompare(b));
 
-      for (const [, rows] of orderedSessions) {
+      for (const [sessionKey, rows] of orderedSessions) {
         const participants: any[] = [];
         const seenStudents = new Set<string>();
         for (const item of rows) {
@@ -717,6 +718,11 @@ Deno.serve(async (req: Request) => {
           seatingConfig,
           secureRandom,
         );
+        sessionSeatingSummaries.push({
+          session_key: sessionKey,
+          halls: sessionSeating.halls,
+          pair_counts: sessionSeating.pair_counts,
+        });
         const sessionSeatByStudent = new Map<string, string>(
           sessionSeating.assignments.map((entry: any) => [String(entry.student_id), String(entry.seat_no)] as [string, string]),
         );
@@ -749,8 +755,10 @@ Deno.serve(async (req: Request) => {
       }
       return reply({
         ok: true, plan: data, allocated_seats: assignments.length,
-        attending_students: attendingPupils.length, excluded_students: excludedIds.size,
-        halls: seating.halls, pair_counts: seating.pair_counts,
+        attending_students: attendingCount, excluded_students: excludedIds.size,
+        halls: sessionSeatingSummaries[0]?.halls ?? [],
+        pair_counts: sessionSeatingSummaries[0]?.pair_counts ?? {},
+        session_seating: sessionSeatingSummaries,
       });
     }
     return reply({ message: "عملیات درخواستی شناخته نشد." }, 400);
