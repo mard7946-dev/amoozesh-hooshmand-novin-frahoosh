@@ -371,6 +371,16 @@ Deno.serve(async (req: Request) => {
         if ((data ?? []).length < 1000) break;
       }
       const seatMap = new Map(seats.map((seat: any) => [String(seat.student_id) + "|" + seat.exam_name, seat.seat_no]));
+      const fixedNumberByStudent = new Map<string, string>();
+      for (const gradePupils of pupilsByGrade.values()) {
+        const ordered = [...gradePupils].sort((a: any, b: any) =>
+          clean(a.class_name, 80).localeCompare(clean(b.class_name, 80), "fa") ||
+          clean(a.first_name, 80).localeCompare(clean(b.first_name, 80), "fa") ||
+          clean(a.last_name, 80).localeCompare(clean(b.last_name, 80), "fa") ||
+          String(a.id).localeCompare(String(b.id))
+        );
+        ordered.forEach((pupil: any, index: number) => fixedNumberByStudent.set(String(pupil.id), String(index + 1)));
+      }
       const roster = [...pupilsByGrade.entries()].flatMap(([grade, pupils]) => pupils.map((pupil: any) => {
         const exams = schedule.filter((item: any) => clean(item.grade, 40) === grade).map((item: any) => {
           const examKey = plan.id + "|" + grade + "|" + clean(item.subject, 100) + "|" + clean(item.exam_date, 10);
@@ -382,7 +392,8 @@ Deno.serve(async (req: Request) => {
         });
         return {
           student_id: pupil.id, first_name: pupil.first_name, last_name: pupil.last_name,
-          grade: pupil.grade, class_name: pupil.class_name, exams,
+          grade: pupil.grade, class_name: pupil.class_name,
+          student_no: fixedNumberByStudent.get(String(pupil.id)) ?? null, exams,
         };
       })).filter((pupil: any) => pupil.exams.length)
         .sort((a: any, b: any) => clean(a.grade, 40).localeCompare(clean(b.grade, 40), "fa") ||
