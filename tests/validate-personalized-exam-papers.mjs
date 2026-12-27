@@ -56,6 +56,28 @@ assert.notEqual(normalizeClassMatch("۷/۱"), normalizeClassMatch("71"), "Class 
 assert.equal(normalizeSubjectMatch("املاء فارسی"), normalizeSubjectMatch("املای فارسی"), "Common Arabic/Persian spelling variants of dictation must normalize");
 assert.equal(normalizeSubjectMatch("دینی ( از من تا خدا )"), normalizeSubjectMatch("دینی"), "Exam display title for the religion course must match its short weekly-schedule title");
 assert.equal(normalizeSubjectMatch("دینی و پیام آسمانی ( از من تا خدا )"), normalizeSubjectMatch("دینی"), "Legacy full religion course title must match its short weekly-schedule title");
+for (const [examTitle, weeklyTitle] of [
+  ["ریاضیات", "ریاضی"],
+  ["علوم تجربی", "علوم"],
+  ["مطالعات اجتماعی", "مطالعات"],
+  ["زبان انگلیسی", "زبان"],
+  ["تفکر و سبک زندگی", "تفکر"],
+  ["آمادگی دفاعی", "دفاعی"],
+  ["املای فارسی", "املا/انشا"],
+  ["نگارش و انشای فارسی", "املا/انشا"],
+]) {
+  assert.equal(
+    normalizeSubjectMatch(examTitle),
+    normalizeSubjectMatch(weeklyTitle),
+    `Exam subject "${examTitle}" must resolve its weekly timetable label "${weeklyTitle}"`
+  );
+}
+assert.deepEqual(
+  findScheduledTeacher([{ class_name: "۹/۱", subject: "علوم", teacher_name: "دبیر علوم" }], "۹/۱", "علوم تجربی"),
+  { teacherName: "دبیر علوم", candidates: ["دبیر علوم"] },
+  "Formal science exam title must resolve the weekly schedule teacher"
+);
+
 assert.deepEqual(
   findScheduledTeacher([{ class_name: "۷/۱", subject: "دینی", teacher_name: "منصور باقری" }], "۷/۱", "دینی ( از من تا خدا )"),
   { teacherName: "منصور باقری", candidates: ["منصور باقری"] },
