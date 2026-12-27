@@ -38,7 +38,7 @@ assert.ok(cardApi.includes('String(selectedPlan.id) + "|"') && cardApi.includes(
 assert.ok(planner.includes("class=\"row-start\"") && planner.includes("class=\"row-end\"") && planner.includes("durationFor(row)"), "Planner must capture start/end and calculate duration per exam");
 assert.ok(planner.includes("class=\"row-subject\"") && planner.includes("refreshSubjectOptions"), "Exam subjects must be selected from each grade's configured subject catalog");
 assert.ok(plannerApi.includes("duration_minutes") && plannerApi.includes("Number.isInteger(duration)") && !plannerApi.includes("endMinutes - startMinutes !== duration") && planner.includes('class="row-duration"'), "Server and planner must validate independently editable duration while preserving the exam time window");
-assert.ok(plannerApi.includes("crypto.getRandomValues") && plannerApi.includes("exam_seats"), "Card generation must allocate randomized exam seat numbers");
+assert.ok(plannerApi.includes("fixedNumberByStudent") && plannerApi.includes('numbering: "fixed_per_grade"') && plannerApi.includes("seat_no: seatNo") && plannerApi.includes("exam_seats"), "Card generation must allocate a stable sequential number per grade and reuse it for every exam");
 assert.ok(publish.includes("'exam-entry-cards.html'") && publish.includes("'exam-planner.html'"), "GitHub Pages must publish both updated pages");
 
 for (const [name, html] of [["exam-entry-cards", cards], ["exam-planner", planner]]) {
