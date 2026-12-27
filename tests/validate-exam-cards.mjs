@@ -9,7 +9,9 @@ const publish = readFileSync(".github/workflows/publish-six-icon-portal.yml", "u
 
 assert.ok(cards.includes("data-select-student") && cards.includes("selectedStudentIds") && cards.includes("صدور و چاپ انتخابی"), "Users must be able to select individual students and issue only selected cards");
 assert.ok(cards.includes("selectFiltered") && cards.includes("clearSelection") && cards.includes("selectedStudents()"), "Selection controls must support selecting the current filtered roster and clearing selections");
-assert.ok(cards.includes("await saveMany(list)") && cards.includes("const refreshed=students.filter(s=>ids.has(String(s.id)))"), "Selective issuance must save selected cards and print the same selected student set after refresh");
+assert.ok(cards.includes('$("saveSelected").onclick=async()=>') && cards.includes("await saveMany(list)"), "Explicit save action must persist selected cards");
+assert.ok(cards.includes('$("printSelected").onclick=()=>') && cards.includes('$("printClass").onclick=()=>') && cards.includes('el.querySelector("[data-print]").onclick=()=>'), "Single, class, and selected print actions must work without a server save round trip");
+assert.ok(cards.includes("await Promise.all(images.map(img=>img.decode().catch(()=>undefined)))") && cards.includes("window.print()"), "Printing must wait for available card photos before opening the browser print dialog");
 assert.ok(cards.includes("i+=6") && cards.includes("grid-template-columns:repeat(2,minmax(0,1fr))") && cards.includes("grid-template-rows:repeat(3,minmax(0,1fr))"), "Print layout must place exactly six cards in two columns and three rows on each A4 page");
 assert.ok(cards.includes("width:196mm;height:283mm") && cards.includes("@page{size:A4 portrait;margin:7mm}"), "Six-up print geometry must fit the printable A4 area");
 assert.ok(cards.includes('function seatFor(c){return String(c.student_no||"");}') && cards.includes("شماره صندلی سراسری · مطابق سربرگ امتحان") && cards.includes("if(!ensureSeats(list))return"), "Printed cards must use exactly the same per-grade fixed number shown in the personalized exam paper header");
