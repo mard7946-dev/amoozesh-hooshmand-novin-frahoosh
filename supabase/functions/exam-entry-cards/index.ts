@@ -26,6 +26,17 @@ function sortPupilsByClassRoster(pupils: any[]) {
 function buildFixedStudentNumberMap(pupils: any[]): Map<string, string> {
  return new Map(sortPupilsByClassRoster(pupils).map((pupil,index)=>[String(pupil.id),String(index+1)]));
 }
+async function signedStudentPhoto(admin: any, schoolId: string, path: unknown) {
+  const storedPath = clean(path, 500);
+  if (!storedPath || !storedPath.startsWith(schoolId + "/")) return null;
+  const { data, error } = await admin.storage.from("student-photos").createSignedUrl(storedPath, 3600);
+  if (error) {
+    console.error("exam entry card photo signed URL failed", error.message);
+    return null;
+  }
+  return data?.signedUrl ?? null;
+}
+
 
 
 Deno.serve(async (req: Request) => {
@@ -81,9 +92,11 @@ Deno.serve(async (req: Request) => {
       for (const group of studentsByGrade.values()) {
         for (const [studentId, studentNo] of buildFixedStudentNumberMap(group)) fixedNumberByStudent.set(studentId, studentNo);
       }
-      const numberedStudents = (students ?? []).map((student: any) => ({
-        ...student, student_no: fixedNumberByStudent.get(String(student.id)) ?? null,
-      }));
+      const numberedStudents = await Promise.all((students ?? []).map(async (student: any) => ({
+        ...student,
+        student_no: fixedNumberByStudent.get(String(student.id)) ?? null,
+        photo_url: await signedStudentPhoto(admin, schoolId, student.photo),
+      })));
       const { data: plans, error: plansError } = await admin.from("school_exam_plans")
         .select("id,title,schedule,published_at").eq("school_id", schoolId).eq("status", "published")
         .order("published_at", { ascending: false }).limit(30);
@@ -94,25 +107,7 @@ Deno.serve(async (req: Request) => {
         .select("id,student_id,exam_period,first_name,last_name,father_name,grade,class_name,seat_number,photo_data,updated_at")
         .eq("school_id", schoolId).eq("exam_period", cardPeriod);
       if (cardsError) throw cardsError;
-      const schedule = selectedPlan && Array.isArray(selectedPlan.schedule) ? selectedPlan.schedule : [];
-      const allSeats: any[] = [];
-      if (selectedPlan) {
-        for (let from = 0; ; from += 1000) {
-          const { data: batch, error: seatsError } = await admin.from("exam_seats")
-            .select("student_id,exam_name,seat_no").eq("tenant_school_id", schoolId)
-            .like("exam_name", String(selectedPlan.id) + "|%").order("id", { ascending: true }).range(from, from + 999);
-          if (seatsError) throw seatsError;
-          allSeats.push(...(batch ?? []));
-          if ((batch ?? []).length < 1000) break;
-        }
-      }
-      const seatAssignments = allSeats.map((s: any) => [String(s.student_id) + "|" + String(s.exam_name), String(s.seat_no ?? "")]);
-      const schedules = schedule.map((item: any) => ({
-        ...item,
-        exam_key: String(selectedPlan.id) + "|" + clean(item.grade, 40) + "|" + clean(item.subject, 100) + "|" + clean(item.exam_date, 10),
-        plan_title: selectedPlan.title,
-      }));
-      return reply({ ok: true, students: numberedStudents, cards: cards ?? [], schedules, seat_assignments: seatAssignments,
+      return reply({ ok: true, students: numberedStudents, cards: cards ?? [],
         plan_title: selectedPlan?.title ?? "", exam_period: cardPeriod });
     }
 
