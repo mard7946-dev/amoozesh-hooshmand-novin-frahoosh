@@ -374,7 +374,7 @@ Deno.serve(async (req: Request) => {
       const fixedNumberByStudent = new Map<string, string>();
       for (const gradePupils of pupilsByGrade.values()) {
         const ordered = [...gradePupils].sort((a: any, b: any) =>
-          clean(a.class_name, 80).localeCompare(clean(b.class_name, 80), "fa") ||
+          clean(a.class_name, 80).localeCompare(clean(b.class_name, 80), "fa", { numeric: true, sensitivity: "base" }) ||
           clean(a.first_name, 80).localeCompare(clean(b.first_name, 80), "fa") ||
           clean(a.last_name, 80).localeCompare(clean(b.last_name, 80), "fa") ||
           String(a.id).localeCompare(String(b.id))
@@ -397,7 +397,7 @@ Deno.serve(async (req: Request) => {
         };
       })).filter((pupil: any) => pupil.exams.length)
         .sort((a: any, b: any) => clean(a.grade, 40).localeCompare(clean(b.grade, 40), "fa") ||
-          clean(a.class_name, 80).localeCompare(clean(b.class_name, 80), "fa") ||
+          clean(a.class_name, 80).localeCompare(clean(b.class_name, 80), "fa", { numeric: true, sensitivity: "base" }) ||
           clean(a.first_name, 80).localeCompare(clean(b.first_name, 80), "fa") ||
           clean(a.last_name, 80).localeCompare(clean(b.last_name, 80), "fa"));
       if (roster.some((pupil: any) => pupil.exams.some((exam: any) => !exam.seat_no))) {
@@ -695,7 +695,7 @@ Deno.serve(async (req: Request) => {
       for (const [grade, gradePupils] of pupilsByGrade) {
         const attending = gradePupils.filter((pupil: any) => !excludedIds.has(String(pupil.id)));
         attending.sort((a: any, b: any) =>
-          clean(a.class_name, 80).localeCompare(clean(b.class_name, 80), "fa") ||
+          clean(a.class_name, 80).localeCompare(clean(b.class_name, 80), "fa", { numeric: true, sensitivity: "base" }) ||
           clean(a.first_name, 80).localeCompare(clean(b.first_name, 80), "fa") ||
           clean(a.last_name, 80).localeCompare(clean(b.last_name, 80), "fa") ||
           String(a.id).localeCompare(String(b.id))
