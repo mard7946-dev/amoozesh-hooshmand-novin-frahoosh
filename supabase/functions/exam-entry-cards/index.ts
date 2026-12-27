@@ -107,25 +107,7 @@ Deno.serve(async (req: Request) => {
         .select("id,student_id,exam_period,first_name,last_name,father_name,grade,class_name,seat_number,photo_data,updated_at")
         .eq("school_id", schoolId).eq("exam_period", cardPeriod);
       if (cardsError) throw cardsError;
-      const schedule = selectedPlan && Array.isArray(selectedPlan.schedule) ? selectedPlan.schedule : [];
-      const allSeats: any[] = [];
-      if (selectedPlan) {
-        for (let from = 0; ; from += 1000) {
-          const { data: batch, error: seatsError } = await admin.from("exam_seats")
-            .select("student_id,exam_name,seat_no").eq("tenant_school_id", schoolId)
-            .like("exam_name", String(selectedPlan.id) + "|%").order("id", { ascending: true }).range(from, from + 999);
-          if (seatsError) throw seatsError;
-          allSeats.push(...(batch ?? []));
-          if ((batch ?? []).length < 1000) break;
-        }
-      }
-      const seatAssignments = allSeats.map((s: any) => [String(s.student_id) + "|" + String(s.exam_name), String(s.seat_no ?? "")]);
-      const schedules = schedule.map((item: any) => ({
-        ...item,
-        exam_key: String(selectedPlan.id) + "|" + clean(item.grade, 40) + "|" + clean(item.subject, 100) + "|" + clean(item.exam_date, 10),
-        plan_title: selectedPlan.title,
-      }));
-      return reply({ ok: true, students: numberedStudents, cards: cards ?? [], schedules, seat_assignments: seatAssignments,
+      return reply({ ok: true, students: numberedStudents, cards: cards ?? [],
         plan_title: selectedPlan?.title ?? "", exam_period: cardPeriod });
     }
 
