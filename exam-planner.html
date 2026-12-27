@@ -630,7 +630,7 @@
 <div class="actions"><button class="btn" id="importPhotos" type="button">ورود گروهی عکس‌ها از مخزن</button><button class="btn primary" id="importZipPhotos" type="button">استخراج و ثبت عکس‌های ZIP</button><button class="btn" id="refreshPhotoStatus" type="button">به‌روزرسانی آمار عکس‌ها</button></div>
 <div id="photoStatus" class="status" aria-live="polite">آمار عکس‌ها هنوز بارگذاری نشده است.</div>
 </section>
-<section id="savedPanel" class="panel no-print" hidden><h2>پیش‌نویس‌ها و برنامه‌های قبلی</h2><div class="grid"><div class="field"><label for="savedPlans">انتخاب برنامه</label><select id="savedPlans"><option value="">انتخاب کنید…</option></select></div><div class="field" style="align-content:end"><div class="actions"><button class="btn" id="loadPlan" type="button">بارگذاری برنامه</button><button class="btn gold" id="editPublished" type="button" hidden>ویرایش برنامه منتشرشده</button></div></div></div><div id="studentCardRelease" class="section-note" hidden style="margin-top:12px"><label style="display:flex;align-items:center;gap:10px;font-weight:bold"><input id="studentCardReleaseToggle" type="checkbox"> اجازه مشاهده کارت ورود به جلسه برای هر دانش‌آموز (فقط کارت خودش)</label><div class="muted">تا زمان فعال‌کردن این گزینه توسط مدیر، هیچ دانش‌آموزی کارت ورود به جلسه را در پنل خود نمی‌بیند.</div></div></section>
+<section id="savedPanel" class="panel no-print" hidden><h2>پیش‌نویس‌ها و برنامه‌های قبلی</h2><div class="grid"><div class="field"><label for="savedPlans">انتخاب برنامه</label><select id="savedPlans"><option value="">انتخاب کنید…</option></select></div><div class="field" style="align-content:end"><div class="actions"><button class="btn" id="loadPlan" type="button">بارگذاری برنامه</button><button class="btn gold" id="editPublished" type="button" hidden>ویرایش برنامه منتشرشده</button></div></div></div><div class="actions"><button class="btn primary" id="openEntryCards" type="button" disabled>کارت ورود به جلسه</button><button class="btn" id="openExamHeaders" type="button" disabled>سربرگ امتحان و فهرست شماره‌ها</button></div><div id="studentCardRelease" class="section-note" hidden style="margin-top:12px"><label style="display:flex;align-items:center;gap:10px;font-weight:bold"><input id="studentCardReleaseToggle" type="checkbox"> اجازه مشاهده کارت ورود به جلسه برای هر دانش‌آموز (فقط کارت خودش)</label><div class="muted">تا زمان فعال‌کردن این گزینه توسط مدیر، هیچ دانش‌آموزی کارت ورود به جلسه را در پنل خود نمی‌بیند.</div></div></section>
 <section id="schedulePanel" class="panel" hidden>
 <div class="grade-head"><div><h2 id="scheduleTitle">پیش‌نمایش برنامه</h2><div class="muted" id="scheduleMeta"></div></div><div class="actions no-print"><label class="field print-setting" for="cardsPerPage">تعداد کارت در هر برگ A4<select id="cardsPerPage"><option value="1" selected>یک کارت کامل · خوانایی بیشتر</option><option value="2">دو کارت فشرده</option></select></label><button class="btn" id="csv" type="button">دریافت Excel (CSV)</button><button class="btn" id="schoolRosterButton" type="button" hidden>فهرست جامع همه دانش‌آموزان و امتحانات</button><button class="btn" id="print" type="button">چاپ / ذخیره PDF</button></div></div>
 <div class="panel no-print" id="singleCardTools" hidden style="margin:12px 0">
@@ -751,6 +751,9 @@ function downloadSchoolRosterCsv(){
 $("schoolRosterButton").onclick=async()=>{try{$("schoolRosterButton").disabled=true;await loadSchoolRoster()}catch(error){status(error.message,true)}finally{$("schoolRosterButton").disabled=false}};
 $("schoolRosterCsv").onclick=downloadSchoolRosterCsv;
 $("schoolRosterPrint").onclick=()=>window.print();
+
+$("openEntryCards").onclick=async()=>{try{if(!currentPlanId)throw new Error("ابتدا برنامه منتشرشده را انتخاب کنید.");await loadEntryCards(currentPlanId);status("کارت‌های ورود به جلسه آماده چاپ هستند.",false,true)}catch(error){status(error.message,true)}};
+$("openExamHeaders").onclick=async()=>{try{if(!currentPlanId)throw new Error("ابتدا برنامه منتشرشده را انتخاب کنید.");await loadSchoolRoster();$("schoolRosterPanel").scrollIntoView({behavior:"smooth",block:"start"})}catch(error){status(error.message,true)}};
 
 function renderEntryCards(cards,title){
   currentEntryCards=Array.isArray(cards)?cards:[];
@@ -981,7 +984,7 @@ $("shareChannelPoster").onclick=async()=>{
 function exportCsv(){const rows=[["پایه","ردیف","روز","تاریخ","نام درس","ساعت شروع","ساعت پایان","مدت آزمون","بودجه‌بندی / محدوده امتحان","شماره صندلی"],...currentSchedule.map((x,i)=>[x.grade,i+1,weekdayLabels[x.weekday??new Date(x.exam_date+"T12:00:00Z").getUTCDay()],dateFa(x.exam_date),x.subject,x.start_time,x.end_time,x.duration_minutes,x.exam_scope||"",x.seat_no||"پس از تولید کارت"])];const csv="\uFEFF"+rows.map(r=>r.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\r\n");const blob=new Blob([csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="exam-schedule.csv";a.click();URL.revokeObjectURL(url)}
 function resetEditor(){currentPlanId="";$("hallSeatingSummary").hidden=true;$("hallSeatingSummaryOutput").replaceChildren();$("hallCount").value="8";$("seatsPerHall").value="30";$("rowsPerHall").value="3";$("seatsPerRow").value="10";$("absencePicker").hidden=true;$("absencePicker").dataset.loaded="";$("absenceStudentChoices").replaceChildren();$("save").disabled=true;$("savePublish").hidden=true;$("publish").hidden=true;$("editPublished").hidden=true;$("schoolRosterButton").hidden=true;$("schoolRosterPanel").hidden=true;currentSchoolRoster=[];$("schedulePanel").hidden=true;$("gradeCountsPanel").hidden=true}
 async function loadPlans(){const data=await api({action:"list"});currentCanPublish=!!data.can_publish;$("savedPanel").hidden=false;$("savedPlans").replaceChildren(new Option("انتخاب کنید…",""));(data.plans||[]).forEach(p=>{const state=p.status==="published"?"منتشرشده":p.status==="editing"?"در حال ویرایش":"پیش‌نویس";const option=new Option(p.title+" · "+state,p.id);$("savedPlans").append(option)});return data.plans||[]}
-async function fillPlan(p){resetEditor();currentPlanId=p.id;const seating=p.seating_config||{};$("hallCount").value=String(seating.hall_count??8);$("seatsPerHall").value=String(seating.seats_per_hall??30);$("rowsPerHall").value=String(seating.rows_per_hall??3);$("seatsPerRow").value=String(seating.seats_per_row??10);$("studentCardRelease").hidden=!(currentCanPublish&&p.status==="published");$("studentCardReleaseToggle").checked=p.student_cards_released===true;$("title").value=p.title;$("grades").replaceChildren();(p.grade_plans||[]).forEach(g=>addGrade(g));$("examRows").replaceChildren();(p.schedule||[]).forEach(item=>addScheduleRow({...item,weekday:item.weekday??new Date(item.exam_date+"T12:00:00Z").getUTCDay()}));renderSchedule(p.schedule||[],p.title,"برنامه دستی · "+(p.schedule||[]).length+" ردیف امتحان");$("save").disabled=p.status!=="draft";$("publish").hidden=!currentCanPublish||p.status!=="draft";$("savePublish").hidden=!currentCanPublish||p.status!=="draft";$("editPublished").hidden=!currentCanPublish||!["published","editing"].includes(p.status);$("schoolRosterButton").hidden=!currentCanPublish||p.status!=="published";$("schoolRosterPanel").hidden=true;currentSchoolRoster=[];if(p.status==="published")await loadEntryCards(p.id);markChannelPosterDirty();status(p.status==="published"?"برنامه منتشر شده است؛ کارت‌های ورود به جلسهٔ واقعی بارگذاری شدند.":p.status==="editing"?"ویرایش این برنامه آغاز شده؛ پس از اصلاح ذخیره و دوباره منتشر کنید.":"پیش‌نویس بارگذاری شد؛ ردیف‌ها را اصلاح و ذخیره کنید.",false,true)}
+async function fillPlan(p){resetEditor();currentPlanId=p.id;const seating=p.seating_config||{};$("hallCount").value=String(seating.hall_count??8);$("seatsPerHall").value=String(seating.seats_per_hall??30);$("rowsPerHall").value=String(seating.rows_per_hall??3);$("seatsPerRow").value=String(seating.seats_per_row??10);$("studentCardRelease").hidden=!(currentCanPublish&&p.status==="published");$("openEntryCards").disabled=p.status!=="published";$("openExamHeaders").disabled=p.status!=="published";$("studentCardReleaseToggle").checked=p.student_cards_released===true;$("title").value=p.title;$("grades").replaceChildren();(p.grade_plans||[]).forEach(g=>addGrade(g));$("examRows").replaceChildren();(p.schedule||[]).forEach(item=>addScheduleRow({...item,weekday:item.weekday??new Date(item.exam_date+"T12:00:00Z").getUTCDay()}));renderSchedule(p.schedule||[],p.title,"برنامه دستی · "+(p.schedule||[]).length+" ردیف امتحان");$("save").disabled=p.status!=="draft";$("publish").hidden=!currentCanPublish||p.status!=="draft";$("savePublish").hidden=!currentCanPublish||p.status!=="draft";$("editPublished").hidden=!currentCanPublish||!["published","editing"].includes(p.status);$("schoolRosterButton").hidden=!currentCanPublish||p.status!=="published";$("schoolRosterPanel").hidden=true;currentSchoolRoster=[];if(p.status==="published")await loadEntryCards(p.id);markChannelPosterDirty();status(p.status==="published"?"برنامه منتشر شده است؛ کارت‌های ورود به جلسهٔ واقعی بارگذاری شدند.":p.status==="editing"?"ویرایش این برنامه آغاز شده؛ پس از اصلاح ذخیره و دوباره منتشر کنید.":"پیش‌نویس بارگذاری شد؛ ردیف‌ها را اصلاح و ذخیره کنید.",false,true)}
 $("addGrade").onclick=()=>addGrade();
 $("addScheduleRow").onclick=()=>addScheduleRow();
 $("editPublished").onclick=async()=>{if(!currentCanPublish||!currentPlanId)return;if(!confirm("برای ویرایش این برنامه، کارت‌ها و شماره‌صندلی‌های فعلی همین برنامه از دسترس خارج می‌شوند. پس از اصلاح باید دوباره منتشر و شماره‌صندلی‌های تازه تولید شوند. ادامه می‌دهید؟"))return;try{$("editPublished").disabled=true;await api({action:"reopen",id:currentPlanId});const plans=await loadPlans();const plan=plans.find(p=>p.id===currentPlanId);if(!plan)throw new Error("برنامه پس از بازگشایی پیدا نشد.");await fillPlan(plan);$("savedPlans").value=currentPlanId;status("برنامه برای ویرایش باز شد. پس از اصلاح، پیش‌نویس را ذخیره و دوباره منتشر کنید.",false,true)}catch(e){status(e.message,true)}finally{$("editPublished").disabled=false}};
@@ -1006,44 +1009,13 @@ function renderHallSeatingSummary(halls,pairCounts){
 }
 async function publishPlan(alreadyConfirmed=false){
  if(!currentCanPublish||!currentPlanId)throw new Error("انتشار نهایی فقط با تأیید مدیر مدرسه انجام می‌شود.");
- if(!alreadyConfirmed&&!confirm("برای تمام دانش‌آموزان پایه‌های برنامه، کارت ورود به جلسه ساخته و چیدمان امن سالن‌ها ثبت شود؟"))return;
- const p=validateEditor(),seatingConfig=getSeatingConfig(),counts=await api({action:"grade_counts",grades:p.gradePlans.map(g=>g.grade)}),currentGradeCounts=counts.counts||[];
- if(currentGradeCounts.some(x=>!x.student_count))throw new Error("برای هر پایه باید حداقل یک دانش‌آموز ثبت شده باشد.");
- const totalStudents=currentGradeCounts.reduce((sum,item)=>sum+Number(item.student_count||0),0),capacity=seatingConfig.hall_count*seatingConfig.seats_per_hall;
- if(totalStudents<capacity)throw new Error("تعداد دانش‌آموزان ("+fa(totalStudents)+") از ظرفیت سالن‌ها ("+fa(capacity)+") کمتر است؛ ظرفیت یا پایه‌های برنامه را بررسی کنید.");
- let excludedStudentIds=[];
- if(totalStudents>capacity){
-  const required=totalStudents-capacity,picker=$("absencePicker");
-  if(picker.dataset.loaded!=="true"||Number(picker.dataset.required)!==required){
-   const roster=await api({action:"grade_roster",grades:p.gradePlans.map(g=>g.grade)});
-   $("absenceStudentChoices").replaceChildren();
-   (roster.students||[]).forEach(student=>{
-    const label=document.createElement("label");label.className="field";label.style.cssText="display:flex;align-items:center;gap:8px;padding:8px;border:1px solid var(--line);border-radius:8px";
-    const checkbox=document.createElement("input");checkbox.type="checkbox";checkbox.dataset.studentId=String(student.id);
-    checkbox.addEventListener("change",()=>{const chosen=$("absenceStudentChoices").querySelectorAll('input[type="checkbox"]:checked').length;$("absencePickerHint").textContent="از "+fa(required)+" غایب موردنیاز، "+fa(chosen)+" نفر انتخاب شده‌اند.";});
-    const text=document.createElement("span");text.textContent=[student.first_name,student.last_name,"· پایه "+student.grade,"· کلاس "+student.class_name].filter(Boolean).join(" ");
-    label.append(checkbox,text);$("absenceStudentChoices").append(label);
-   });
-   picker.dataset.loaded="true";picker.dataset.required=String(required);picker.hidden=false;
-   $("absencePickerHint").textContent="تعداد فهرست فعلی "+fa(totalStudents)+" نفر است. دقیقاً "+fa(required)+" دانش‌آموزی را که در آزمون حضور ندارند انتخاب کنید؛ آن‌ها صندلی و کارت آزمون دریافت نمی‌کنند.";
-   status("برای ظرفیت "+fa(capacity)+" صندلی، ابتدا "+fa(required)+" غایب را از فهرست زیر مشخص کنید؛ سپس دوباره انتشار را بزنید.",false,true);
-   return;
-  }
-  excludedStudentIds=[...$("absenceStudentChoices").querySelectorAll('input[type="checkbox"]:checked')].map(input=>input.dataset.studentId);
-  if(excludedStudentIds.length!==required){
-   status("باید دقیقاً "+fa(required)+" دانش‌آموز غایب انتخاب شود؛ اکنون "+fa(excludedStudentIds.length)+" نفر انتخاب شده‌اند.",true);
-   return;
-  }
- }else{
-  $("absencePicker").hidden=true;$("absencePicker").dataset.loaded="";
-  $("absenceStudentChoices").replaceChildren();
- }
- const publishResult=await api({action:"publish",id:currentPlanId,seating_config:seatingConfig,excluded_student_ids:excludedStudentIds});
- renderHallSeatingSummary(publishResult.halls,publishResult.pair_counts);
- status("چیدمان امن ثبت شد؛ در حال دریافت کارت‌های ورود به جلسه…",false,true);
- $("publish").hidden=true;$("savePublish").hidden=true;$("schoolRosterButton").hidden=false;$("absencePicker").hidden=true;
+ if(!alreadyConfirmed&&!confirm("برنامه منتشر شود و برای هر دانش‌آموز یک شماره ثابت در پایه خودش ثبت شود؟ این شماره در تمام امتحان‌های این دوره یکسان خواهد بود."))return;
+ validateEditor();
+ const result=await api({action:"publish",id:currentPlanId,excluded_student_ids:[]});
+ status("شماره‌های ثابت هر پایه ثبت شد؛ در حال آماده‌سازی کارت‌های ورود به جلسه…",false,true);
+ $("publish").hidden=true;$("savePublish").hidden=true;$("schoolRosterButton").hidden=false;
  await loadPlans();$("savedPlans").value=currentPlanId;await loadEntryCards(currentPlanId);
- status("کارت‌های ورود به جلسه آماده‌اند؛ "+fa(capacity)+" صندلی در "+fa(seatingConfig.hall_count)+" سالن، با شماره‌گذاری سراسری و جفت‌سازی پایه‌های متفاوت ثبت شد.",false,true);
+ status("کارت‌های ورود به جلسه آماده‌اند. شماره هر دانش‌آموز در تمام امتحان‌های این برنامه ثابت است و شماره‌گذاری هر پایه از ۱ آغاز می‌شود.",false,true);
 }
 
 $("save").onclick=async()=>{try{await saveDraft();status("پیش‌نویس برنامه همراه با محدوده امتحان هر درس ذخیره شد.",false,true)}catch(e){status(e.message,true)}};
