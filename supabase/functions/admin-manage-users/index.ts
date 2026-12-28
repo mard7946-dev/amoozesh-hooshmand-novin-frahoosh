@@ -192,15 +192,66 @@ Deno.serve(async (req: Request) => {
       message: action === "save_teacher_profile" ? (succeeded ? "پرونده دبیر ذخیره شد." : "پرونده دبیر ذخیره نشد.") : "ورود اطلاعات دبیران پایان یافت." });
   }
 
+  if (action === "archive_student" || action === "restore_student") {
+    const studentId = clean(body.student_id);
+    if (!studentId || studentId.length > 128) return reply({ message: "شناسه پرونده معتبر نیست." }, 400);
+    const archivedAt = action === "archive_student" ? new Date().toISOString() : null;
+    const { data, error } = await admin.from("students").update({ archived_at: archivedAt })
+      .eq("id", studentId).eq("tenant_school_id", schoolId)
+      .select("id").maybeSingle();
+    if (error) { console.error("student archive update failed", error.code); return reply({ message: "تغییر وضعیت بایگانی پرونده انجام نشد." }, 500); }
+    if (!data) return reply({ message: "پرونده‌ای با این شناسه در مدرسه شما پیدا نشد." }, 404);
+    return reply({ success: true, message: action === "archive_student" ? "پرونده بایگانی شد؛ سوابق تحصیلی و امتحانی حفظ شده‌اند." : "پرونده به فهرست فعال بازگردانده شد." });
+  }
+
+  if (action === "delete_student") {
+    const studentId = clean(body.student_id);
+    if (!studentId || studentId.length > 128) return reply({ message: "شناسه پرونده معتبر نیست." }, 400);
+    const { data: student, error: studentError } = await admin.from("students")
+      .select("id,national_code").eq("id", studentId).eq("tenant_school_id", schoolId).maybeSingle();
+    if (studentError) { console.error("student delete lookup failed", studentError.code); return reply({ message: "بررسی پرونده برای حذف انجام نشد." }, 500); }
+    if (!student) return reply({ message: "پرونده‌ای با این شناسه در مدرسه شما پیدا نشد." }, 404);
+    const normalizeStudentIdentifier = (value: unknown) => {
+      const digits = clean(value)
+        .replace(/[۰-۹]/g, d => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)))
+        .replace(/[٠-٩]/g, d => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)))
+        .replace(/\\D/g, "");
+      return digits.length === 9 ? "0" + digits : digits;
+    };
+    const nationalCode = normalizeStudentIdentifier(student.national_code);
+    if (nationalCode) {
+      // A student account may store the identifier in national_code OR username.
+      // Match both fields after digit normalization so no linked login is orphaned.
+      const { data: studentAccounts, error: accountError } = await admin.from("account_settings")
+        .select("auth_user_id,national_code,username")
+        .eq("tenant_school_id", schoolId).eq("role", "student").limit(5000);
+      if (accountError) { console.error("student delete account check failed", accountError.code); return reply({ message: "بررسی حساب ورود دانش‌آموز انجام نشد؛ حذف متوقف شد." }, 500); }
+      const hasLinkedAccount = (studentAccounts ?? []).some((account: any) =>
+        [account.national_code, account.username].some(value =>
+          normalizeStudentIdentifier(value) === nationalCode
+        )
+      );
+      if (hasLinkedAccount) return reply({ message: "این دانش‌آموز حساب ورود متصل دارد. ابتدا حساب و ارتباط آن را به‌صورت امن تعیین تکلیف کنید؛ حذف دائمی انجام نشد." }, 409);
+    }
+    const { data: deletion, error: deletionError } = await admin.rpc("admin_delete_student_if_unreferenced", {
+      p_student_id: studentId, p_school_id: schoolId,
+    });
+    if (deletionError) { console.error("student safe delete RPC failed", deletionError.code); return reply({ message: "بررسی سوابق وابسته یا حذف امن انجام نشد؛ پرونده بدون تغییر باقی ماند." }, 500); }
+    if (!deletion?.ok) return reply({ message: deletion?.message || "برای حفظ سوابق تحصیلی، حذف دائمی این پرونده مجاز نیست. از بایگانی استفاده کنید." }, 409);
+    return reply({ success: true, message: "پرونده بدون سابقه وابسته حذف شد." });
+  }
+
   if (action === "list_profiles") {
+    let studentQuery = admin.from("students").select("id,first_name,last_name,national_code,student_code,grade,class_name,phone,parent_phone,father_name,religion,sect,email,address,birth_date,archived_at").eq("tenant_school_id", schoolId);
+    if (body.include_archived !== true) studentQuery = studentQuery.is("archived_at", null);
     const [studentsResult, teachersResult, staffResult, schedulesResult] = await Promise.all([
-      admin.from("students").select("id,first_name,last_name,national_code,student_code,grade,class_name,phone,parent_phone,father_name,religion,sect,email,address,birth_date").eq("tenant_school_id", schoolId).order("last_name").limit(2000),
+      studentQuery.order("last_name").limit(2000),
       admin.from("teachers").select("id,first_name,last_name,national_code,phone,mobile,email,subject,grades,employee_code,father_name,religion,sect,description").eq("tenant_school_id", schoolId).order("last_name").limit(1000),
       admin.from("staff").select("id,first_name,last_name,national_code,phone,role,employee_code,father_name,religion,sect,description,employment_status").eq("tenant_school_id", schoolId).order("last_name").limit(1000),
       admin.from("generated_weekly_schedule").select("id,teacher,subject,grade,class_name,weekday,bell,week_index").eq("tenant_school_id", schoolId).limit(5000),
     ]);
     const failed = [studentsResult, teachersResult, staffResult, schedulesResult].find((x) => x.error);
-    if (failed) return reply({ message: "اطلاعات پرونده‌ها یا برنامه هفتگی دریافت نشد." }, 500);
+    if (failed) { console.error("admin-manage-users list_profiles query failed", JSON.stringify({code: failed.error?.code ?? null, message: failed.error?.message ?? null})); return reply({ message: "اطلاعات پرونده‌ها یا برنامه هفتگی دریافت نشد.", error_code: failed.error?.code ?? null }, 500); }
     const [accountsResult, teacherAssignmentsResult] = await Promise.all([
       admin.from("account_settings").select("display_name,username,national_code,role,phone,auth_user_id").eq("tenant_school_id", schoolId).limit(2000),
       admin.from("teacher_classes").select("id,teacher_id,subject,grade,class_name,active").eq("tenant_school_id", schoolId).eq("active", 1).limit(5000),
