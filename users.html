@@ -208,9 +208,9 @@ function renderProfileDetail(p){const box=document.getElementById("profileDetail
  }
  if(p.category==="student"){
   const archive=el("button","btn",p.archived_at?"بازگردانی از بایگانی":"بایگانی پرونده");
+  archive.type="button";
   archive.addEventListener("click",async()=>{
    const action=p.archived_at?"restore_student":"archive_student";
-   if(!confirm((p.archived_at?"پرونده «":"پرونده «")+fullName(p)+"» "+(p.archived_at?"به فهرست فعال بازگردانده شود؟":"بایگانی شود؟ سوابق تحصیلی و امتحانی حفظ می‌شوند.")))return;
    archive.disabled=true;profileStatus("در حال ذخیره وضعیت پرونده…");
    try{const result=await api({action,student_id:String(p.id)});await loadProfiles();const fresh=profiles.find(x=>String(x.id)===String(p.id));if(fresh){selectedProfile=fresh;renderProfiles();renderProfileDetail(fresh)}profileStatus(result.message||"وضعیت پرونده تغییر کرد.");}
    catch(error){profileStatus(error.message,true);archive.disabled=false;}
