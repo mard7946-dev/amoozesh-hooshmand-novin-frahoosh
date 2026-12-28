@@ -76,13 +76,22 @@ Deno.serve(async (req: Request) => {
 
   try {
     if (action === "bootstrap") {
-      const { data: students, error: studentsError } = await admin.from("students")
+      // Match school_exam_roster: apply published-plan exclusions before numbering.
+      const { data: plans, error: plansError } = await admin.from("school_exam_plans")
+        .select("id,title,schedule,published_at,excluded_student_ids").eq("school_id", schoolId).eq("status", "published")
+        .order("published_at", { ascending: false }).limit(30);
+      if (plansError) throw plansError;
+      const selectedPlan = (plans ?? []).find((p: any) => clean(p.title, 160) === period) ?? (plans ?? [])[0] ?? null;
+      const excludedIds = new Set((Array.isArray(selectedPlan?.excluded_student_ids) ? selectedPlan.excluded_student_ids : []).map((value: unknown) => String(value)));
+      const { data: allStudents, error: studentsError } = await admin.from("students")
         .select("id,first_name,last_name,father_name,grade,class_name,photo")
         .eq("tenant_school_id", schoolId)
         .order("id", { ascending: true });
       if (studentsError) throw studentsError;
+      // Keep the card list and fixed numbers identical to the students printed on exam headers.
+      const students = (allStudents ?? []).filter((student: any) => !excludedIds.has(String(student.id)));
       const studentsByGrade = new Map<string, any[]>();
-      for (const student of students ?? []) {
+      for (const student of students) {
         const grade = clean(student.grade, 40);
         const group = studentsByGrade.get(grade) ?? [];
         group.push(student);
@@ -92,16 +101,11 @@ Deno.serve(async (req: Request) => {
       for (const group of studentsByGrade.values()) {
         for (const [studentId, studentNo] of buildFixedStudentNumberMap(group)) fixedNumberByStudent.set(studentId, studentNo);
       }
-      const numberedStudents = await Promise.all((students ?? []).map(async (student: any) => ({
+      const numberedStudents = await Promise.all(students.map(async (student: any) => ({
         ...student,
         student_no: fixedNumberByStudent.get(String(student.id)) ?? null,
         photo_url: await signedStudentPhoto(admin, schoolId, student.photo),
       })));
-      const { data: plans, error: plansError } = await admin.from("school_exam_plans")
-        .select("id,title,schedule,published_at").eq("school_id", schoolId).eq("status", "published")
-        .order("published_at", { ascending: false }).limit(30);
-      if (plansError) throw plansError;
-      const selectedPlan = (plans ?? []).find((p: any) => clean(p.title, 160) === period) ?? (plans ?? [])[0] ?? null;
       const cardPeriod = clean(selectedPlan?.title || period, 50);
       const { data: cards, error: cardsError } = await admin.from("exam_entry_cards")
         .select("id,student_id,exam_period,first_name,last_name,father_name,grade,class_name,seat_number,photo_data,updated_at")
