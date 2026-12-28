@@ -111,13 +111,24 @@ Deno.serve(async (req: Request) => {
     const ids = (accounts ?? []).map((x: { auth_user_id?: string | null }) => x.auth_user_id).filter(Boolean);
     let memberships: Array<{ auth_user_id: string; role: string; is_active: boolean }> = [];
     if (ids.length) {
+      // Keep the membership lookup scoped to this school. Passing hundreds of
+      // auth IDs through a PostgREST IN() URL creates a very large request and
+      // can fail intermittently on mobile/edge paths. The accounts query above
+      // is already school-scoped; filter the returned memberships by those IDs
+      // locally without ever reading another school's memberships.
       const { data, error: membershipError } = await admin.from("school_memberships")
-        .select("auth_user_id,role,is_active").eq("school_id", schoolId).in("auth_user_id", ids).limit(1000);
+        .select("auth_user_id,role,is_active").eq("school_id", schoolId).limit(1000);
       if (membershipError) {
-        console.error("admin-manage-users memberships failed", membershipError.code);
-        return reply({ message: "وضعیت عضویت کاربران دریافت نشد." }, 500);
+        console.error("admin-manage-users memberships failed", JSON.stringify({
+          code: membershipError.code ?? null,
+          message: membershipError.message ?? null,
+          details: membershipError.details ?? null,
+          hint: membershipError.hint ?? null,
+        }));
+        return reply({ message: "وضعیت عضویت کاربران دریافت نشد؛ دوباره تلاش کنید.", error_code: membershipError.code ?? null }, 500);
       }
-      memberships = data ?? [];
+      const accountIds = new Set(ids.map((id) => String(id)));
+      memberships = (data ?? []).filter((membership) => accountIds.has(membership.auth_user_id));
     }
     const activeById = new Map(memberships.map((m) => [m.auth_user_id, m.is_active]));
     return reply({ users: (accounts ?? []).map((a: Record<string, unknown>) => ({
