@@ -225,7 +225,7 @@ function renderProfileDetail(p){const box=document.getElementById("profileDetail
    try{const result=await api({action:"delete_student",student_id:String(p.id)});selectedProfile=null;document.getElementById("profileDetail").hidden=true;await loadProfiles();profileStatus(result.message||"پرونده حذف شد.");}
    catch(error){profileStatus(error.message,true);hardDelete.disabled=false;}
   });
-  box.append(el("div","actions").append(archive,hardDelete));
+  const studentActions=el("div","actions");studentActions.append(archive,hardDelete);box.append(studentActions);
  }
  box.append(actions)
 }box.append(el("h3","","برنامه هفتگی"));const isStudent=p.category==="student",name=fullName(p).toLocaleLowerCase("fa");const schedule=profileSchedules.filter(s=>isStudent?String(s.class_name||"").trim()===String(p.class_name||"").trim():String(s.teacher||"").trim().toLocaleLowerCase("fa")===name);if(!schedule.length){box.append(el("p","empty",isStudent?"برای کلاس این دانش‌آموز برنامه‌ای در فایل برنامه هفتگی ثبت نشده است.":"برای این فرد برنامه هفتگی در فایل برنامه ثبت نشده است."));return}const wrap=el("div","table-wrap"),table=document.createElement("table"),thead=document.createElement("thead"),tr=document.createElement("tr");for(const label of(isStudent?["روز","زنگ","درس","دبیر"]:["روز","زنگ","کلاس","درس"]))tr.append(el("th","",label));thead.append(tr);const tbody=document.createElement("tbody");for(const s of schedule){const row=document.createElement("tr"),vals=isStudent?[s.weekday,s.bell,s.subject,s.teacher]:[s.weekday,s.bell,s.class_name,s.subject];for(const v of vals)row.append(el("td","",v||"—"));tbody.append(row)}table.append(thead,tbody);wrap.append(table);box.append(wrap)}
