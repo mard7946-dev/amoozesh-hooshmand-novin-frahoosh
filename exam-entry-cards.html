@@ -112,7 +112,7 @@ function notice(message,type=""){ $("notice").className="notice "+type; $("notic
 function safeImage(v){const s=String(v||"");return /^https:\/\//i.test(s)||/^data:image\/(jpeg|png|webp);base64,/i.test(s)?s:"";}
 function cardFor(student,index){
  const old=cards.get(String(student.id));
- return old?{...old,student_id:student.id,student_no:student.student_no??"",photo_fallback:safeImage(student.photo_url)}:{student_id:student.id,student_no:student.student_no??"",first_name:student.first_name||"",last_name:student.last_name||"",father_name:student.father_name||"",grade:student.grade||"",class_name:student.class_name||"",seat_number:"",photo_data:null,photo_fallback:safeImage(student.photo_url)};
+ return old?{...old,student_id:student.id,student_no:student.student_no??"",first_name:student.first_name||"",last_name:student.last_name||"",father_name:student.father_name||"",grade:student.grade||"",class_name:student.class_name||"",photo_fallback:safeImage(student.photo_url)}:{student_id:student.id,student_no:student.student_no??"",first_name:student.first_name||"",last_name:student.last_name||"",father_name:student.father_name||"",grade:student.grade||"",class_name:student.class_name||"",seat_number:"",photo_data:null,photo_fallback:safeImage(student.photo_url)};
 }
 function seal(){return '<div class="watermark"><img src="assets/school-logo.svg" alt=""></div>'}
 function fa(value){return new Intl.NumberFormat("fa-IR").format(Number(value)||0);}
