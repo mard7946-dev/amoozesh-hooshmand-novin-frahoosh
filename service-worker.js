@@ -1,5 +1,5 @@
 const BASE = new URL(self.registration.scope).pathname.replace(/\/?$/, '/');
-const VERSION = 'frahoosh-pwa-v8';
+const VERSION = 'frahoosh-pwa-v9';
 const CORE = [
   BASE,
   BASE + 'portal.html',
@@ -35,10 +35,9 @@ self.addEventListener('fetch', event => {
   const request = event.request;
   const url = new URL(request.url);
   if (request.method !== 'GET' || url.origin !== self.location.origin || !url.pathname.startsWith(BASE)) return;
-  if (request.mode === 'navigate' && url.pathname === BASE + 'exam-planner.html') {
-    // The exam planner generates a downloadable poster from the page's JavaScript.
-    // Always fetch the current deployed HTML so users cannot generate an old poster
-    // from a stale navigation cached by the PWA service worker.
+  if (request.mode === 'navigate' && (url.pathname === BASE + 'exam-planner.html' || url.pathname === BASE + 'users.html')) {
+    // These pages contain time-sensitive functionality and must not be served from
+    // an older navigation cache. Always fetch the current deployed HTML.
     event.respondWith(fetch(request, { cache: 'no-store' }));
     return;
   }
