@@ -227,8 +227,10 @@ Deno.serve(async (req: Request) => {
   }
 
   if (action === "list_profiles") {
+    let studentQuery = admin.from("students").select("id,first_name,last_name,national_code,student_code,grade,class_name,phone,parent_phone,father_name,religion,sect,email,address,birth_date,archived_at").eq("tenant_school_id", schoolId);
+    if (body.include_archived !== true) studentQuery = studentQuery.is("archived_at", null);
     const [studentsResult, teachersResult, staffResult, schedulesResult] = await Promise.all([
-      admin.from("students").select("id,first_name,last_name,national_code,student_code,grade,class_name,phone,parent_phone,father_name,religion,sect,email,address,birth_date,archived_at").eq("tenant_school_id", schoolId).order("last_name").limit(2000),
+      studentQuery.order("last_name").limit(2000),
       admin.from("teachers").select("id,first_name,last_name,national_code,phone,mobile,email,subject,grades,employee_code,father_name,religion,sect,description").eq("tenant_school_id", schoolId).order("last_name").limit(1000),
       admin.from("staff").select("id,first_name,last_name,national_code,phone,role,employee_code,father_name,religion,sect,description,employment_status").eq("tenant_school_id", schoolId).order("last_name").limit(1000),
       admin.from("generated_weekly_schedule").select("id,teacher,subject,grade,class_name,weekday,bell,week_index").eq("tenant_school_id", schoolId).limit(5000),
