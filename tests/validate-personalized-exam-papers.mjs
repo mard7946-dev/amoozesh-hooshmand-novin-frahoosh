@@ -33,7 +33,7 @@ assert.ok(page.includes('role==="manager"') && page.includes("profileRole"), "Di
 assert.ok(page.includes("pupil.photo_available") && page.includes("filter(p=>!p.seat_no)") && page.includes("بدون عکس"), "Missing or invalid photos must not block generation; missing seat numbers must still block");
 assert.ok(page.includes('page.className="paper-page"+(pageIndex?" no-header":"")'), "Only the first source page may carry the student header");
 assert.ok(page.includes("individualStudent") && page.includes("printOne") && page.includes('window.print()'), "Both individual and batch print-to-PDF flows must be available");
-assert.ok(page.includes("studentPages.length%2===1") && page.includes("paper-page no-header blank"), "Each grade-specific PDF with an odd page count must be padded so every student copy starts on a new duplex front side");
+assert.ok(!page.includes("studentPages.length%2===1") && !page.includes("paper-page no-header blank"), "Student copies must contain only the actual pages in the uploaded question PDF, without duplex-padding blank pages");
 assert.ok(page.includes("بازگشت به پنل مدیریت") && page.includes('returnRole=role==="manager"?"manager":"deputy"'), "Back navigation must return to the authenticated manager or deputy portal, never the teacher panel");
 assert.ok(page.includes("انتخاب درس (بدون تفکیک پایه)") && page.includes("paper_exam_roster") && !page.includes("کلاس مجاز شما"), "Management UI must select one subject across all grades");
 assert.ok(page.includes("new Option(e.subject,String(i))") && page.includes("const key=String(e.subject||\"\").trim()") && page.includes("Promise.all([...sessionMap.values()]"), "Subject selector must show each lesson once and merge every matching grade/time session");
