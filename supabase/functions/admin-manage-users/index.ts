@@ -214,10 +214,10 @@ Deno.serve(async (req: Request) => {
     if (action === "restore_student") {
       update = { archived_at: null, exit_type: null, exit_date: null, destination_school: null, exit_note: null };
     } else {
-      const exitType = clean(body.exit_type, 20);
-      const exitDate = clean(body.exit_date, 10);
-      const destinationSchool = clean(body.destination_school, 160);
-      const exitNote = clean(body.exit_note, 500);
+      const exitType = clean(body.exit_type).slice(0, 20);
+      const exitDate = clean(body.exit_date).slice(0, 10);
+      const destinationSchool = clean(body.destination_school).slice(0, 160);
+      const exitNote = clean(body.exit_note).slice(0, 500);
       if (!["transfer", "dropout"].includes(exitType)) return reply({ message: "علت خروج را انتقالی یا ترک تحصیل انتخاب کنید." }, 400);
       if (!/^\d{4}-\d{2}-\d{2}$/.test(exitDate) || Number.isNaN(Date.parse(exitDate + "T12:00:00Z"))) {
         return reply({ message: "تاریخ خروج معتبر نیست." }, 400);
