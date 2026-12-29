@@ -206,13 +206,36 @@ Deno.serve(async (req: Request) => {
   if (action === "archive_student" || action === "restore_student") {
     const studentId = clean(body.student_id);
     if (!studentId || studentId.length > 128) return reply({ message: "شناسه پرونده معتبر نیست." }, 400);
-    const archivedAt = action === "archive_student" ? new Date().toISOString() : null;
-    const { data, error } = await admin.from("students").update({ archived_at: archivedAt })
+    const { data: existing, error: existingError } = await admin.from("students")
+      .select("id,archived_at").eq("id", studentId).eq("tenant_school_id", schoolId).maybeSingle();
+    if (existingError) return reply({ message: "بررسی پرونده برای تغییر وضعیت انجام نشد." }, 500);
+    if (!existing) return reply({ message: "پرونده‌ای با این شناسه در مدرسه شما پیدا نشد." }, 404);
+    let update: Record<string, unknown>;
+    if (action === "restore_student") {
+      update = { archived_at: null, exit_type: null, exit_date: null, destination_school: null, exit_note: null };
+    } else {
+      const exitType = clean(body.exit_type, 20);
+      const exitDate = clean(body.exit_date, 10);
+      const destinationSchool = clean(body.destination_school, 160);
+      const exitNote = clean(body.exit_note, 500);
+      if (!["transfer", "dropout"].includes(exitType)) return reply({ message: "علت خروج را انتقالی یا ترک تحصیل انتخاب کنید." }, 400);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(exitDate) || Number.isNaN(Date.parse(exitDate + "T12:00:00Z"))) {
+        return reply({ message: "تاریخ خروج معتبر نیست." }, 400);
+      }
+      if (exitType === "transfer" && !destinationSchool) return reply({ message: "برای دانش‌آموز انتقالی، نام مدرسه مقصد را وارد کنید." }, 400);
+      update = {
+        archived_at: existing.archived_at || new Date().toISOString(),
+        exit_type: exitType, exit_date: exitDate,
+        destination_school: exitType === "transfer" ? destinationSchool : null,
+        exit_note: exitNote || null,
+      };
+    }
+    const { data, error } = await admin.from("students").update(update)
       .eq("id", studentId).eq("tenant_school_id", schoolId)
-      .select("id").maybeSingle();
-    if (error) { console.error("student archive update failed", error.code); return reply({ message: "تغییر وضعیت بایگانی پرونده انجام نشد." }, 500); }
-    if (!data) return reply({ message: "پرونده‌ای با این شناسه در مدرسه شما پیدا نشد." }, 404);
-    return reply({ success: true, message: action === "archive_student" ? "پرونده بایگانی شد؛ سوابق تحصیلی و امتحانی حفظ شده‌اند." : "پرونده به فهرست فعال بازگردانده شد." });
+      .select("id,archived_at,exit_type,exit_date,destination_school").maybeSingle();
+    if (error) { console.error("student archive update failed", error.code); return reply({ message: "تغییر وضعیت خروج پرونده انجام نشد." }, 500); }
+    if (!data) return reply({ message: "پرونده در زمان ذخیره پیدا نشد؛ دوباره فهرست را بارگذاری کنید." }, 409);
+    return reply({ success: true, student: data, message: action === "archive_student" ? (data.exit_type === "transfer" ? "خروج انتقالی ثبت و پرونده بایگانی شد." : "ترک تحصیل ثبت و پرونده بایگانی شد.") : "پرونده به فهرست فعال بازگردانده شد." });
   }
 
   if (action === "delete_student") {
@@ -253,7 +276,7 @@ Deno.serve(async (req: Request) => {
   }
 
   if (action === "list_profiles") {
-    let studentQuery = admin.from("students").select("id,first_name,last_name,national_code,student_code,grade,class_name,phone,parent_phone,father_name,religion,sect,email,address,birth_date,archived_at").eq("tenant_school_id", schoolId);
+    let studentQuery = admin.from("students").select("id,first_name,last_name,national_code,student_code,grade,class_name,phone,parent_phone,father_name,religion,sect,email,address,birth_date,archived_at,exit_type,exit_date,destination_school,exit_note").eq("tenant_school_id", schoolId);
     if (body.include_archived !== true) studentQuery = studentQuery.is("archived_at", null);
     const [studentsResult, teachersResult, staffResult, schedulesResult] = await Promise.all([
       studentQuery.order("last_name").limit(2000),
