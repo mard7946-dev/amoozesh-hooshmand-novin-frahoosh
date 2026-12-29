@@ -85,7 +85,7 @@ Deno.serve(async (req: Request) => {
       const excludedIds = new Set((Array.isArray(selectedPlan?.excluded_student_ids) ? selectedPlan.excluded_student_ids : []).map((value: unknown) => String(value)));
       const { data: allStudents, error: studentsError } = await admin.from("students")
         .select("id,first_name,last_name,father_name,grade,class_name,photo")
-        .eq("tenant_school_id", schoolId)
+        .eq("tenant_school_id", schoolId).is("archived_at", null)
         .order("id", { ascending: true });
       if (studentsError) throw studentsError;
       // Keep the card list and fixed numbers identical to the students printed on exam headers.
