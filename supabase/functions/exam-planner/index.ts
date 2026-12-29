@@ -73,7 +73,7 @@ async function getStudentsForGrade(admin: any, schoolId: string, grade: string) 
   const all: any[] = [];
   for (let from = 0; ; from += 1000) {
     const { data, error } = await admin.from("students").select("id,first_name,last_name,father_name,national_code,grade,class_name,photo")
-      .eq("tenant_school_id", schoolId).eq("grade", grade).order("id", { ascending: true }).range(from, from + 999);
+      .eq("tenant_school_id", schoolId).eq("grade", grade).is("archived_at", null).order("id", { ascending: true }).range(from, from + 999);
     if (error) throw error;
     const batch = data ?? []; all.push(...batch);
     if (batch.length < 1000) break;
