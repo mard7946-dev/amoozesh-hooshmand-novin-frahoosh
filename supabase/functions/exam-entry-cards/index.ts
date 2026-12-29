@@ -120,7 +120,7 @@ Deno.serve(async (req: Request) => {
       const studentId = Number(c.student_id);
       if (!Number.isInteger(studentId) || studentId <= 0) return reply({ message: "دانش‌آموز انتخاب‌شده معتبر نیست." }, 400);
       const { data: student, error: studentError } = await admin.from("students")
-        .select("id").eq("id", studentId).eq("tenant_school_id", schoolId).maybeSingle();
+        .select("id").eq("id", studentId).eq("tenant_school_id", schoolId).is("archived_at", null).maybeSingle();
       if (studentError || !student) return reply({ message: "این دانش‌آموز به مدرسه شما تعلق ندارد." }, 403);
 
       const firstName = clean(c.first_name, 80), lastName = clean(c.last_name, 100);
@@ -156,9 +156,9 @@ Deno.serve(async (req: Request) => {
       const ids = items.map((c: any) => Number(c.student_id)).filter((n: number) => Number.isInteger(n) && n > 0);
       if (ids.length !== items.length || new Set(ids).size !== ids.length) return reply({ message: "فهرست دانش‌آموزان معتبر نیست." }, 400);
       const { data: students, error: studentError } = await admin.from("students").select("id")
-        .eq("tenant_school_id", schoolId).in("id", ids);
+        .eq("tenant_school_id", schoolId).is("archived_at", null).in("id", ids);
       if (studentError) throw studentError;
-      if ((students ?? []).length !== ids.length) return reply({ message: "حداقل یک دانش‌آموز به این مدرسه تعلق ندارد." }, 403);
+      if ((students ?? []).length !== ids.length) return reply({ message: "حداقل یک دانش‌آموز فعال به این مدرسه تعلق ندارد یا پرونده‌اش بایگانی شده است." }, 403);
       const rows = items.map((c: any) => ({
         school_id: schoolId, student_id: Number(c.student_id), exam_period: period,
         first_name: clean(c.first_name, 80), last_name: clean(c.last_name, 100),
