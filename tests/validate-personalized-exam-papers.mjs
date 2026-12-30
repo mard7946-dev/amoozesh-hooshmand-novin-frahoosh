@@ -109,6 +109,7 @@ assert.ok(planner.includes("شمارهٔ ثابت در تمام امتحان‌�
 assert.ok(planner.includes("شماره ثابت دانش‌آموزی") && planner.includes("کارت ورود به جلسه"), "The planner must show fixed student numbers and provide entry cards instead of hall allocation");
 
 assert.ok(page.includes("اداره آموزش و پرورش شهرستان‌های تهران") && page.includes("مدیریت آموزش و پرورش شهرستان قدس") && page.includes("مدرسه مشارکتی سردارشهید حاجی زاده ۲"), "The integrated header must preserve the administration and exact school identity lines");
+assert.ok(page.includes("grid-template-columns:24mm 1fr 22mm") && page.includes("paper-logo-frame") && page.includes("paper-photo-placeholder"), "The header must reserve matching framed logo and optional student-photo positions");
 assert.ok(page.includes("امتحانات نوبت اول درس") && page.includes("سال تحصیلی ۱۴۰۶ - ۱۴۰۵"), "The integrated header must show the selected subject, grade and academic year");
 for (const field of ["نام و نام خانوادگی", "شماره صندلی", "کلاس", "نام دبیر", "تاریخ", "ساعت شروع", "تعداد صفحات", "مدت", "شماره صفحه"]) {
   assert.ok(page.includes(field), `The integrated header must include the ${field} field`);
