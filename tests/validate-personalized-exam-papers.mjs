@@ -108,9 +108,29 @@ assert.ok(api.includes('excludedIds.has(String(pupil.id))') && api.includes("vis
 assert.ok(planner.includes("شمارهٔ ثابت در تمام امتحان‌های این برنامه یکسان است") || planner.includes("شماره هر دانش‌آموز در تمام امتحان‌های این برنامه ثابت است"), "The planner must confirm that each student keeps the same number throughout the exam plan");
 assert.ok(planner.includes("شماره ثابت دانش‌آموزی") && planner.includes("کارت ورود به جلسه"), "The planner must show fixed student numbers and provide entry cards instead of hall allocation");
 
+assert.ok(page.includes("اداره آموزش و پرورش شهرستان‌های تهران") && page.includes("مدیریت آموزش و پرورش شهرستان قدس") && page.includes("مدرسه مشارکتی سردارشهید حاجی زاده ۲"), "The integrated header must preserve the administration and exact school identity lines");
+assert.ok(page.includes("امتحانات نوبت اول درس") && page.includes("سال تحصیلی ۱۴۰۶ - ۱۴۰۵"), "The integrated header must show the selected subject, grade and academic year");
+for (const field of ["نام و نام خانوادگی", "شماره صندلی", "کلاس", "نام دبیر", "تاریخ", "ساعت شروع", "تعداد صفحات", "مدت", "شماره صفحه"]) {
+  assert.ok(page.includes(field), `The integrated header must include the ${field} field`);
+}
+assert.ok(page.includes("examSessionForStudent(exam,student)") && page.includes("studentPages.length") && page.includes("examDurationMinutes(session)"), "Each student's header must use the matching grade session, actual PDF page count and calculated exam duration");
+const faLine = page.split("\n").find(line => line.startsWith("function fa(v)"));
+const latinDigitsLine = page.split("\n").find(line => line.startsWith("function latinDigits(value)"));
+const formatTimeLine = page.split("\n").find(line => line.startsWith("function formatExamTime(value)"));
+const durationLine = page.split("\n").find(line => line.startsWith("function examDurationMinutes(session)"));
+const faDigits = new Function(faLine + "; return fa;")();
+const latinDigits = new Function(latinDigitsLine + "; return latinDigits;")();
+const formatTime = new Function("fa", "latinDigits", formatTimeLine + "; return formatExamTime;")(faDigits, latinDigits);
+const durationMinutes = new Function("latinDigits", durationLine + "; return examDurationMinutes;")(latinDigits);
+assert.equal(formatTime("14:30:00"), "۱۴:۳۰", "Exam time must be displayed in Persian digits without seconds");
+assert.equal(formatTime("۱۴:۳۰"), "۱۴:۳۰", "Persian exam time must remain valid");
+assert.equal(durationMinutes({ start_time: "14:30", end_time: "16:00" }), 90, "Exam duration must be calculated from the published start and end times");
+assert.equal(durationMinutes({ start_time: "23:30", end_time: "00:15" }), 45, "Exam duration calculation must support a midnight boundary");
+assert.equal(durationMinutes({ start_time: "", end_time: "" }), "—", "Missing exam times must not produce a misleading duration");
+
 console.log("Combined personalized exam paper, secure seating and normalized schedule matching checks passed.");
 
-assert.ok(page.includes("paper-student{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))") && page.includes("font-size:13pt;font-weight:900"), "Student identity, class, teacher and seat number must appear in four clearly bordered, large-print fields");
+assert.ok(page.includes("paper-student{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))") && page.includes("font-size:9pt;font-weight:900") && page.includes("paper-meta-line"), "Student identity, seat, class, teacher and exam metadata must appear in four compact, readable columns");
 assert.ok(page.includes("paper-brand") && page.includes(".paper-content{flex:1;min-height:0;width:100%;margin:0") && page.includes("border-top:0"), "The question sheet must attach directly beneath the complete framed header without an artificial gap");
 assert.ok(page.includes("trimTopWhitespace(pages[0])") && page.includes("renderGradePdf(file,gradeLabel)"), "Leading blank space on the first page of each grade-specific PDF must be cropped");
 
@@ -118,5 +138,5 @@ assert.ok(page.includes(".paper-header{flex:0 0 auto;width:100%;margin:0") && pa
 assert.ok(page.includes("counts[x]>=minHits") && page.includes("cropWidth=right-left+1"), "First question page must be cropped to detected table side borders when present");
 
 assert.ok(page.includes(".paper-header{flex:0 0 auto;width:100%;margin:0") && page.includes("border:1.6px solid #000;border-bottom:0"), "Header outline must print in thick black");
-assert.ok(page.includes(".paper-student{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))") && page.includes("border:1.6px solid #000;border-radius:1.5mm") && page.includes("border-left:1.4px solid #000"), "Student detail box and separators must use thick black lines");
+assert.ok(page.includes(".paper-student{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))") && page.includes("border-top:1.6px solid #000") && page.includes("border-left:1.4px solid #000"), "Header metadata must use one horizontal separator and clear black vertical dividers without nested outer boxes");
 assert.ok(page.includes(".paper-content{flex:1;min-height:0;width:100%;margin:0") && page.includes("border:1.6px solid #000;border-top:0"), "Question table outer frame must use thick black lines and meet header edge");
