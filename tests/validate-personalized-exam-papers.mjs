@@ -133,7 +133,10 @@ console.log("Combined personalized exam paper, secure seating and normalized sch
 
 assert.ok(page.includes("paper-student{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))") && page.includes("font-size:9pt;font-weight:900") && page.includes("paper-meta-line"), "Student identity, seat, class, teacher and exam metadata must appear in four compact, readable columns");
 assert.ok(page.includes("paper-brand") && page.includes(".paper-content{flex:1;min-height:0;width:100%;margin:0") && page.includes("border-top:0"), "The question sheet must attach directly beneath the complete framed header without an artificial gap");
-assert.ok(page.includes("trimTopWhitespace(pages[0])") && page.includes("renderGradePdf(file,gradeLabel)"), "Leading blank space on the first page of each grade-specific PDF must be cropped");
+assert.ok(page.includes("trimTopWhitespace(pages[index],index===0)") && page.includes("renderGradePdf(file,gradeLabel)"), "The first source page must have its original header removed and every page must be cleaned before output");
+assert.ok(page.includes('id="outputExamDate"') && page.includes('id="outputStartTime"') && page.includes('id="outputEndTime"'), "Exam date, start time and end time must be editable for the generated papers");
+assert.ok(page.includes("function jalaliDateFromGregorian(value)") && page.includes("function normalizeJalaliDate(value)") && page.includes('exam_date:normalizeJalaliDate($("outputExamDate").value)'), "The output date must default to Jalali and validate a manually editable Jalali date");
+assert.ok(page.includes("removeOriginalHeader=false") && page.includes("boundary+5") && page.includes("r>150&&g>175&&b>190&&b-r>18"), "The original first-page header must be cropped and the blue footer watermark area must be removed from every page");
 
 assert.ok(page.includes(".paper-header{flex:0 0 auto;width:100%;margin:0") && page.includes(".paper-content{flex:1;min-height:0;width:100%;margin:0") && page.includes("border-top:0"), "Header and question image must share identical outer width and meet without a separator gap");
 assert.ok(page.includes("counts[x]>=minHits") && page.includes("cropWidth=right-left+1"), "First question page must be cropped to detected table side borders when present");
